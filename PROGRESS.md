@@ -136,6 +136,10 @@ browser that opens the new Vercel build:
   same-version no-op, version-change wipe, legacy-marker wipe, no double reset,
   manual reset, storage wipe) + e2e spec `tests/e2e/storage-reset.spec.ts`.
   `npm run verify` green (typecheck + 55 tests + build).
+- **E2E repair**: `tests/e2e/smoke.spec.ts` still asserted the pre-FLN-redesign
+  copy (h1 "লগইন"/"স্কুল রেজিস্ট্রেশন", CTA "বিনামূল্যে ট্রায়াল শুরু করুন") and had
+  been failing in CI since the redesign; selectors updated to the live copy
+  ("স্বাগতম", "অ্যাকাউন্ট তৈরি", "বিনামূল্যে শুরু করুন", h1 "স্কুলের রেজাল্ট").
 
 ## Next (deferred — needs decision or larger scope)
 - Repository layer extraction (F6/F8/testability): wrap Dexie in a repo module so calc/UI are easier to unit-test without IndexedDB.

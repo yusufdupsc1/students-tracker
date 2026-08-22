@@ -7,7 +7,15 @@ const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.ur
 
 test.describe('Deploy-time storage reset', () => {
   test('wipes stale local data when the deployed version has changed', async ({ page }) => {
-    // Arrive like a browser coming from the previous deploy.
+    // Count page boots with a cookie — the reset wipes storage but not cookies,
+    // so it lets us deterministically wait for the post-reset boot.
+    await page.addInitScript(() => {
+      const match = document.cookie.match(/bootcount=(\d+)/)
+      const next = (match ? Number(match[1]) : 0) + 1
+      document.cookie = `bootcount=${next}; path=/`
+    })
+
+    // Arrive like a browser coming from the previous deploy (boot 1).
     await page.goto('/')
     await page.evaluate(() => {
       localStorage.setItem('bejkhonda-app-version', '0.0.1-stale')
@@ -15,20 +23,22 @@ test.describe('Deploy-time storage reset', () => {
       localStorage.setItem('sb-legacy-token', 'supabase-era')
     })
 
-    // Reload with the stale storage in place — the boot guard must wipe it.
+    // Boot 2 detects the version change, wipes everything and reloads (boot 3).
     await page.reload()
 
-    // Wait until the reset finished and the new version got stamped.
     await page.waitForFunction(
-      (version) => localStorage.getItem('bejkhonda-app-version') === version,
-      pkg.version,
-      { timeout: 15000 },
+      () => {
+        const match = document.cookie.match(/bootcount=(\d+)/)
+        return !!match && Number(match[1]) >= 3
+      },
+      undefined,
+      { timeout: 20000 },
     )
 
     const state = await page.evaluate(() => ({
+      version: localStorage.getItem('bejkhonda-app-version'),
       session: localStorage.getItem('bejkhonda-session'),
       legacy: localStorage.getItem('sb-legacy-token'),
-      version: localStorage.getItem('bejkhonda-app-version'),
     }))
 
     expect(state.version).toBe(pkg.version)
@@ -36,7 +46,7 @@ test.describe('Deploy-time storage reset', () => {
     expect(state.legacy).toBeNull()
 
     // The app must boot cleanly after the wipe.
-    await expect(page.locator('h1')).toContainText('বেজখণ্ড')
+    await expect(page.locator('h1')).toContainText('স্কুলের রেজাল্ট')
   })
 
   test('keeps data untouched when the version is unchanged', async ({ page }) => {
@@ -47,7 +57,7 @@ test.describe('Deploy-time storage reset', () => {
     }, pkg.version)
 
     await page.reload()
-    await page.waitForLoadState('networkidle')
+    await expect(page.locator('h1')).toContainText('স্কুলের রেজাল্ট')
 
     const kept = await page.evaluate(() => localStorage.getItem('bejkhonda-recent-searches'))
     expect(kept).toBe('["keep-me"]')

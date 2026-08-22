@@ -48,12 +48,14 @@ export async function checkIndexedDBHealth(): Promise<{ available: boolean; erro
     if (!('indexedDB' in window)) {
       return { available: false, error: 'IndexedDB not available' }
     }
-    // Try to open a test DB
-    const test = window.indexedDB.open('health-check-' + Date.now(), 1)
+    // Try to open a test DB (delete the SAME name afterwards — a fresh
+    // Date.now() would leak an empty health-check database on every call)
+    const healthDbName = 'health-check-' + Date.now()
+    const test = window.indexedDB.open(healthDbName, 1)
     await new Promise<void>((resolve, reject) => {
       test.onsuccess = () => {
         test.result.close()
-        window.indexedDB.deleteDatabase('health-check-' + Date.now())
+        window.indexedDB.deleteDatabase(healthDbName)
         resolve()
       }
       test.onerror = () => reject(test.error)

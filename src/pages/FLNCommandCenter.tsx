@@ -328,10 +328,8 @@ export default function FLNCommandCenter() {
               if (!confirm('সব তথ্য মুছে ফেলবেন?')) return
               const prompt = window.prompt('নিশ্চিত করতে RESET লিখুন')
               if (prompt !== 'RESET') return
-              const { db } = await import('../db/schema')
-              await db.delete()
-              localStorage.clear()
-              location.href = '/signup'
+              const { performManualReset } = await import('../lib/factoryReset')
+              await performManualReset()
             }}
             className="mt-3 w-full rounded-xl border border-red-900/50 bg-red-950/30 hover:bg-red-950/50 text-red-400 py-3 flex items-center justify-center gap-2 text-sm transition-colors"
           >

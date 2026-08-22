@@ -104,7 +104,39 @@ Done:
 - Print-parity tests (`tests/e2e/print-parity.spec.ts`) ✅
 - PWA icons (`public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png`) ✅
 
+## Cycle 2026-08-22 — storage-reset refactor + schema repair for the Vercel deploy
+
+The whole codebase now routes through **one** local-storage reset implementation
+(`src/lib/factoryReset.ts`), and deploy **v1.3.0** forces a clean slate on every
+browser that opens the new Vercel build:
+
+- **Schema repair (v5)**: version(4) had accidentally declared `schoolId` as the
+  *primary key* of `students`, `classes`, `gradingScale`, `mtrRecords` (Dexie
+  treats the first field of a spec as the primary key). Fresh installs could not
+  be seeded (DataError — seed rows carry no `schoolId`), and old DBs could not be
+  opened (Dexie cannot migrate a primary key — UpgradeError). version(5) restores
+  the natural primary keys (`id`, `minPercent`) with `schoolId` as a plain index;
+  every query in the codebase (`get(id)`, `where('classId')`, `orderBy('id')`)
+  now works and the full 106-student seed loads again.
+- **Deploy-guard reset**: the app version is injected from `package.json` at
+  build time (`__APP_VERSION__` in `vite.config.ts`) — no second hardcoded
+  constant to forget. On boot, `applyAutoResetOnVersionChange()` wipes IndexedDB
+  (raw `deleteDatabase` first — never opens an unmigratable DB), localStorage,
+  sessionStorage, Cache Storage and service workers once when the version changed
+  (or legacy Supabase-era keys are detected), re-stamps the version and reloads.
+- **Unified manual resets**: Settings → Danger zone and FLN Command Center →
+  ডেটা নিয়ন্ত্রণ both call the shared `performManualReset()` instead of their own
+  inline copies (which never cleared caches/service workers). Dead/broken
+  `manualFactoryReset` removed; boot race in `main.tsx` replaced by a clean
+  await-the-reset-first flow; duplicate legacy-key cleanup in `AuthContext`
+  removed; `persistence.ts` health check no longer leaks `health-check-*` DBs.
+- **Version bump 1.2.0 → 1.3.0**: this is what arms the reset for every browser
+  on the currently live deploy. Future deploys only need a package-version bump.
+- **Tests**: 7 new unit tests (`src/lib/factoryReset.test.ts`: first install,
+  same-version no-op, version-change wipe, legacy-marker wipe, no double reset,
+  manual reset, storage wipe) + e2e spec `tests/e2e/storage-reset.spec.ts`.
+  `npm run verify` green (typecheck + 55 tests + build).
+
 ## Next (deferred — needs decision or larger scope)
 - Repository layer extraction (F6/F8/testability): wrap Dexie in a repo module so calc/UI are easier to unit-test without IndexedDB.
 - Item 11: Lighthouse PWA installability + offline run (manual verification; not code).
-- Vercel deployment strategy with inbuilt database (current app is static PWA using IndexedDB/localStorage via Dexie).

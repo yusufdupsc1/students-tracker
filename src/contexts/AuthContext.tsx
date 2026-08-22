@@ -41,14 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } catch {}
 
-        // One-time cleanup: remove legacy Supabase keys (local lite mode — no email verification, no external DB)
-        try {
-          Object.keys(localStorage).forEach((k) => {
-            if (k.startsWith('sb-') || k.includes('supabase') || k.startsWith('supabase-') || k === 'supabase.auth.token') {
-              localStorage.removeItem(k)
-            }
-          })
-        } catch {}
+        // Legacy-key cleanup (Supabase era etc.) is owned by the storage-reset
+        // module — see src/lib/factoryReset.ts (version-gated full wipe).
 
         const session = getStoredSession()
         if (!session) {

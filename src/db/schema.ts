@@ -72,12 +72,31 @@ export class AppDB extends Dexie {
     })
     // Local auth: in-browser lite DB, no external Supabase needed.
     // All data is created automatically when you open the site – persisted in IndexedDB.
+    // NOTE: version(4) contained a schema bug — Dexie treats the FIRST field of
+    // each spec as the primary key, so 'schoolId, ...' made schoolId the primary
+    // key of gradingScale/classes/students/mtrRecords. That collapsed every row
+    // of a school into one record and rejected the seed data (no schoolId) with
+    // DataError. Primary keys cannot be migrated in place (Dexie UpgradeError),
+    // so deploy v1.3.0 ships a forced local-storage reset (src/lib/factoryReset.ts):
+    // every browser wipes its stale DB once and reopens fresh on version(5).
     this.version(4).stores({
       school: 'id',
       gradingScale: 'schoolId, minPercent',
       classes: 'schoolId, id',
       students: 'schoolId, id, classId, roll, &[classId+roll]',
       mtrRecords: 'schoolId, id, classId, studentId',
+      snapshots: '++id, schoolId, createdAt',
+      users: 'id, &email, schoolId'
+    })
+    // Schema repair: restore the natural primary keys (id / minPercent) and keep
+    // schoolId as a plain index. The app runs single-school ('school') locally,
+    // and every query in the codebase uses get(id) / where('classId') / orderBy('id').
+    this.version(5).stores({
+      school: 'id',
+      gradingScale: 'minPercent, schoolId',
+      classes: 'id, schoolId',
+      students: 'id, schoolId, classId, roll, &[classId+roll]',
+      mtrRecords: 'id, schoolId, classId, studentId',
       snapshots: '++id, schoolId, createdAt',
       users: 'id, &email, schoolId'
     })

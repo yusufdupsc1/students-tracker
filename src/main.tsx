@@ -7,25 +7,17 @@ import './index.css'
 import './print.css'
 import { seedDatabase } from './db/seed'
 import { requestPersistentStorage, checkIndexedDBHealth } from './lib/persistence'
-import { allyFactoryResetIfNeeded } from './lib/factoryReset'
+import { applyAutoResetOnVersionChange } from './lib/factoryReset'
 
-// Ally factory reset check — runs before init, non-blocking
-// We start it immediately but don't use top-level await (not supported in es2020)
-let factoryResetDone = false
-const factoryResetPromise = allyFactoryResetIfNeeded()
-  .then((done) => {
-    factoryResetDone = done
-    if (done) console.log('[Main] Factory reset ally done — waiting for reload...')
-    return done
+// --- Boot: wipe stale local data first (deploy guard), then seed the DB ---
+async function initializeApp(): Promise<void> {
+  const wasReset = await applyAutoResetOnVersionChange().catch((e) => {
+    console.error('[Init] Storage reset check failed', e)
+    return false
   })
-  .catch(() => false)
-
-// --- Persistent storage & DB initialization ---
-async function initializeApp() {
-  // Wait for factory reset check to complete (up to 1s)
-  await Promise.race([factoryResetPromise, new Promise((r) => setTimeout(r, 1000))])
-  if (factoryResetDone) {
-    // Reset triggered — don't seed, page will reload
+  if (wasReset) {
+    // Local storage was wiped and the page is reloading — do not seed.
+    console.log('[Init] Factory reset applied — skipping initialization')
     return
   }
 
@@ -40,15 +32,17 @@ async function initializeApp() {
     await Promise.race([persistPromise, timeout])
 
     const seeded = await seedDatabase()
-    if (seeded) {
-      console.log('[Init] Database seeded with default data ✓')
-    } else {
-      console.log('[Init] Database already exists — using persistent data ✓')
-    }
+    console.log(
+      seeded
+        ? '[Init] Database seeded with default data ✓'
+        : '[Init] Database already exists — using persistent data ✓',
+    )
 
     if ('storage' in navigator && 'estimate' in navigator.storage) {
       const est = await navigator.storage.estimate()
-      console.log(`[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`)
+      console.log(
+        `[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`,
+      )
     }
   } catch (e) {
     console.error('[Init] Failed to initialize app:', e)

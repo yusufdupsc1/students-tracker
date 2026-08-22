@@ -478,20 +478,11 @@ export default function Settings() {
               return
             }
             try {
-              // Clear Dexie + localStorage session + fallbacks
-              const { db } = await import('../db/schema')
-              await db.delete()
-              localStorage.removeItem('bejkhonda-session')
-              localStorage.removeItem('bejkhonda-users-fallback')
-              localStorage.removeItem('bejkhonda-school-fallback')
-              localStorage.removeItem('bejkhonda-remote-sync-meta')
-              // Also clear all bejkhonda keys
-              Object.keys(localStorage).forEach(k => {
-                if (k.startsWith('bejkhonda')) localStorage.removeItem(k)
-              })
+              // Single shared wipe: IndexedDB + localStorage + sessionStorage
+              // + Cache Storage + service workers, then redirect to /signup.
+              const { performManualReset } = await import('../lib/factoryReset')
               alert('✅ সব ডেটা মুছে ফেলা হয়েছে। এখন নতুন করে সাইন আপ করুন।')
-              window.location.href = '/signup'
-              setTimeout(() => window.location.reload(), 500)
+              await performManualReset()
             } catch (e) {
               console.error(e)
               alert('রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।')

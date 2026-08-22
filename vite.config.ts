@@ -41,10 +41,13 @@ export default defineConfig({
     port: 4173,
     host: '0.0.0.0',
     strictPort: true,
+    allowedHosts: ['.e2b.app'],
   },
   server: {
     port: 5173,
     host: '0.0.0.0',
+    // Allow the sandboxed live-preview proxy host (https://{port}-*.e2b.app)
+    allowedHosts: ['.e2b.app'],
   },
   build: {
     rollupOptions: {
@@ -53,8 +56,8 @@ export default defineConfig({
         // on-demand chunks (recharts, xlsx) never bloat the initial load.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
-          if (id.includes('recharts') || id.includes('/d3-') || id.includes('victory-vendor'))
-            return 'recharts'
+          // Split heavy, independently-versioned vendors so they cache
+          // separately and the on-demand chunks never bloat the initial load.
           if (id.includes('xlsx') || id.includes('codepage')) return 'xlsx'
           if (id.includes('qrcode')) return 'qrcode'
           if (id.includes('dexie')) return 'dexie'

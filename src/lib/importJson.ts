@@ -1,5 +1,6 @@
 import { db } from '../db/schema'
 import type { ImportResult } from './importXlsx'
+import { MAX_CLASS_ID } from './classes'
 import type { School, GradingScaleRow, ClassConfig, Student } from '../types'
 import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE, DEFAULT_SCHOOL } from '../db/seed'
 
@@ -10,6 +11,10 @@ function isImportResult(obj: any): boolean {
 
 function isBackup(obj: any): boolean {
   return obj && typeof obj === 'object' && Array.isArray(obj.students) && Array.isArray(obj.classes) && Array.isArray(obj.gradingScale)
+}
+
+function isStudentList(obj: any): boolean {
+  return obj && typeof obj === 'object' && Array.isArray(obj.students)
 }
 
 export async function importJsonFile(file: File): Promise<ImportResult> {
@@ -30,8 +35,8 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     db.gradingScale.toArray(),
   ])
 
-  // Case 1: Full ImportResult or Backup style
-  if (isImportResult(parsed) || isBackup(parsed)) {
+  // Case 1: Full ImportResult, Backup, or a partial object with a students list
+  if (isImportResult(parsed) || isBackup(parsed) || isStudentList(parsed)) {
     const school: School = parsed.school ?? existingSchool ?? DEFAULT_SCHOOL
     const classes: ClassConfig[] = Array.isArray(parsed.classes) && parsed.classes.length > 0 ? parsed.classes : existingClasses.length > 0 ? existingClasses : DEFAULT_CLASSES
     const gradingScale: GradingScaleRow[] = Array.isArray(parsed.gradingScale) && parsed.gradingScale.length > 0 ? parsed.gradingScale : existingScale.length > 0 ? existingScale : DEFAULT_GRADING_SCALE
@@ -75,14 +80,18 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
         issues.push(`সারি ${i + 1}: নাম নেই — বাদ`)
         continue
       }
-      const classId = Number(s.classId ?? s.class ?? 1)
+      const rawClassId = Number(s.classId ?? s.class ?? 1)
+      const classId =
+        Number.isInteger(rawClassId) && rawClassId >= 1 && rawClassId <= MAX_CLASS_ID
+          ? rawClassId
+          : 1
       const roll = Number(s.roll ?? i + 1)
-      if (!classId || classId < 1 || classId > 12) {
+      if (classId !== rawClassId) {
         issues.push(`সারি ${i + 1}: ক্লাস ${s.classId} সঠিক নয় — 1 ধরা হয়েছে`)
       }
       students.push({
         id: s.id ?? `${classId}_${roll}`,
-        classId: classId >= 1 && classId <= 12 ? classId : 1,
+        classId,
         roll: Number.isInteger(roll) && roll > 0 ? roll : i + 1,
         name: String(s.name).trim(),
         guardian: s.guardian ? String(s.guardian).trim() : undefined,
@@ -100,11 +109,6 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
       students,
       issues,
     }
-  }
-
-  // Case 3: Object with students field
-  if (parsed && typeof parsed === 'object' && Array.isArray(parsed.students)) {
-    return importJsonFile(new File([JSON.stringify({ ...parsed, classes: parsed.classes ?? existingClasses, school: parsed.school ?? existingSchool, gradingScale: parsed.gradingScale ?? existingScale })], 'temp.json', { type: 'application/json' }))
   }
 
   throw new Error('JSON ফরম্যাট চেনা যায়নি। Export করা JSON বা সঠিক ImportResult JSON দিন।')

@@ -21,25 +21,11 @@ export default function Login() {
     setBusy(true)
     const { error } = await signIn(email, password)
     if (error) {
-      const msg = error.message || ''
-      if (msg.includes('Email not confirmed') || msg.includes('email_not_confirmed') || msg.includes('confirm')) {
-        setError('আপনার ইমেইল নিশ্চিত করা হয়নি। অনুগ্রহ করে ইমেইলে পাঠানো লিংকে ক্লিক করুন, তারপর আবার লগইন করুন।')
-      } else if (msg.includes('Invalid login credentials') || msg.includes('Invalid login')) {
-        setError('লগইন ব্যর্থ: ইমেইল বা পাসওয়ার্ড ভুল।')
-      } else if (msg.includes('Email rate limit exceeded')) {
-        setError('অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।')
-      } else {
-        setError(msg || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
-      }
+      setError(error.message || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
     } else {
       navigate('/app', { replace: true })
     }
     setBusy(false)
-  }
-
-  const fillDemo = () => {
-    setEmail('demo@bejkhonda.edu.bd')
-    setPassword('demo123')
   }
 
   return (
@@ -111,21 +97,6 @@ export default function Login() {
               </button>
             </form>
 
-            <div className="mt-6 flex items-center gap-3">
-              <div className="flex-1 h-px bg-gray-100" />
-              <span className="text-xs text-gray-400">বা</span>
-              <div className="flex-1 h-px bg-gray-100" />
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-100 p-4">
-              <p className="text-xs font-semibold text-gray-700">ডেমো অ্যাকাউন্ট</p>
-              <p className="text-xs text-gray-500 mt-1">প্রথমবার? ডেমো দিয়ে টেস্ট করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
-              <button onClick={fillDemo} className="mt-3 w-full rounded-xl bg-white border border-gray-200 py-2.5 text-sm font-medium hover:bg-gray-50 transition-colors">
-                ডেমো তথ্য বসান
-              </button>
-              <p className="text-xs text-gray-400 mt-2">demo@bejkhonda.edu.bd / demo123</p>
-            </div>
-
             <p className="mt-6 text-center text-sm text-gray-600">
               অ্যাকাউন্ট নেই? <Link to="/signup" className="font-semibold text-gray-900 hover:underline">সাইন আপ করুন</Link>
             </p>
@@ -145,7 +116,7 @@ export default function Login() {
         <div className="relative flex flex-col justify-center p-12 max-w-xl">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium w-fit">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            ১-১২ ক্লাস • ১০০% অফলাইন
+            ১-৫ ক্লাস • ১০০% অফলাইন
           </div>
           <h2 className="text-4xl font-heading font-bold tracking-tight mt-6 leading-tight">
             স্কুল ম্যানেজমেন্ট<br />
@@ -154,8 +125,8 @@ export default function Login() {
           <p className="text-white/70 mt-4 leading-relaxed">হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। Excel/CSV/JSON থেকে ইমপোর্ট, এক ক্লিকে প্রিন্ট।</p>
           <div className="mt-8 grid grid-cols-3 gap-3 text-center">
             <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-              <div className="text-xl font-bold">১২</div>
-              <div className="text-xs text-white/70">ক্লাস</div>
+              <div className="text-xl font-bold">৫</div>
+              <div className="text-xs text-white/70">ক্লাস (১ম-৫ম)</div>
             </div>
             <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
               <div className="text-xl font-bold">∞</div>

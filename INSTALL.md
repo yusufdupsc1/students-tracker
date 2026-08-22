@@ -62,13 +62,18 @@ The app will be available at `http://localhost:5173`.
 
 ### 4. Seed the Database
 
-The database seeds automatically on first load via `predev` and `prebuild` hooks. To manually seed:
+The browser database seeds **automatically on first load** from the committed
+`src/data/seed.json` (the school's real data — no action needed).
+
+To regenerate that file from the Excel workbook (optional, local only): place
+`Result_Card_Bejkhonda_v3_3_FINAL.xlsx` in the repo root, then:
 
 ```bash
 npm run seed
 ```
 
-This reads `Result_Card_Bejkhonda_v3_3_FINAL.xlsx` and writes `src/data/seed.json`.
+Without the workbook the script exits cleanly, so `npm run dev`/`build` (which
+call it via `predev`/`prebuild`) always work.
 
 ---
 
@@ -169,18 +174,12 @@ If using the GitHub Actions deployment workflow, add these secrets to your repos
 
 ## Environment Variables
 
-Copy `.env.example` to `.env.local` for local development:
+**None required.** The app is fully client-side — data lives in the browser's
+IndexedDB, auth is local, and there is no backend. `.env.example` documents the
+optional local seed-regeneration tool only.
 
-```bash
-cp .env.example .env.local
-```
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `NODE_ENV` | No | `development` | Environment mode |
-| `APP_NAME` | No | `Bejkhonda School Tracker` | Application name |
-
-> **Note:** This app is fully client-side. No backend environment variables are required.
+> To regenerate `src/data/seed.json` from the school's Excel workbook, place
+> `Result_Card_Bejkhonda_v3_3_FINAL.xlsx` in the repo root and run `npm run seed`.
 
 ---
 

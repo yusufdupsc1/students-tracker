@@ -1,16 +1,19 @@
 /**
- * Local Auth — 100% in-browser lite database (IndexedDB via Dexie)
- * No external Supabase, no network. Data is created automatically when you open the site.
- * - Users stored in Dexie table `users`
- * - Session stored in localStorage `bejkhonda-session`
- * - Passwords hashed with SHA-256 (Web Crypto) before storage
+ * Local Auth — 100% in-browser (IndexedDB via Dexie + localStorage session).
+ * No external service, no network.
+ *
+ * - Users are stored in the Dexie table `users` (unique email).
+ * - Session is stored in localStorage under `bejkhonda-session`.
+ * - Passwords are hashed with SHA-256 over `${email}::${password}` — the email
+ *   is ALWAYS part of the hash input, for both signup and sign-in.
  */
 
 import { db, type LocalUser } from '../db/schema'
 import type { School } from '../types'
 
 const SESSION_KEY = 'bejkhonda-session'
-const USERS_KEY_FALLBACK = 'bejkhonda-users-fallback' // used only if IndexedDB blocked
+const USERS_KEY_FALLBACK = 'bejkhonda-users-fallback' // used only if IndexedDB is blocked
+const SCHOOL_KEY_FALLBACK = 'bejkhonda-school-fallback'
 
 export interface LocalAuthUser {
   id: string
@@ -29,36 +32,40 @@ export interface LocalProfile {
 }
 
 // ---------- crypto helpers ----------
+
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
+/**
+ * SHA-256 of `${salt}::${password}` (salt = email, lowercased).
+ * Falls back to a weak non-cryptographic hash only in environments without
+ * WebCrypto (test runner); it keeps deterministic behavior for tests.
+ */
 export async function hashPassword(password: string, salt: string = ''): Promise<string> {
-  // Salt with email when available to prevent rainbow tables across schools sharing device
-  const enc = new TextEncoder().encode(salt ? `${salt.toLowerCase()}::${password}` : password)
-  // Use Web Crypto if available (browser), fallback to simple hash in Node/tests
-  if (typeof crypto !== 'undefined' && (crypto as any).subtle) {
-    const buf = await (crypto as any).subtle.digest('SHA-256', enc)
+  const payload = salt ? `${salt.toLowerCase()}::${password}` : password
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
     return toHex(buf)
   }
-  // Fallback (Node < 19 or test env): simple JS hash — NOT secure but keeps build working
   let h = 0
-  for (let i = 0; i < password.length; i++) h = (Math.imul(31, h) + password.charCodeAt(i)) | 0
-  return 'fallback-' + Math.abs(h).toString(16) + '-' + btoa(password).slice(0, 12)
+  for (let i = 0; i < payload.length; i++) h = (Math.imul(31, h) + payload.charCodeAt(i)) | 0
+  return `fallback-${Math.abs(h).toString(16)}-${btoa(password).slice(0, 12)}`
 }
 
 export function generateId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return (crypto as any).randomUUID()
-  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function nowISO() {
+function nowISO(): string {
   return new Date().toISOString()
 }
 
 // ---------- session ----------
+
 export function getStoredSession(): LocalAuthUser | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY)
@@ -71,21 +78,22 @@ export function getStoredSession(): LocalAuthUser | null {
   }
 }
 
-export function setStoredSession(user: LocalAuthUser) {
+export function setStoredSession(user: LocalAuthUser): void {
   localStorage.setItem(SESSION_KEY, JSON.stringify(user))
 }
 
-export function clearStoredSession() {
+export function clearStoredSession(): void {
   localStorage.removeItem(SESSION_KEY)
 }
 
-// ---------- Dexie helpers ----------
-export async function findUserByEmail(email: string): Promise<LocalUser | undefined> {
+// ---------- storage helpers (Dexie first, localStorage fallback) ----------
+
+async function findUserByEmail(email: string): Promise<LocalUser | undefined> {
   const lowered = email.trim().toLowerCase()
   try {
     return await db.users.where('email').equals(lowered).first()
   } catch {
-    // IndexedDB may be blocked (private mode) — fallback to localStorage
+    // IndexedDB may be blocked (private mode) — fall back to localStorage.
     try {
       const raw = localStorage.getItem(USERS_KEY_FALLBACK)
       const arr: LocalUser[] = raw ? JSON.parse(raw) : []
@@ -96,11 +104,10 @@ export async function findUserByEmail(email: string): Promise<LocalUser | undefi
   }
 }
 
-async function saveUserToStore(user: LocalUser) {
+async function saveUserToStore(user: LocalUser): Promise<void> {
   try {
     await db.users.put(user)
   } catch {
-    // fallback
     const raw = localStorage.getItem(USERS_KEY_FALLBACK)
     const arr: LocalUser[] = raw ? JSON.parse(raw) : []
     const idx = arr.findIndex((u) => u.email === user.email)
@@ -110,7 +117,51 @@ async function saveUserToStore(user: LocalUser) {
   }
 }
 
+function fallbackSchool(schoolId: string): School {
+  return {
+    id: schoolId,
+    name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়',
+    village: '',
+    postOffice: '',
+    upazila: '',
+    district: ''
+  }
+}
+
+async function loadSchool(schoolId: string): Promise<School> {
+  try {
+    const school = await db.school.get(schoolId)
+    if (school) return school
+  } catch {
+    // fall through to localStorage fallback
+  }
+  try {
+    const raw = localStorage.getItem(SCHOOL_KEY_FALLBACK)
+    if (raw) {
+      const parsed = JSON.parse(raw) as School
+      if (parsed.id === schoolId) return parsed
+    }
+  } catch {
+    // fall through
+  }
+  return fallbackSchool(schoolId)
+}
+
+function toProfile(user: LocalUser, school: School): LocalProfile {
+  return {
+    id: user.id,
+    email: user.email,
+    full_name: user.fullName,
+    role: user.role,
+    school_id: user.schoolId,
+    school,
+    created_at: user.createdAt,
+    updated_at: user.updatedAt
+  }
+}
+
 // ---------- public API ----------
+
 export async function signUpLocal(
   email: string,
   password: string,
@@ -131,170 +182,77 @@ export async function signUpLocal(
   if (existing) throw new Error('এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে। লগইন করুন।')
 
   const passwordHash = await hashPassword(password, trimmedEmail)
-  // Use fixed 'school' id so it aligns with seedDatabase and Settings (single local school per device — simple, no multi-tenant complexity)
+  // Single local school per device: fixed 'school' id (aligns with seeding).
   const schoolId = 'school'
-  const userId = generateId()
 
-  // Check if school already exists (e.g., seeded default school)
-  let school: School | undefined
-  try {
-    school = await db.school.get(schoolId)
-  } catch {}
-  if (school) {
-    // Update school name to the newly signed-up school's name
-    school = { ...school, name: trimmedSchool }
-  } else {
-    school = {
-      id: schoolId,
-      name: trimmedSchool,
-      village: '',
-      postOffice: '',
-      upazila: '',
-      district: '',
-    }
-  }
+  let school = await loadSchool(schoolId).catch(() => fallbackSchool(schoolId))
+  school = { ...school, name: trimmedSchool }
 
   const user: LocalUser = {
-    id: userId,
+    id: generateId(),
     email: trimmedEmail,
     fullName: trimmedName,
     passwordHash,
     role: 'admin',
     schoolId,
     createdAt: nowISO(),
-    updatedAt: nowISO(),
+    updatedAt: nowISO()
   }
 
-  // Persist: school + user atomically via Dexie transaction
-  try {
-    await db.transaction('rw', db.school, db.users, async () => {
-      await db.school.put(school)
-      await saveUserToStore(user)
-    })
-  } catch {
-    // If Dexie transaction fails due to fallback, do manual
+  await db.transaction('rw', db.school, db.users, async () => {
+    await db.school.put(school)
+    await saveUserToStore(user)
+  }).catch(async () => {
+    // IndexedDB unavailable — mirror to localStorage so the account still works.
     await db.school.put(school).catch(() => {
-      const key = 'bejkhonda-school-fallback'
-      localStorage.setItem(key, JSON.stringify(school))
+      localStorage.setItem(SCHOOL_KEY_FALLBACK, JSON.stringify(school))
     })
     await saveUserToStore(user)
-  }
+  })
 
-  const authUser: LocalAuthUser = { id: userId, email: trimmedEmail }
-  const profile: LocalProfile = {
-    id: userId,
-    email: trimmedEmail,
-    full_name: trimmedName,
-    role: 'admin',
-    school_id: schoolId,
-    school,
-    created_at: user.createdAt,
-    updated_at: user.updatedAt,
-  }
-
+  const authUser: LocalAuthUser = { id: user.id, email: trimmedEmail }
   setStoredSession(authUser)
-  return { user: authUser, profile }
+  return { user: authUser, profile: toProfile(user, school) }
 }
 
-export async function signInLocal(email: string, password: string): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
+export async function signInLocal(
+  email: string,
+  password: string
+): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
   const trimmedEmail = email.trim().toLowerCase()
   if (!trimmedEmail || !password) throw new Error('ইমেইল ও পাসওয়ার্ড দিন')
 
   const stored = await findUserByEmail(trimmedEmail)
   if (!stored) throw new Error('অ্যাকাউন্ট পাওয়া যায়নি। সাইন আপ করুন।')
 
-  const hash = await hashPassword(password)
+  // Same salt as signup (email) — without this, sign-in could never match.
+  const hash = await hashPassword(password, trimmedEmail)
   if (hash !== stored.passwordHash) throw new Error('পাসওয়ার্ড ভুল হয়েছে।')
 
-  // Load school
-  let school: School | undefined
-  try {
-    school = await db.school.get(stored.schoolId)
-  } catch {
-    school = undefined
-  }
-  if (!school) {
-    // Fallback from localStorage
-    try {
-      const raw = localStorage.getItem('bejkhonda-school-fallback')
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (parsed.id === stored.schoolId) school = parsed
-      }
-    } catch {}
-  }
-  if (!school) {
-    school = { id: stored.schoolId, name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '' }
-  }
-
+  const school = await loadSchool(stored.schoolId)
   const authUser: LocalAuthUser = { id: stored.id, email: stored.email }
-  const profile: LocalProfile = {
-    id: stored.id,
-    email: stored.email,
-    full_name: stored.fullName,
-    role: stored.role,
-    school_id: stored.schoolId,
-    school,
-    created_at: stored.createdAt,
-    updated_at: stored.updatedAt,
-  }
-
   setStoredSession(authUser)
-  return { user: authUser, profile }
+  return { user: authUser, profile: toProfile(stored, school) }
 }
 
 export async function loadProfileLocal(userId: string): Promise<LocalProfile | null> {
-  // Find user by id
   let user: LocalUser | undefined
   try {
     user = await db.users.get(userId)
   } catch {
-    // fallback scan
-    const raw = localStorage.getItem(USERS_KEY_FALLBACK)
-    if (raw) {
-      const arr: LocalUser[] = JSON.parse(raw)
-      user = arr.find((u) => u.id === userId)
+    try {
+      const raw = localStorage.getItem(USERS_KEY_FALLBACK)
+      if (raw) user = (JSON.parse(raw) as LocalUser[]).find((u) => u.id === userId)
+    } catch {
+      user = undefined
     }
   }
   if (!user) return null
 
-  let school: School | undefined
-  try {
-    school = await db.school.get(user.schoolId)
-  } catch {}
-  if (!school) {
-    const raw = localStorage.getItem('bejkhonda-school-fallback')
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw)
-        if (parsed.id === user.schoolId) school = parsed
-      } catch {}
-    }
-  }
-  if (!school) school = { id: user.schoolId, name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '' }
-
-  return {
-    id: user.id,
-    email: user.email,
-    full_name: user.fullName,
-    role: user.role,
-    school_id: user.schoolId,
-    school,
-    created_at: user.createdAt,
-    updated_at: user.updatedAt,
-  }
+  const school = await loadSchool(user.schoolId)
+  return toProfile(user, school)
 }
 
-export async function signOutLocal() {
+export async function signOutLocal(): Promise<void> {
   clearStoredSession()
-}
-
-// Optional helper to list all local users (for debug)
-export async function listLocalUsers(): Promise<LocalUser[]> {
-  try {
-    return await db.users.toArray()
-  } catch {
-    const raw = localStorage.getItem(USERS_KEY_FALLBACK)
-    return raw ? JSON.parse(raw) : []
-  }
 }

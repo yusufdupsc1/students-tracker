@@ -2,243 +2,127 @@
 
 ## Overview
 
-Bejkhonda School Tracker is an offline-first Progressive Web App (PWA) built with React, TypeScript, and Dexie.js. It requires no backend server — all data persists in the browser's IndexedDB.
+Bejkhonda School Tracker is an **offline-first Progressive Web App (PWA)** built
+with React, TypeScript, and Dexie.js. It requires no backend — all data persists
+in the browser's IndexedDB. It serves a primary school: **classes 1–5**.
 
-## Design Principles
+## Design principles
 
-1. **Offline-first** — Works without internet after first load
-2. **Privacy-first** — No data leaves the device; no tracking, no cookies
-3. **Mobile-first** — Responsive design optimized for smartphones
-4. **Bengali-first** — Native Bengali UI with proper font rendering
-5. **Zero-config** — No database setup, no environment variables, no build steps
+1. **Offline-first** — works without internet after first load (Workbox precache)
+2. **Privacy-first** — no data leaves the device; no tracking, no cookies
+3. **Mobile-first** — responsive, Bengali-first UI with self-hosted fonts
+4. **Single source of truth** — domain types in `src/types`, grading rules in
+   `src/lib/calculations.ts`, class scope in `src/lib/classes.ts`
+5. **Zero-config** — no database setup, no environment variables
 
-## System Architecture
+## System architecture
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                     Browser (Client)                      │
+│                     Browser (Client)                     │
 │                                                          │
-│  ┌─────────────┐    ┌──────────────┐    ┌─────────────┐ │
-│  │   React     │────▶│   Dexie.js   │────▶│  IndexedDB  │ │
-│  │ Components  │    │  (ORM Layer) │    │  (Browser)  │ │
-│  └─────────────┘    └──────────────┘    └─────────────┘ │
-│         │                    │                         │
-│         │                    ▼                         │
-│         │           ┌──────────────┐                   │
-│         │           │  Snapshot    │                   │
-│         │           │  System      │                   │
-│         │           └──────────────┘                   │
-│         │                    │                         │
-│         ▼                    ▼                         │
-│  ┌─────────────┐    ┌──────────────┐                   │
-│  │   Service   │    │   Import/    │                   │
-│  │   Worker    │    │   Export     │                   │
-│  │  (PWA)      │    │  (XLSX/JSON) │                   │
-│  └─────────────┘    └──────────────┘                   │
+│  ┌────────────┐    ┌──────────────┐    ┌──────────────┐ │
+│  │   React    │───▶│  Dexie.js    │───▶│  IndexedDB   │ │
+│  │  (pages +  │    │  (ORM layer) │    │ bejkhonda-   │ │
+│  │ components)│    └──────────────┘    │ school-v2    │ │
+│  └─────┬──────┘                        └──────────────┘ │
+│        │                                                 │
+│  ┌─────▼──────────────────────────────────────────────┐  │
+│  │ lib/ — pure business logic (no UI)                 │  │
+│  │  calculations · classes · imports · backup ·       │  │
+│  │  localAuth · factoryReset · persistence            │  │
+│  └────────────────────────────────────────────────────┘  │
+│        │                                                 │
+│  ┌─────▼──────┐   ┌──────────────────────────────────┐  │
+│  │  Workbox   │   │  localStorage: session, recent   │  │
+│  │ service    │   │  searches, app version           │  │
+│  │ worker     │   └──────────────────────────────────┘  │
+│  └────────────┘                                          │
 └─────────────────────────────────────────────────────────┘
+         (no server — zero network calls at runtime)
 ```
 
-## Data Layer
+## Startup sequence (`src/main.tsx`)
 
-### Database Schema
+1. **Factory-reset check** (`lib/factoryReset.ts`) — compares `package.json`
+   version with the stored one; on mismatch, wipes all local storage once and
+   reloads (the safe path for breaking migrations).
+2. **IndexedDB health check** + `navigator.storage.persist()` request.
+3. **Seed** (`db/seed.ts`) — if `classes` is empty, load `src/data/seed.json`
+   (real school data); then `ensurePrimaryClassesOnly()` (1–5 exist, empty 6+
+   removed).
+4. **React render** — `App` gates the UI behind an init promise (splash screen),
+   registers the service worker.
 
-```typescript
-// src/db/schema.ts
+## Routing (`src/App.tsx`)
 
-school: Table<School, string>          // Single row, keyed by 'school'
-gradingScale: Table<GradingScaleRow, number>  // minPercent as primary key
-classes: Table<ClassConfig, number>     // One per class (id 1..5)
-students: Table<Student, string>        // id = `${classId}_${roll}`
-mtrRecords: Table<MTRRecord, string>    // One per student per term
-snapshots: Table<Snapshot, number>      // Auto-backup points (keep last 5)
-```
+| Route | Page | Access |
+|-------|------|--------|
+| `/` | Landing (marketing) | public |
+| `/login`, `/signup` | Local auth | public |
+| `/app` | **FLN Command Center** (dashboard) | protected |
+| `/app/roster` | Class roster (CRUD) | protected |
+| `/app/report-card` | Report cards (single/batch, print) | protected |
+| `/app/mtr` | MTR entry / summary / official form | protected |
+| `/app/search` | Student search | protected |
+| `/app/import` | Import, export, backup, snapshots | protected |
+| `/app/qr-ids` | Student QR IDs | protected |
+| `/app/settings` | School profile, scale, subjects, reset | protected |
 
-### Data Flow
+All `/app/*` routes are wrapped in `FLNTheme` (dark command-center chrome) →
+`ProtectedRoute` (local session check) → `Layout` (sidebar + mobile nav).
+Pages are lazy-loaded with `Suspense` + `ErrorBoundary`.
 
-1. **Initial Load:** `seedDatabase()` checks if DB is empty → loads `src/data/seed.json` (generated from spreadsheet)
-2. **User Import:** User selects `.xlsx` → `importXlsxFile()` parses → preview → `applyImport()` writes to IndexedDB
-3. **Auto-save:** Settings changes trigger immediate `db.school.put()` / `db.gradingScale.bulkPut()`
-4. **Snapshot:** Before destructive operations, `captureSnapshot()` saves current state (keeps last 5)
-5. **Restore:** `restoreSnapshot()` rolls back to a previous snapshot
+## Data layer
 
-### Offline Strategy
+- **One database, natural primary keys** (`db/schema.ts`): `school(id)`,
+  `gradingScale(minPercent)`, `classes(id)`, `students(id, &[classId+roll])`,
+  `mtrRecords(id)`, `snapshots(++id)`, `users(id, &email)`. `schoolId` is a plain
+  index — the app is a single local school, and queries are global.
+- **Business rules** (`lib/calculations.ts`): blank mark = *Incomplete* (never
+  0); subject-wise fail below the scale's pass threshold; average % uses the full
+  denominator; merit rank uses competition ranking.
+- **Snapshots** (`db/snapshots.ts`): automatic snapshot (max 5, 4 MB guard)
+  before every destructive op (import, backup restore, snapshot restore) → undo.
+- **Import pipeline**: file → parser (xlsx/csv/json) → `ImportResult` preview
+  with per-row warnings → user confirms → atomic `applyImport`.
+- **Backup**: full JSON (`lib/backup.ts`) and encrypted JSON
+  (AES-256-GCM + PBKDF2, `lib/encryptedBackup.ts`).
 
-- **No backend** — All state is client-side
-- **Service Worker** — Precaches all assets (JS, CSS, fonts, icons) on first load
-- **Cache-first** — Subsequent loads hit the service worker cache instantly
-- **Background sync** — Not implemented (data never needs to sync to server)
+## Auth
 
-## Frontend Architecture
+Local only (`lib/localAuth.ts`): users in Dexie, session in localStorage,
+passwords `SHA-256(email::password)` via WebCrypto (same salt on signup and
+sign-in). Multi-tab session sync via the `storage` event.
 
-### Routing
+## Code splitting
 
-```typescript
-// src/App.tsx
-<Routes>
-  <Route path="/" element={<Layout />}>
-    <Route index element={<Dashboard />} />
-    <Route path="roster" element={<ClassRoster />} />
-    <Route path="report-card" element={<ReportCard />} />
-    <Route path="mtr" element={<MtrTracking />} />
-    <Route path="search" element={<StudentSearch />} />
-    <Route path="import" element={<Import />} />
-    <Route path="settings" element={<Settings />} />
-  </Route>
-</Routes>
-```
-
-### State Management
-
-- **Local state:** `useState` / `useReducer` for component-level state
-- **Server state:** `useLiveQuery` from `dexie-react-hooks` for reactive DB queries
-- **URL state:** `useSearchParams` for filters and deep-linking
-- **No global state manager** — Dexie is the single source of truth
-
-### Component Hierarchy
-
-```
-Layout
-├── Desktop Sidebar (md:flex)
-│   ├── Logo
-│   ├── Primary Nav
-│   └── Secondary Nav
-├── Mobile Topbar (md:hidden)
-├── Skip Link (a11y)
-├── Main Content Area
-│   └── <Outlet /> (route pages)
-└── Mobile Bottom Nav (md:hidden)
-    └── Bottom Sheet ("আরও" menu)
-```
-
-### Code Splitting
-
-```typescript
-// src/App.tsx
-const ClassRoster = React.lazy(() => import('./pages/ClassRoster'))
-const ReportCard = React.lazy(() => import('./pages/ReportCard'))
-const MtrTracking = React.lazy(() => import('./pages/MtrTracking'))
-const StudentSearch = React.lazy(() => import('./pages/StudentSearch'))
-const Import = React.lazy(() => import('./pages/Import'))
-const Settings = React.lazy(() => import('./pages/Settings'))
-```
-
-Manual chunks in `vite.config.ts`:
+`React.lazy` per page; manual chunks in `vite.config.ts`:
 - `vendor` — React, ReactDOM, React Router
-- `dexie` — Dexie.js + hooks
-- `recharts` — Charting library
-- `xlsx` — SheetJS spreadsheet parser
+- `dexie` — Dexie + hooks
+- `xlsx` — SheetJS (only loaded when importing Excel)
+- `qrcode` — QR generation
 
-## Styling Architecture
+## Styling
 
-### Design System
+- Tailwind CSS 3, design tokens in `tailwind.config.js`
+  (`bd-green`, `bd-red`, `gold`).
+- Self-hosted fonts: Hind Siliguri (primary) + Noto Sans Bengali (fallback),
+  split by `unicode-range`, `font-display: swap`.
+- Print stylesheet (`print.css`) for report cards and the MTR official form.
 
-- **Framework:** Tailwind CSS 3.4
-- **Design:** Glassmorphism (translucent cards, backdrop blur)
-- **Colors:** Bangladeshi flag palette (red `#811B22`, green `#006a4e`)
-- **Typography:** Hind Siliguri (primary) + Noto Sans Bengali (fallback)
+## Testing
 
-### Key Classes
-
-| Class | Purpose |
-|-------|---------|
-| `glass-card` | Desktop-only glassmorphism card |
-| `glass-card-subtle` | Subtle glass effect for secondary content |
-| `glass-input` | Styled input with focus states |
-| `app-sidebar` | Desktop sidebar layout |
-| `app-bottomnav` | Mobile bottom tab bar |
-| `app-topbar` | Mobile sticky header |
-| `no-print` | Hidden in print mode |
-
-### Responsive Breakpoints
-
-- Mobile: `< 768px` — bottom nav, stacked layout
-- Desktop: `≥ 768px` — sidebar, horizontal layout
-
-## Import/Export Pipeline
-
-### Spreadsheet Import Flow
-
-```
-User selects .xlsx
-        │
-        ▼
-parseWorkbook()          // SheetJS reads workbook
-        │
-        ▼
-validateImport()         // Check required sheets, warn on issues
-        │
-        ▼
-Preview UI               // Show school, students, classes, scale
-        │
-        ▼
-captureSnapshot()        // Save current DB state (undo safety)
-        │
-        ▼
-applyImport()            // Clear + bulk insert into IndexedDB
-```
-
-### Backup Format
-
-```json
-{
-  "school": { "id": "school", "name": "...", ... },
-  "gradingScale": [{ "minPercent": 80, "gpa": 5.0, "grade": "A+" }],
-  "classes": [{ "id": 1, "name": "প্রথম", "subjects": [...] }],
-  "students": [{ "id": "1_1", "classId": 1, "roll": 1, ... }]
-}
-```
-
-## PWA Configuration
-
-### Service Worker
-
-- **Plugin:** `vite-plugin-pwa`
-- **Strategy:** Precaching (all assets cached on install)
-- **Manifest:** `manifest.webmanifest` with app metadata
-- **Icons:** 192px, 512px, 512px maskable
-
-### Offline Behavior
-
-1. First load: app + SW install, all assets precached
-2. Subsequent loads: instant from cache
-3. No network requests after first load
-4. IndexedDB persists across sessions
+- **Vitest** (jsdom + fake-indexeddb): calculations, imports, backup/restore,
+  snapshots, local auth (incl. signup→signin regression), seed migration,
+  class scope.
+- **Playwright** (E2E): public pages render, protected routes redirect,
+  zero console errors.
+- **CI** (GitHub Actions): typecheck → tests → build → E2E → Lighthouse.
 
 ## Performance
 
-### Bundle Size
-
-| Chunk | Size (gzipped) |
-|-------|---------------|
-| `index` (app shell) | ~5 KB |
-| `vendor` (React + Router) | ~80 KB |
-| `dexie` | ~33 KB |
-| `recharts` | ~77 KB |
-| `xlsx` | ~143 KB |
-| **Total** | **~338 KB** |
-
-### Optimizations
-
-- Route-level code splitting (`React.lazy`)
-- Font subsetting with `unicode-range`
-- `font-display: swap` for instant text
-- Image/video: none (text-only app)
-- Service worker precache for offline
-
-## Security Considerations
-
-- **No external API calls** — zero attack surface for data exfiltration
-- **Content Security Policy:** Not explicitly set (relies on Vercel defaults)
-- **XSS:** React's JSX escaping + no `dangerouslySetInnerHTML`
-- **IndexedDB:** Origin-scoped, no cross-origin access
-- **Service Worker:** Serves only local assets
-
-## Future Architecture Considerations
-
-| Feature | Architecture Impact |
-|---------|---------------------|
-| Multi-school support | Add `schoolId` to all tables, change PK strategy |
-| Cloud backup | Add sync layer with conflict resolution |
-| Authentication | Add service worker + token-based auth (out of scope for current PWA) |
-| Real-time collaboration | WebSocket or WebRTC (not needed for single-user offline app) |
-| QR code IDs | Client-side generation with `qrcode` lib (already in package.json) |
+Production precache ≈ **1.58 MB** (39 entries). Route-level code splitting keeps
+the initial load to app shell + dexie + vendor; xlsx/qrcode load on demand.
+Optimizations: font subsetting, `font-display: swap`, low-FPS decorative favicon
+animation (paused when hidden).

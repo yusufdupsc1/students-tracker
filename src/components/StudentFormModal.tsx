@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { Student } from '../types'
+import { CLASS_LIST } from '../lib/classes'
 
 export type FormState = {
   id: string | null
@@ -10,7 +11,6 @@ export type FormState = {
   village: string
   attendance: string
   section: string
-  group: string
   gender: string
   dob: string
   phone: string
@@ -32,14 +32,13 @@ export function emptyForm(classId: number, active: { name: string }[]): FormStat
     village: '',
     attendance: '',
     section: '',
-    group: '',
     gender: '',
     dob: '',
     phone: '',
     bloodGroup: '',
     religion: '',
     address: '',
-    marks,
+    marks
   }
 }
 
@@ -57,15 +56,14 @@ export function studentToForm(s: Student, active: { name: string }[]): FormState
     guardian: s.guardian ?? '',
     village: s.village ?? '',
     attendance: s.attendance != null ? String(s.attendance) : '',
-    section: (s as any).section ?? '',
-    group: (s as any).group ?? '',
-    gender: (s as any).gender ?? '',
-    dob: (s as any).dob ?? '',
-    phone: (s as any).phone ?? '',
-    bloodGroup: (s as any).bloodGroup ?? '',
-    religion: (s as any).religion ?? '',
-    address: (s as any).address ?? '',
-    marks,
+    section: s.section ?? '',
+    gender: s.gender ?? '',
+    dob: s.dob ?? '',
+    phone: s.phone ?? '',
+    bloodGroup: s.bloodGroup ?? '',
+    religion: s.religion ?? '',
+    address: s.address ?? '',
+    marks
   }
 }
 
@@ -96,13 +94,13 @@ export function StudentFormModal({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // Build dynamic class options from classNames prop or fallback 1-12
+  // Class options come from the app's class config (1–5) or the shared list.
   const classOptions = classNames
     ? Object.keys(classNames)
         .map(Number)
         .filter((n) => n > 0 && Number.isInteger(n))
         .sort((a, b) => a - b)
-    : Array.from({ length: 12 }, (_, i) => i + 1)
+    : [...CLASS_LIST]
 
   return (
     <div className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-0 md:p-4">
@@ -165,20 +163,6 @@ export function StudentFormModal({
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">গ্রুপ (9-12)</span>
-              <select
-                value={form.group}
-                onChange={(e) => setForm({ ...form, group: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="Science">Science</option>
-                <option value="Arts">Arts</option>
-                <option value="Commerce">Commerce</option>
-                <option value="General">General</option>
-              </select>
-            </label>
             <label className="text-sm">
               <span className="text-gray-600">লিঙ্গ</span>
               <select
@@ -305,7 +289,7 @@ export function StudentFormModal({
           </div>
 
           <div className="pt-2 border-t border-gray-100">
-            <div className="text-sm font-medium text-gray-700 mb-2">নম্বর (প্রতি বিষয়) — সব ক্লাস 1-12 এর জন্য</div>
+            <div className="text-sm font-medium text-gray-700 mb-2">নম্বর (প্রতি বিষয়) — শ্রেণি ১-৫</div>
             {active.length === 0 ? (
               <p className="text-xs text-gray-400">এই ক্লাসে কোনো সক্রিয় বিষয় নেই — Settings থেকে বিষয় যোগ করুন।</p>
             ) : (

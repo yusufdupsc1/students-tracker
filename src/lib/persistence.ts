@@ -48,12 +48,13 @@ export async function checkIndexedDBHealth(): Promise<{ available: boolean; erro
     if (!('indexedDB' in window)) {
       return { available: false, error: 'IndexedDB not available' }
     }
-    // Try to open a test DB
-    const test = window.indexedDB.open('health-check-' + Date.now(), 1)
+    // Try to open (then delete) a throwaway test DB.
+    const dbName = 'bejkhonda-health-check-' + Date.now()
+    const test = window.indexedDB.open(dbName, 1)
     await new Promise<void>((resolve, reject) => {
       test.onsuccess = () => {
         test.result.close()
-        window.indexedDB.deleteDatabase('health-check-' + Date.now())
+        window.indexedDB.deleteDatabase(dbName)
         resolve()
       }
       test.onerror = () => reject(test.error)
@@ -63,14 +64,4 @@ export async function checkIndexedDBHealth(): Promise<{ available: boolean; erro
   } catch (e) {
     return { available: false, error: (e as Error).message }
   }
-}
-
-// Estimate remaining storage and warn if low
-export async function getStorageWarning(): Promise<string | null> {
-  const status = await storageStatus()
-  if (!status) return null
-  if (status.usagePercent > 90) return `স্টোরেজ প্রায় পূর্ণ (${status.usagePercent}%) — ব্যাকআপ নিন`
-  if (status.usagePercent > 80) return `স্টোরেজ ${status.usagePercent}% ব্যবহৃত`
-  if (!status.persisted) return 'স্থায়ী স্টোরেজ অনুমোদিত নয় — ব্রাউজার চাপের সময় ডেটা মুছতে পারে'
-  return null
 }

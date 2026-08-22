@@ -1,4 +1,5 @@
 import { db } from '../db/schema'
+import { withSchoolId } from './importXlsx'
 import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord } from '../types'
 
 export interface Backup {
@@ -76,11 +77,11 @@ export async function applyBackup(json: string): Promise<void> {
       await db.classes.clear()
       await db.students.clear()
       await db.mtrRecords.clear()
-      if (data.school) await db.school.put(data.school)
-      await db.gradingScale.bulkPut(data.gradingScale ?? [])
-      await db.classes.bulkPut(data.classes ?? [])
-      await db.students.bulkPut(data.students ?? [])
-      await db.mtrRecords.bulkPut(data.mtrRecords ?? [])
+      if (data.school) await db.school.put({ ...data.school, id: 'school' })
+      await db.gradingScale.bulkPut(withSchoolId(data.gradingScale ?? []))
+      await db.classes.bulkPut(withSchoolId(data.classes ?? []))
+      await db.students.bulkPut(withSchoolId(data.students ?? []))
+      await db.mtrRecords.bulkPut(withSchoolId(data.mtrRecords ?? []))
     }
   )
 }

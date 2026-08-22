@@ -1,21 +1,18 @@
 import { useState, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
-import { useAuth } from '../contexts/AuthContext'
 import QRCode from 'qrcode'
 
 import { CLASS_NAMES } from '../lib/classes'
 
 export default function QrIds() {
-  const { profile } = useAuth()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [classId, setClassId] = useState(1)
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as any[])
   const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({})
 
   const students = useLiveQuery(
-    () => schoolId ? db.students.where('schoolId').equals(schoolId).and(s => s.classId === classId).toArray() : db.students.where('classId').equals(classId).toArray(),
-    [schoolId, classId]
+    () => db.students.where('classId').equals(classId).toArray(),
+    [classId]
   )
 
   const sorted = useMemo(
@@ -24,7 +21,9 @@ export default function QrIds() {
   )
 
   const generateQr = async (studentId: string) => {
-    const data = JSON.stringify({ id: studentId, ts: Date.now() })
+    // Stable payload — the QR is the student's ID, so it must not change
+    // between scans (no timestamp).
+    const data = JSON.stringify({ school: 'bejkhonda', studentId })
     const url = await QRCode.toDataURL(data, {
       width: 256,
       margin: 2,

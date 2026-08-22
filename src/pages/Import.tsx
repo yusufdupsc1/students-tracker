@@ -8,16 +8,9 @@ import { encryptBackup, decryptBackup, type EncryptedBackup } from '../lib/encry
 import { db } from '../db/schema'
 import { captureSnapshot, restoreSnapshot } from '../db/snapshots'
 import { storageStatus } from '../lib/persistence'
-import { getActiveSubjects } from '../lib/calculations'
-import { StudentFormModal, emptyForm, type FormState } from '../components/StudentFormModal'
 import { CLASS_NAMES } from '../lib/classes'
-import { useAuth } from '../contexts/AuthContext'
-import type { Student } from '../types'
 
 export default function Import() {
-  const { profile } = useAuth()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-
   // Unified file import (xlsx / csv / json)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [fileName, setFileName] = useState('')
@@ -42,25 +35,6 @@ export default function Import() {
     quota: number
     persisted: boolean
   } | null>(null)
-
-  // Manual Add Student (independent of import)
-  const [addModal, setAddModal] = useState<FormState | null>(null)
-  const [addError, setAddError] = useState('')
-  const [addClassId, setAddClassId] = useState(1)
-  const addClassConfig = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === addClassId).first() : db.classes.get(addClassId)),
-    [schoolId, addClassId]
-  )
-  // For manual add modal: react to the class selected inside the modal as well
-  const effectiveAddClassId = addModal?.classId ?? addClassId
-  const modalClassConfig = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === effectiveAddClassId).first() : db.classes.get(effectiveAddClassId)),
-    [schoolId, effectiveAddClassId]
-  )
-  const addActive = useMemo(() => {
-    const cfg = modalClassConfig ?? addClassConfig
-    return cfg ? getActiveSubjects(cfg) : []
-  }, [modalClassConfig, addClassConfig])
 
   const snapshots = useLiveQuery(
     () => db.snapshots.orderBy('createdAt').reverse().toArray(),
@@ -153,77 +127,6 @@ export default function Import() {
       setError('ডেটা সংরক্ষণে সমস্যা হয়েছে।')
     } finally {
       setBusy(false)
-    }
-  }
-
-  // Manual Add Student handlers (consistent with ClassRoster)
-  function openAdd() {
-    setAddError('')
-    setAddModal(emptyForm(addClassId, addActive))
-  }
-
-  async function handleManualSave() {
-    if (!addModal) return
-    const targetClassId = addModal.classId
-    const targetConfig = await db.classes.get(targetClassId)
-    const targetActive = targetConfig ? getActiveSubjects(targetConfig) : addActive
-    const rollNum = Number(addModal.roll)
-    if (!Number.isInteger(rollNum) || rollNum < 1) {
-      setAddError('রোল সঠিক নয়')
-      return
-    }
-    if (!addModal.name.trim()) {
-      setAddError('নাম আবশ্যক')
-      return
-    }
-    const attendanceRaw = addModal.attendance.trim()
-    const attendance = attendanceRaw === '' ? undefined : Number(attendanceRaw)
-    if (attendance != null && (!Number.isFinite(attendance) || attendance < 0 || attendance > 100)) {
-      setAddError('উপস্থিতি ০–১০০')
-      return
-    }
-    const marks: Record<string, number | null> = {}
-    for (const s of targetActive) {
-      const raw = addModal.marks[s.name]?.trim() ?? ''
-      if (raw === '') marks[s.name] = null
-      else {
-        const n = Number(raw)
-        if (!Number.isFinite(n) || n < 0 || n > s.fullMarks) {
-          setAddError(`${s.name}: ০–${s.fullMarks}`)
-          return
-        }
-        marks[s.name] = n
-      }
-    }
-    const id = `${targetClassId}_${rollNum}`
-    const student: Student = {
-      id,
-      classId: targetClassId,
-      roll: rollNum,
-      name: addModal.name.trim(),
-      guardian: addModal.guardian.trim() || undefined,
-      village: addModal.village.trim() || undefined,
-      attendance,
-      marks,
-      section: addModal.section.trim() || undefined,
-      group: addModal.group.trim() || undefined,
-      gender: (addModal.gender as any) || undefined,
-      dob: addModal.dob.trim() || undefined,
-      phone: addModal.phone.trim() || undefined,
-      bloodGroup: addModal.bloodGroup.trim() || undefined,
-      religion: addModal.religion.trim() || undefined,
-      address: addModal.address.trim() || undefined,
-    }
-    try {
-      await db.transaction('rw', db.students, db.mtrRecords, async () => {
-        if (addModal.id && addModal.id !== id) await db.students.delete(addModal.id)
-        await db.students.put(student)
-      })
-      setAddModal(null)
-      setAddError('')
-    } catch (e) {
-      if (e instanceof Error && e.name === 'ConstraintError') setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
-      else setAddError('সংরক্ষণে সমস্যা')
     }
   }
 
@@ -327,30 +230,11 @@ export default function Import() {
     <section className="space-y-6">
       <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ইমপোর্ট ও ব্যাকআপ</h1>
 
-      {/* Manual Add Student — independent of import, consistent across app */}
-      <div className="glass-card p-6 border-2 border-bd-green-200">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
-        <div className="flex flex-wrap gap-3 items-center">
-          <select value={String(addClassId)} onChange={(e) => setAddClassId(Number(e.target.value))} className="glass-input">
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
-              <option key={c} value={c}>
-                {CLASS_NAMES[c]} ({c})
-              </option>
-            ))}
-          </select>
-          <button onClick={openAdd} className="btn-primary">
-            + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
-          </button>
-          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
-        </div>
-      </div>
-
       {/* Unified import: xlsx / csv / json */}
       <div className="glass-card p-6">
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ফাইল থেকে ইমপোর্ট — .xlsx / .csv / .json</h2>
         <p className="text-sm text-gray-500 mb-4">
-          একই ফ্লোতে তিন ফরম্যাট সাপোর্টেড। ফাইল নির্বাচন করুন → প্রিভিউ → প্রতিস্থাপন। সব ক্লাস (1-12) সাপোর্টেড।
+          একই ফ্লোতে তিন ফরম্যাট সাপোর্টেড। ফাইল নির্বাচন করুন → প্রিভিউ → প্রতিস্থাপন। সব ক্লাস (১-৫) সাপোর্টেড।
         </p>
 
         <div className="flex flex-wrap gap-2 mb-3 text-xs">
@@ -436,7 +320,7 @@ export default function Import() {
 
         {done && (
           <div className="mt-4 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-12) প্রযোজ্য।
+            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (১-৫) প্রযোজ্য।
           </div>
         )}
       </div>
@@ -596,20 +480,6 @@ export default function Import() {
         )}
       </div>
 
-      {addModal && (
-        <StudentFormModal
-          form={addModal}
-          setForm={setAddModal}
-          active={addActive}
-          onClose={() => {
-            setAddModal(null)
-            setAddError('')
-          }}
-          onSave={handleManualSave}
-          error={addError}
-          classNames={CLASS_NAMES}
-        />
-      )}
     </section>
   )
 }

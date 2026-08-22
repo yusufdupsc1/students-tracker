@@ -9,13 +9,12 @@ import { seedDatabase } from './db/seed'
 import { requestPersistentStorage, checkIndexedDBHealth } from './lib/persistence'
 import { allyFactoryResetIfNeeded } from './lib/factoryReset'
 
-// Ally factory reset check — runs before init, non-blocking
-// We start it immediately but don't use top-level await (not supported in es2020)
+// Versioned factory-reset check — runs before init, non-blocking.
+// If a new version triggered a reset, the page reloads; skip seeding in that case.
 let factoryResetDone = false
 const factoryResetPromise = allyFactoryResetIfNeeded()
   .then((done) => {
     factoryResetDone = done
-    if (done) console.log('[Main] Factory reset ally done — waiting for reload...')
     return done
   })
   .catch(() => false)

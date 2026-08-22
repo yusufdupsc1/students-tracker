@@ -1,34 +1,46 @@
-import { writeFileSync, mkdirSync } from 'node:fs'
+/**
+ * Regenerate src/data/seed.json from the school's Excel workbook.
+ *
+ * The workbook (Result_Card_Bejkhonda_*.xlsx) is NOT committed to the repo.
+ * To regenerate the baked seed, place the workbook at the repo root and run:
+ *
+ *   npm run seed
+ *
+ * If the workbook is absent, the script exits 0 and leaves the existing
+ * seed.json untouched (keeps CI and fresh checkouts working).
+ */
+import { existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const XLSX = require('xlsx')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const XLSX_PATH = resolve(ROOT, 'Result_Card_Bejkhonda_v3_3_FINAL.xlsx')
 
-// One sheet per class + a 'Settings' sheet. Coordinates are 0-indexed (A1 = {r:0,c:0}).
+if (!existsSync(XLSX_PATH)) {
+  console.log(
+    `[seed] Workbook not found at ${XLSX_PATH}. ` +
+      'Keeping existing src/data/seed.json. To regenerate, place the workbook in the repo root and re-run `npm run seed`.'
+  )
+  process.exit(0)
+}
+
+const XLSX = require('xlsx')
+
+// One sheet per primary class (1–5). Coordinates are 0-indexed (A1 = {r:0,c:0}).
 const CLASS_SHEETS = [
   ['প্রথম', 1],
   ['দ্বিতীয়', 2],
   ['তৃতীয়', 3],
   ['চতুর্থ', 4],
-  ['পঞ্চম', 5],
-  ['ষষ্ঠ', 6],
-  ['সপ্তম', 7],
-  ['অষ্টম', 8],
-  ['নবম', 9],
-  ['দশম', 10],
-  ['একাদশ', 11],
-  ['দ্বাদশ', 12]
+  ['পঞ্চম', 5]
 ]
 
 const C = {
   roll: 1, // B
-  merit: 2, // C (computed, not stored)
   name: 3, // D
   guardian: 4, // E
   village: 5, // F
@@ -36,16 +48,13 @@ const C = {
 }
 
 function slug(name) {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
 function num(v) {
   if (v == null || v === '') return null
   const n = Number(v)
-  return isNaN(n) ? null : n
+  return Number.isNaN(n) ? null : n
 }
 
 function str(v) {
@@ -107,8 +116,7 @@ function readClassesAndStudents(wb) {
   for (const [sheetName, classId] of CLASS_SHEETS) {
     const ws = wb.Sheets[sheetName]
     if (!ws) {
-      // Only warn for core 1-5 sheets; 6-12 are optional until school provides them
-      if (classId <= 5) console.warn(`sheet "${sheetName}" not found`)
+      console.warn(`sheet "${sheetName}" not found — skipped`)
       continue
     }
     // Subject labels at row 5 (index 4), full marks at row 4 (index 3).
@@ -124,21 +132,28 @@ function readClassesAndStudents(wb) {
     }
     classes.push({ id: classId, name: sheetName, subjects })
 
-    for (let r = 5; r < 45; r++) {
+    // Unique fallback roll per class (max+1), never a global counter,
+    // so IDs cannot collide across classes.
+    let maxRoll = 0
+    for (let r = 5; r < 200; r++) {
       const nameCell = getCell(ws, r, C.name)
       const name = nameCell ? str(nameCell.v) : ''
       if (!name) continue
-      const roll = num(getCell(ws, r, C.roll)?.v)
-      // null stays null (blank) — never coerced to 0 (trap #1).
+      const rollRaw = num(getCell(ws, r, C.roll)?.v)
+      if (rollRaw == null) console.warn(`class ${sheetName}: "${name}" has no roll — using ${maxRoll + 1}`)
+      const roll = rollRaw ?? ++maxRoll
+      if (rollRaw != null) maxRoll = Math.max(maxRoll, rollRaw)
+
+      // null stays null (blank) — never coerced to 0.
       const marks = {}
       subjects.forEach((s, i) => {
         marks[s.name] = num(getCell(ws, r, 6 + i)?.v)
       })
       const attendance = num(getCell(ws, r, C.attendance)?.v)
       students.push({
-        id: `${classId}_${roll ?? students.length + 1}`,
+        id: `${classId}_${roll}`,
         classId,
-        roll: roll ?? 0,
+        roll,
         name,
         guardian: str(getCell(ws, r, C.guardian)?.v) || undefined,
         village: str(getCell(ws, r, C.village)?.v) || undefined,

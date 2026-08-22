@@ -6,7 +6,7 @@
  */
 
 const SIZE = 64
-const FPS = 30
+const FPS = 12 // low FPS: the favicon is decorative; keep CPU/GC cost near zero
 const INTERVAL_MS = 1000 / FPS
 
 let running = false
@@ -118,6 +118,12 @@ export function stopFaviconAnimation() {
 function tick(now: number) {
   if (!running) return
   raf = requestAnimationFrame(tick)
+
+  // Skip rendering while the tab is hidden (saves battery on a school device).
+  if (document.hidden) {
+    lastFrame = now
+    return
+  }
 
   const delta = now - lastFrame
   if (delta < INTERVAL_MS) return

@@ -10,7 +10,6 @@ import {
   passThreshold,
   getActiveSubjects
 } from '../lib/calculations'
-import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, GradingScaleRow } from '../types'
 import { CLASS_NAMES } from '../lib/classes'
 import { StudentFormModal, emptyForm, studentToForm, type FormState } from '../components/StudentFormModal'
@@ -37,31 +36,20 @@ function ResultBadge({ result }: { result: 'Pass' | 'Fail' | 'Incomplete' }) {
 }
 
 export default function ClassRoster() {
-  const { profile } = useAuth()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [classId, setClassId] = useState(1)
   const [modal, setModal] = useState<FormState | null>(null)
   const [error, setError] = useState('')
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
-  const classConfig = useLiveQuery(
-    () => schoolId ? db.classes.where('schoolId').equals(schoolId).and(c => c.id === classId).first() : db.classes.get(classId),
-    [schoolId, classId]
-  )
-  // For modal: if user changes class inside modal, show that class's subjects
+  const classConfig = useLiveQuery(() => db.classes.get(classId), [classId])
+  // For modal: if the class is changed inside the modal, show that class's subjects.
   const modalClassId = modal?.classId ?? classId
-  const modalClassConfig = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === modalClassId).first() : db.classes.get(modalClassId)),
-    [schoolId, modalClassId]
-  )
+  const modalClassConfig = useLiveQuery(() => db.classes.get(modalClassId), [modalClassId])
   const students = useLiveQuery(
-    () => schoolId ? db.students.where('schoolId').equals(schoolId).and(s => s.classId === classId).toArray() : db.students.where('classId').equals(classId).toArray(),
-    [schoolId, classId]
+    () => db.students.where('classId').equals(classId).toArray(),
+    [classId]
   )
-  const scale = useLiveQuery(
-    () => schoolId ? db.gradingScale.where('schoolId').equals(schoolId).toArray() : db.gradingScale.toArray(),
-    [schoolId]
-  )
+  const scale = useLiveQuery(() => db.gradingScale.toArray(), [])
 
   const active = useMemo<{ name: string; fullMarks: number }[]>(
     () => {
@@ -143,6 +131,7 @@ export default function ClassRoster() {
 
     const id = `${targetClassId}_${rollNum}`
     const student: Student = {
+      schoolId: 'school',
       id,
       classId: targetClassId,
       roll: rollNum,
@@ -200,7 +189,7 @@ export default function ClassRoster() {
     <section>
       <h1 className="text-2xl font-heading font-bold text-bd-green-900 mb-4">শ্রেণি তালিকা</h1>
 
-      {/* Class tabs — dynamic (1-12 + custom) */}
+      {/* Class tabs — শ্রেণি ১-৫ (from DB, so Settings edits reflect here) */}
       <div className="flex flex-wrap gap-2 mb-4">
         {(allClasses.length ? allClasses : []).map((cls) => (
           <button
@@ -268,10 +257,10 @@ export default function ClassRoster() {
               </thead>
               <tbody>
                 {sorted.map((s) => {
-                  const total = calculateTotal(s, classConfig as ClassConfig)
-                  const avg = calculateAverage(s, classConfig as ClassConfig)
+                  const total = calculateTotal(s, classConfig)
+                  const avg = calculateAverage(s, classConfig)
                   const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows)
-                  const result = calculateResult(s, classConfig as ClassConfig, scaleRows)
+                  const result = calculateResult(s, classConfig, scaleRows)
                   return (
                     <tr key={s.id} className="border-t border-bd-green-100 hover:bg-bd-green-50/40 transition-colors duration-150">
                       <td className="px-3 py-2 font-medium">{s.roll}</td>
@@ -313,10 +302,10 @@ export default function ClassRoster() {
           {/* Mobile cards */}
           <div className="md:hidden space-y-3">
             {sorted.map((s) => {
-              const total = calculateTotal(s, classConfig as ClassConfig)
-              const avg = calculateAverage(s, classConfig as ClassConfig)
+              const total = calculateTotal(s, classConfig)
+              const avg = calculateAverage(s, classConfig)
               const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows)
-              const result = calculateResult(s, classConfig as ClassConfig, scaleRows)
+              const result = calculateResult(s, classConfig, scaleRows)
               return (
                 <div key={s.id} className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200">
                   <div className="flex items-start justify-between">

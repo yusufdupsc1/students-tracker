@@ -11,7 +11,6 @@ import {
   passThreshold,
   getActiveSubjects
 } from '../lib/calculations'
-import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, GradingScaleRow, School } from '../types'
 
 function subjectRow(
@@ -158,26 +157,18 @@ function ReportCardView({
 }
 
 export default function ReportCard() {
-  const { profile } = useAuth()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [params, setParams] = useSearchParams()
   const [classId, setClassId] = useState<number>(Number(params.get('classId')) || 1)
   const [studentId, setStudentId] = useState<string>(params.get('studentId') || '')
   const [batch, setBatch] = useState(false)
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
-  const classConfig = useLiveQuery(
-    () => schoolId ? db.classes.where('schoolId').equals(schoolId).and(c => c.id === classId).first() : db.classes.get(classId),
-    [schoolId, classId]
-  )
+  const classConfig = useLiveQuery(() => db.classes.get(classId), [classId])
   const students = useLiveQuery(
-    () => schoolId ? db.students.where('schoolId').equals(schoolId).and(s => s.classId === classId).toArray() : db.students.where('classId').equals(classId).toArray(),
-    [schoolId, classId]
+    () => db.students.where('classId').equals(classId).toArray(),
+    [classId]
   )
-  const scale = useLiveQuery(
-    () => schoolId ? db.gradingScale.where('schoolId').equals(schoolId).toArray() : db.gradingScale.toArray(),
-    [schoolId]
-  )
+  const scale = useLiveQuery(() => db.gradingScale.toArray(), [])
   const school = useLiveQuery(() => db.school.get('school'))
 
   // Keep URL in sync (so roster deep-links work and back/forward is sane).

@@ -1,7 +1,7 @@
 import { db } from '../db/schema'
 import type { ImportResult } from './importXlsx'
 import type { School, GradingScaleRow, ClassConfig, Student } from '../types'
-import { CLASS_NAMES } from './classes'
+import { CLASS_NAMES, className as classLabel } from './classes'
 
 // Simple CSV parser that handles quoted fields with commas and newlines
 function parseCsvText(text: string): { headers: string[]; rows: string[][] } {
@@ -66,17 +66,14 @@ function normalizeHeader(h: string): string {
   return h.trim().toLowerCase().replace(/\s+/g, '').replace(/_/g, '')
 }
 
-function isHeader(headers: string[], candidates: string[]): number {
+/** Index of the first header matching any candidate (case/whitespace-insensitive). */
+function findHeader(headers: string[], candidates: string[]): number {
   const norm = headers.map(normalizeHeader)
   for (const c of candidates) {
     const idx = norm.indexOf(normalizeHeader(c))
     if (idx !== -1) return idx
   }
   return -1
-}
-
-function findHeader(headers: string[], candidates: string[]): number {
-  return isHeader(headers, candidates)
 }
 
 export async function importCsvFile(file: File): Promise<ImportResult> {
@@ -206,7 +203,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
     // Track roll
     if (!seenRoll.has(classId)) seenRoll.set(classId, new Set())
     if (seenRoll.get(classId)!.has(roll)) {
-      issues.push(`সারি ${r + 2}: ক্লাস ${CLASS_NAMES[classId]} এ রোল ${roll} ডুপ্লিকেট — বাদ`)
+      issues.push(`সারি ${r + 2}: ক্লাস ${classLabel(classId)} এ রোল ${roll} ডুপ্লিকেট — বাদ`)
       continue
     }
     seenRoll.get(classId)!.add(roll)
@@ -293,23 +290,18 @@ export async function exportCsv(): Promise<string> {
   const rows: string[] = []
   rows.push(headers.map(escapeCsvField).join(','))
 
+  // Columns: Class, Roll, Name, Guardian, Village, Attendance, then subjects
+  // (subject order matches the header row, so import round-trips reliably).
   const sorted = [...students].sort((a, b) => a.classId - b.classId || a.roll - b.roll)
   for (const s of sorted) {
-    const fields: string[] = []
-    fields.push(escapeCsvField(String(s.classId))) // numeric id for reliable import, also show name?
-    // Actually export classId as numeric, but also readable: we keep numeric
-    fields.push(escapeCsvField(String(s.roll)))
-    fields.push(escapeCsvField(s.name))
-    fields.push(escapeCsvField(s.guardian ?? ''))
-    fields.push(escapeCsvField(s.village ?? ''))
-    fields.push(escapeCsvField(s.attendance != null ? String(s.attendance) : ''))
-
-    // Need to shift because headers start with Class, so fields[0]=Class, 1=Roll, 2=Name, etc.
-    // But we already pushed Class at index0, need to adjust: headers[0]=Class, so fields[0]=Class, 1=Roll -> correct
-    // Above we pushed Class, Roll, Name... but headers includes Class at 0, so ok
-    // Actually we pushed ClassId as first, but headers[0]=Class, so mapping correct
-
-    // For subjects, need to map in same order as headers' subjects
+    const fields: string[] = [
+      escapeCsvField(String(s.classId)),
+      escapeCsvField(String(s.roll)),
+      escapeCsvField(s.name),
+      escapeCsvField(s.guardian ?? ''),
+      escapeCsvField(s.village ?? ''),
+      escapeCsvField(s.attendance != null ? String(s.attendance) : '')
+    ]
     for (const subj of subjects) {
       const m = s.marks?.[subj]
       fields.push(escapeCsvField(m == null ? '' : String(m)))

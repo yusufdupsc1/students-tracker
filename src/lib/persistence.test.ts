@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { requestPersistentStorage, storageStatus, checkIndexedDBHealth, getStorageWarning } from './persistence'
+import { requestPersistentStorage, storageStatus, checkIndexedDBHealth } from './persistence'
 
 describe('persistence', () => {
   const originalNavigator = globalThis.navigator
@@ -128,53 +128,6 @@ describe('persistence', () => {
       // Just ensure it returns an object
       expect(result).toHaveProperty('available')
       ;(globalThis as any).indexedDB = originalIDB
-    })
-  })
-
-  describe('getStorageWarning', () => {
-    it('returns warning when usage >90%', async () => {
-      Object.defineProperty(globalThis, 'navigator', {
-        value: {
-          storage: {
-            estimate: vi.fn().mockResolvedValue({ usage: 950, quota: 1000 }),
-            persisted: vi.fn().mockResolvedValue(true),
-          },
-        } as any,
-        writable: true,
-        configurable: true,
-      })
-      const warning = await getStorageWarning()
-      expect(warning).toContain('প্রায় পূর্ণ')
-    })
-
-    it('returns null when usage low and persisted', async () => {
-      Object.defineProperty(globalThis, 'navigator', {
-        value: {
-          storage: {
-            estimate: vi.fn().mockResolvedValue({ usage: 100, quota: 1000 }),
-            persisted: vi.fn().mockResolvedValue(true),
-          },
-        } as any,
-        writable: true,
-        configurable: true,
-      })
-      const warning = await getStorageWarning()
-      expect(warning).toBeNull()
-    })
-
-    it('warns when not persisted', async () => {
-      Object.defineProperty(globalThis, 'navigator', {
-        value: {
-          storage: {
-            estimate: vi.fn().mockResolvedValue({ usage: 100, quota: 1000 }),
-            persisted: vi.fn().mockResolvedValue(false),
-          },
-        } as any,
-        writable: true,
-        configurable: true,
-      })
-      const warning = await getStorageWarning()
-      expect(warning).toContain('স্থায়ী স্টোরেজ')
     })
   })
 })

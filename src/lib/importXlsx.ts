@@ -1,26 +1,18 @@
-// SECURITY: xlsx has known Prototype Pollution (GHSA-4r6h) & ReDoS — mitigated by 10MB cap, trusted teacher uploads only, and sanitization below
+// SECURITY: xlsx has known Prototype Pollution (GHSA-4r6h) & ReDoS — mitigated
+// by the 10MB size cap in the Import page, trusted teacher uploads only, and
+// the key scrub below.
 import type { WorkBook, Sheet } from 'xlsx'
 import { db } from '../db/schema'
+import { CLASS_NAMES } from './classes'
 import type { School, GradingScaleRow, ClassConfig, Student, SubjectSlot } from '../types'
 
 // The source spreadsheet uses one sheet per class plus a 'Settings' sheet.
-// Column/row coordinates below are 0-indexed (A1 = {r:0, c:0}), matching the
-// existing Node seed script (scripts/seed-from-xlsx.mjs) and the dead importXlsx.js.
+// Column/row coordinates below are 0-indexed (A1 = {r:0, c:0}) and match the
+// Node seed script (scripts/seed-from-xlsx.mjs).
 const SETTINGS_SHEET = 'Settings'
-const CLASS_SHEETS: [string, number][] = [
-  ['প্রথম', 1],
-  ['দ্বিতীয়', 2],
-  ['তৃতীয়', 3],
-  ['চতুর্থ', 4],
-  ['পঞ্চম', 5],
-  ['ষষ্ঠ', 6],
-  ['সপ্তম', 7],
-  ['অষ্টম', 8],
-  ['নবম', 9],
-  ['দশম', 10],
-  ['একাদশ', 11],
-  ['দ্বাদশ', 12]
-]
+const CLASS_SHEETS: [string, number][] = Object.entries(CLASS_NAMES).map(
+  ([id, name]) => [name, Number(id)]
+)
 
 export interface ImportResult {
   school: School
@@ -155,6 +147,14 @@ export async function importXlsxFile(file: File): Promise<ImportResult> {
   return parseWorkbook(wb)
 }
 
+/**
+ * Ensure rows carry a schoolId. The v3+ schema indexes on schoolId and
+ * IndexedDB rejects undefined index values; imported files never contain it.
+ */
+export function withSchoolId<T extends { schoolId?: string }>(rows: T[]): T[] {
+  return rows.map((r) => (r.schoolId ? r : { ...r, schoolId: 'school' }))
+}
+
 /** Replace all app data with the parsed spreadsheet contents (atomic). */
 export async function applyImport(result: ImportResult): Promise<void> {
   const { school, gradingScale, classes, students } = result
@@ -171,10 +171,10 @@ export async function applyImport(result: ImportResult): Promise<void> {
       await db.gradingScale.clear()
       await db.classes.clear()
       await db.students.clear()
-      await db.school.put(school)
-      await db.gradingScale.bulkPut(gradingScale)
-      await db.classes.bulkPut(classes)
-      await db.students.bulkPut(students)
+      await db.school.put({ ...school, id: 'school' })
+      await db.gradingScale.bulkPut(withSchoolId(gradingScale))
+      await db.classes.bulkPut(withSchoolId(classes))
+      await db.students.bulkPut(withSchoolId(students))
     }
   )
 }

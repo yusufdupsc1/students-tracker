@@ -1,7 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db/schema'
 
 type Command = { id: string; label: string; desc: string; action: () => void; icon: string }
 
@@ -9,7 +7,6 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
-  const students = useLiveQuery(() => db.students.limit(5).toArray())
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -77,14 +74,10 @@ export function CommandPalette() {
               </div>
             </button>
           ))}
-          {query && students && students.filter(s => s.name.toLowerCase().includes(query.toLowerCase())).slice(0,3).map(s => (
-            <div key={s.id} className="px-3 py-2 text-sm text-gray-600">রোল {s.roll} — {s.name} (ক্লাস {s.classId})</div>
-          ))}
           {filtered.length === 0 && <div className="p-8 text-center text-sm text-gray-400">কোনো ফলাফল নেই</div>}
         </div>
         <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-between">
           <span>↑↓ নেভিগেট • Enter সিলেক্ট • ESC বন্ধ</span>
-          <span className="hidden sm:inline">Trending 2025 — Command Palette</span>
         </div>
       </div>
     </div>

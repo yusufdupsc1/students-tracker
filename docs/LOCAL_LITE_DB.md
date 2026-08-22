@@ -1,55 +1,47 @@
-# Local Lite Database — No External DB
+# Local Database — 100% in-browser
 
-This app now uses **100% in-browser lite database** — no Supabase, no external server required.
+The app uses a **100% in-browser database** — no external server, no env vars.
 
 ## How it works
 
-When you open the site in a browser for the first time:
+1. On first launch, IndexedDB `bejkhonda-school-v2` is created via Dexie
+   (`src/db/schema.ts`), tables: `school`, `gradingScale`, `classes`, `students`,
+   `mtrRecords`, `snapshots`, `users`.
+2. `seedDatabase()` (`src/db/seed.ts`) runs during init — if `classes` is empty it
+   loads `src/data/seed.json` (the school's real data: 106 students, classes 1–5)
+   plus the default grading scale. Then `ensurePrimaryClassesOnly()` guarantees
+   classes 1–5 exist and removes leftover **empty** 6+ class configs from older
+   installs (classes that still hold students are kept and logged).
+3. **Auth is local** (`src/lib/localAuth.ts`): users in the Dexie `users` table,
+   session in `localStorage` (`bejkhonda-session`), passwords
+   SHA-256(`email::password`) — the email salt is used for **both** signup and
+   sign-in.
+4. **Persistence**: `navigator.storage.persist()` is requested on first load so the
+   browser is less likely to evict IndexedDB under storage pressure.
+5. All CRUD is local: Roster, Report Card, MTR, Search, QR, Settings,
+   Import/Export — zero network calls.
 
-1. **IndexedDB `bejkhonda-school` is created automatically** via Dexie (https://dexie.org)
-   - Tables: `school`, `users`, `gradingScale`, `classes`, `students`, `mtrRecords`, `snapshots`
-   - Versioned migrations (v1→v4) handle upgrades
-2. **`seedDatabase()`** runs in `src/main.tsx` — if `classes` is empty, it loads `src/data/seed.json` (106 students from the real spreadsheet) + default grading scale
-3. **Auth is local**: `src/lib/localAuth.ts` stores users in Dexie table `users`:
-   - Passwords hashed with SHA-256 (Web Crypto)
-   - Session in `localStorage` key `bejkhonda-session`
-   - Profile loaded via `loadProfileLocal()` — includes `school`
-4. **Persistence**: `navigator.storage.persist()` is requested on first load so the browser won’t evict IndexedDB under storage pressure
-5. **All CRUD is local**: `ClassRoster`, `ReportCard`, `MTR`, `Settings`, `Import/Export` all read/write Dexie — zero network calls
+## Versioned factory reset
 
-## Verify
+`src/lib/factoryReset.ts` compares `package.json` version with
+`localStorage['bejkhonda-app-version']`. On a mismatch (new deploy) it wipes
+localStorage, IndexedDB (current **and** legacy DB names), Cache Storage and
+service workers once, then reloads — so a breaking release never leaves a
+browser on a broken half-migrated state. Settings → Danger zone (and the FLN
+data-control panel) trigger the same reset manually.
 
-- Open DevTools → Application → IndexedDB → `bejkhonda-school` → see tables
+## Verify in DevTools
+
+- Application → IndexedDB → `bejkhonda-school-v2` → tables
 - Application → Local Storage → `bejkhonda-session` → `{id, email}`
-- Network tab → no Supabase calls when `VITE_USE_SUPABASE` not set
+- Network tab → no external requests while using the app
 
-## No .env needed
+## Private-mode fallback
 
-```bash
-npm ci
-npm run dev
-# open http://localhost:5173
-# → Sign Up (creates local user + school in IndexedDB) → /app
-# → All data stays on device, works offline after first load (PWA)
-```
+If IndexedDB is blocked (private browsing), local auth mirrors users/school to
+`localStorage` keys `bejkhonda-users-fallback` / `bejkhonda-school-fallback`.
 
-## Fallbacks
+## Clearing the data
 
-- If IndexedDB is blocked (private mode), users fallback to `localStorage` keys `bejkhonda-users-fallback`, `bejkhonda-school-fallback`
-- If you set `VITE_USE_SUPABASE=true` + `VITE_SUPABASE_URL/_ANON_KEY`, Supabase can be re-enabled (legacy)
-
-## Data portability
-
-- **Export**: Settings → Backup JSON (local) or Encrypted Backup
-- **Import**: Settings → Import JSON restores Dexie
-- **Remote Sync (optional)**: if `VITE_ADMIN_TOKEN` + Vercel Blob configured, `src/lib/remoteSync.ts` can push/pull `db.json` to Blob
-
-## Clearing data
-
-- Browser: DevTools → Application → Clear Storage → Clear site data
-- Or via UI: Import → Reset, or manually `localStorage.clear()` + `indexedDB.deleteDatabase('bejkhonda-school')`
-
-## Deploy
-
-No env vars required. Just `npm run build` → `dist/` → deploy to Vercel/Netlify/Nginx. CI now passes without Supabase secrets (see `.github/workflows/ci.yml`).
-
+- UI: Settings → Danger zone → type `RESET`
+- Manual: DevTools → Application → Storage → Clear site data

@@ -23,7 +23,7 @@ const FEATURES = [
   },
   { 
     title: 'স্মার্ট ইমপোর্ট', 
-    desc: 'Excel (.xlsx), CSV, JSON থেকে ডেটা আমদানি — প্রিভিউ সহ, সব ক্লাস ১-১২',
+    desc: 'Excel (.xlsx), CSV, JSON থেকে ডেটা আমদানি — প্রিভিউ সহ, সব ক্লাস ১-৫',
     icon: '📥'
   },
   { 
@@ -34,7 +34,7 @@ const FEATURES = [
 ]
 
 const STATS = [
-  { value: '১২', label: 'ক্লাস সাপোর্ট', sub: '১ম - ১২শ' },
+  { value: '৫', label: 'ক্লাস (১ম-৫ম)', sub: 'প্রাথমিক' },
   { value: '১০০%', label: 'অফলাইন', sub: 'PWA' },
   { value: '০৳', label: 'খরচ', sub: 'ওপেন সোর্স' },
   { value: '∞', label: 'শিক্ষার্থী', sub: 'আনলিমিটেড' },
@@ -86,7 +86,7 @@ export default function Landing() {
             </h1>
             
             <p className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
-              প্রাথমিক থেকে উচ্চ মাধ্যমিক (১ম - ১২শ) — হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। 
+              প্রাথমিক শিক্ষা (১ম - ৫ম) — হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। 
               <span className="text-white font-medium"> ইন্টারনেট ছাড়াই।</span>
             </p>
             
@@ -213,7 +213,7 @@ export default function Landing() {
             <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-400/20 rounded-full blur-3xl" />
             <div className="relative">
               <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">আজই শুরু করুন</h2>
-              <p className="text-white/80 mb-8 max-w-xl mx-auto">বেজখণ্ড সহ ১০+ স্কুল ইতিমধ্যে ব্যবহার করছে — আপনি পরবর্তী</p>
+              <p className="text-white/80 mb-8 max-w-xl mx-auto">বেজখণ্ড সঃ প্রাঃ বিদ্যালয়ের জন্য নির্মিত — আপনার স্কুলেও চালান</p>
               <Link to="/signup" className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all">
                 বিনামূল্যে অ্যাকাউন্ট তৈরি করুন
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

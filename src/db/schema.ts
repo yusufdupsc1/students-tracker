@@ -28,6 +28,19 @@ export interface LocalSession {
   createdAt: string
 }
 
+/**
+ * Database name is versioned so a schema change that cannot be expressed as an
+ * in-place IndexedDB upgrade (e.g. changing a store's primary key) can ship
+ * safely: the factory-reset on version bump wipes the old DB, and the app opens
+ * a fresh one with the correct schema.
+ *
+ * v1 legacy DB (`bejkhonda-school`) had `schoolId` as the PRIMARY key on the
+ * data tables (a broken "multi-tenancy" change), which truncated every table
+ * to a single row. This DB (`bejkhonda-school-v2`) uses natural primary keys
+ * with `schoolId` demoted to a plain index.
+ */
+export const DB_NAME = 'bejkhonda-school-v2'
+
 export class AppDB extends Dexie {
   school!: Table<School, string>
   gradingScale!: Table<GradingScaleRow, number>
@@ -38,47 +51,24 @@ export class AppDB extends Dexie {
   users!: Table<LocalUser, string>
 
   constructor() {
-    super('bejkhonda-school')
+    super(DB_NAME)
+    // Primary keys are the natural unique keys. schoolId is a plain index
+    // (single local school in practice, but kept for query flexibility).
     this.version(1).stores({
       // Single row keyed by 'school'.
       school: 'id',
-      // One row per scale boundary; minPercent is the primary key.
-      gradingScale: 'minPercent',
+      // One row per scale boundary; minPercent is unique per school.
+      gradingScale: 'minPercent, schoolId',
       // One row per class (id 1..5).
-      classes: 'id',
-      // Compound [classId+roll] is unique so a roll cannot repeat within a class.
-      students: 'id, classId, roll, &[classId+roll]',
+      classes: 'id, schoolId',
+      // Composite id `${classId}_${roll}`; [classId+roll] unique so a roll
+      // cannot repeat within a class.
+      students: 'id, classId, roll, &[classId+roll], schoolId',
       // One competency record per student.
-      mtrRecords: 'id, classId, studentId'
-    })
-    // Additive migration pattern: never mutate a shipped version(1) block.
-    // Bump the version and add the new store alongside the existing ones.
-    this.version(2).stores({
-      school: 'id',
-      gradingScale: 'minPercent',
-      classes: 'id',
-      students: 'id, classId, roll, &[classId+roll]',
-      mtrRecords: 'id, classId, studentId',
-      snapshots: '++id, createdAt'
-    })
-    // Multi-tenancy: add schoolId to all tables for SaaS isolation.
-    this.version(3).stores({
-      school: 'id',
-      gradingScale: 'schoolId, minPercent',
-      classes: 'schoolId, id',
-      students: 'schoolId, id, classId, roll, &[classId+roll]',
-      mtrRecords: 'schoolId, id, classId, studentId',
-      snapshots: '++id, schoolId, createdAt'
-    })
-    // Local auth: in-browser lite DB, no external Supabase needed.
-    // All data is created automatically when you open the site – persisted in IndexedDB.
-    this.version(4).stores({
-      school: 'id',
-      gradingScale: 'schoolId, minPercent',
-      classes: 'schoolId, id',
-      students: 'schoolId, id, classId, roll, &[classId+roll]',
-      mtrRecords: 'schoolId, id, classId, studentId',
-      snapshots: '++id, schoolId, createdAt',
+      mtrRecords: 'id, classId, studentId, schoolId',
+      // Auto-increment snapshots, newest kept.
+      snapshots: '++id, createdAt, schoolId',
+      // Local auth users; email unique.
       users: 'id, &email, schoolId'
     })
   }

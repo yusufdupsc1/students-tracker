@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { hashPassword } from './localAuth'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { hashPassword, signUpLocal, signInLocal, getStoredSession, clearStoredSession } from './localAuth'
+import { db } from '../db/schema'
 
 describe('localAuth hashPassword', () => {
   it('hashes consistently with same salt', async () => {
@@ -23,11 +24,44 @@ describe('localAuth hashPassword', () => {
   })
 })
 
-describe('localAuth salt upgrade', () => {
-  it('should upgrade legacy unsalted hash on login', async () => {
-    // This is tested via integration in AuthContext; unit test ensures hashPassword works
-    const legacy = await hashPassword('demo123')
-    const salted = await hashPassword('demo123', 'demo@bejkhonda.edu.bd')
-    expect(legacy).not.toBe(salted)
+describe('localAuth signup → sign-in round trip', () => {
+  const email = 'teacher@bejkhonda.edu.bd'
+  const password = 'secret123'
+
+  beforeEach(async () => {
+    await db.users.clear()
+    await db.school.clear()
+    clearStoredSession()
+  })
+
+  it('a freshly signed-up user can sign in with the same credentials', async () => {
+    // Regression: sign-in must hash with the SAME salt (email) as signup,
+    // otherwise the stored hash never matches and login always fails.
+    await signUpLocal(email, password, 'মোঃ কামরুল হাসান', 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়')
+    clearStoredSession()
+
+    const { user, profile } = await signInLocal(email, password)
+    expect(user.email).toBe(email)
+    expect(profile.full_name).toBe('মোঃ কামরুল হাসান')
+    expect(getStoredSession()?.email).toBe(email)
+  })
+
+  it('rejects a wrong password after signup', async () => {
+    await signUpLocal(email, password, 'মোঃ কামরুল হাসান', 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়')
+    clearStoredSession()
+    await expect(signInLocal(email, 'wrongpass')).rejects.toThrow('পাসওয়ার্ড ভুল হয়েছে।')
+  })
+
+  it('rejects an unknown account', async () => {
+    await expect(signInLocal('nobody@bejkhonda.edu.bd', 'whatever')).rejects.toThrow(
+      'অ্যাকাউন্ট পাওয়া যায়নি। সাইন আপ করুন।'
+    )
+  })
+
+  it('signing up twice with the same email fails', async () => {
+    await signUpLocal(email, password, 'প্রথম', 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়')
+    await expect(
+      signUpLocal(email, password, 'দ্বিতীয়', 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়')
+    ).rejects.toThrow('ইতিমধ্যে অ্যাকাউন্ট আছে')
   })
 })

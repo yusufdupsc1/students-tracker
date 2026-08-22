@@ -1,28 +1,30 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('Application smoke tests', () => {
-  test.beforeEach(async ({ page }) => {
+  test('landing page loads with brand and CTA', async ({ page }) => {
     await page.goto('/')
-  })
-
-  test('homepage loads without errors', async ({ page }) => {
-    await expect(page.locator('h1')).toContainText('বেজখণ্ড')
-    await expect(page.locator('text=বিনামূল্যে ট্রায়াল শুরু করুন')).toBeVisible()
+    await expect(page.locator('text=বেজখণ্ড ট্র্যাকার')).toBeVisible()
+    await expect(page.locator('text=বিনামূল্যে শুরু করুন')).toBeVisible()
   })
 
   test('login page loads', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.locator('h1')).toContainText('লগইন')
+    await expect(page.locator('h1')).toContainText('স্বাগতম')
   })
 
   test('signup page loads', async ({ page }) => {
     await page.goto('/signup')
-    await expect(page.locator('h1')).toContainText('স্কুল রেজিস্ট্রেশন')
+    await expect(page.locator('h1')).toContainText('অ্যাকাউন্ট তৈরি')
+  })
+
+  test('signup → app deep link flow: protected route redirects to login', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForURL('**/login', { timeout: 10000 })
   })
 
   test('no console errors on public pages', async ({ page }) => {
     const errors: string[] = []
-    page.on('console', msg => {
+    page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
 

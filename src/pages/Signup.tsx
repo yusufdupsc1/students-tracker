@@ -46,7 +46,7 @@ export default function Signup() {
             <div className="w-10 h-10 rounded-2xl bg-gray-900 text-white flex items-center justify-center font-bold">বে</div>
             <div>
               <p className="font-heading font-bold text-gray-900 leading-none">বেজখণ্ড ট্র্যাকার</p>
-              <p className="text-xs text-gray-500">লোকাল DB • ১-১২ ক্লাস</p>
+              <p className="text-xs text-gray-500">লোকাল DB • ১-৫ ক্লাস</p>
             </div>
           </div>
 
@@ -151,9 +151,9 @@ export default function Signup() {
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-600 rounded-full blur-[100px] opacity-20" />
         <div className="relative flex flex-col justify-center p-12 max-w-xl">
           <h2 className="text-4xl font-heading font-bold tracking-tight leading-tight">
-            ১২ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
+            ৫ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
           </h2>
-          <p className="text-white/70 mt-4 leading-relaxed">১ম থেকে ১২শ — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে। CSV/Excel/JSON থেকে ইমপোর্ট বা হাতে লিখুন।</p>
+          <p className="text-white/70 mt-4 leading-relaxed">১ম থেকে ৫ম — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে। CSV/Excel/JSON থেকে ইমপোর্ট বা হাতে লিখুন।</p>
           <div className="mt-8 space-y-3">
             <div className="flex items-center gap-3 text-sm">
               <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">1</span>

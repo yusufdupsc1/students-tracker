@@ -14,9 +14,8 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 
-// FLN Command Center — 100% from screenshots, now the main dashboard
+// FLN Command Center — main dashboard (all data live from IndexedDB)
 const FLNCommandCenter = lazy(() => import('./pages/FLNCommandCenter'))
-const Dashboard = lazy(() => import('./pages/Dashboard'))
 const ClassRoster = lazy(() => import('./pages/ClassRoster'))
 const ReportCard = lazy(() => import('./pages/ReportCard'))
 const MtrTracking = lazy(() => import('./pages/MtrTracking'))
@@ -95,7 +94,6 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             }
           >
             <Route index element={lazyPage(<FLNCommandCenter />)} />
-            <Route path="dashboard" element={lazyPage(<Dashboard />)} />
             <Route path="roster" element={lazyPage(<ClassRoster />)} />
             <Route path="report-card" element={lazyPage(<ReportCard />)} />
             <Route path="mtr" element={lazyPage(<MtrTracking />)} />

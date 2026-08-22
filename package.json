@@ -1,9 +1,9 @@
 {
   "name": "students-tracker",
   "private": false,
-  "version": "1.2.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Offline PWA for student result cards, MTR, and QR IDs (Bejkhonda school) — 100% local IndexedDB, no external DB",
+  "description": "Offline PWA for Bejkhonda primary school (classes 1-5): result cards, MTR tracking, QR IDs — 100% local IndexedDB, no external DB",
   "scripts": {
     "seed": "node scripts/seed-from-xlsx.mjs",
     "predev": "node scripts/seed-from-xlsx.mjs",
@@ -28,7 +28,6 @@
     "react-dom": "^18.3.1",
     "react-router": "^6.26.2",
     "react-router-dom": "^6.26.2",
-    "recharts": "^2.12.7",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

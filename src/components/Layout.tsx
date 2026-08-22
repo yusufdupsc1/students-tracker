@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
@@ -12,9 +12,10 @@ const PRIMARY_NAV: NavItem[] = [
   { to: '/app', label: 'ড্যাশবোর্ড', icon: '◈', end: true },
   { to: '/app/roster', label: 'তালিকা', icon: '≡' },
   { to: '/app/report-card', label: 'ফলাফল', icon: '✦' },
-  { to: '/app/search', label: 'অনুসন্ধান', icon: '⌕' },
-  { to: '#more', label: 'আরও', icon: '⋯' }
+  { to: '/app/search', label: 'অনুসন্ধান', icon: '⌕' }
 ]
+/** Bottom-nav entry that opens the tools sheet (mobile only). */
+const MORE_ITEM = { to: '#more', label: 'আরও', icon: '⋯' }
 
 const SHEET_NAV: NavItem[] = [
   { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: '⬢' },
@@ -38,11 +39,15 @@ export default function Layout() {
   const [storage, setStorage] = useState<{ persisted: boolean; usagePercent: number } | null>(null)
 
   // Load storage status once
-  useState(() => {
+  useEffect(() => {
+    let cancelled = false
     storageStatus().then((s) => {
-      if (s) setStorage({ persisted: s.persisted, usagePercent: s.usagePercent })
+      if (s && !cancelled) setStorage({ persisted: s.persisted, usagePercent: s.usagePercent })
     })
-  })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleSignOut = async () => {
     await signOut()
@@ -70,7 +75,7 @@ export default function Layout() {
                 {school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'}
               </h1>
               <p className="text-xs text-white/60 truncate">
-                {(school as any)?.academicYear ? `শিক্ষাবর্ষ ${(school as any).academicYear}` : 'অফলাইন PWA • লোকাল'}
+                {school?.academicYear ? `শিক্ষাবর্ষ ${school.academicYear}` : 'অফলাইন PWA • লোকাল'}
               </p>
             </div>
           </div>
@@ -89,7 +94,7 @@ export default function Layout() {
         
         <nav className="relative flex flex-col p-3 gap-1 flex-1 overflow-y-auto">
           <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-widest text-white/40 uppercase">মেনু</p>
-          {PRIMARY_NAV.filter(item => item.to !== '#more').map((item) => (
+          {PRIMARY_NAV.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -130,10 +135,10 @@ export default function Layout() {
               className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 transition-colors text-left"
             >
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-sm">
-                {(profile as any)?.full_name?.[0] || profile?.email?.[0]?.toUpperCase() || 'অ'}
+                {profile?.full_name?.[0] || profile?.email?.[0]?.toUpperCase() || 'অ'}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{(profile as any)?.full_name || 'অ্যাডমিন'}</p>
+                <p className="text-sm font-medium truncate">{profile?.full_name || 'অ্যাডমিন'}</p>
                 <p className="text-xs text-white/60 truncate">{profile?.email || ''}</p>
               </div>
               <svg className={`w-4 h-4 text-white/60 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -144,8 +149,8 @@ export default function Layout() {
             {userMenuOpen && (
               <div className="absolute bottom-full left-0 right-0 mb-2 p-2 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
                 <div className="px-3 py-2 border-b border-gray-100">
-                  <p className="text-sm font-medium text-gray-900 truncate">{(profile as any)?.full_name}</p>
-                  <p className="text-xs text-gray-500 truncate">{(profile as any)?.school?.name}</p>
+                  <p className="text-sm font-medium text-gray-900 truncate">{profile?.full_name}</p>
+                  <p className="text-xs text-gray-500 truncate">{profile?.school?.name}</p>
                 </div>
                 <button
                   onClick={handleSignOut}
@@ -159,7 +164,7 @@ export default function Layout() {
               </div>
             )}
           </div>
-          <p className="mt-3 text-center text-[11px] text-white/40">v1.1 • অফলাইন • লোকাল DB</p>
+          <p className="mt-3 text-center text-[11px] text-white/40">অফলাইন PWA • লোকাল DB</p>
         </div>
       </aside>
 
@@ -179,7 +184,7 @@ export default function Layout() {
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold"
             >
-              {(profile as any)?.full_name?.[0] || 'অ'}
+              {profile?.full_name?.[0] || 'অ'}
             </button>
           </div>
         </header>
@@ -189,7 +194,7 @@ export default function Layout() {
           <div className="md:hidden fixed inset-0 z-20" onClick={() => setUserMenuOpen(false)}>
             <div className="absolute top-14 right-4 w-64 bg-white rounded-2xl shadow-xl border border-gray-100 p-2" onClick={e => e.stopPropagation()}>
               <div className="px-3 py-2">
-                <p className="text-sm font-medium">{(profile as any)?.full_name}</p>
+                <p className="text-sm font-medium">{profile?.full_name}</p>
                 <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
               </div>
               <button onClick={handleSignOut} className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-red-600 hover:bg-red-50 mt-1">
@@ -224,33 +229,27 @@ export default function Layout() {
       {/* Mobile bottom nav — pill style trending */}
       <nav className="app-bottomnav md:hidden fixed bottom-0 inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2">
         <div className="mx-auto max-w-md bg-white rounded-[1.5rem] border border-gray-100 shadow-[0_8px_30px_rgba(0,0,0,0.08)] flex items-center p-1.5">
-          {PRIMARY_NAV.map((item) => {
-            if (item.to === '#more') {
-              return (
-                <button
-                  key={item.to}
-                  onClick={() => setSheetOpen(true)}
-                  className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${sheetOpen ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}
-                >
-                  <span className="text-base leading-none">{item.icon}</span>
-                  {item.label}
-                </button>
-              )
-            }
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${isActive ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`
-                }
-              >
-                <span className="text-base leading-none">{item.icon}</span>
-                {item.label}
-              </NavLink>
-            )
-          })}
+          {PRIMARY_NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${isActive ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`
+              }
+            >
+              <span className="text-base leading-none">{item.icon}</span>
+              {item.label}
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${sheetOpen ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}
+          >
+            <span className="text-base leading-none">{MORE_ITEM.icon}</span>
+            {MORE_ITEM.label}
+          </button>
         </div>
       </nav>
 

@@ -66,8 +66,7 @@ logs/
 # AI / tooling artifacts
 audit/
 
-# Package managers
-package-lock.json
+# Package managers (npm lockfile IS committed — required for reproducible npm ci)
 pnpm-lock.yaml
 yarn.lock
 

@@ -21,7 +21,9 @@ test.describe('Signup flow + print parity', () => {
   })
 
   test('FLN dashboard shows real seeded data', async ({ page }) => {
-    await expect(page.getByText('FLN COMMAND CENTER')).toBeVisible({ timeout: 15000 })
+    // Scope to the h2: the header h1 shows the same fallback text until the
+    // school row loads, so an unscoped text locator is a strict violation.
+    await expect(page.locator('h2', { hasText: 'FLN COMMAND CENTER' })).toBeVisible({ timeout: 15000 })
     // Seeded roster is visible through the schoolId-filtered queries
     await expect(page.getByText('মোট').first()).toBeVisible()
   })
@@ -48,15 +50,14 @@ test.describe('Signup flow + print parity', () => {
   })
 
   test('logout returns to login', async ({ page }) => {
-    // Desktop sidebar user menu
+    // Desktop sidebar user menu (desktop + mobile menus both live in the DOM,
+    // so scope to the sidebar for single-match selectors).
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/app/roster')
     await expect(page.getByRole('heading', { name: 'শ্রেণি তালিকা' })).toBeVisible({ timeout: 15000 })
-    const menuButton = page.getByRole('button', { name: 'ব্যবহারকারী মেনু' })
-    if (await menuButton.count()) {
-      await menuButton.first().click()
-      await page.getByRole('button', { name: 'লগআউট' }).click()
-      await expect(page).toHaveURL(/\/login/)
-    }
+    const sidebar = page.locator('aside')
+    await sidebar.getByRole('button', { name: 'ব্যবহারকারী মেনু' }).click()
+    await sidebar.getByRole('button', { name: 'লগআউট' }).click()
+    await expect(page).toHaveURL(/\/login/)
   })
 })

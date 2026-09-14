@@ -17,7 +17,9 @@ test.describe('Application smoke tests', () => {
   test('login page loads', async ({ page }) => {
     await page.goto('/login')
     await expect(page.locator('h1')).toContainText('স্বাগতম')
-    await expect(page.locator('text=ডেমো দিয়ে প্রবেশ')).toBeVisible()
+    // Scope to the button: the helper paragraph above it contains the same
+    // words, and a bare text= locator would match both (strict violation).
+    await expect(page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' })).toBeVisible()
   })
 
   test('signup page loads', async ({ page }) => {

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback'
 import { useAuth } from '../contexts/AuthContext'
+import { SCHOOL_ID } from '../lib/schoolScope'
 import type { Student, MTRRecord, MTRSkillStatus, School } from '../types'
 
 
@@ -15,13 +16,14 @@ const SKILLS: { key: SkillKey; label: string }[] = [
 
 // Government MTR official form: one row per (class, subject) pair.
 const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
-  { classId: 3, skill: 'banglaReading', label: '৩য় শ্রেণি (বাংলা)' },
+  { classId: 3, skill: 'banglaReading', label: '৩য় শ্রেণি (বাংলা)' },
   { classId: 4, skill: 'mathFourRules', label: '৪র্থ শ্রেণি (গণিত)' },
   { classId: 5, skill: 'englishReading', label: '৫ম শ্রেণি (ইংরেজি)' }
 ]
 
 function defaultRecord(s: Student): MTRRecord {
   return {
+    schoolId: SCHOOL_ID,
     id: `${s.classId}_${s.roll}`,
     studentId: s.id,
     classId: s.classId,
@@ -50,7 +52,7 @@ function TriState({
         <button
           key={o.v}
           type="button"
-          title={o.v === 'unassessed' ? 'মূল্যায়ন হয়নি' : o.v === 'yes' ? 'সক্ষম' : 'অক্ষম'}
+          title={o.v === 'unassessed' ? 'মূল্যায়ন হয়নি' : o.v === 'yes' ? 'সক্ষম' : 'অক্ষম'}
           onClick={() => onChange(o.v)}
           className={`px-3 py-1.5 text-xs sm:text-sm min-w-[40px] sm:min-w-[48px] transition-all duration-200 ${
             value === o.v ? o.active : 'bg-transparent text-gray-500 hover:bg-bd-green-50'
@@ -91,23 +93,31 @@ export default function MTRTracking() {
   )
 
   // Local editable mirror (snappy UI), re-synced on class change.
+  // Rebuilt from scratch whenever the class roster or saved records change so
+  // added students appear and deleted students can never be resurrected by a
+  // later bulkPut of a stale mirror.
   const [records, setRecords] = useState<Record<string, MTRRecord>>({})
-  const lastClass = useRef(-1)
+  const lastClass = useRef<string>('')
   useEffect(() => {
-    if (studentsInClass && mtrInClass && (Object.keys(records).length === 0 || lastClass.current !== classId)) {
+    if (!studentsInClass || !mtrInClass) return
+    const rosterKey = studentsInClass.map((s) => s.id).join(',')
+    const savedKey = mtrInClass.map((r) => `${r.studentId}:${r.banglaReading},${r.mathFourRules},${r.englishReading}`).join('|')
+    const fingerprint = `${classId}#${rosterKey}#${savedKey}`
+    if (lastClass.current !== fingerprint) {
       const map: Record<string, MTRRecord> = {}
       for (const s of studentsInClass) {
         const existing = mtrInClass.find((r) => r.studentId === s.id)
         map[s.id] = existing ?? defaultRecord(s)
       }
       setRecords(map)
-      lastClass.current = classId
+      lastClass.current = fingerprint
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentsInClass, mtrInClass, classId])
 
   const saveRecords = useDebouncedCallback((all: Record<string, MTRRecord>) => {
-    void db.mtrRecords.bulkPut(Object.values(all))
+    // Stamp schoolId so records saved from older in-memory defaults stay
+    // visible to the schoolId-filtered live queries.
+    void db.mtrRecords.bulkPut(Object.values(all).map((r) => (r.schoolId ? r : { ...r, schoolId: SCHOOL_ID })))
     setSavedAt(Date.now())
   }, 500)
 
@@ -186,7 +196,7 @@ export default function MTRTracking() {
       {/* Tabs */}
       <div className="no-print mt-3 flex flex-wrap gap-2">
         {[
-          { k: 'entry', label: 'মূল্যায়ন এন্ট্রি' },
+          { k: 'entry', label: 'মূল্যায়ন এন্ট্রি' },
           { k: 'summary', label: 'সারসংক্ষেপ' },
           { k: 'official', label: 'সরকারি ফর্ম' }
         ].map((t) => (
@@ -259,7 +269,7 @@ export default function MTRTracking() {
                   <th className="py-3 pr-4 font-semibold">মোট</th>
                   <th className="py-3 pr-4 font-semibold">সক্ষম</th>
                   <th className="py-3 pr-4 font-semibold">অক্ষম</th>
-                  <th className="py-3 pr-4 font-semibold">মূল্যায়ন বাকি</th>
+                  <th className="py-3 pr-4 font-semibold">মূল্যায়ন বাকি</th>
                   <th className="py-3 font-semibold">% অর্জন</th>
                 </tr>
               </thead>
@@ -281,7 +291,7 @@ export default function MTRTracking() {
             </table>
           </div>
           <p className="mt-4 text-xs text-gray-400 font-medium">
-            % অর্জন = সক্ষম ÷ (সক্ষম + অক্ষম) — মূল্যায়ন-বাকি শিক্ষার্থী গণনায় আসে না।
+            % অর্জন = সক্ষম ÷ (সক্ষম + অক্ষম) — মূল্যায়ন-বাকি শিক্ষার্থী গণনায় আসে না।
           </p>
         </div>
       )}
@@ -327,11 +337,11 @@ function OfficialForm({
         <thead>
           <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">ক্রমিক</th>
-            <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">শ্রেণি ও বিষয়</th>
+            <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">শ্রেণি ও বিষয়</th>
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">মোট</th>
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">সক্ষম</th>
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">অক্ষম</th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">মূল্যায়ন বাকি</th>
+            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">মূল্যায়ন বাকি</th>
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">% অর্জন</th>
           </tr>
         </thead>

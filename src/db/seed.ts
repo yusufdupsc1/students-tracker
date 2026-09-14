@@ -93,16 +93,35 @@ export const DEFAULT_SCHOOL: School = {
  */
 export async function seedDatabase(): Promise<boolean> {
   const existing = await db.classes.count()
-  if (existing > 0) {
+  if (existing >= 12) {
     // Ensure 6-12 exist for older DBs that only had 1-5
     await ensureClassesUpTo12()
     return false
+  }
+
+  // HEAL: a healthy DB always carries 12 classes (see ensureClassesUpTo12, run
+  // on every boot). A smaller non-zero count proves corruption by the pre-v5
+  // schema, where schoolId was the primary key and every table collapsed to a
+  // single row. Wipe the collapsed debris and reseed from scratch — but keep
+  // the teacher's school row (single row by design; never corrupted) and leave
+  // users/snapshots untouched (their keys were always correct).
+  let preserveSchool: School | undefined
+  if (existing > 0) {
+    console.warn(`[Seed] Collapsed database detected (${existing} class rows) — clearing and reseeding`)
+    preserveSchool = await db.school.get('school')
+    await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, async () => {
+      await db.gradingScale.clear()
+      await db.classes.clear()
+      await db.students.clear()
+      await db.mtrRecords.clear()
+    })
   }
 
   try {
     if (await seedRealData()) {
       // Real seed only had 1-5 — add 6-12 on top
       await ensureClassesUpTo12()
+      if (preserveSchool) await db.school.put(preserveSchool)
       return true
     }
   } catch {
@@ -120,6 +139,7 @@ export async function seedDatabase(): Promise<boolean> {
       await db.classes.bulkPut(DEFAULT_CLASSES)
     }
   )
+  if (preserveSchool) await db.school.put(preserveSchool)
   return true
 }
 

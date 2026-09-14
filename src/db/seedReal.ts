@@ -1,4 +1,5 @@
 import { db } from './schema'
+import { stampSchoolId } from '../lib/schoolScope'
 import type { School, GradingScaleRow, ClassConfig, Student } from '../types'
 
 interface RealSeed {
@@ -24,12 +25,11 @@ export async function seedRealData(): Promise<boolean> {
     db.gradingScale,
     db.classes,
     db.students,
-    db.mtrRecords,
     async () => {
       await db.school.put(seed.school)
-      await db.gradingScale.bulkPut(seed.gradingScale)
-      await db.classes.bulkPut(seed.classes)
-      await db.students.bulkPut(seed.students)
+      await db.gradingScale.bulkPut(stampSchoolId(seed.gradingScale))
+      await db.classes.bulkPut(stampSchoolId(seed.classes))
+      await db.students.bulkPut(stampSchoolId(seed.students))
     }
   )
   return true

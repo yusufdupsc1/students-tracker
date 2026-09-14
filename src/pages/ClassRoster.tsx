@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import {
@@ -10,9 +10,12 @@ import {
   passThreshold,
   getActiveSubjects
 } from '../lib/calculations'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, GradingScaleRow } from '../types'
 import { CLASS_NAMES } from '../lib/classes'
+import { SCHOOL_ID } from '../lib/schoolScope'
+import { useToast } from '../components/Toast'
 import { StudentFormModal, emptyForm, studentToForm, type FormState } from '../components/StudentFormModal'
 
 const RESULT_STYLE: Record<'Pass' | 'Fail' | 'Incomplete', string> = {
@@ -39,9 +42,11 @@ function ResultBadge({ result }: { result: 'Pass' | 'Fail' | 'Incomplete' }) {
 export default function ClassRoster() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-  const [classId, setClassId] = useState(1)
+  const [params] = useSearchParams()
+  const [classId, setClassId] = useState(() => Number(params.get('classId')) || 1)
   const [modal, setModal] = useState<FormState | null>(null)
   const [error, setError] = useState('')
+  const { show } = useToast()
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(
@@ -76,6 +81,13 @@ export default function ClassRoster() {
     [students]
   )
 
+  // Guard against stale ?classId= deep links (deleted class / bad bookmark).
+  useEffect(() => {
+    if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
+      setClassId(allClasses[0].id)
+    }
+  }, [allClasses, classId])
+
   const ranks = useMemo(
     () => (classConfig && students ? calculateMeritRank(students, classConfig) : {}),
     [students, classConfig]
@@ -103,7 +115,7 @@ export default function ClassRoster() {
     const targetActive = targetConfig ? getActiveSubjects(targetConfig) : active
     const rollNum = Number(modal.roll)
     if (!Number.isInteger(rollNum) || rollNum < 1) {
-      setError('রোল সঠিক নয় (১ বা তার বেশি হতে হবে)')
+      setError('রোল সঠিক নয় (১ বা তার বেশি হতে হবে)')
       return
     }
     if (!modal.name.trim()) {
@@ -126,7 +138,7 @@ export default function ClassRoster() {
       } else {
         const n = Number(raw)
         if (!Number.isFinite(n)) {
-          setError(`${s.name}: নম্বর সঠিক নয়`)
+          setError(`${s.name}: নম্বর সঠিক নয়`)
           return
         }
         if (n < 0) {
@@ -142,7 +154,16 @@ export default function ClassRoster() {
     }
 
     const id = `${targetClassId}_${rollNum}`
+    // Explicit duplicate-roll guard: the id is derived from class+roll, so a
+    // blind `put` would SILENTLY OVERWRITE another student instead of raising
+    // ConstraintError. Never rely on the unique index alone here.
+    const clash = await db.students.get(id)
+    if (clash && clash.id !== modal.id) {
+      setError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId] ?? targetClassId})`)
+      return
+    }
     const student: Student = {
+      schoolId: SCHOOL_ID,
       id,
       classId: targetClassId,
       roll: rollNum,
@@ -150,25 +171,41 @@ export default function ClassRoster() {
       guardian: modal.guardian.trim() || undefined,
       village: modal.village.trim() || undefined,
       attendance,
-      marks
+      marks,
+      section: modal.section.trim() || undefined,
+      group: modal.group.trim() || undefined,
+      gender: (modal.gender as Student['gender']) || undefined,
+      dob: modal.dob.trim() || undefined,
+      phone: modal.phone.trim() || undefined,
+      bloodGroup: modal.bloodGroup.trim() || undefined,
+      religion: modal.religion.trim() || undefined,
+      address: modal.address.trim() || undefined,
     }
 
     try {
       await db.transaction('rw', db.students, db.mtrRecords, async () => {
         if (modal.id && modal.id !== id) {
           await db.students.delete(modal.id)
+          // Roll/class changed → move the MTR record to the new id so the
+          // student's competency history follows them instead of orphaning.
+          const oldMtr = await db.mtrRecords.where('studentId').equals(modal.id).first()
+          if (oldMtr) {
+            await db.mtrRecords.delete(oldMtr.id)
+            await db.mtrRecords.put({ ...oldMtr, id, studentId: id, classId: targetClassId, roll: rollNum })
+          }
         }
         await db.students.put(student)
       })
       setModal(null)
       setError('')
+      show(modal.id ? 'শিক্ষার্থীর তথ্য হালনাগাদ হয়েছে ✓' : 'নতুন শিক্ষার্থী যোগ হয়েছে ✓', 'success')
       // If we added to a different class than current tab, switch to it
       if (targetClassId !== classId) setClassId(targetClassId)
     } catch (e) {
       if (e instanceof Error && e.name === 'ConstraintError') {
         setError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId]})`)
       } else {
-        setError('সংরক্ষণে সমস্যা হয়েছে')
+        setError('সংরক্ষণে সমস্যা হয়েছে')
       }
     }
   }
@@ -179,6 +216,7 @@ export default function ClassRoster() {
       await db.students.delete(s.id)
       await db.mtrRecords.where('studentId').equals(s.id).delete()
     })
+    show('শিক্ষার্থী মুছে ফেলা হয়েছে', 'info')
   }
 
   function subjectCell(s: { name: string; fullMarks: number }, mark: number | null) {
@@ -221,7 +259,7 @@ export default function ClassRoster() {
 
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-gray-500">
-          মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% | <span className="text-bd-green-700 font-medium">ম্যানুয়াল + ইমপোর্ট উভয়ই</span>
+          মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% | <span className="text-bd-green-700 font-medium">ম্যানুয়াল + ইমপোর্ট উভয়ই</span>
         </p>
         <button
           onClick={openAdd}
@@ -233,8 +271,8 @@ export default function ClassRoster() {
 
       {sorted.length === 0 ? (
         <div className="glass-card-subtle p-8 text-center border-dashed">
-          <p className="text-gray-600 font-medium">এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।</p>
-          <p className="text-xs text-gray-400 mt-1">ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন</p>
+          <p className="text-gray-600 font-medium">এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।</p>
+          <p className="text-xs text-gray-400 mt-1">ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন</p>
           <button
             onClick={openAdd}
             className="btn-secondary mt-3"

@@ -91,6 +91,7 @@ function readSettings(wb) {
     const minPct = num(g(r, 0))
     if (minPct == null) continue
     gradingScale.push({
+      schoolId: 'school',
       minPercent: minPct,
       gpa: num(g(r, 2)) ?? 0,
       grade: str(g(r, 1)),
@@ -122,13 +123,18 @@ function readClassesAndStudents(wb) {
         fullMarks: num(getCell(ws, 3, c)?.v) ?? 0
       })
     }
-    classes.push({ id: classId, name: sheetName, subjects })
+    classes.push({ schoolId: 'school', id: classId, name: sheetName, subjects })
 
-    for (let r = 5; r < 45; r++) {
+    // Per-class max roll so the missing-roll fallback (max+1) can never
+    // collide across classes (a previous global counter could).
+    let maxRoll = 0
+    for (let r = 5; r < 205; r++) {
       const nameCell = getCell(ws, r, C.name)
       const name = nameCell ? str(nameCell.v) : ''
       if (!name) continue
-      const roll = num(getCell(ws, r, C.roll)?.v)
+      const rollRaw = num(getCell(ws, r, C.roll)?.v)
+      const roll = rollRaw ?? ++maxRoll
+      if (rollRaw != null) maxRoll = Math.max(maxRoll, rollRaw)
       // null stays null (blank) — never coerced to 0 (trap #1).
       const marks = {}
       subjects.forEach((s, i) => {
@@ -136,9 +142,10 @@ function readClassesAndStudents(wb) {
       })
       const attendance = num(getCell(ws, r, C.attendance)?.v)
       students.push({
-        id: `${classId}_${roll ?? students.length + 1}`,
+        schoolId: 'school',
+        id: `${classId}_${roll}`,
         classId,
-        roll: roll ?? 0,
+        roll,
         name,
         guardian: str(getCell(ws, r, C.guardian)?.v) || undefined,
         village: str(getCell(ws, r, C.village)?.v) || undefined,

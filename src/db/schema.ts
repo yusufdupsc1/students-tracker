@@ -81,6 +81,21 @@ export class AppDB extends Dexie {
       snapshots: '++id, schoolId, createdAt',
       users: 'id, &email, schoolId'
     })
+    // v5 FIX (P0 data loss): versions 3-4 listed `schoolId` FIRST, which in
+    // Dexie makes it the PRIMARY KEY. Since every row shares schoolId
+    // 'school', each table collapsed to a single row — seeding 106 students
+    // kept 1, and every add overwrote the previous row. Restore unique
+    // primary keys; schoolId stays as a secondary index for scoped queries.
+    // (seedDatabase detects + heals databases corrupted by v3/v4.)
+    this.version(5).stores({
+      school: 'id',
+      gradingScale: 'minPercent, schoolId',
+      classes: 'id, schoolId',
+      students: 'id, schoolId, classId, roll, &[classId+roll]',
+      mtrRecords: 'id, schoolId, classId, studentId',
+      snapshots: '++id, schoolId, createdAt',
+      users: 'id, &email, schoolId'
+    })
   }
 }
 

@@ -1,6 +1,7 @@
 // SECURITY: xlsx has known Prototype Pollution (GHSA-4r6h) & ReDoS — mitigated by 10MB cap, trusted teacher uploads only, and sanitization below
 import type { WorkBook, Sheet } from 'xlsx'
 import { db } from '../db/schema'
+import { stampSchoolId } from './schoolScope'
 import type { School, GradingScaleRow, ClassConfig, Student, SubjectSlot } from '../types'
 
 // The source spreadsheet uses one sheet per class plus a 'Settings' sheet.
@@ -70,7 +71,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
 
   // --- Settings sheet: school + grading scale ---
   const settingsWs = wb.Sheets[SETTINGS_SHEET]
-  if (!settingsWs) issues.push(`'Settings' শিট পাওয়া যায়নি`)
+  if (!settingsWs) issues.push(`'Settings' শিট পাওয়া যায়নি`)
 
   const school: School = {
     id: 'school',
@@ -101,7 +102,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
   for (const [sheetName, classId] of CLASS_SHEETS) {
     const cws = wb.Sheets[sheetName]
     if (!cws) {
-      issues.push(`শিট "${sheetName}" পাওয়া যায়নি`)
+      issues.push(`শিট "${sheetName}" পাওয়া যায়নি`)
       continue
     }
 
@@ -172,9 +173,9 @@ export async function applyImport(result: ImportResult): Promise<void> {
       await db.classes.clear()
       await db.students.clear()
       await db.school.put(school)
-      await db.gradingScale.bulkPut(gradingScale)
-      await db.classes.bulkPut(classes)
-      await db.students.bulkPut(students)
+      await db.gradingScale.bulkPut(stampSchoolId(gradingScale))
+      await db.classes.bulkPut(stampSchoolId(classes))
+      await db.students.bulkPut(stampSchoolId(students))
     }
   )
 }

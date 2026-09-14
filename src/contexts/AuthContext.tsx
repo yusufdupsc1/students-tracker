@@ -4,6 +4,7 @@ import {
   setStoredSession,
   clearStoredSession,
   signInLocal,
+  signInDemoLocal,
   signUpLocal,
   loadProfileLocal,
   signOutLocal,
@@ -17,6 +18,7 @@ interface AuthContextType {
   profile: LocalProfile | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
+  signInDemo: () => Promise<{ error: Error | null }>
   signUp: (email: string, password: string, fullName: string, schoolName: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
 }
@@ -123,6 +125,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function signInDemo() {
+    setLoading(true)
+    try {
+      const { user: u, profile: p } = await signInDemoLocal()
+      setUser(u)
+      setProfile(p)
+      setStoredSession(u)
+      return { error: null }
+    } catch (e) {
+      const err = e as Error
+      return { error: err }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   async function signUp(email: string, password: string, fullName: string, schoolName: string) {
     setLoading(true)
     try {
@@ -146,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signInDemo, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   )

@@ -17,7 +17,7 @@ export async function captureSnapshot(reason: string): Promise<void> {
     createdAt: new Date().toISOString(),
     reason,
     json
-  } as any)
+  })
   const all = await db.snapshots.orderBy('createdAt').toArray()
   if (all.length > MAX_SNAPSHOTS) {
     const excess = all.slice(0, all.length - MAX_SNAPSHOTS)

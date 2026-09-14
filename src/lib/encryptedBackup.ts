@@ -62,7 +62,14 @@ export async function decryptBackup(data: EncryptedBackup, password: string): Pr
 }
 
 function bufferToBase64(buf: Uint8Array): string {
-  return btoa(String.fromCharCode(...buf))
+  // Chunked conversion: spreading a large Uint8Array into fromCharCode
+  // blows the call stack (RangeError) on real-world backup sizes.
+  let binary = ''
+  const CHUNK = 0x8000
+  for (let i = 0; i < buf.length; i += CHUNK) {
+    binary += String.fromCharCode(...buf.subarray(i, i + CHUNK))
+  }
+  return btoa(binary)
 }
 
 function base64ToBuffer(base64: string): Uint8Array {

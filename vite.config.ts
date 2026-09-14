@@ -45,6 +45,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '0.0.0.0',
+    // Allow cloud IDE / sandbox preview proxies (dev only — no effect on build)
+    allowedHosts: true,
   },
   build: {
     rollupOptions: {

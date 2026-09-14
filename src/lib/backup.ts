@@ -1,4 +1,5 @@
 import { db } from '../db/schema'
+import { stampSchoolId } from './schoolScope'
 import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord } from '../types'
 
 export interface Backup {
@@ -59,10 +60,40 @@ export async function applyBackup(json: string): Promise<void> {
     typeof data !== 'object' ||
     !Array.isArray(data.gradingScale) ||
     !Array.isArray(data.classes) ||
-    !Array.isArray(data.students)
+    !Array.isArray(data.students) ||
+    !Array.isArray((data as Backup).mtrRecords ?? []) ||
+    ((data as Backup).school !== undefined && typeof (data as Backup).school !== 'object')
   ) {
     throw new Error('ব্যাকআপ ফাইলের গঠন সঠিক নয়')
   }
+  // Row-level validation: a single malformed row must never corrupt the DB or
+  // crash every page. Invalid rows are dropped (and reported via console).
+  const students = (data.students as unknown[]).filter((s): s is Student => {
+    const row = s as Student
+    const ok =
+      !!s &&
+      typeof s === 'object' &&
+      typeof row.name === 'string' &&
+      row.name.trim() !== '' &&
+      Number.isInteger(row.classId) &&
+      Number.isInteger(row.roll) &&
+      row.marks != null &&
+      typeof row.marks === 'object'
+    if (!ok) console.warn('[Backup] Dropping malformed student row:', s)
+    return ok
+  })
+  const classes = (data.classes as unknown[]).filter((c): c is ClassConfig => {
+    const row = c as ClassConfig
+    const ok =
+      !!c &&
+      typeof c === 'object' &&
+      Number.isInteger(row.id) &&
+      typeof row.name === 'string' &&
+      Array.isArray(row.subjects)
+    if (!ok) console.warn('[Backup] Dropping malformed class row:', c)
+    return ok
+  })
+  if (classes.length === 0) throw new Error('Backup has no valid classes')
   await db.transaction(
     'rw',
     db.school,
@@ -77,10 +108,10 @@ export async function applyBackup(json: string): Promise<void> {
       await db.students.clear()
       await db.mtrRecords.clear()
       if (data.school) await db.school.put(data.school)
-      await db.gradingScale.bulkPut(data.gradingScale ?? [])
-      await db.classes.bulkPut(data.classes ?? [])
-      await db.students.bulkPut(data.students ?? [])
-      await db.mtrRecords.bulkPut(data.mtrRecords ?? [])
+      await db.gradingScale.bulkPut(stampSchoolId(data.gradingScale))
+      await db.classes.bulkPut(stampSchoolId(classes))
+      await db.students.bulkPut(stampSchoolId(students))
+      await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords))
     }
   )
 }

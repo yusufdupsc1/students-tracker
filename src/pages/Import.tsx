@@ -2,12 +2,14 @@ import { useState, useMemo, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { importXlsxFile, applyImport, type ImportResult } from '../lib/importXlsx'
 import { importCsvFile, exportCsv, downloadCsv } from '../lib/importCsv'
-import { importJsonFile } from '../lib/importJson'
+import { importJsonFile, exportJsonFile } from '../lib/importJson'
 import { downloadBackup, applyBackup, buildBackup } from '../lib/backup'
 import { encryptBackup, decryptBackup, type EncryptedBackup } from '../lib/encryptedBackup'
 import { db } from '../db/schema'
 import { captureSnapshot, restoreSnapshot } from '../db/snapshots'
-import { storageStatus } from '../lib/persistence'
+import { storageStatus, getStorageWarning } from '../lib/persistence'
+import { SCHOOL_ID } from '../lib/schoolScope'
+import { useToast } from '../components/Toast'
 import { getActiveSubjects } from '../lib/calculations'
 import { StudentFormModal, emptyForm, type FormState } from '../components/StudentFormModal'
 import { CLASS_NAMES } from '../lib/classes'
@@ -37,11 +39,13 @@ export default function Import() {
   const [encBusy, setEncBusy] = useState(false)
   const [encDone, setEncDone] = useState(false)
 
+  const { show } = useToast()
   const [storage, setStorage] = useState<{
     usage: number
     quota: number
     persisted: boolean
   } | null>(null)
+  const [storageWarning, setStorageWarning] = useState<string | null>(null)
 
   // Manual Add Student (independent of import)
   const [addModal, setAddModal] = useState<FormState | null>(null)
@@ -70,6 +74,7 @@ export default function Import() {
 
   useEffect(() => {
     void storageStatus().then(setStorage)
+    void getStorageWarning().then(setStorageWarning)
   }, [])
 
   const classCounts = useMemo(() => {
@@ -123,14 +128,14 @@ export default function Import() {
         }
       }
 
-      if (!parsed) throw new Error('পার্স করা যায়নি')
+      if (!parsed) throw new Error('পার্স করা যায়নি')
       if (parsed.students.length === 0) {
-        setError('কোনো শিক্ষার্থী পাওয়া যায়নি। ফাইল যাচাই করুন।')
+        setError('কোনো শিক্ষার্থী পাওয়া যায়নি। ফাইল যাচাই করুন।')
         return
       }
       setResult(parsed)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'ফাইল পড়া যায়নি'
+      const msg = e instanceof Error ? e.message : 'ফাইল পড়া যায়নি'
       setError(msg)
     }
   }
@@ -149,8 +154,9 @@ export default function Import() {
       setResult(null)
       setFileName('')
       setFileType('')
+      show('ইমপোর্ট সফল হয়েছে ✓', 'success')
     } catch {
-      setError('ডেটা সংরক্ষণে সমস্যা হয়েছে।')
+      setError('ডেটা সংরক্ষণে সমস্যা হয়েছে।')
     } finally {
       setBusy(false)
     }
@@ -169,7 +175,7 @@ export default function Import() {
     const targetActive = targetConfig ? getActiveSubjects(targetConfig) : addActive
     const rollNum = Number(addModal.roll)
     if (!Number.isInteger(rollNum) || rollNum < 1) {
-      setAddError('রোল সঠিক নয়')
+      setAddError('রোল সঠিক নয়')
       return
     }
     if (!addModal.name.trim()) {
@@ -196,7 +202,16 @@ export default function Import() {
       }
     }
     const id = `${targetClassId}_${rollNum}`
+    // Explicit duplicate-roll guard: the id is derived from class+roll, so a
+    // blind `put` would SILENTLY OVERWRITE another student instead of raising
+    // ConstraintError. Never rely on the unique index alone here.
+    const clash = await db.students.get(id)
+    if (clash && clash.id !== addModal.id) {
+      setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
+      return
+    }
     const student: Student = {
+      schoolId: SCHOOL_ID,
       id,
       classId: targetClassId,
       roll: rollNum,
@@ -207,7 +222,7 @@ export default function Import() {
       marks,
       section: addModal.section.trim() || undefined,
       group: addModal.group.trim() || undefined,
-      gender: (addModal.gender as any) || undefined,
+      gender: (addModal.gender as Student['gender']) || undefined,
       dob: addModal.dob.trim() || undefined,
       phone: addModal.phone.trim() || undefined,
       bloodGroup: addModal.bloodGroup.trim() || undefined,
@@ -216,11 +231,19 @@ export default function Import() {
     }
     try {
       await db.transaction('rw', db.students, db.mtrRecords, async () => {
-        if (addModal.id && addModal.id !== id) await db.students.delete(addModal.id)
+        if (addModal.id && addModal.id !== id) {
+          await db.students.delete(addModal.id)
+          const oldMtr = await db.mtrRecords.where('studentId').equals(addModal.id).first()
+          if (oldMtr) {
+            await db.mtrRecords.delete(oldMtr.id)
+            await db.mtrRecords.put({ ...oldMtr, id, studentId: id, classId: targetClassId, roll: rollNum })
+          }
+        }
         await db.students.put(student)
       })
       setAddModal(null)
       setAddError('')
+      show('নতুন শিক্ষার্থী যোগ হয়েছে ✓', 'success')
     } catch (e) {
       if (e instanceof Error && e.name === 'ConstraintError') setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
       else setAddError('সংরক্ষণে সমস্যা')
@@ -229,7 +252,7 @@ export default function Import() {
 
   async function onCommitBackup() {
     if (!backupFile) return
-    if (!window.confirm('ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?')) {
+    if (!window.confirm('ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?')) {
       return
     }
     setBackupBusy(true)
@@ -240,8 +263,9 @@ export default function Import() {
       await applyBackup(text)
       setBackupDone(true)
       setBackupFile(null)
+      show('ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
     } catch {
-      setBackupError('ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি।')
+      setBackupError('ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি।')
     } finally {
       setBackupBusy(false)
     }
@@ -249,7 +273,7 @@ export default function Import() {
 
   async function onEncryptedExport() {
     if (!encPassword) {
-      setEncError('দয়া করে একটি পাসওয়ার্ড দিন।')
+      setEncError('দয়া করে একটি পাসওয়ার্ড দিন।')
       return
     }
     setEncBusy(true)
@@ -267,7 +291,7 @@ export default function Import() {
       setEncDone(true)
       setEncPassword('')
     } catch {
-      setEncError('এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।')
+      setEncError('এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।')
     } finally {
       setEncBusy(false)
     }
@@ -276,7 +300,7 @@ export default function Import() {
   async function onEncryptedImport() {
     if (!encFile) return
     if (!encPassword) {
-      setEncError('দয়া করে ডিক্রিপ্ট পাসওয়ার্ড দিন।')
+      setEncError('দয়া করে ডিক্রিপ্ট পাসওয়ার্ড দিন।')
       return
     }
     setEncBusy(true)
@@ -290,8 +314,9 @@ export default function Import() {
       setEncDone(true)
       setEncFile(null)
       setEncPassword('')
+      show('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
     } catch {
-      setEncError('এনক্রিপ্টেড ব্যাকআপ ফাইল সঠিক নয় বা পাসওয়ার্ড ভুল।')
+      setEncError('এনক্রিপ্টেড ব্যাকআপ ফাইল সঠিক নয় বা পাসওয়ার্ড ভুল।')
     } finally {
       setEncBusy(false)
     }
@@ -310,14 +335,8 @@ export default function Import() {
   async function handleExportJson() {
     try {
       const data = await buildBackup()
-      const json = JSON.stringify(data, null, 2)
-      const blob = new Blob([json], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.json`
-      a.click()
-      URL.revokeObjectURL(url)
+      exportJsonFile(data, `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.json`)
+      show('JSON এক্সপোর্ট হয়েছে ✓', 'success')
     } catch {
       setError('JSON এক্সপোর্ট ব্যর্থ')
     }
@@ -329,8 +348,8 @@ export default function Import() {
 
       {/* Manual Add Student — independent of import, consistent across app */}
       <div className="glass-card p-6 border-2 border-bd-green-200">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
+        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
+        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
         <div className="flex flex-wrap gap-3 items-center">
           <select value={String(addClassId)} onChange={(e) => setAddClassId(Number(e.target.value))} className="glass-input">
             {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
@@ -342,7 +361,7 @@ export default function Import() {
           <button onClick={openAdd} className="btn-primary">
             + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
           </button>
-          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
+          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
         </div>
       </div>
 
@@ -392,7 +411,7 @@ export default function Import() {
             <div className="text-sm font-heading font-semibold text-bd-green-900">
               প্রিভিউ — {fileType.toUpperCase()} {fileName && `(${fileName})`}
             </div>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <div>
                 স্কুল: <b>{result.school.name}</b>
               </div>
@@ -405,11 +424,11 @@ export default function Import() {
               <div>
                 গ্রেড স্কেল: <b>{result.gradingScale.length}</b> সারি
               </div>
-            </dl>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {result.classes.map((c) => (
                 <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1.5 text-xs font-medium">
-                  {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} • {c.subjects.length} বিষয়
+                  {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} • {c.subjects.length} বিষয়
                 </span>
               ))}
             </div>
@@ -430,13 +449,13 @@ export default function Import() {
             <button onClick={onCommit} disabled={busy} className="btn-primary mt-4 w-full">
               {busy ? 'সংরক্ষণ হচ্ছে…' : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
-            <p className="mt-2 text-xs text-gray-400 text-center">একই লজিক: .xlsx = .csv = .json — সবই applyImport দিয়ে atomic replace</p>
+            <p className="mt-2 text-xs text-gray-400 text-center">একই লজিক: .xlsx = .csv = .json — সবই applyImport দিয়ে atomic replace</p>
           </div>
         )}
 
         {done && (
           <div className="mt-4 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-12) প্রযোজ্য।
+            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-12) প্রযোজ্য।
           </div>
         )}
       </div>
@@ -460,7 +479,7 @@ export default function Import() {
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 if (f && !f.name.toLowerCase().endsWith('.json')) {
-                  setBackupError('দয়া করে একটি .json ব্যাকআপ ফাইল নির্বাচন করুন।')
+                  setBackupError('দয়া করে একটি .json ব্যাকআপ ফাইল নির্বাচন করুন।')
                   setBackupFile(null)
                   return
                 }
@@ -488,7 +507,7 @@ export default function Import() {
         {backupError && <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{backupError}</div>}
         {backupDone && (
           <div className="mt-3 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            ব্যাকআপ থেকে ডেটা পুনরুদ্ধার করা হয়েছে।
+            ব্যাকআপ থেকে ডেটা পুনরুদ্ধার করা হয়েছে।
           </div>
         )}
       </div>
@@ -496,7 +515,7 @@ export default function Import() {
       {/* Encrypted backup */}
       <div className="glass-card p-6">
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">এনক্রিপ্টেড ব্যাকআপ (AES-256-GCM)</h2>
-        <p className="text-sm text-gray-500 mb-4 font-medium">পাসওয়ার্ড দিয়ে এনক্রিপ্ট করা ব্যাকআপ এক্সপোর্ট বা ইমপোর্ট করুন — সম্পূর্ণ অফলাইন।</p>
+        <p className="text-sm text-gray-500 mb-4 font-medium">পাসওয়ার্ড দিয়ে এনক্রিপ্ট করা ব্যাকআপ এক্সপোর্ট বা ইমপোর্ট করুন — সম্পূর্ণ অফলাইন।</p>
 
         <div className="flex flex-wrap gap-3">
           <button onClick={onEncryptedExport} disabled={encBusy} className="btn-secondary">
@@ -512,7 +531,7 @@ export default function Import() {
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 if (f && !f.name.toLowerCase().endsWith('.json')) {
-                  setEncError('দয়া করে একটি .json ফাইল নির্বাচন করুন।')
+                  setEncError('দয়া করে একটি .json ফাইল নির্বাচন করুন।')
                   setEncFile(null)
                   return
                 }
@@ -529,7 +548,7 @@ export default function Import() {
             type="password"
             value={encPassword}
             onChange={(e) => setEncPassword(e.target.value)}
-            placeholder="পাসওয়ার্ড"
+            placeholder="পাসওয়ার্ড"
             className="glass-input w-48"
           />
           {encFile && (
@@ -542,7 +561,7 @@ export default function Import() {
         {encError && <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{encError}</div>}
         {encDone && (
           <div className="mt-3 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            এনক্রিপ্টেড ব্যাকআপ সফলভাবে প্রসেস করা হয়েছে।
+            এনক্রিপ্টেড ব্যাকআপ সফলভাবে প্রসেস করা হয়েছে।
           </div>
         )}
       </div>
@@ -551,13 +570,13 @@ export default function Import() {
       <div className="glass-card p-6">
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">স্টোরেজ অবস্থা</h2>
         {storage === null ? (
-          <p className="text-sm text-gray-500">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
+          <p className="text-sm text-gray-500">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
         ) : (
           <div className="text-sm space-y-2">
             <div>
               স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold">হ্যাঁ ✓</span> : <span className="text-gold-dark font-semibold">না</span>}
             </div>
-            {!storage.persisted && <p className="text-xs text-gold-dark font-medium">স্টোরেজ চাপের সময় ব্রাউজার ডেটা মুছে ফেলতে পারে। প্রয়োজনে ব্যাকআপ এক্সপোর্ট করে রাখুন।</p>}
+            {storageWarning && <p className="text-xs text-gold-dark font-medium">{storageWarning}</p>}
             {storage.quota > 0 && <div className="text-gray-500">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
           </div>
         )}
@@ -566,7 +585,7 @@ export default function Import() {
       {/* Auto-snapshots */}
       <div className="glass-card p-6">
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">সাম্প্রতিক স্ন্যাপশট (Undo)</h2>
-        <p className="text-sm text-gray-500 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপ পুনরুদ্ধারের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
+        <p className="text-sm text-gray-500 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপ পুনরুদ্ধারের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
 
         {snapshots.length === 0 ? (
           <p className="text-sm text-gray-400">কোনো স্ন্যাপশট নেই।</p>
@@ -580,10 +599,13 @@ export default function Import() {
                 </div>
                 <button
                   onClick={async () => {
-                    if (window.confirm('এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?')) {
+                    if (window.confirm('এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?')) {
                       try {
                         await restoreSnapshot(s.id!)
-                      } catch {}
+                        show('স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓', 'success')
+                      } catch {
+                        show('পুনরুদ্ধার ব্যর্থ হয়েছে', 'error')
+                      }
                     }
                   }}
                   className="shrink-0 rounded-xl border border-bd-green-700 text-bd-green-700 px-4 py-2 text-sm font-semibold hover:bg-bd-green-50 transition-all duration-200"

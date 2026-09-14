@@ -188,6 +188,16 @@ export default function ReportCard() {
     setParams(next, { replace: true })
   }, [classId, studentId, batch, setParams])
 
+  // If the URL carries a classId that no longer exists (deleted class or
+  // stale bookmark), fall back to the first available class instead of
+  // showing "loading" forever.
+  useEffect(() => {
+    if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
+      setClassId(allClasses[0].id)
+      setStudentId('')
+    }
+  }, [allClasses, classId])
+
   const sorted = useMemo(
     () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
     [students]

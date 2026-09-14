@@ -1,9 +1,10 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
 import { storageStatus } from '../lib/persistence'
+import { APP_VERSION } from '../lib/factoryReset'
 import { CommandPalette } from './CommandPalette'
 
 type NavItem = { to: string; label: string; icon: string; end?: boolean; badge?: string }
@@ -37,12 +38,14 @@ export default function Layout() {
   const navigate = useNavigate()
   const [storage, setStorage] = useState<{ persisted: boolean; usagePercent: number } | null>(null)
 
-  // Load storage status once
-  useState(() => {
+  // Load storage status once (side effect — must be useEffect, not useState initializer)
+  useEffect(() => {
+    let cancelled = false
     storageStatus().then((s) => {
-      if (s) setStorage({ persisted: s.persisted, usagePercent: s.usagePercent })
+      if (s && !cancelled) setStorage({ persisted: s.persisted, usagePercent: s.usagePercent })
     })
-  })
+    return () => { cancelled = true }
+  }, [])
 
   const handleSignOut = async () => {
     await signOut()
@@ -127,6 +130,8 @@ export default function Layout() {
           <div className="relative">
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
+              aria-label="ব্যবহারকারী মেনু"
+              aria-expanded={userMenuOpen}
               className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 transition-colors text-left"
             >
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-sm">
@@ -159,7 +164,7 @@ export default function Layout() {
               </div>
             )}
           </div>
-          <p className="mt-3 text-center text-[11px] text-white/40">v1.1 • অফলাইন • লোকাল DB</p>
+          <p className="mt-3 text-center text-[11px] text-white/40">v{APP_VERSION} • অফলাইন • লোকাল DB</p>
         </div>
       </aside>
 
@@ -177,6 +182,8 @@ export default function Layout() {
             <div className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-500' : 'bg-amber-500'}`} />
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
+              aria-label="ব্যবহারকারী মেনু"
+              aria-expanded={userMenuOpen}
               className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold"
             >
               {(profile as any)?.full_name?.[0] || 'অ'}
@@ -230,6 +237,8 @@ export default function Layout() {
                 <button
                   key={item.to}
                   onClick={() => setSheetOpen(true)}
+                  aria-label="আরও টুলস খুলুন"
+                  aria-expanded={sheetOpen}
                   className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${sheetOpen ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}
                 >
                   <span className="text-base leading-none">{item.icon}</span>

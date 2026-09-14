@@ -1,0 +1,62 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { db } from './schema'
+import { seedDatabase } from './seed'
+
+async function clearDomain() {
+  await db.school.clear()
+  await db.gradingScale.clear()
+  await db.classes.clear()
+  await db.students.clear()
+  await db.mtrRecords.clear()
+}
+
+describe('seedDatabase', () => {
+  beforeEach(async () => {
+    await clearDomain()
+  })
+
+  it('seeds the full dataset on an empty DB (no primary-key collapse)', async () => {
+    // Regression test for the P0 schema bug where `schoolId` was listed FIRST
+    // (i.e. as the primary key) in Dexie versions 3-4, so every table
+    // collapsed to a single row and the whole app showed 1 class / 1 student.
+    const seeded = await seedDatabase()
+    expect(seeded).toBe(true)
+    expect(await db.classes.count()).toBe(12)
+    expect(await db.students.count()).toBe(106)
+    expect(await db.gradingScale.count()).toBe(7)
+  })
+
+  it('heals a collapsed pre-v5 database and preserves the school name', async () => {
+    // Simulate the debris left by the buggy schema: one surviving row.
+    await db.school.put({
+      id: 'school',
+      name: 'My Real School',
+      village: '',
+      postOffice: '',
+      upazila: '',
+      district: '',
+    })
+    await db.classes.put({ schoolId: 'school', id: 12, name: 'দ্বাদশ', subjects: [] })
+    await db.students.put({
+      schoolId: 'school',
+      id: 'lonely',
+      classId: 5,
+      roll: 1,
+      name: 'Lonely',
+      marks: {},
+    })
+
+    const seeded = await seedDatabase()
+    expect(seeded).toBe(true)
+    expect(await db.classes.count()).toBe(12)
+    expect(await db.students.count()).toBe(106)
+    // The teacher's school name must survive the heal, not be reset to default.
+    expect((await db.school.get('school'))?.name).toBe('My Real School')
+  })
+
+  it('does not reseed a healthy database', async () => {
+    expect(await seedDatabase()).toBe(true)
+    expect(await seedDatabase()).toBe(false)
+    expect(await db.students.count()).toBe(106)
+  })
+})

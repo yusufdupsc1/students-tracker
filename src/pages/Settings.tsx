@@ -5,10 +5,10 @@ import { useAuth } from '../contexts/AuthContext'
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback'
 import type { School, ClassConfig, GradingScaleRow, SubjectSlot } from '../types'
 import { DarkModeToggle } from '../components/DarkModeToggle'
-
-function uid() {
-  return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)
-}
+import { stampSchoolId, SCHOOL_ID } from '../lib/schoolScope'
+import { manualFactoryReset } from '../lib/factoryReset'
+import { downloadBackup } from '../lib/backup'
+import { generateId as uid } from '../lib/localAuth'
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string }
 
@@ -33,11 +33,11 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
         id: nextId,
         name: trimmed,
         subjects: [
-          { id: 'bangla-' + Date.now(), name: 'বাংলা', fullMarks: 100 },
-          { id: 'english-' + Date.now(), name: 'English', fullMarks: 100 },
-          { id: 'math-' + Date.now(), name: 'গণিত', fullMarks: 100 },
+          { id: uid(), name: 'বাংলা', fullMarks: 100 },
+          { id: uid(), name: 'English', fullMarks: 100 },
+          { id: uid(), name: 'গণিত', fullMarks: 100 },
         ],
-        schoolId: 'school',
+        schoolId: SCHOOL_ID,
       }
       await db.classes.put(newClass)
       setName('')
@@ -50,9 +50,17 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
   async function onDelete(id: number) {
     const cls = classes.find(c => c.id === id)
     if (!cls) return
-    if (!window.confirm(`ক্লাস ${cls.name} (${id}) মুছবেন? এর শিক্ষার্থীরা থাকলে orphan হবে।`)) return
-    if (!window.confirm('নিশ্চিত? মুছে ফেলা শিক্ষার্থী ফিরে পাবেন না।')) return
-    await db.classes.delete(id)
+    // Never orphan students: refuse while the class still has a roster.
+    const rosterCount = await db.students.where('classId').equals(id).count()
+    if (rosterCount > 0) {
+      alert(`ক্লাস ${cls.name}-এ ${rosterCount} জন শিক্ষার্থী আছে — আগে তাদের অন্য ক্লাসে সরান বা মুছুন, তারপর ক্লাস মুছুন।`)
+      return
+    }
+    if (!window.confirm(`ক্লাস ${cls.name} (${id}) মুছবেন?`)) return
+    await db.transaction('rw', db.classes, db.mtrRecords, async () => {
+      await db.classes.delete(id)
+      await db.mtrRecords.where('classId').equals(id).delete()
+    })
   }
   return (
     <div>
@@ -72,7 +80,7 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
           ))}
         </div>
       )}
-      <p className="mt-2 text-xs text-gray-400">১-১২ ডিফল্ট, এর বাইরে যেকোনো নামে ক্লাস যোগ করা যায় — Roster/Report/Import সবখানে দেখা যাবে।</p>
+      <p className="mt-2 text-xs text-gray-400">১-১২ ডিফল্ট, এর বাইরে যেকোনো নামে ক্লাস যোগ করা যায় — Roster/Report/Import সবখানে দেখা যাবে।</p>
     </div>
   )
 }
@@ -146,7 +154,7 @@ export default function Settings() {
     const clean = rows.map(({ _uid, ...r }) => r)
     void db.transaction('rw', db.gradingScale, async () => {
       await db.gradingScale.clear()
-      await db.gradingScale.bulkPut(clean)
+      await db.gradingScale.bulkPut(stampSchoolId(clean))
     })
     setSavedAt(Date.now())
   }, 600)
@@ -160,30 +168,47 @@ export default function Settings() {
     }
     return dup
   })()
-  const scaleValid =
-    scale.length > 0 &&
-    !scaleDuplicate &&
-    scale.every(
-      (r) =>
-        r.minPercent >= 0 &&
-        r.minPercent <= 100 &&
-        !Number.isNaN(r.gpa) &&
-        r.grade.trim() !== ''
-    )
+  // NOTE: update/remove handlers must validate the NEXT rows, not this
+  // render's `scaleValid` — reading the current render's value is a stale
+  // closure that either blocks saving a just-fixed scale or saves a
+  // just-broken one.
+  function rowsValid(rows: ScaleRowLocal[]): boolean {
+    if (rows.length === 0) return false
+    const seen = new Set<number>()
+    for (const r of rows) {
+      if (seen.has(r.minPercent)) return false
+      seen.add(r.minPercent)
+      if (
+        r.minPercent < 0 ||
+        r.minPercent > 100 ||
+        Number.isNaN(r.minPercent) ||
+        Number.isNaN(r.gpa) ||
+        r.grade.trim() === ''
+      ) {
+        return false
+      }
+    }
+    return true
+  }
+  const scaleValid = rowsValid(scale)
 
   const updateScaleRow = (u: string, patch: Partial<ScaleRowLocal>) => {
     const next = scale.map((r) => (r._uid === u ? { ...r, ...patch } : r))
     setScale(next)
-    if (scaleValid) saveScale(next)
+    if (rowsValid(next)) saveScale(next)
   }
   const addScaleRow = () => {
-    const next = [...scale, { _uid: uid(), minPercent: 100, gpa: 0, grade: '', remark: '' }]
+    // Pick a minPercent that doesn't collide with an existing row.
+    const used = new Set(scale.map((r) => r.minPercent))
+    let minPercent = 100
+    while (used.has(minPercent) && minPercent > 0) minPercent--
+    const next = [...scale, { _uid: uid(), minPercent, gpa: 0, grade: 'N', remark: '' }]
     setScale(next)
   }
   const removeScaleRow = (u: string) => {
     const next = scale.filter((r) => r._uid !== u)
     setScale(next)
-    if (scaleValid) saveScale(next)
+    if (rowsValid(next)) saveScale(next)
   }
 
   // --- Per-class subject configuration ---
@@ -261,15 +286,15 @@ export default function Settings() {
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block">
-            <span className="text-sm font-medium text-gray-600">পরীক্ষা টার্ম (কমা দিয়ে আলাদা)</span>
+            <span className="text-sm font-medium text-gray-600">পরীক্ষা টার্ম (কমা দিয়ে আলাদা)</span>
             <input className="glass-input mt-1.5" value={((school as any)?.examTerms ?? []).join(', ')} onChange={(e) => onSchool({ examTerms: e.target.value.split(',').map(s=>s.trim()).filter(Boolean) } as any)} placeholder="প্রান্তিক-১, প্রান্তিক-২, বার্ষিক" />
           </label>
           <label className="block">
-            <span className="text-sm font-medium text-gray-600">শাখা (কমা দিয়ে)</span>
+            <span className="text-sm font-medium text-gray-600">শাখা (কমা দিয়ে)</span>
             <input className="glass-input mt-1.5" value={((school as any)?.sections ?? []).join(', ')} onChange={(e) => onSchool({ sections: e.target.value.split(',').map(s=>s.trim()).filter(Boolean) } as any)} placeholder="ক, খ, গ" />
           </label>
         </div>
-        <p className="mt-4 text-xs text-gray-400 font-medium">পরিবর্তন স্বয়ংক্রিয়ভাবে লোকাল ডেটাবেসে সংরক্ষিত — সব ফর্মে (Add Student, Report) প্রতিফলিত হয়।</p>
+        <p className="mt-4 text-xs text-gray-400 font-medium">পরিবর্তন স্বয়ংক্রিয়ভাবে লোকাল ডেটাবেসে সংরক্ষিত — সব ফর্মে (Add Student, Report) প্রতিফলিত হয়।</p>
       </section>
 
       {/* Grading scale */}
@@ -364,7 +389,7 @@ export default function Settings() {
 
       {/* Per-class subjects */}
       <section className="space-y-4">
-        <h2 className="text-lg font-heading font-semibold text-bd-green-900">ক্লাস অনুযায়ী বিষয় ও পূর্ণমান</h2>
+        <h2 className="text-lg font-heading font-semibold text-bd-green-900">ক্লাস অনুযায়ী বিষয় ও পূর্ণমান</h2>
         {classes.map((cls) => (
           <div key={cls.id} className="glass-card p-6">
             <div className="flex items-center justify-between mb-3">
@@ -374,15 +399,15 @@ export default function Settings() {
                 disabled={cls.subjects.length >= 8}
                 onClick={() => addSubject(cls.id)}
               >
-                + বিষয় (স্লট {cls.subjects.length}/8)
+                + বিষয় (স্লট {cls.subjects.length}/8)
               </button>
             </div>
             <div className="overflow-x-auto rounded-xl border border-bd-green-100">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
-                    <th className="py-3 pr-3 font-semibold">বিষয়ের নাম</th>
-                    <th className="py-3 pr-3 font-semibold">পূর্ণমান (০ = নিষ্ক্রিয়)</th>
+                    <th className="py-3 pr-3 font-semibold">বিষয়ের নাম</th>
+                    <th className="py-3 pr-3 font-semibold">পূর্ণমান (০ = নিষ্ক্রিয়)</th>
                     <th className="py-3"></th>
                   </tr>
                 </thead>
@@ -394,7 +419,7 @@ export default function Settings() {
                           className="glass-input w-full min-w-[160px]"
                           value={s.name}
                           onChange={(e) => updateSubject(cls.id, s.id, { name: e.target.value })}
-                          aria-label={`বিষয় (ক্লাস ${cls.name})`}
+                          aria-label={`বিষয় (ক্লাস ${cls.name})`}
                         />
                       </td>
                       <td className="py-2.5 pr-3">
@@ -421,7 +446,7 @@ export default function Settings() {
                   {cls.subjects.length === 0 && (
                     <tr>
                       <td colSpan={3} className="py-3 text-gray-400">
-                        কোনো সক্রিয় বিষয় নেই
+                        কোনো সক্রিয় বিষয় নেই
                       </td>
                     </tr>
                   )}
@@ -435,7 +460,7 @@ export default function Settings() {
       {/* Add New Class — dynamic, aligns with goal: any class beyond 12 */}
       <section className="glass-card p-6 border-2 border-bd-green-200 bg-bd-green-50/30">
         <h2 className="text-lg font-heading font-semibold mb-2 text-bd-green-900">নতুন ক্লাস যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-3">যেকোনো নতুন ক্লাস (১৩+, প্লে, নার্সারি, কাস্টম) যোগ করুন — সাথে বিষয় ও পূর্ণমান ঠিক করুন। সব পেজে (Roster, Report, MTR, QR) তাৎক্ষণিক দেখা যাবে।</p>
+        <p className="text-sm text-gray-500 mb-3">যেকোনো নতুন ক্লাস (১৩+, প্লে, নার্সারি, কাস্টম) যোগ করুন — সাথে বিষয় ও পূর্ণমান ঠিক করুন। সব পেজে (Roster, Report, MTR, QR) তাৎক্ষণিক দেখা যাবে।</p>
         <AddNewClassForm classes={classes} />
       </section>
 
@@ -466,43 +491,38 @@ export default function Settings() {
       <section className="glass-card p-6 border-2 border-bd-red-200 bg-bd-red-50/30">
         <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700">ডেঞ্জার জোন — সব ডেটা রিসেট</h2>
         <p className="text-sm text-gray-600 mb-4">
-          এই বাটন চাপলে <b>IndexedDB + LocalStorage</b> এর সব ডেটা (স্কুল, শিক্ষার্থী, ইউজার, সেশন) মুছে যাবে এবং ব্রাউজার রিফ্রেশ হয়ে আবার <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা এখান থেকেই শুরু করবে — কোনো ইমেইল ভেরিফিকেশন লাগে না।
+          এই বাটন চাপলে <b>IndexedDB + LocalStorage</b> এর সব ডেটা (স্কুল, শিক্ষার্থী, ইউজার, সেশন) মুছে যাবে এবং ব্রাউজার রিফ্রেশ হয়ে আবার <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা এখান থেকেই শুরু করবে — কোনো ইমেইল ভেরিফিকেশন লাগে না।
         </p>
-        <button
-          onClick={async () => {
-            const first = window.confirm('⚠️ আপনি কি নিশ্চিত? সব লোকাল ডেটা মুছে যাবে!')
-            if (!first) return
-            const second = window.prompt('নিশ্চিত করতে লিখুন: RESET')
-            if (second !== 'RESET') {
-              alert('বাতিল করা হয়েছে। RESET লিখতে হয়।')
-              return
-            }
-            try {
-              // Clear Dexie + localStorage session + fallbacks
-              const { db } = await import('../db/schema')
-              await db.delete()
-              localStorage.removeItem('bejkhonda-session')
-              localStorage.removeItem('bejkhonda-users-fallback')
-              localStorage.removeItem('bejkhonda-school-fallback')
-              localStorage.removeItem('bejkhonda-remote-sync-meta')
-              // Also clear all bejkhonda keys
-              Object.keys(localStorage).forEach(k => {
-                if (k.startsWith('bejkhonda')) localStorage.removeItem(k)
-              })
-              alert('✅ সব ডেটা মুছে ফেলা হয়েছে। এখন নতুন করে সাইন আপ করুন।')
-              window.location.href = '/signup'
-              setTimeout(() => window.location.reload(), 500)
-            } catch (e) {
-              console.error(e)
-              alert('রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।')
-            }
-          }}
-          className="w-full sm:w-auto rounded-xl bg-bd-red-600 text-white px-6 py-3 text-sm font-bold hover:bg-bd-red-700 transition-colors"
-        >
-          🗑️ সব ডেটা মুছে ফেলুন (Factory Reset)
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            onClick={() => void downloadBackup()}
+            className="rounded-xl border-2 border-bd-green-600 text-bd-green-700 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 transition-colors"
+          >
+            ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
+          </button>
+          <button
+            onClick={async () => {
+              const first = window.confirm('সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?')
+              if (!first) return
+              const second = window.prompt('নিশ্চিত করতে লিখুন: RESET')
+              if (second !== 'RESET') {
+                alert('বাতিল করা হয়েছে। RESET লিখতে হয়।')
+                return
+              }
+              try {
+                await manualFactoryReset()
+              } catch (e) {
+                console.error(e)
+                alert('রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।')
+              }
+            }}
+            className="w-full sm:w-auto rounded-xl bg-bd-red-600 text-white px-6 py-3 text-sm font-bold hover:bg-bd-red-700 transition-colors"
+          >
+            🗑️ সব ডেটা মুছে ফেলুন (Factory Reset)
+          </button>
+        </div>
         <p className="mt-3 text-xs text-gray-400">
-          টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক লগইন → কোনো ইমেইল ভেরিফিকেশন নেই।
+          টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক লগইন → কোনো ইমেইল ভেরিফিকেশন নেই।
         </p>
       </section>
 

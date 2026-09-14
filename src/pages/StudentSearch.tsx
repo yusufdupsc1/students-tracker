@@ -53,7 +53,10 @@ function skillPill(v: MTRSkillStatus) {
 }
 
 function normalize(s: string) {
-  return s.toLowerCase().replace(/\s+/g, ' ').trim()
+  // NFC first: stored data is largely NFD (from the xlsx source) while typed
+  // queries are usually NFC — without canonicalization, `.includes()` misses
+  // matches on characters like য় (U+09DF vs U+09AF+U+09BC).
+  return s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
 const RECENT_KEY = 'bejkhonda-recent-searches'
@@ -198,7 +201,7 @@ export default function StudentSearch() {
           >
             সব ক্লাস
           </button>
-          {(classes ?? []).slice(0, 8).map(c => (
+          {(classes ?? []).map(c => (
             <button
               key={c.id}
               onClick={() => setFilterClass(c.id)}

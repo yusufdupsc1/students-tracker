@@ -38,19 +38,28 @@ function toHex(buffer: ArrayBuffer): string {
 export async function hashPassword(password: string, salt: string = ''): Promise<string> {
   // Salt with email when available to prevent rainbow tables across schools sharing device
   const enc = new TextEncoder().encode(salt ? `${salt.toLowerCase()}::${password}` : password)
-  // Use Web Crypto if available (browser), fallback to simple hash in Node/tests
-  if (typeof crypto !== 'undefined' && (crypto as any).subtle) {
-    const buf = await (crypto as any).subtle.digest('SHA-256', enc)
+  // Use Web Crypto if available (browser + Node 19+), fallback to a dependency-free
+  // FNV-1a–based hash otherwise. The fallback is NOT cryptographically strong —
+  // it only keeps ancient/test environments working — and it never embeds the
+  // password itself (a previous version leaked `btoa(password)` into the hash).
+  if (typeof crypto !== 'undefined' && (crypto as unknown as { subtle?: SubtleCrypto }).subtle) {
+    const buf = await (crypto as unknown as { subtle: SubtleCrypto }).subtle.digest('SHA-256', enc)
     return toHex(buf)
   }
-  // Fallback (Node < 19 or test env): simple JS hash — NOT secure but keeps build working
-  let h = 0
-  for (let i = 0; i < password.length; i++) h = (Math.imul(31, h) + password.charCodeAt(i)) | 0
-  return 'fallback-' + Math.abs(h).toString(16) + '-' + btoa(password).slice(0, 12)
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  const s = (salt ? `${salt.toLowerCase()}::` : '') + password
+  for (let i = 0; i < s.length; i++) {
+    h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0
+    h2 = Math.imul(h2 + s.charCodeAt(i), 0x811c9dc5) >>> 0
+  }
+  return `fnv1a-${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`
 }
 
 export function generateId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return (crypto as any).randomUUID()
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return (crypto as unknown as { randomUUID: () => string }).randomUUID()
+  }
   return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
 }
 
@@ -203,8 +212,20 @@ export async function signInLocal(email: string, password: string): Promise<{ us
   const stored = await findUserByEmail(trimmedEmail)
   if (!stored) throw new Error('অ্যাকাউন্ট পাওয়া যায়নি। সাইন আপ করুন।')
 
-  const hash = await hashPassword(password)
-  if (hash !== stored.passwordHash) throw new Error('পাসওয়ার্ড ভুল হয়েছে।')
+  // Sign-up hashes with the email as salt, so sign-in must use the same salt
+  // (a previous version hashed WITHOUT salt here, which made every login fail).
+  const hash = await hashPassword(password, trimmedEmail)
+  if (hash !== stored.passwordHash) {
+    // Legacy path: accounts created before salting used an unsalted hash.
+    // Accept it once and transparently upgrade to the salted hash.
+    const legacy = await hashPassword(password)
+    if (legacy !== stored.passwordHash) throw new Error('পাসওয়ার্ড ভুল হয়েছে।')
+    try {
+      await saveUserToStore({ ...stored, passwordHash: hash, updatedAt: nowISO() })
+    } catch {
+      /* non-fatal: login still succeeds */
+    }
+  }
 
   // Load school
   let school: School | undefined
@@ -287,6 +308,42 @@ export async function loadProfileLocal(userId: string): Promise<LocalProfile | n
 
 export async function signOutLocal() {
   clearStoredSession()
+}
+
+export const DEMO_EMAIL = 'demo@bejkhonda.edu.bd'
+
+/**
+ * One-click demo login: creates the demo account on first use (with the
+ * seeded school data visible), then signs in — no password involved.
+ *
+ * Deliberately passwordless: the demo account carries a random, unguessable,
+ * rotated-on-every-entry password that nobody knows, and demo entry always
+ * goes through this function, never through the password form. There is no
+ * hardcoded demo credential anywhere in the codebase.
+ */
+export async function signInDemoLocal(): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
+  const existing = await findUserByEmail(DEMO_EMAIL)
+  if (!existing) {
+    const { profile } = await signUpLocal(
+      DEMO_EMAIL,
+      generateId(),
+      'ডেমো শিক্ষক',
+      'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
+    )
+    return { user: { id: profile.id, email: profile.email }, profile }
+  }
+  // Rotate to a fresh random password so no previously known demo password
+  // (e.g. from older app versions) can ever be reused via the login form.
+  await saveUserToStore({
+    ...existing,
+    passwordHash: await hashPassword(generateId(), DEMO_EMAIL),
+    updatedAt: nowISO(),
+  })
+  const profile = await loadProfileLocal(existing.id)
+  if (!profile) throw new Error('ডেমো প্রোফাইল পাওয়া যায়নি')
+  const authUser: LocalAuthUser = { id: existing.id, email: existing.email }
+  setStoredSession(authUser)
+  return { user: authUser, profile }
 }
 
 // Optional helper to list all local users (for debug)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   BarChart,
@@ -41,7 +41,6 @@ function derive(
 export default function Dashboard() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-  const [timeRange] = useState<'all' | '7d' | '30d'>('all')
 
   const classes = useLiveQuery(() => schoolId ? db.classes.where('schoolId').equals(schoolId).toArray() : db.classes.toArray())
   const students = useLiveQuery(() => schoolId ? db.students.where('schoolId').equals(schoolId).toArray() : db.students.toArray())
@@ -136,17 +135,10 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-1 p-1 bg-gray-100 rounded-full">
-            {(['all','7d','30d'] as const).map(k => (
-              <button 
-                key={k} 
-                onClick={() => {}}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${timeRange===k ? 'bg-white shadow text-gray-900' : 'text-gray-500'}`}
-              >
-                {k==='all' ? 'সব' : k==='7d' ? '৭ দিন' : '৩০ দিন'}
-              </button>
-            ))}
-          </div>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+            লাইভ ডেটা
+          </span>
           <Link to="/app/roster" className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-black transition-colors">
             + শিক্ষার্থী
           </Link>

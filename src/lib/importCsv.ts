@@ -85,7 +85,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
   const issues: string[] = []
 
   if (headers.length === 0) {
-    throw new Error('CSV ফাইল খালি বা হেডার পাওয়া যায়নি')
+    throw new Error('CSV ফাইল খালি বা হেডার পাওয়া যায়নি')
   }
 
   // Detect known columns (English + Bengali variants)
@@ -96,8 +96,8 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
   const idxVillage = findHeader(headers, ['village', 'গ্রাম'])
   const idxAttendance = findHeader(headers, ['attendance', 'উপস্থিতি', 'present'])
 
-  if (idxName === -1) throw new Error('CSV এ Name/নাম কলাম পাওয়া যায়নি')
-  if (idxRoll === -1) issues.push('CSV এ Roll কলাম নেই — স্বয়ংক্রিয় রোল দেওয়া হবে')
+  if (idxName === -1) throw new Error('CSV এ Name/নাম কলাম পাওয়া যায়নি')
+  if (idxRoll === -1) issues.push('CSV এ Roll কলাম নেই — স্বয়ংক্রিয় রোল দেওয়া হবে')
 
   // Subject columns are any headers not in known set
   const knownIdx = new Set([idxClass, idxRoll, idxName, idxGuardian, idxVillage, idxAttendance].filter((i) => i !== -1))
@@ -163,7 +163,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
 
     const name = get(idxName)
     if (!name) {
-      issues.push(`সারি ${r + 2}: নাম নেই — বাদ দেওয়া হয়েছে`)
+      issues.push(`সারি ${r + 2}: নাম নেই — বাদ দেওয়া হয়েছে`)
       continue
     }
 
@@ -182,7 +182,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
             // Try CLASS_NAMES mapping (Bengali names)
             const found = Object.entries(CLASS_NAMES).find(([, v]) => v.toLowerCase() === rawClass.toLowerCase())
             if (found) classId = Number(found[0])
-            else issues.push(`সারি ${r + 2}: ক্লাস "${rawClass}" চেনা যায়নি — প্রথম ধরা হয়েছে`)
+            else issues.push(`সারি ${r + 2}: ক্লাস "${rawClass}" চেনা যায়নি — প্রথম ধরা হয়েছে`)
           }
         }
       }
@@ -200,7 +200,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
       let candidate = 1
       while (set.has(candidate) || existingRolls.has(candidate)) candidate++
       roll = candidate
-      issues.push(`সারি ${r + 2} (${name}): রোল স্বয়ংক্রিয় ${roll} দেওয়া হয়েছে`)
+      issues.push(`সারি ${r + 2} (${name}): রোল স্বয়ংক্রিয় ${roll} দেওয়া হয়েছে`)
     }
 
     // Track roll
@@ -234,7 +234,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
         const n = Number(raw)
         if (Number.isNaN(n)) {
           marks[subjName] = null
-          issues.push(`সারি ${r + 2}: ${subjName} নম্বর "${raw}" সঠিক নয় — খালি ধরা হয়েছে`)
+          issues.push(`সারি ${r + 2}: ${subjName} নম্বর "${raw}" সঠিক নয় — খালি ধরা হয়েছে`)
         } else {
           // Validate against fullMarks if known
           const subjDef = classConf?.subjects.find((s) => s.name === subjName)
@@ -267,7 +267,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
   }
 
   if (students.length === 0) {
-    throw new Error('CSV থেকে কোনো শিক্ষার্থী পাওয়া যায়নি। হেডার ও ডেটা যাচাই করুন।')
+    throw new Error('CSV থেকে কোনো শিক্ষার্থী পাওয়া যায়নি। হেডার ও ডেটা যাচাই করুন।')
   }
 
   return {

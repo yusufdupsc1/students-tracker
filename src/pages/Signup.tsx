@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -13,6 +13,8 @@ export default function Signup() {
   const [busy, setBusy] = useState(false)
   const { signUp } = useAuth()
   const navigate = useNavigate()
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,7 +35,7 @@ export default function Signup() {
       setError(msg || 'সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।')
     } else {
       setSuccess('রেজিস্ট্রেশন সফল! ড্যাশবোর্ডে নিয়ে যাচ্ছি…')
-      setTimeout(() => navigate('/app', { replace: true }), 800)
+      timer.current = setTimeout(() => navigate('/app', { replace: true }), 800)
     }
     setBusy(false)
   }

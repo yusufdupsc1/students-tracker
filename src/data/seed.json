@@ -9,42 +9,49 @@
   },
   "gradingScale": [
     {
+      "schoolId": "school",
       "minPercent": 0,
       "gpa": 0,
       "grade": "F",
       "remark": "উন্নতির জন্য বিশেষ যত্ন প্রয়োজন"
     },
     {
+      "schoolId": "school",
       "minPercent": 33,
       "gpa": 1,
       "grade": "D",
       "remark": "আরও অনুশীলন প্রয়োজন"
     },
     {
+      "schoolId": "school",
       "minPercent": 40,
       "gpa": 2,
       "grade": "C",
       "remark": "সন্তোষজনক"
     },
     {
+      "schoolId": "school",
       "minPercent": 50,
       "gpa": 3,
       "grade": "B",
       "remark": "ভালো"
     },
     {
+      "schoolId": "school",
       "minPercent": 60,
       "gpa": 3.5,
       "grade": "A-",
       "remark": "খুব ভালো"
     },
     {
+      "schoolId": "school",
       "minPercent": 70,
       "gpa": 4,
       "grade": "A",
       "remark": "চমৎকার"
     },
     {
+      "schoolId": "school",
       "minPercent": 80,
       "gpa": 5,
       "grade": "A+",
@@ -53,6 +60,7 @@
   ],
   "classes": [
     {
+      "schoolId": "school",
       "id": 1,
       "name": "প্রথম",
       "subjects": [
@@ -74,6 +82,7 @@
       ]
     },
     {
+      "schoolId": "school",
       "id": 2,
       "name": "দ্বিতীয়",
       "subjects": [
@@ -95,6 +104,7 @@
       ]
     },
     {
+      "schoolId": "school",
       "id": 3,
       "name": "তৃতীয়",
       "subjects": [
@@ -131,6 +141,7 @@
       ]
     },
     {
+      "schoolId": "school",
       "id": 4,
       "name": "চতুর্থ",
       "subjects": [
@@ -167,6 +178,7 @@
       ]
     },
     {
+      "schoolId": "school",
       "id": 5,
       "name": "পঞ্চম",
       "subjects": [
@@ -205,6 +217,7 @@
   ],
   "students": [
     {
+      "schoolId": "school",
       "id": "1_1",
       "classId": 1,
       "roll": 1,
@@ -219,6 +232,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_2",
       "classId": 1,
       "roll": 2,
@@ -232,6 +246,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_3",
       "classId": 1,
       "roll": 3,
@@ -244,6 +259,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_4",
       "classId": 1,
       "roll": 4,
@@ -257,6 +273,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_5",
       "classId": 1,
       "roll": 5,
@@ -270,6 +287,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_6",
       "classId": 1,
       "roll": 6,
@@ -282,6 +300,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_7",
       "classId": 1,
       "roll": 7,
@@ -294,6 +313,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_8",
       "classId": 1,
       "roll": 8,
@@ -307,6 +327,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_9",
       "classId": 1,
       "roll": 9,
@@ -320,6 +341,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_10",
       "classId": 1,
       "roll": 10,
@@ -332,6 +354,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_11",
       "classId": 1,
       "roll": 11,
@@ -344,6 +367,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_12",
       "classId": 1,
       "roll": 12,
@@ -356,6 +380,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_13",
       "classId": 1,
       "roll": 13,
@@ -368,6 +393,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_14",
       "classId": 1,
       "roll": 14,
@@ -380,6 +406,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_15",
       "classId": 1,
       "roll": 15,
@@ -393,6 +420,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_16",
       "classId": 1,
       "roll": 16,
@@ -406,6 +434,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_17",
       "classId": 1,
       "roll": 17,
@@ -419,6 +448,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_18",
       "classId": 1,
       "roll": 18,
@@ -430,6 +460,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_19",
       "classId": 1,
       "roll": 19,
@@ -443,6 +474,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_20",
       "classId": 1,
       "roll": 20,
@@ -456,6 +488,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_21",
       "classId": 1,
       "roll": 21,
@@ -468,6 +501,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_22",
       "classId": 1,
       "roll": 22,
@@ -480,6 +514,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_23",
       "classId": 1,
       "roll": 23,
@@ -492,6 +527,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_24",
       "classId": 1,
       "roll": 24,
@@ -504,6 +540,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_25",
       "classId": 1,
       "roll": 25,
@@ -516,6 +553,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_26",
       "classId": 1,
       "roll": 26,
@@ -528,6 +566,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_27",
       "classId": 1,
       "roll": 27,
@@ -540,6 +579,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_28",
       "classId": 1,
       "roll": 28,
@@ -553,6 +593,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_29",
       "classId": 1,
       "roll": 29,
@@ -565,6 +606,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_30",
       "classId": 1,
       "roll": 30,
@@ -578,6 +620,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_31",
       "classId": 1,
       "roll": 31,
@@ -589,6 +632,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_32",
       "classId": 1,
       "roll": 32,
@@ -601,6 +645,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_33",
       "classId": 1,
       "roll": 33,
@@ -613,6 +658,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_34",
       "classId": 1,
       "roll": 34,
@@ -625,6 +671,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "1_35",
       "classId": 1,
       "roll": 35,
@@ -637,6 +684,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_1",
       "classId": 2,
       "roll": 1,
@@ -649,6 +697,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_2",
       "classId": 2,
       "roll": 2,
@@ -661,6 +710,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_3",
       "classId": 2,
       "roll": 3,
@@ -673,6 +723,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_4",
       "classId": 2,
       "roll": 4,
@@ -685,6 +736,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_5",
       "classId": 2,
       "roll": 5,
@@ -697,6 +749,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_6",
       "classId": 2,
       "roll": 6,
@@ -709,6 +762,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_7",
       "classId": 2,
       "roll": 7,
@@ -721,6 +775,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_8",
       "classId": 2,
       "roll": 8,
@@ -733,6 +788,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_9",
       "classId": 2,
       "roll": 9,
@@ -745,6 +801,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_10",
       "classId": 2,
       "roll": 10,
@@ -757,6 +814,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_11",
       "classId": 2,
       "roll": 11,
@@ -769,6 +827,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_12",
       "classId": 2,
       "roll": 12,
@@ -781,6 +840,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_13",
       "classId": 2,
       "roll": 13,
@@ -793,6 +853,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_14",
       "classId": 2,
       "roll": 14,
@@ -805,6 +866,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_15",
       "classId": 2,
       "roll": 15,
@@ -817,6 +879,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_16",
       "classId": 2,
       "roll": 16,
@@ -829,6 +892,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_17",
       "classId": 2,
       "roll": 17,
@@ -841,6 +905,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_18",
       "classId": 2,
       "roll": 18,
@@ -853,6 +918,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_19",
       "classId": 2,
       "roll": 19,
@@ -865,6 +931,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_20",
       "classId": 2,
       "roll": 20,
@@ -877,6 +944,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_21",
       "classId": 2,
       "roll": 21,
@@ -889,6 +957,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "2_22",
       "classId": 2,
       "roll": 22,
@@ -901,6 +970,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_1",
       "classId": 3,
       "roll": 1,
@@ -918,6 +988,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_2",
       "classId": 3,
       "roll": 2,
@@ -935,6 +1006,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_3",
       "classId": 3,
       "roll": 3,
@@ -952,6 +1024,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_4",
       "classId": 3,
       "roll": 4,
@@ -969,6 +1042,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_5",
       "classId": 3,
       "roll": 5,
@@ -986,6 +1060,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_7",
       "classId": 3,
       "roll": 7,
@@ -1003,6 +1078,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_8",
       "classId": 3,
       "roll": 8,
@@ -1020,6 +1096,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_9",
       "classId": 3,
       "roll": 9,
@@ -1037,6 +1114,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_10",
       "classId": 3,
       "roll": 10,
@@ -1054,6 +1132,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_11",
       "classId": 3,
       "roll": 11,
@@ -1071,6 +1150,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_12",
       "classId": 3,
       "roll": 12,
@@ -1088,6 +1168,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_13",
       "classId": 3,
       "roll": 13,
@@ -1102,6 +1183,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_14",
       "classId": 3,
       "roll": 14,
@@ -1119,6 +1201,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_15",
       "classId": 3,
       "roll": 15,
@@ -1136,6 +1219,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_16",
       "classId": 3,
       "roll": 16,
@@ -1153,6 +1237,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_17",
       "classId": 3,
       "roll": 17,
@@ -1170,6 +1255,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_18",
       "classId": 3,
       "roll": 18,
@@ -1187,6 +1273,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_19",
       "classId": 3,
       "roll": 19,
@@ -1204,6 +1291,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_20",
       "classId": 3,
       "roll": 20,
@@ -1221,6 +1309,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "3_21",
       "classId": 3,
       "roll": 21,
@@ -1238,6 +1327,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_1",
       "classId": 4,
       "roll": 1,
@@ -1254,6 +1344,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_2",
       "classId": 4,
       "roll": 2,
@@ -1270,6 +1361,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_3",
       "classId": 4,
       "roll": 3,
@@ -1286,6 +1378,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_4",
       "classId": 4,
       "roll": 4,
@@ -1302,6 +1395,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_5",
       "classId": 4,
       "roll": 5,
@@ -1318,6 +1412,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_6",
       "classId": 4,
       "roll": 6,
@@ -1334,6 +1429,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_7",
       "classId": 4,
       "roll": 7,
@@ -1350,6 +1446,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_8",
       "classId": 4,
       "roll": 8,
@@ -1366,6 +1463,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_9",
       "classId": 4,
       "roll": 9,
@@ -1382,6 +1480,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_10",
       "classId": 4,
       "roll": 10,
@@ -1398,6 +1497,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_11",
       "classId": 4,
       "roll": 11,
@@ -1414,6 +1514,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_12",
       "classId": 4,
       "roll": 12,
@@ -1430,6 +1531,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_13",
       "classId": 4,
       "roll": 13,
@@ -1446,6 +1548,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_14",
       "classId": 4,
       "roll": 14,
@@ -1462,6 +1565,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_15",
       "classId": 4,
       "roll": 15,
@@ -1478,6 +1582,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_16",
       "classId": 4,
       "roll": 16,
@@ -1494,6 +1599,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "4_17",
       "classId": 4,
       "roll": 17,
@@ -1510,6 +1616,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_1",
       "classId": 5,
       "roll": 1,
@@ -1526,6 +1633,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_2",
       "classId": 5,
       "roll": 2,
@@ -1542,6 +1650,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_3",
       "classId": 5,
       "roll": 3,
@@ -1558,6 +1667,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_4",
       "classId": 5,
       "roll": 4,
@@ -1574,6 +1684,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_5",
       "classId": 5,
       "roll": 5,
@@ -1590,6 +1701,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_6",
       "classId": 5,
       "roll": 6,
@@ -1606,6 +1718,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_7",
       "classId": 5,
       "roll": 7,
@@ -1622,6 +1735,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_8",
       "classId": 5,
       "roll": 8,
@@ -1638,6 +1752,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_9",
       "classId": 5,
       "roll": 9,
@@ -1654,6 +1769,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_10",
       "classId": 5,
       "roll": 10,
@@ -1670,6 +1786,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_11",
       "classId": 5,
       "roll": 11,
@@ -1686,6 +1803,7 @@
       }
     },
     {
+      "schoolId": "school",
       "id": "5_12",
       "classId": 5,
       "roll": 12,

@@ -1,29 +1,44 @@
 import { test, expect } from '@playwright/test'
 
+// NOTE: these assertions track the CURRENT UI copy. If Landing/Login/Signup
+// headings change, update the selectors here (stale selectors silently broke
+// this suite before — every string below was verified against the live pages).
+
 test.describe('Application smoke tests', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
   })
 
   test('homepage loads without errors', async ({ page }) => {
-    await expect(page.locator('h1')).toContainText('বেজখণ্ড')
-    await expect(page.locator('text=বিনামূল্যে ট্রায়াল শুরু করুন')).toBeVisible()
+    await expect(page.locator('h1')).toContainText('স্কুলের রেজাল্ট')
+    await expect(page.locator('text=বিনামূল্যে শুরু করুন').first()).toBeVisible()
   })
 
   test('login page loads', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.locator('h1')).toContainText('লগইন')
+    await expect(page.locator('h1')).toContainText('স্বাগতম')
+    await expect(page.locator('text=ডেমো দিয়ে প্রবেশ')).toBeVisible()
   })
 
   test('signup page loads', async ({ page }) => {
     await page.goto('/signup')
-    await expect(page.locator('h1')).toContainText('স্কুল রেজিস্ট্রেশন')
+    await expect(page.locator('h1')).toContainText('অ্যাকাউন্ট তৈরি')
   })
 
-  test('no console errors on public pages', async ({ page }) => {
+  test('protected routes redirect to login when signed out', async ({ page }) => {
+    await page.goto('/app/roster')
+    await expect(page).toHaveURL(/\/login/)
+  })
+
+  test('no console errors or failed requests on public pages', async ({ page }) => {
     const errors: string[] = []
-    page.on('console', msg => {
+    page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text())
+    })
+    page.on('pageerror', (err) => errors.push(String(err)))
+    page.on('requestfailed', (req) => errors.push(`requestfailed: ${req.url()}`))
+    page.on('response', (res) => {
+      if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`)
     })
 
     const pages = ['/', '/login', '/signup']

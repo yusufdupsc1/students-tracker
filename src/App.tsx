@@ -9,7 +9,6 @@ import { OfflineIndicator } from './components/OfflineIndicator'
 import { ToastProvider } from './components/Toast'
 import { FLNTheme } from './components/FLNTheme'
 import { db } from './db/schema'
-import { startFaviconAnimation } from './lib/faviconAnimator'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -41,10 +40,6 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
     const name = school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
     document.title = name
   }, [school])
-
-  useEffect(() => {
-    startFaviconAnimation()
-  }, [])
 
   useEffect(() => {
     if (initPromise) {

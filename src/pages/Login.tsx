@@ -8,7 +8,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const { signIn } = useAuth()
+  const { signIn, signInDemo } = useAuth()
   const navigate = useNavigate()
 
   async function onSubmit(e: React.FormEvent) {
@@ -21,25 +21,29 @@ export default function Login() {
     setBusy(true)
     const { error } = await signIn(email, password)
     if (error) {
-      const msg = error.message || ''
-      if (msg.includes('Email not confirmed') || msg.includes('email_not_confirmed') || msg.includes('confirm')) {
-        setError('আপনার ইমেইল নিশ্চিত করা হয়নি। অনুগ্রহ করে ইমেইলে পাঠানো লিংকে ক্লিক করুন, তারপর আবার লগইন করুন।')
-      } else if (msg.includes('Invalid login credentials') || msg.includes('Invalid login')) {
-        setError('লগইন ব্যর্থ: ইমেইল বা পাসওয়ার্ড ভুল।')
-      } else if (msg.includes('Email rate limit exceeded')) {
-        setError('অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।')
-      } else {
-        setError(msg || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
-      }
+      setError(error.message || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
     } else {
       navigate('/app', { replace: true })
     }
     setBusy(false)
   }
 
-  const fillDemo = () => {
-    setEmail('demo@bejkhonda.edu.bd')
-    setPassword('demo123')
+  // One-click demo: creates the demo account on first use, then logs in.
+  // (Previously this only filled credentials for an account that never
+  // existed, so demo login always failed.)
+  const [demoBusy, setDemoBusy] = useState(false)
+  async function loginDemo() {
+    setError('')
+    setDemoBusy(true)
+    try {
+      const { error } = await signInDemo()
+      if (error) throw error
+      navigate('/app', { replace: true })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'ডেমো লগইন ব্যর্থ হয়েছে')
+    } finally {
+      setDemoBusy(false)
+    }
   }
 
   return (
@@ -119,11 +123,11 @@ export default function Login() {
 
             <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-100 p-4">
               <p className="text-xs font-semibold text-gray-700">ডেমো অ্যাকাউন্ট</p>
-              <p className="text-xs text-gray-500 mt-1">প্রথমবার? ডেমো দিয়ে টেস্ট করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
-              <button onClick={fillDemo} className="mt-3 w-full rounded-xl bg-white border border-gray-200 py-2.5 text-sm font-medium hover:bg-gray-50 transition-colors">
-                ডেমো তথ্য বসান
+              <p className="text-xs text-gray-500 mt-1">প্রথমবার? এক ক্লিকে ডেমো দিয়ে প্রবেশ করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
+              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full rounded-xl bg-gray-900 text-white py-2.5 text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors">
+                {demoBusy ? 'প্রবেশ হচ্ছে…' : 'ডেমো দিয়ে প্রবেশ →'}
               </button>
-              <p className="text-xs text-gray-400 mt-2">demo@bejkhonda.edu.bd / demo123</p>
+              <p className="text-xs text-gray-400 mt-2">এক ক্লিক — পাসওয়ার্ড লাগে না</p>
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-600">

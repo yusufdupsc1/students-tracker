@@ -305,9 +305,9 @@ export function StudentFormModal({
           </div>
 
           <div className="pt-2 border-t border-gray-100">
-            <div className="text-sm font-medium text-gray-700 mb-2">নম্বর (প্রতি বিষয়) — সব ক্লাস 1-12 এর জন্য</div>
+            <div className="text-sm font-medium text-gray-700 mb-2">নম্বর (প্রতি বিষয়) — সব ক্লাস 1-12 এর জন্য</div>
             {active.length === 0 ? (
-              <p className="text-xs text-gray-400">এই ক্লাসে কোনো সক্রিয় বিষয় নেই — Settings থেকে বিষয় যোগ করুন।</p>
+              <p className="text-xs text-gray-400">এই ক্লাসে কোনো সক্রিয় বিষয় নেই — Settings থেকে বিষয় যোগ করুন।</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {active.map((s) => {

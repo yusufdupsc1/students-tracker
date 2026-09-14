@@ -8,26 +8,16 @@ import './print.css'
 import { seedDatabase } from './db/seed'
 import { requestPersistentStorage, checkIndexedDBHealth } from './lib/persistence'
 import { allyFactoryResetIfNeeded } from './lib/factoryReset'
+import { normalizeSchoolId } from './lib/schoolScope'
 
-// Ally factory reset check — runs before init, non-blocking
-// We start it immediately but don't use top-level await (not supported in es2020)
-let factoryResetDone = false
-const factoryResetPromise = allyFactoryResetIfNeeded()
-  .then((done) => {
-    factoryResetDone = done
-    if (done) console.log('[Main] Factory reset ally done — waiting for reload...')
-    return done
-  })
-  .catch(() => false)
+// Upgrade check (non-destructive: cache refresh + data healing only) — runs
+// before init. Started immediately; no top-level await (ES2020 target).
+const upgradePromise = allyFactoryResetIfNeeded().catch(() => false)
 
 // --- Persistent storage & DB initialization ---
 async function initializeApp() {
-  // Wait for factory reset check to complete (up to 1s)
-  await Promise.race([factoryResetPromise, new Promise((r) => setTimeout(r, 1000))])
-  if (factoryResetDone) {
-    // Reset triggered — don't seed, page will reload
-    return
-  }
+  // Wait for the upgrade check to complete (up to 1s)
+  await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))])
 
   try {
     const health = await checkIndexedDBHealth()
@@ -44,6 +34,14 @@ async function initializeApp() {
       console.log('[Init] Database seeded with default data ✓')
     } else {
       console.log('[Init] Database already exists — using persistent data ✓')
+    }
+
+    // Heal rows written by older versions that missed the schoolId stamp
+    // (without it, pages querying by schoolId see an empty database).
+    try {
+      await normalizeSchoolId()
+    } catch (e) {
+      console.warn('[Init] schoolId normalization skipped:', e)
     }
 
     if ('storage' in navigator && 'estimate' in navigator.storage) {

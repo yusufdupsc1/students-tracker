@@ -104,6 +104,89 @@ Done:
 - Print-parity tests (`tests/e2e/print-parity.spec.ts`) ✅
 - PWA icons (`public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png`) ✅
 
+## Cycle 2026-09-14 — full audit of the Vercel deployment + clean/fresh v1.3.0
+
+Reviewed the live site (`students-tracker-gps.vercel.app`) and every source
+file end-to-end. Found 30+ real defects, including 4 app-breakers, and fixed
+them all. `npm run verify` green (typecheck + 59 tests + build, 44 precache
+entries). Local Playwright browsers can't download in this sandbox, so the
+rewritten E2E suite is verified in CI; production build smoke-tested via
+`vite preview` + HTTP checks (200 on `/`, `/login`, `/app/roster`,
+manifest, icons, `sw.js`; zero missing hashed assets).
+
+App-breakers fixed (P0):
+- **Login always failed after signup**: `signUp` hashed with an email salt but
+  `signIn` hashed without it. Sign-in now uses the salted hash, with a
+  legacy-unsalted fallback that transparently upgrades the stored hash.
+  Covered by new `authFlow.test.ts` roundtrip tests.
+- **Seed/import/manual/MTR writes missed `schoolId`**, while every page
+  queries `where('schoolId').equals(...)` — so Dashboard/Roster/Report/Search
+  hung on "loading" forever and FLN showed only hardcoded numbers. New
+  `src/lib/schoolScope.ts` is the single source of truth: every write path
+  stamps (`seed` script, `seedReal`, `applyImport`, `applyBackup`, roster,
+  manual-add, MTR, settings) and `normalizeSchoolId()` heals old databases at
+  startup. `seed.json` regenerated with stamps.
+- **Roster edit dropped extended fields** (section/group/gender/dob/phone/…)
+  and **changing a roll silently overwrote another student** (id is derived
+  from class+roll, so `put` never raised ConstraintError). Both fixed, with an
+  explicit duplicate-roll guard, MTR record migration on id change, and the
+  same fixes in Import's manual-add.
+- **FLN Command Center**: removed `// @ts-nocheck`, replaced hardcoded
+  106/5 stats with live computations (average gauge, achieved/at-risk/pending,
+  per-class action feed, weakest-subject analysis), wired the class filter,
+  baseline-survey lookup, and CSV export; data-control reset now uses the
+  shared safe helper.
+
+Data-loss / robustness (P1):
+- **Auto factory-reset on version bump wiped ALL user data with no backup.**
+  Removed: upgrades are now non-destructive (stale-cache refresh + data
+  healing only). `manualFactoryReset()` remains for the explicit,
+  double-confirmed Settings wipe (now with a backup-first button) and does a
+  full reload to `/signup` for a clean, freshly-seeded start.
+- Settings scale edits validated the previous render's state (stale closure)
+  — now validates the next rows; new-class subject ids could collide
+  (`Date.now()` × 3 in one ms) — now unique; class delete refused while a
+  roster exists (no more orphans).
+- Seed script: 40-row cap → 200 rows, global-counter roll fallback →
+  per-class max+1 (no cross-class id collisions).
+- `hashPassword` non-WebCrypto fallback leaked `btoa(password)` into the
+  hash — replaced with a password-free fallback (WebCrypto is used in all
+  real browsers + Node 19+).
+- `applyBackup` now validates row shapes and drops malformed rows instead of
+  corrupting the DB; backup/import flows stamp `schoolId`.
+- QR "print all" printed blank cards (codes were per-click only) — all codes
+  now auto-generate per class with human-meaningful payloads + deep links.
+- Login demo box filled credentials for an account that never existed —
+  now one-click demo create-or-login that actually works.
+- `encryptedBackup` base64 spread → stack overflow on large backups — chunked.
+- `checkIndexedDBHealth` leaked one test database per load (mismatched
+  `Date.now()` names) — fixed.
+
+UX / correctness (P2):
+- ReportCard + Roster fall back to the first class on stale/invalid
+  `?classId=` instead of hanging on "loading"; FLN action feed deep-links
+  `roster?classId=`.
+- Search class pills were capped at 8 (classes 9-12 unreachable) — all shown.
+- Dashboard dead time-range buttons replaced with a live-data badge.
+- CommandPalette: implemented the advertised ↑↓/Enter/Esc navigation,
+  clickable student results, and fixed `/` hijacking textareas.
+- OfflineIndicator online confirmation never showed — fixed.
+- Layout used `useState` for a side effect + hardcoded `v1.1` — `useEffect`
+  + version from `package.json` (1.3.0, single source of truth).
+- Removed the 30 fps favicon-canvas animation (constant CPU/battery drain
+  that also overrode the real PWA icon) and dead `PageHeader`/`Skeleton`
+  components + unused `CLASS_SHORT`; `useToast`/`getStorageWarning`/
+  `exportJsonFile` are now actually used.
+- `index.html`: removed the `/src/...` font preload that 404'd in
+  production (console error on every load) + added meta description.
+- E2E: rewrote stale smoke assertions to current UI copy, added failure
+  tracking (console/pageerror/requestfailed/HTTP 4xx-5xx), restored the
+  missing `print-parity.spec.ts` (`test:print` pointed at a deleted file)
+  with a real signup→dashboard→roster→report→print-media flow.
+- `nginx.conf`: `sw.js`/`workbox-*`/manifest excluded from the 1-year
+  immutable cache (stale-SW trap); `.env.example` no longer ships a
+  real-looking admin password.
+
 ## Next (deferred — needs decision or larger scope)
 - Repository layer extraction (F6/F8/testability): wrap Dexie in a repo module so calc/UI are easier to unit-test without IndexedDB.
 - Item 11: Lighthouse PWA installability + offline run (manual verification; not code).

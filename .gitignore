@@ -65,6 +65,7 @@ logs/
 
 # AI / tooling artifacts
 audit/
+audit-results/
 
 # Package managers
 package-lock.json

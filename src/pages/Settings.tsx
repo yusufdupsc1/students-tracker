@@ -412,8 +412,8 @@ export default function Settings() {
                   </tr>
                 </thead>
                 <tbody>
-                  {cls.subjects.map((s) => (
-                    <tr key={s.id} className="border-t border-bd-green-100">
+                  {cls.subjects.map((s, sIdx) => (
+                    <tr key={`${cls.id}-${s.id || sIdx}-${s.name}`} className="border-t border-bd-green-100">
                       <td className="py-2.5 pr-3">
                         <input
                           className="glass-input w-full min-w-[160px]"

@@ -220,23 +220,26 @@ export default function ReportCard() {
       {/* Controls (hidden when printing) */}
       <div className="no-print space-y-3">
         <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ফলাফল কার্ড</h1>
-        <div className="flex flex-wrap gap-2 items-center">
-          <div className="flex gap-1.5">
-            {(allClasses.length ? allClasses : []).map((cls) => (
-              <button
-                key={cls.id}
-                onClick={() => setClassId(cls.id)}
-                className={`px-4 py-2.5 rounded-xl text-sm font-medium border transition-all duration-200 ${
-                  classId === cls.id ? 'tab-active' : 'tab-inactive'
-                }`}
-              >
-                {cls.name}
-              </button>
-            ))}
-          </div>
+        {/* Class selection pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {(allClasses.length ? allClasses : []).map((cls) => (
+            <button
+              key={cls.id}
+              onClick={() => setClassId(cls.id)}
+              className={`px-3.5 py-2 rounded-xl text-sm font-medium border transition-all duration-200 ${
+                classId === cls.id ? 'tab-active' : 'tab-inactive'
+              }`}
+            >
+              {cls.name}
+            </button>
+          ))}
+        </div>
+
+        {/* Action row */}
+        <div className="flex flex-wrap gap-3 items-center justify-between pt-1">
           {!batch && (
             <select
-              className="glass-input"
+              className="glass-input max-w-xs"
               value={selected?.id ?? ''}
               onChange={(e) => setStudentId(e.target.value)}
               aria-label="শিক্ষার্থী বাছুন"
@@ -248,16 +251,18 @@ export default function ReportCard() {
               ))}
             </select>
           )}
-          <label className="flex items-center gap-2 text-sm ml-auto font-medium text-gray-700">
-            <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="rounded border-bd-green-300 text-bd-green-700 focus:ring-bd-green-500" />
-            ব্যাচ প্রিন্ট (পুরো ক্লাস)
-          </label>
-          <button
-            className="btn-primary"
-            onClick={() => window.print()}
-          >
-            প্রিন্ট করুন
-          </button>
+          <div className="flex flex-wrap items-center gap-3 ml-auto">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="rounded border-bd-green-300 text-bd-green-700 focus:ring-bd-green-500" />
+              ব্যাচ প্রিন্ট (পুরো ক্লাস)
+            </label>
+            <button
+              className="btn-primary"
+              onClick={() => window.print()}
+            >
+              প্রিন্ট করুন
+            </button>
+          </div>
         </div>
         {batch && (
           <p className="text-sm text-gray-500 font-medium">

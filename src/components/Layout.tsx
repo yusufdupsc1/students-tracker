@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
@@ -36,6 +36,8 @@ export default function Layout() {
   const school = useLiveQuery(() => db.school.get('school'))
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isFLN = location.pathname === '/app' || location.pathname === '/app/' || location.pathname === '/app/fln'
   const [storage, setStorage] = useState<{ persisted: boolean; usagePercent: number } | null>(null)
 
   // Load storage status once (side effect — must be useEffect, not useState initializer)
@@ -53,7 +55,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row bg-[#fcfdfc] text-gray-900 font-body">
+    <div className={`min-h-full flex flex-col md:flex-row font-body transition-colors duration-150 ${isFLN ? 'bg-[#020617] text-slate-100' : 'bg-[#fcfdfc] text-gray-900'}`}>
       {/* Desktop sidebar — refined, professional */}
       <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 bg-[#052e16] text-white relative overflow-hidden">
         {/* Subtle mesh */}
@@ -169,27 +171,29 @@ export default function Layout() {
       </aside>
 
       {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Mobile top bar — enhanced */}
-        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-bd-green-900 text-white flex items-center justify-center font-bold text-sm">বে</div>
-            <h1 className="font-heading font-bold text-gray-900 truncate text-[15px]">
-              {school?.name || 'বেজখণ্ড'}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            <button
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-              aria-label="ব্যবহারকারী মেনু"
-              aria-expanded={userMenuOpen}
-              className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold"
-            >
-              {(profile as any)?.full_name?.[0] || 'অ'}
-            </button>
-          </div>
-        </header>
+      <div className={`flex-1 flex flex-col min-w-0 min-h-screen ${isFLN ? 'bg-[#020617]' : 'bg-[#fcfdfc]'}`}>
+        {/* Mobile top bar — enhanced (hidden on FLN route to avoid duplicate stacked header) */}
+        {!isFLN && (
+          <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-xl border-b border-gray-100 px-4 py-3 flex items-center justify-between no-print">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-bd-green-900 text-white flex items-center justify-center font-bold text-sm">বে</div>
+              <h1 className="font-heading font-bold text-gray-900 truncate text-[15px]">
+                {school?.name || 'বেজখণ্ড'}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                aria-label="ব্যবহারকারী মেনু"
+                aria-expanded={userMenuOpen}
+                className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold"
+              >
+                {(profile as any)?.full_name?.[0] || 'অ'}
+              </button>
+            </div>
+          </header>
+        )}
 
         {/* Mobile user menu */}
         {userMenuOpen && (
@@ -209,16 +213,18 @@ export default function Layout() {
         <a href="#app-main" className="skip-link sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-bd-green-700 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           মূল কনটেন্টে যান
         </a>
-        <div className="hidden md:flex justify-end p-2">
+        <div className="hidden md:flex justify-end p-2 no-print">
           <CommandPalette />
         </div>
-        <main id="app-main" className="app-main flex-1 p-4 pb-24 md:pb-8 md:p-8 max-w-6xl w-full mx-auto">
+        <main id="app-main" className={`app-main flex-1 w-full mx-auto ${isFLN ? 'p-0 max-w-none' : 'p-4 md:p-8 max-w-6xl'} pb-28 md:pb-8`}>
           <Outlet />
         </main>
 
         {/* Footer — subtle, professional */}
-        <footer className="hidden md:block border-t border-gray-100 py-4">
-          <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs text-gray-400">
+        <footer className={`hidden md:block border-t py-4 no-print ${
+          isFLN ? 'border-cyan-950/60 bg-[#020617] text-slate-500' : 'border-gray-100 bg-transparent text-gray-400'
+        }`}>
+          <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs">
             <span>© {new Date().getFullYear()} বেজখণ্ড ট্র্যাকার • লোকাল DB • PWA</span>
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
@@ -228,9 +234,13 @@ export default function Layout() {
         </footer>
       </div>
 
-      {/* Mobile bottom nav — pill style trending */}
-      <nav className="app-bottomnav md:hidden fixed bottom-0 inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2">
-        <div className="mx-auto max-w-md bg-white rounded-[1.5rem] border border-gray-100 shadow-[0_8px_30px_rgba(0,0,0,0.08)] flex items-center p-1.5">
+      {/* Mobile bottom nav — pill style */}
+      <nav className="app-bottomnav md:hidden fixed bottom-0 inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 no-print">
+        <div className={`mx-auto max-w-md rounded-[1.5rem] border shadow-[0_8px_30px_rgba(0,0,0,0.12)] flex items-center p-1.5 transition-all ${
+          isFLN
+            ? 'bg-[#0f172a]/95 border-cyan-900/60 text-slate-300 backdrop-blur-xl'
+            : 'bg-white border-gray-100 text-gray-700 shadow-gray-900/5'
+        }`}>
           {PRIMARY_NAV.map((item) => {
             if (item.to === '#more') {
               return (
@@ -239,7 +249,11 @@ export default function Layout() {
                   onClick={() => setSheetOpen(true)}
                   aria-label="আরও টুলস খুলুন"
                   aria-expanded={sheetOpen}
-                  className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${sheetOpen ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}
+                  className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${
+                    sheetOpen
+                      ? (isFLN ? 'bg-cyan-500 text-slate-950 shadow-md font-semibold' : 'bg-gray-900 text-white shadow')
+                      : (isFLN ? 'text-slate-400 hover:text-cyan-300' : 'text-gray-500 hover:text-gray-900')
+                  }`}
                 >
                   <span className="text-base leading-none">{item.icon}</span>
                   {item.label}
@@ -252,7 +266,11 @@ export default function Layout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${isActive ? 'bg-gray-900 text-white shadow' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`
+                  `flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${
+                    isActive
+                      ? (isFLN ? 'bg-cyan-500 text-slate-950 shadow-md font-semibold' : 'bg-gray-900 text-white shadow')
+                      : (isFLN ? 'text-slate-400 hover:text-cyan-300' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50')
+                  }`
                 }
               >
                 <span className="text-base leading-none">{item.icon}</span>
@@ -267,16 +285,22 @@ export default function Layout() {
       {sheetOpen && (
         <>
           <div className="fixed inset-0 z-30 bg-gray-900/20 backdrop-blur-sm md:hidden" onClick={() => setSheetOpen(false)} />
-          <div className="fixed bottom-0 inset-x-0 z-40 bg-white rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[70vh] overflow-y-auto">
-            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
-            <h3 className="font-heading font-semibold text-gray-900 mb-4">আরও টুলস</h3>
+          <div className={`fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[70vh] overflow-y-auto ${
+            isFLN ? 'bg-[#0f172a] text-slate-100 border-t border-cyan-900/50' : 'bg-white text-gray-900'
+          }`}>
+            <div className={`w-10 h-1 rounded-full mx-auto mb-6 ${isFLN ? 'bg-slate-700' : 'bg-gray-200'}`} />
+            <h3 className={`font-heading font-semibold mb-4 ${isFLN ? 'text-slate-100' : 'text-gray-900'}`}>আরও টুলস</h3>
             <div className="grid grid-cols-2 gap-3">
               {SHEET_NAV.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `p-4 rounded-2xl border text-left transition-all ${isActive ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-50 border-gray-100 text-gray-700 hover:border-gray-200 hover:bg-white'}`
+                    `p-4 rounded-2xl border text-left transition-all ${
+                      isActive
+                        ? (isFLN ? 'bg-cyan-500 text-slate-950 border-cyan-500 font-semibold' : 'bg-gray-900 text-white border-gray-900')
+                        : (isFLN ? 'bg-slate-900/80 border-cyan-900/40 text-slate-300 hover:border-cyan-500/50 hover:bg-slate-800' : 'bg-gray-50 border-gray-100 text-gray-700 hover:border-gray-200 hover:bg-white')
+                    }`
                   }
                   onClick={() => setSheetOpen(false)}
                 >
@@ -285,7 +309,12 @@ export default function Layout() {
                 </NavLink>
               ))}
             </div>
-            <button onClick={() => setSheetOpen(false)} className="mt-4 w-full py-3 rounded-2xl bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 transition-colors">
+            <button
+              onClick={() => setSheetOpen(false)}
+              className={`mt-4 w-full py-3 rounded-2xl font-medium transition-colors ${
+                isFLN ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
               বন্ধ করুন
             </button>
           </div>

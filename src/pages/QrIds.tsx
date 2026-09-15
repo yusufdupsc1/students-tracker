@@ -80,7 +80,7 @@ export default function QrIds() {
 
   return (
     <section>
-      <h1 className="text-3xl font-heading font-bold text-bd-green-900 mb-5 tracking-tight">QR আইডি</h1>
+      <h1 className="text-3xl font-heading font-bold text-bd-green-900 mb-5 tracking-tight no-print">QR আইডি</h1>
 
       <div className="no-print flex flex-wrap gap-2 mb-6">
         {allClasses.map((cls) => (

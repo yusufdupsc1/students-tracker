@@ -108,7 +108,7 @@ export function CommandPalette() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 border border-gray-200 text-xs text-gray-600 hover:bg-white hover:border-gray-300 transition-colors"
+        className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 border border-gray-200 text-xs text-gray-600 hover:bg-white hover:border-gray-300 transition-colors no-print"
         aria-label="কমান্ড প্যালেট খুলুন (Ctrl+K)"
       >
         <span>⌘K</span> সার্চ

@@ -81,7 +81,6 @@ export default function FLNCommandCenter() {
   }, [students, classMap, scale])
 
   const totalStudents = students?.length ?? 0
-  const totalClasses = classes?.length ?? 0
   const overallPct = useMemo(() => {
     const list = students ?? []
     if (list.length === 0 || !scale || scale.length === 0) return null
@@ -115,21 +114,33 @@ export default function FLNCommandCenter() {
 
   const countInClass = (classId: number) => (students ?? []).filter((s) => s.classId === classId).length
 
-  // Action feed: per-class "মূল্যায়ন বাকি" counts (Incomplete results).
+  // Only classes with enrolled students belong in the active operational view (classes 1-5 for primary school)
+  const activeClasses = useMemo(() => {
+    const list = (classes ?? []).filter((c) => countInClass(c.id) > 0)
+    return list.length > 0 ? list : (classes ?? [])
+  }, [classes, students])
+
+  // Action feed: per-class "মূল্যায়ন বাকি" counts for active classes (suppresses empty 0/0 rows)
   const actionFeed = useMemo(() => {
-    return (classes ?? []).map((c) => {
-      const list = (students ?? []).filter((s) => s.classId === c.id)
-      let pending = 0
-      if (scale && scale.length > 0) {
-        for (const s of list) {
-          if (calculateResult(s, c, scale) === 'Incomplete') pending++
+    return (classes ?? [])
+      .map((c) => {
+        const list = (students ?? []).filter((s) => s.classId === c.id)
+        let pending = 0
+        if (scale && scale.length > 0) {
+          for (const s of list) {
+            if (calculateResult(s, c, scale) === 'Incomplete') pending++
+          }
+        } else {
+          pending = list.length
         }
-      } else {
-        pending = list.length
-      }
-      return { id: c.id, name: c.name, total: list.length, pending }
-    })
+        return { id: c.id, name: c.name, total: list.length, pending }
+      })
+      .filter((a) => a.total > 0)
   }, [classes, students, scale])
+
+  const totalPendingInActionFeed = useMemo(() => {
+    return actionFeed.reduce((sum, a) => sum + a.pending, 0)
+  }, [actionFeed])
 
   const weakestSkills = useMemo(() => {
     // Subject-wise average across the school — the lowest ones surface here.
@@ -208,8 +219,8 @@ export default function FLNCommandCenter() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#020617]/80" />
       </div>
 
-      {/* Header */}
-      <header className="relative border-b border-cyan-900/30 bg-[#020617]/80 backdrop-blur-xl sticky top-0 z-20">
+      {/* Header (mobile only — desktop uses sidebar + hero) */}
+      <header className="relative border-b border-cyan-900/30 bg-[#020617]/80 backdrop-blur-xl sticky top-0 z-20 md:hidden">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold">
@@ -271,41 +282,28 @@ export default function FLNCommandCenter() {
               </div>
             </div>
 
-            {/* Stats row — all live */}
-            <div className="mt-8 grid grid-cols-4 divide-x divide-slate-800 w-full max-w-2xl">
-              <div className="text-center px-2">
+            {/* Stats row — unified 5-stat HUD */}
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-3xl">
+              <div className="rounded-xl border border-slate-800/80 bg-[#020617]/70 p-3.5 text-center hover:border-slate-700 transition-colors">
                 <div className="text-xl md:text-2xl font-black font-mono text-white">{toBn(totalStudents)}</div>
-                <div className="text-[11px] leading-tight text-slate-400 mt-1">
-                  মোট
-                  <br />
-                  শিক্ষার্থী
-                </div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">মোট শিক্ষার্থী</div>
               </div>
-              <div className="text-center px-2">
-                <div className="text-xl md:text-2xl font-black font-mono text-white">{toBn(totalClasses)}</div>
-                <div className="text-[11px] leading-tight text-slate-400 mt-1">শ্রেণি</div>
+              <div className="rounded-xl border border-slate-800/80 bg-[#020617]/70 p-3.5 text-center hover:border-cyan-900/50 transition-colors">
+                <div className="text-xl md:text-2xl font-black font-mono text-cyan-400">{toBn(activeClasses.length)}</div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">সক্রিয় শ্রেণি</div>
               </div>
-              <div className="text-center px-2">
+              <div className="rounded-xl border border-emerald-950/60 border-t-2 border-t-emerald-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(16,185,129,0.05)] hover:border-emerald-900/50 transition-colors">
                 <div className="text-xl md:text-2xl font-black font-mono text-emerald-400">{toBn(assessed.achieved)}</div>
-                <div className="text-[11px] leading-tight text-slate-400 mt-1">
-                  অর্জিত
-                  <br />
-                  (৮০%+)
-                </div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">অর্জিত (৮০%+)</div>
               </div>
-              <div className="text-center px-2">
-                <div className="text-xl md:text-2xl font-black font-mono text-red-500">{toBn(assessed.atRisk)}</div>
-                <div className="text-[11px] leading-tight text-slate-400 mt-1">
-                  ঝুঁকিপূর্ণ
-                  <br />
-                  (&lt;৫০%)
-                </div>
+              <div className="rounded-xl border border-red-950/60 border-t-2 border-t-red-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(239,68,68,0.05)] hover:border-red-900/50 transition-colors">
+                <div className="text-xl md:text-2xl font-black font-mono text-red-400">{toBn(assessed.atRisk)}</div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
               </div>
-            </div>
-
-            <div className="mt-6 w-full max-w-2xl flex items-center justify-between border-l-2 border-amber-500 pl-3">
-              <span className="text-sm font-mono font-bold text-amber-400">{toBn(assessed.pending)}</span>
-              <span className="text-xs text-slate-400">মূল্যায়ন বাকি</span>
+              <div className="rounded-xl border border-amber-950/60 border-t-2 border-t-amber-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(245,158,11,0.05)] col-span-2 sm:col-span-1 hover:border-amber-900/50 transition-colors">
+                <div className="text-xl md:text-2xl font-black font-mono text-amber-400">{toBn(assessed.pending)}</div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">মূল্যায়ন বাকি</div>
+              </div>
             </div>
           </div>
         </div>
@@ -374,7 +372,7 @@ export default function FLNCommandCenter() {
             <br />
             <span className="font-mono text-xs">{toBn(totalStudents)} জন</span>
           </button>
-          {(classes ?? []).map((c) => (
+          {(activeClasses ?? []).map((c) => (
             <button
               key={c.id}
               onClick={() => setFilterClass(filterClass === c.id ? 'all' : c.id)}
@@ -408,24 +406,24 @@ export default function FLNCommandCenter() {
               className="w-full rounded-xl border border-slate-700 bg-[#020617] px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
             />
 
-            <div className="grid grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
               {filteredStudents.slice(0, 24).map((s) => (
                 <button
                   key={s.id}
                   onClick={() => navigate(`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`)}
-                  className="rounded-xl border border-cyan-900/30 bg-[#0b1220] p-4 text-center hover:border-cyan-800/50 hover:bg-[#0f172a] transition-colors group"
+                  className="rounded-xl border border-cyan-900/30 bg-[#0b1220] p-3 text-center hover:border-cyan-800/50 hover:bg-[#0f172a] transition-colors group"
                 >
-                  <div className="w-14 h-14 rounded-full bg-[#020617] border border-slate-800 flex items-center justify-center mx-auto text-lg font-bold text-cyan-400 group-hover:border-cyan-900/50 transition-colors">
+                  <div className="w-12 h-12 rounded-full bg-[#020617] border border-slate-800 flex items-center justify-center mx-auto text-base font-bold text-cyan-400 group-hover:border-cyan-900/50 transition-colors">
                     {s.name.charAt(0)}
                   </div>
-                  <div className="mt-3 font-medium text-white text-sm truncate">{s.name}</div>
-                  <div className="mt-1 text-xs font-mono text-slate-500">
+                  <div className="mt-2.5 font-medium text-white text-xs truncate">{s.name}</div>
+                  <div className="mt-1 text-[11px] font-mono text-slate-500">
                     {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল {toBn(s.roll)}
                   </div>
                 </button>
               ))}
               {filteredStudents.length === 0 && (
-                <div className="col-span-2 py-12 text-center text-sm text-slate-500">
+                <div className="col-span-full py-12 text-center text-sm text-slate-500">
                   {totalStudents === 0 ? 'এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন' : 'কোনো শিক্ষার্থী পাওয়া যায়নি'}
                 </div>
               )}
@@ -433,7 +431,7 @@ export default function FLNCommandCenter() {
             {filteredStudents.length > 24 && (
               <button
                 onClick={() => navigate('/app/search')}
-                className="w-full py-2 text-sm text-cyan-400 hover:text-cyan-300 transition-colors"
+                className="w-full py-2 text-sm text-cyan-400 hover:text-cyan-300 transition-colors font-medium"
               >
                 আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
               </button>
@@ -443,32 +441,50 @@ export default function FLNCommandCenter() {
 
         {/* Action Feed */}
         <div className="rounded-[1.25rem] border border-amber-900/30 bg-[#0f172a]/80 backdrop-blur p-4">
-          <h3 className="font-bold text-amber-400 flex items-center gap-2">
-            <span className="w-6 h-6 rounded bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">⚠</span>
-            অ্যাকশন ফিড
-            <span className="ml-2 text-xs font-mono px-2 py-0.5 rounded-full border border-slate-700 text-slate-400">{toBn(assessed.pending)}</span>
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-amber-400 flex items-center gap-2">
+              <span className="w-6 h-6 rounded bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xs">⚠</span>
+              অ্যাকশন ফিড
+              <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400 font-bold">
+                {toBn(totalPendingInActionFeed)} টি বাকি
+              </span>
+            </h3>
+            {totalPendingInActionFeed === 0 && (
+              <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+                সকল শ্রেণির মূল্যায়ন সম্পন্ন ✓
+              </span>
+            )}
+          </div>
 
           <div className="mt-4 space-y-2.5">
             {actionFeed.map((a) => (
               <button
                 key={a.id}
                 onClick={() => navigate(`/app/roster?classId=${a.id}`)}
-                className="w-full text-left flex items-center justify-between rounded-xl border border-slate-800 border-l-4 border-l-amber-500 bg-[#020617] px-4 py-3 hover:border-slate-700 transition-colors"
+                className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
+                  a.pending > 0
+                    ? 'border-slate-800 border-l-4 border-l-amber-500 bg-[#020617] hover:border-slate-700'
+                    : 'border-slate-800/80 border-l-4 border-l-emerald-500 bg-[#020617]/60 hover:border-slate-700'
+                }`}
               >
                 <div>
-                  <div className="font-medium text-white text-sm">
-                    {a.name} — মূল্যায়ন প্রয়োজন
+                  <div className="font-medium text-white text-sm flex items-center gap-2">
+                    {a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}
+                    {a.pending === 0 && (
+                      <span className="text-[11px] text-emerald-400 font-mono font-normal">✓</span>
+                    )}
                   </div>
-                  <div className="text-xs text-slate-500">এখনো শুরু হয়নি এমন শিক্ষার্থী</div>
+                  <div className="text-xs text-slate-500">
+                    {a.pending > 0 ? 'এখনো শুরু হয়নি এমন শিক্ষার্থী' : 'সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে'}
+                  </div>
                 </div>
-                <div className="font-mono font-black text-amber-400">
+                <div className={`font-mono font-black ${a.pending > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
                   {toBn(a.pending)}/{toBn(a.total)}
                 </div>
               </button>
             ))}
             {actionFeed.length === 0 && (
-              <p className="text-sm text-slate-500">কোনো ক্লাস নেই</p>
+              <p className="text-sm text-slate-500">কোনো সক্রিয় শ্রেণি নেই</p>
             )}
           </div>
         </div>

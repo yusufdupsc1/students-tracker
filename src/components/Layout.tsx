@@ -220,18 +220,18 @@ export default function Layout() {
           <Outlet />
         </main>
 
-        {/* Footer — subtle, professional */}
-        <footer className={`hidden md:block border-t py-4 no-print ${
-          isFLN ? 'border-cyan-950/60 bg-[#020617] text-slate-500' : 'border-gray-100 bg-transparent text-gray-400'
-        }`}>
-          <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs">
-            <span>© {new Date().getFullYear()} বেজখণ্ড ট্র্যাকার • লোকাল DB • PWA</span>
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-              অফলাইন রেডি
-            </span>
-          </div>
-        </footer>
+        {/* Footer — subtle, professional (hidden on FLN route to avoid theme clash) */}
+        {!isFLN && (
+          <footer className="hidden md:block border-t border-gray-100 bg-transparent text-gray-400 py-4 no-print">
+            <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs">
+              <span>© {new Date().getFullYear()} বেজখণ্ড ট্র্যাকার • লোকাল DB • PWA</span>
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                অফলাইন রেডি
+              </span>
+            </div>
+          </footer>
+        )}
       </div>
 
       {/* Mobile bottom nav — pill style */}

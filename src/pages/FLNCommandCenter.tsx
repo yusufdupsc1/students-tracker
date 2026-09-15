@@ -204,349 +204,365 @@ export default function FLNCommandCenter() {
   const timeStr = time.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
   const bnTime = toBn(timeStr)
 
+  const radius = 76
+  const circumference = 2 * Math.PI * radius
+  const strokeDashoffset = overallPct != null
+    ? circumference - (Math.min(100, Math.max(0, overallPct)) / 100) * circumference
+    : circumference
+
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 relative overflow-hidden selection:bg-cyan-500/30">
-      {/* FLN Grid Background — subtle teal grid */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[#020617]" />
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: `linear-gradient(rgba(6,182,214,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,214,0.3) 1px, transparent 1px)`,
-            backgroundSize: '32px 32px',
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#020617]/80" />
+    <div className="space-y-6 md:space-y-8">
+      {/* Hero Header */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-sm relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-50 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20 opacity-60" />
+        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-8 h-8 rounded-xl bg-bd-green-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                বে
+              </span>
+              <p className="font-heading font-semibold text-sm text-emerald-800">
+                {school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'}
+              </p>
+            </div>
+            <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 mb-1">
+              FLN COMMAND CENTER
+            </h2>
+            <h1 className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight text-slate-900">
+              মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 flex flex-wrap items-center gap-2">
+              <span>শিক্ষাবর্ষ {toBn(school?.academicYear || new Date().getFullYear())}</span>
+              <span>•</span>
+              <span>লাইভ মূল্যায়ন মনিটরিং</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>লাইভ ডেটা • লোকাল DB</span>
+            </div>
+            <div className="text-sm font-semibold text-slate-700 bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200">
+              সময়: {bnTime}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Header (mobile only — desktop uses sidebar + hero) */}
-      <header className="relative border-b border-cyan-900/30 bg-[#020617]/80 backdrop-blur-xl sticky top-0 z-20 md:hidden">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold">
-              বে
-            </div>
-            <h1 className="text-center font-mono text-sm md:text-base tracking-[0.14em] font-bold text-white truncate">
-              {school?.name || 'FLN COMMAND CENTER'}
-            </h1>
-            <div
-              className="w-8 h-8 rounded-full border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center"
-              title="System online"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="relative max-w-6xl mx-auto px-4 py-6 space-y-5">
-        {/* Hero */}
-        <div className="text-center py-6">
-          <p className="font-mono text-xs tracking-[0.2em] text-slate-400">
-            {(school?.name || 'BEJKHONDA SCHOOL').toUpperCase()}
-          </p>
-          <h2 className="mt-2 text-3xl md:text-4xl font-black tracking-[0.08em] text-white">FLN COMMAND CENTER</h2>
-          <p className="mt-1 text-sm md:text-base font-medium text-cyan-400">মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান নিয়ন্ত্রণ কেন্দ্র</p>
-          <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-mono text-xs tracking-widest">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)] animate-pulse" />
-            SYSTEM ONLINE
-          </div>
-          <div className="mt-4 font-mono text-2xl md:text-3xl tracking-[0.18em] text-cyan-300 font-light">{bnTime}</div>
-          <p className="mt-1 font-mono text-xs tracking-widest text-slate-500">
-            শিক্ষাবর্ষ {toBn(school?.academicYear || new Date().getFullYear())}
-          </p>
-        </div>
-
-        {/* Main Gauge Card */}
-        <div className="relative rounded-[1.5rem] border border-cyan-900/40 bg-[#0f172a]/80 backdrop-blur overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/[0.03] to-transparent pointer-events-none" />
-          <div className="relative p-6 md:p-8 flex flex-col items-center">
-            {/* Gauge — live school-wide average */}
-            <div className="relative w-48 h-48 md:w-56 md:h-56">
-              <div className="absolute inset-0 rounded-full border-[12px] border-slate-800" />
+      {/* Main Gauge & KPI Bento Card */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-sm">
+        <div className="flex flex-col items-center">
+          {/* High-contrast Clean Circular Progress Gauge */}
+          <div className="relative w-52 h-52 md:w-60 md:h-60 flex items-center justify-center my-2">
+            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+              <circle
+                cx="100"
+                cy="100"
+                r={radius}
+                className="text-slate-100"
+                strokeWidth="14"
+                stroke="currentColor"
+                fill="transparent"
+              />
               {overallPct != null && (
-                <div
-                  className="absolute inset-0 rounded-full border-[12px] border-transparent border-t-cyan-500"
-                  style={{ transform: `rotate(${(overallPct / 100) * 360}deg)`, clipPath: 'inset(0 0 50% 0)' }}
+                <circle
+                  cx="100"
+                  cy="100"
+                  r={radius}
+                  className="text-emerald-600 transition-all duration-1000 ease-out"
+                  strokeWidth="14"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  strokeLinecap="round"
+                  stroke="currentColor"
+                  fill="transparent"
                 />
               )}
-              <div className="absolute inset-4 rounded-full bg-[#0b1220] border border-slate-800 flex flex-col items-center justify-center">
-                {overallPct != null ? (
-                  <>
-                    <span className="text-3xl font-mono font-bold text-cyan-300">{overallPct.toFixed(1)}%</span>
-                    <span className="text-xs font-mono text-slate-500 mt-1">সার্বিক গড়{overallGrade ? ` · ${overallGrade.grade}` : ''}</span>
-                  </>
-                ) : (
-                  <span className="text-3xl font-mono text-slate-600">—</span>
-                )}
-              </div>
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+              {overallPct != null ? (
+                <>
+                  <span className="text-3xl md:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+                    {toBn(overallPct.toFixed(1))}%
+                  </span>
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
+                    <span>সার্বিক গড়</span>
+                    {overallGrade && (
+                      <>
+                        <span>•</span>
+                        <span>গ্রেড {overallGrade.grade}</span>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <span className="text-3xl text-slate-300 font-bold">—</span>
+              )}
             </div>
+          </div>
 
-            {/* Stats row — unified 5-stat HUD */}
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-3xl">
-              <div className="rounded-xl border border-slate-800/80 bg-[#020617]/70 p-3.5 text-center hover:border-slate-700 transition-colors">
-                <div className="text-xl md:text-2xl font-black font-mono text-white">{toBn(totalStudents)}</div>
-                <div className="text-[11px] font-medium text-slate-400 mt-1">মোট শিক্ষার্থী</div>
-              </div>
-              <div className="rounded-xl border border-slate-800/80 bg-[#020617]/70 p-3.5 text-center hover:border-cyan-900/50 transition-colors">
-                <div className="text-xl md:text-2xl font-black font-mono text-cyan-400">{toBn(activeClasses.length)}</div>
-                <div className="text-[11px] font-medium text-slate-400 mt-1">সক্রিয় শ্রেণি</div>
-              </div>
-              <div className="rounded-xl border border-emerald-950/60 border-t-2 border-t-emerald-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(16,185,129,0.05)] hover:border-emerald-900/50 transition-colors">
-                <div className="text-xl md:text-2xl font-black font-mono text-emerald-400">{toBn(assessed.achieved)}</div>
-                <div className="text-[11px] font-medium text-slate-400 mt-1">অর্জিত (৮০%+)</div>
-              </div>
-              <div className="rounded-xl border border-red-950/60 border-t-2 border-t-red-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(239,68,68,0.05)] hover:border-red-900/50 transition-colors">
-                <div className="text-xl md:text-2xl font-black font-mono text-red-400">{toBn(assessed.atRisk)}</div>
-                <div className="text-[11px] font-medium text-slate-400 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
-              </div>
-              <div className="rounded-xl border border-amber-950/60 border-t-2 border-t-amber-500 bg-[#020617]/70 p-3.5 text-center shadow-[0_4px_20px_rgba(245,158,11,0.05)] col-span-2 sm:col-span-1 hover:border-amber-900/50 transition-colors">
-                <div className="text-xl md:text-2xl font-black font-mono text-amber-400">{toBn(assessed.pending)}</div>
-                <div className="text-[11px] font-medium text-slate-400 mt-1">মূল্যায়ন বাকি</div>
-              </div>
+          {/* Stats Row — 5-stat Unified HUD */}
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-4xl">
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center hover:border-slate-300 transition-colors">
+              <div className="text-2xl font-bold font-heading text-slate-900">{toBn(totalStudents)}</div>
+              <div className="text-xs font-medium text-slate-600 mt-1">মোট শিক্ষার্থী</div>
+            </div>
+            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 text-center hover:border-emerald-300 transition-colors">
+              <div className="text-2xl font-bold font-heading text-emerald-800">{toBn(activeClasses.length)}</div>
+              <div className="text-xs font-medium text-emerald-700 mt-1">সক্রিয় শ্রেণি</div>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-center shadow-xs hover:border-emerald-300 transition-colors">
+              <div className="text-2xl font-bold font-heading text-emerald-700">{toBn(assessed.achieved)}</div>
+              <div className="text-xs font-medium text-emerald-800 mt-1">অর্জিত (৮০%+)</div>
+            </div>
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-center shadow-xs hover:border-rose-300 transition-colors">
+              <div className="text-2xl font-bold font-heading text-rose-600">{toBn(assessed.atRisk)}</div>
+              <div className="text-xs font-medium text-rose-700 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-center shadow-xs col-span-2 sm:col-span-1 hover:border-amber-300 transition-colors">
+              <div className="text-2xl font-bold font-heading text-amber-600">{toBn(assessed.pending)}</div>
+              <div className="text-xs font-medium text-amber-800 mt-1">মূল্যায়ন বাকি</div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Baseline Survey — opens a real student profile */}
-        <div className="rounded-[1.25rem] border border-cyan-900/40 bg-[#0f172a]/90 backdrop-blur p-4 md:p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-cyan-400 flex items-center gap-2">
-              <span>🔍</span> বেইজলাইন সার্ভে
-            </h3>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-full border border-slate-700 text-slate-400">যেকোনো শ্রেণি · যেকোনো সময়</span>
-          </div>
+      {/* Baseline Survey — opens real student profile */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm border border-emerald-100">
+              ⌕
+            </span>
+            বেইজলাইন সার্ভে
+          </h3>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">যেকোনো শ্রেণি · যেকোনো সময়</span>
+        </div>
 
-          <div className="grid md:grid-cols-3 gap-3">
-            <label className="block">
-              <span className="text-xs font-mono tracking-widest text-slate-400">শ্রেণি নির্বাচন করুন</span>
-              <div className="mt-1.5 relative">
-                <select
-                  value={surveyClass}
-                  onChange={(e) => setSurveyClass(Number(e.target.value))}
-                  className="w-full appearance-none rounded-xl border border-slate-700 bg-[#020617] px-4 py-3 pr-10 text-sm text-white focus:border-cyan-500 focus:outline-none"
-                >
-                  {(classes ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">▼</span>
-              </div>
-            </label>
-            <label className="block">
-              <span className="text-xs font-mono tracking-widest text-slate-400">রোল নম্বর</span>
-              <input
-                value={surveyRoll}
-                onChange={(e) => setSurveyRoll(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') openSurveyProfile() }}
-                inputMode="numeric"
-                placeholder="যেমন: ৭"
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#020617] px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
-              />
-            </label>
-            <div className="flex items-end">
-              <button
-                onClick={openSurveyProfile}
-                className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-medium py-3 text-sm transition-colors"
+        <div className="grid md:grid-cols-3 gap-3">
+          <label className="block">
+            <span className="text-xs font-medium text-slate-600">শ্রেণি নির্বাচন করুন</span>
+            <div className="mt-1.5 relative">
+              <select
+                value={surveyClass}
+                onChange={(e) => setSurveyClass(Number(e.target.value))}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 pr-10 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
               >
-                শিক্ষার্থীর প্রোফাইল খুলুন →
-              </button>
+                {(classes ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs">▼</span>
             </div>
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-slate-600">রোল নম্বর</span>
+            <input
+              value={surveyRoll}
+              onChange={(e) => setSurveyRoll(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') openSurveyProfile() }}
+              inputMode="numeric"
+              placeholder="যেমন: ৭"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              onClick={openSurveyProfile}
+              className="w-full rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white font-semibold py-3 text-sm transition-colors shadow-sm"
+            >
+              শিক্ষার্থীর প্রোফাইল খুলুন →
+            </button>
           </div>
-          {surveyError && (
-            <p className="mt-3 text-sm text-red-400" role="alert">{surveyError}</p>
-          )}
         </div>
+        {surveyError && (
+          <p className="mt-3 text-sm text-rose-600 font-medium" role="alert">{surveyError}</p>
+        )}
+      </div>
 
-        {/* Filter Bar — working class filter */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Filter Bar — working class filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <button
+          onClick={() => setFilterClass('all')}
+          className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
+            filterClass === 'all'
+              ? 'bg-bd-green-900 text-white shadow-sm font-semibold'
+              : 'border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          সকল শ্রেণি
+          <span className="ml-1.5 text-xs opacity-80">({toBn(totalStudents)} জন)</span>
+        </button>
+        {(activeClasses ?? []).map((c) => (
           <button
-            onClick={() => setFilterClass('all')}
-            className={`px-5 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
-              filterClass === 'all'
-                ? 'bg-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,214,0.3)]'
-                : 'border border-slate-800 bg-[#0f172a] text-slate-400 hover:border-slate-700'
+            key={c.id}
+            onClick={() => setFilterClass(filterClass === c.id ? 'all' : c.id)}
+            className={`px-4 py-2.5 rounded-xl text-sm shrink-0 transition-all ${
+              filterClass === c.id
+                ? 'bg-bd-green-900 text-white shadow-sm font-semibold'
+                : 'border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            সকল শ্রেণি
-            <br />
-            <span className="font-mono text-xs">{toBn(totalStudents)} জন</span>
+            <span className="font-medium">{c.name}</span>
+            <span className="ml-1.5 text-xs opacity-70">({toBn(countInClass(c.id))} জন)</span>
           </button>
-          {(activeClasses ?? []).map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setFilterClass(filterClass === c.id ? 'all' : c.id)}
-              className={`px-4 py-2.5 rounded-xl text-sm shrink-0 transition-all ${
-                filterClass === c.id
-                  ? 'bg-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,214,0.3)]'
-                  : 'border border-slate-800 bg-[#0f172a] text-slate-400 hover:border-slate-700'
-              }`}
-            >
-              <div className="font-medium">{c.name}</div>
-              <div className="font-mono text-xs">{toBn(countInClass(c.id))} জন</div>
-            </button>
-          ))}
+        ))}
+      </div>
+
+      {/* Student Grid */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+        <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between">
+          <h3 className="font-heading font-bold text-base text-slate-900">শিক্ষার্থী তালিকা</h3>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">
+            {filterClass === 'all' ? 'সকল শ্রেণি' : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)} · {toBn(filteredStudents.length)} জন
+          </span>
         </div>
 
-        {/* Student Grid */}
-        <div className="rounded-[1.25rem] border border-cyan-900/30 bg-[#0f172a]/60 backdrop-blur overflow-hidden">
-          <div className="p-4 border-b border-slate-800/50 flex flex-wrap gap-3 items-center justify-between">
-            <h3 className="font-bold text-cyan-400">শিক্ষার্থী গ্রিড</h3>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-full border border-slate-700 text-slate-400">
-              {filterClass === 'all' ? 'সকল শ্রেণি' : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)} · {toBn(filteredStudents.length)} জন
-            </span>
-          </div>
-
-          <div className="p-4 space-y-3">
+        <div className="p-4 md:p-5 space-y-4">
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="নাম বা রোল দিয়ে খুঁজুন..."
               aria-label="শিক্ষার্থী খুঁজুন"
-              className="w-full rounded-xl border border-slate-700 bg-[#020617] px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
             />
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
-              {filteredStudents.slice(0, 24).map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => navigate(`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`)}
-                  className="rounded-xl border border-cyan-900/30 bg-[#0b1220] p-3 text-center hover:border-cyan-800/50 hover:bg-[#0f172a] transition-colors group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-[#020617] border border-slate-800 flex items-center justify-center mx-auto text-base font-bold text-cyan-400 group-hover:border-cyan-900/50 transition-colors">
-                    {s.name.charAt(0)}
-                  </div>
-                  <div className="mt-2.5 font-medium text-white text-xs truncate">{s.name}</div>
-                  <div className="mt-1 text-[11px] font-mono text-slate-500">
-                    {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল {toBn(s.roll)}
-                  </div>
-                </button>
-              ))}
-              {filteredStudents.length === 0 && (
-                <div className="col-span-full py-12 text-center text-sm text-slate-500">
-                  {totalStudents === 0 ? 'এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন' : 'কোনো শিক্ষার্থী পাওয়া যায়নি'}
-                </div>
-              )}
-            </div>
-            {filteredStudents.length > 24 && (
-              <button
-                onClick={() => navigate('/app/search')}
-                className="w-full py-2 text-sm text-cyan-400 hover:text-cyan-300 transition-colors font-medium"
-              >
-                আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Action Feed */}
-        <div className="rounded-[1.25rem] border border-amber-900/30 bg-[#0f172a]/80 backdrop-blur p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-amber-400 flex items-center gap-2">
-              <span className="w-6 h-6 rounded bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xs">⚠</span>
-              অ্যাকশন ফিড
-              <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400 font-bold">
-                {toBn(totalPendingInActionFeed)} টি বাকি
-              </span>
-            </h3>
-            {totalPendingInActionFeed === 0 && (
-              <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
-                সকল শ্রেণির মূল্যায়ন সম্পন্ন ✓
-              </span>
-            )}
           </div>
 
-          <div className="mt-4 space-y-2.5">
-            {actionFeed.map((a) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
+            {filteredStudents.slice(0, 24).map((s) => (
               <button
-                key={a.id}
-                onClick={() => navigate(`/app/roster?classId=${a.id}`)}
-                className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
-                  a.pending > 0
-                    ? 'border-slate-800 border-l-4 border-l-amber-500 bg-[#020617] hover:border-slate-700'
-                    : 'border-slate-800/80 border-l-4 border-l-emerald-500 bg-[#020617]/60 hover:border-slate-700'
-                }`}
+                key={s.id}
+                onClick={() => navigate(`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`)}
+                className="rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
-                <div>
-                  <div className="font-medium text-white text-sm flex items-center gap-2">
-                    {a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}
-                    {a.pending === 0 && (
-                      <span className="text-[11px] text-emerald-400 font-mono font-normal">✓</span>
-                    )}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {a.pending > 0 ? 'এখনো শুরু হয়নি এমন শিক্ষার্থী' : 'সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে'}
-                  </div>
+                <div className="w-11 h-11 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
+                  {s.name.charAt(0)}
                 </div>
-                <div className={`font-mono font-black ${a.pending > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {toBn(a.pending)}/{toBn(a.total)}
+                <div className="mt-2 font-medium text-slate-900 text-xs truncate">{s.name}</div>
+                <div className="mt-0.5 text-[11px] text-slate-500">
+                  {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল {toBn(s.roll)}
                 </div>
               </button>
             ))}
-            {actionFeed.length === 0 && (
-              <p className="text-sm text-slate-500">কোনো সক্রিয় শ্রেণি নেই</p>
+            {filteredStudents.length === 0 && (
+              <div className="col-span-full py-12 text-center text-sm text-slate-500">
+                {totalStudents === 0 ? 'এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন' : 'কোনো শিক্ষার্থী পাওয়া যায়নি'}
+              </div>
             )}
           </div>
+          {filteredStudents.length > 24 && (
+            <button
+              onClick={() => navigate('/app/search')}
+              className="w-full py-2.5 text-sm text-emerald-700 hover:text-emerald-800 font-medium transition-colors text-center"
+            >
+              আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
+            </button>
+          )}
         </div>
+      </div>
 
-        {/* Skill Gap — live weakest subjects */}
-        <div className="rounded-[1.25rem] border border-cyan-900/30 bg-[#0f172a]/60 backdrop-blur p-4">
-          <h3 className="font-bold text-cyan-400">স্কিল-গ্যাপ বিশ্লেষণ</h3>
-          {weakestSkills.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500 leading-relaxed">তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল দক্ষতা মাত্রাগুলো দেখা যাবে।</p>
-          ) : (
-            <div className="mt-3 space-y-2.5">
-              {weakestSkills.map((w) => (
-                <div key={w.name}>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-300">{w.name}</span>
-                    <span className="font-mono text-cyan-300">{w.avg.toFixed(1)}%</span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-cyan-500"
-                      style={{ width: `${Math.min(100, Math.max(0, w.avg))}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+      {/* Action Feed */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">
+              !
+            </span>
+            অ্যাকশন ফিড
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+              {toBn(totalPendingInActionFeed)} টি বাকি
+            </span>
+          </h3>
+          {totalPendingInActionFeed === 0 && (
+            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+              সকল শ্রেণির মূল্যায়ন সম্পন্ন ✓
+            </span>
           )}
         </div>
 
-        {/* Weekly Export */}
+        <div className="space-y-2.5">
+          {actionFeed.map((a) => (
+            <button
+              key={a.id}
+              onClick={() => navigate(`/app/roster?classId=${a.id}`)}
+              className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
+                a.pending > 0
+                  ? 'border-amber-200/80 border-l-4 border-l-amber-500 bg-amber-50/20 hover:bg-amber-50/50'
+                  : 'border-emerald-200/80 border-l-4 border-l-emerald-500 bg-emerald-50/20 hover:bg-emerald-50/50'
+              }`}
+            >
+              <div>
+                <div className="font-medium text-slate-900 text-sm flex items-center gap-2">
+                  {a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}
+                  {a.pending === 0 && (
+                    <span className="text-xs text-emerald-600 font-bold">✓</span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {a.pending > 0 ? 'এখনও মার্ক এন্ট্রি শেষ হয়নি' : 'সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে'}
+                </div>
+              </div>
+              <div className={`text-base font-bold ${a.pending > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                {toBn(a.pending)}/{toBn(a.total)}
+              </div>
+            </button>
+          ))}
+          {actionFeed.length === 0 && (
+            <p className="text-sm text-slate-500">কোনো সক্রিয় শ্রেণি নেই</p>
+          )}
+        </div>
+      </div>
+
+      {/* Skill-Gap Analysis */}
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
+        <h3 className="font-heading font-bold text-base text-slate-900 mb-3">স্কিল-গ্যাপ বিশ্লেষণ</h3>
+        {weakestSkills.length === 0 ? (
+          <p className="text-sm text-slate-500 leading-relaxed">তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।</p>
+        ) : (
+          <div className="space-y-3">
+            {weakestSkills.map((w) => (
+              <div key={w.name}>
+                <div className="flex items-center justify-between text-sm mb-1.5">
+                  <span className="text-slate-700 font-medium">{w.name}</span>
+                  <span className="font-bold text-emerald-700">{toBn(w.avg.toFixed(1))}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all"
+                    style={{ width: `${Math.min(100, Math.max(0, w.avg))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex flex-col sm:flex-row gap-3">
         <button
           onClick={handleExport}
           disabled={exportBusy}
-          className="w-full rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 disabled:opacity-50 text-slate-300 py-3.5 flex items-center justify-center gap-2 text-sm transition-colors"
+          className="flex-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-medium shadow-sm transition-colors"
         >
-          <span>📄</span> {exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট করুন (CSV)'}
+          <span>📄</span> {exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)'}
         </button>
-
-        {/* Data Control */}
-        <div className="rounded-[1.25rem] border border-cyan-900/30 bg-[#0f172a]/60 backdrop-blur p-4">
-          <h3 className="font-bold text-cyan-400">ডেটা নিয়ন্ত্রণ</h3>
-          <p className="mt-1 text-sm text-slate-500">এই ব্রাউজারে সংরক্ষিত সকল মূল্যায়ন তথ্য মুছে ফেলুন।</p>
-          <button
-            onClick={handleReset}
-            className="mt-3 w-full rounded-xl border border-red-900/50 bg-red-950/30 hover:bg-red-950/50 text-red-400 py-3 flex items-center justify-center gap-2 text-sm transition-colors"
-          >
-            <span>🗑</span> সব তথ্য রিসেট করুন
-          </button>
-        </div>
-
-        {/* Footer */}
-        <p className="text-center font-mono text-[10px] tracking-widest text-slate-600 py-2">
-          ১০০% অফলাইন · সব ডেটা এই ব্রাউজারে · INDEXEDDB
-        </p>
+        <button
+          onClick={handleReset}
+          className="rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 py-3 px-4 flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+        >
+          <span>🗑</span> ডেটা রিসেট
+        </button>
       </div>
 
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e3a4a; border-radius: 9999px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #0e7490; }
-      `}</style>
+      {/* Footer Info */}
+      <p className="text-center text-xs text-slate-400 py-2">
+        ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
+      </p>
     </div>
   )
 }
+

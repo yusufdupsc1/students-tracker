@@ -133,17 +133,19 @@
 
 | Metric | Value |
 |--------|-------|
-| TypeScript check | < 2s |
-| Unit tests | 13 tests in < 1s |
-| Production build | ~12s |
-| PWA precache | 39 assets, ~2.8 MB |
+| TypeScript check | < 2s (strict mode, zero errors) |
+| Unit & Integration tests | 63 tests across 11 suites in ~3s |
+| Playwright E2E tests | 8 tests in ~30s (real Chrome / mobile Chrome) |
+| Production build | ~12s (Vite + SW precache generation) |
+| PWA precache | 44 assets, ~2.0 MB |
 
 ### Quality Gates
 
 - ✅ **TypeScript** — Strict mode, zero `any` types in business logic
-- ✅ **Tests** — 13 unit tests covering calculations, grading, merit ranking
-- ✅ **Lint** — No lint errors (configured in CI)
-- ✅ **CI/CD** — GitHub Actions runs on every push/PR
+- ✅ **Unit & Integration** — 63 tests covering calculations, Dexie persistence, snapshots, local auth, encrypted backups
+- ✅ **E2E & Print Parity** — 8 Playwright browser tests covering signup, seeded rosters, and print CSS parity
+- ✅ **Responsive UI Audit** — Automated headless audit ensuring 0px horizontal scroll blowout across all 12 routes
+- ✅ **CI/CD** — GitHub Actions pipeline runs verify + test on push/PR
 - ✅ **Accessibility** — WCAG 2.1 AA (skip links, ARIA labels, 44px touch targets)
 
 ---
@@ -159,7 +161,7 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/students-tracker.git
+git clone https://github.com/yusufdupsc1/students-tracker.git
 cd students-tracker
 
 # Install dependencies (uses exact versions from lockfile)
@@ -178,9 +180,10 @@ npm run dev
 | `npm run build` | Production build (typecheck + Vite) |
 | `npm run preview` | Preview production build locally |
 | `npm run typecheck` | TypeScript strict type checking |
-| `npm run test` | Run unit tests (Vitest) |
-| `npm run test:watch` | Watch mode for development |
-| `npm run verify` | **CI gate**: typecheck → test → build |
+| `npm run test` | Run 63 unit & integration tests (Vitest) |
+| `npm run test:print` | Run 8 Playwright E2E print-parity browser tests |
+| `npm run audit:ui` | Run automated headless UI inspection across 12 routes |
+| `npm run verify` | **CI gate**: typecheck → tests → build |
 | `npm run seed` | Seed database from Excel spreadsheet |
 
 ### Verification
@@ -189,8 +192,11 @@ npm run dev
 # Run the full verification suite (CI gate)
 npm run verify
 
-# Run tests with coverage
-npm run test -- --coverage
+# Run Playwright E2E tests
+npm run test:print
+
+# Run automated headless UI audit
+npm run audit:ui
 ```
 
 ---
@@ -261,7 +267,7 @@ students-tracker/
 
 ### Vercel (Recommended — Zero Config)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/yourusername/students-tracker)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/yusufdupsc1/students-tracker)
 
 1. Push to GitHub
 2. Import repo in [Vercel](https://vercel.com/new)
@@ -302,33 +308,48 @@ See [docs/deployment.md](docs/deployment.md) for detailed guides.
 
 ## 🧪 Testing Strategy
 
-### Unit Tests
+### 1. Unit & Integration Tests (Vitest)
 
 ```bash
 npm run test
 ```
 
-**Current coverage:**
-- Calculation logic (averages, GPA lookup, merit ranking)
-- Threshold rules (pass/fail/incomplete)
-- Edge cases (empty scale, blank marks, ties)
+**Coverage (63 tests across 11 suites):**
+- Calculation logic (averages, GPA lookup, merit ranking, subject grading)
+- Threshold rules (pass/fail/incomplete status determination)
+- Local authentication flow & scoped multi-school data isolation
+- Dexie persistence & snapshot recovery mechanisms
+- JSON/XLSX import normalization and encrypted backup roundtripping
+
+### 2. End-to-End & Print Parity Tests (Playwright)
+
+```bash
+npm run test:print
+```
+
+**E2E Coverage (8 tests across Desktop & Mobile Chrome):**
+- Real browser signup flow with IndexedDB seeding
+- Dashboard metric rendering & active class derivation
+- Roster rendering with zero infinite loading state
+- Report card generation and print media CSS rules (verifying navigation/footer controls hidden in `@media print`)
+- Session logout and route guards
+
+### 3. Automated Headless UI Inspection Audit
+
+```bash
+npm run audit:ui
+```
+
+Automated browser crawler inspecting all 12 application routes in both mobile (375×667) and desktop (1280×800) viewports to enforce **0px horizontal scroll blowout** across every page.
 
 ### Quality Gates (CI/CD)
 
 Every push/PR runs:
-1. `npm run typecheck` — TypeScript strict mode
-2. `npm run test` — Unit tests
-3. `npm run build` — Production build verification
-4. Docker build (on push)
-5. Vercel deploy (on push to `main`)
-
-### E2E Testing (Planned)
-
-Playwright tests for critical user flows:
-- Dashboard loads with seeded data
-- Student search returns correct results
-- Import flow validates and previews data
-- Report card prints correctly
+1. `npm run typecheck` — TypeScript strict mode (0 errors)
+2. `npm run test` — 63 Vitest tests (100% pass)
+3. `npm run build` — Production Vite bundle + Service Worker generation
+4. `npm run test:print` — 8 Playwright E2E browser tests
+5. Vercel deployment on push to `main`
 
 ---
 

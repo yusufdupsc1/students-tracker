@@ -7,7 +7,6 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { OfflineIndicator } from './components/OfflineIndicator'
 import { ToastProvider } from './components/Toast'
-import { FLNTheme } from './components/FLNTheme'
 import { db } from './db/schema'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -53,19 +52,18 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
 
   if (!initDone) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#020617] relative overflow-hidden">
-        <div className="absolute inset-0 bg-[#020617]" />
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: `linear-gradient(rgba(6,182,214,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,214,0.3) 1px, transparent 1px)`,
-            backgroundSize: '32px 32px',
-          }}
-        />
-        <div className="relative text-center">
-          <div className="w-12 h-12 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4 shadow-[0_0_15px_rgba(6,182,214,0.3)]" />
-          <p className="text-sm font-medium text-cyan-400 font-mono tracking-widest">SYSTEM INITIALIZING</p>
-          <p className="text-xs text-slate-500 mt-1 font-mono">IndexedDB • FLN Command Center</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] text-gray-900 p-4">
+        <div className="text-center max-w-xs w-full">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-900 text-white font-heading font-bold text-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bd-green-900/15 border border-bd-green-700/40">
+            বে
+          </div>
+          <div className="w-9 h-9 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin mx-auto mb-4" />
+          <h1 className="text-base font-heading font-bold text-gray-900">বেজখণ্ড ট্র্যাকার</h1>
+          <p className="text-xs text-gray-500 mt-1 font-medium">ডাটাবেস চালু হচ্ছে…</p>
+          <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-medium text-emerald-800">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            ১০০% অফলাইন • IndexedDB
+          </div>
         </div>
       </div>
     )
@@ -82,11 +80,9 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           <Route
             path="app/*"
             element={
-              <FLNTheme>
-                <ProtectedRoute>
-                  <Layout />
-                </ProtectedRoute>
-              </FLNTheme>
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
             }
           >
             <Route index element={lazyPage(<FLNCommandCenter />)} />

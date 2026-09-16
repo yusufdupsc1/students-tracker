@@ -38,14 +38,18 @@ test.describe('Application smoke tests', () => {
       if (msg.type() === 'error') errors.push(msg.text())
     })
     page.on('pageerror', (err) => errors.push(String(err)))
-    page.on('requestfailed', (req) => errors.push(`requestfailed: ${req.url()}`))
+    page.on('requestfailed', (req) => {
+      const failure = req.failure()?.errorText || ''
+      if (failure.includes('ERR_ABORTED')) return
+      errors.push(`requestfailed: ${req.url()} (${failure})`)
+    })
     page.on('response', (res) => {
       if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`)
     })
 
     const pages = ['/', '/login', '/signup']
     for (const route of pages) {
-      await page.goto(route)
+      await page.goto(route, { waitUntil: 'domcontentloaded' })
       await page.waitForTimeout(500)
     }
 

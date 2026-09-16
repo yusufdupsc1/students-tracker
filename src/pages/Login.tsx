@@ -110,8 +110,18 @@ export default function Login() {
                 </div>
               </div>
 
-              <button type="submit" disabled={busy} className="w-full rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-gray-900/10">
-                {busy ? 'লগইন হচ্ছে…' : 'লগইন →'}
+              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-gray-900/10">
+                {busy ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
+                    <span>লগইন হচ্ছে…</span>
+                  </>
+                ) : (
+                  <span>লগইন →</span>
+                )}
               </button>
             </form>
 
@@ -124,8 +134,18 @@ export default function Login() {
             <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-100 p-4">
               <p className="text-xs font-semibold text-gray-700">ডেমো অ্যাকাউন্ট</p>
               <p className="text-xs text-gray-500 mt-1">প্রথমবার? এক ক্লিকে ডেমো দিয়ে প্রবেশ করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
-              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full rounded-xl bg-gray-900 text-white py-2.5 text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors">
-                {demoBusy ? 'প্রবেশ হচ্ছে…' : 'ডেমো দিয়ে প্রবেশ →'}
+              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-2.5 text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors">
+                {demoBusy ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
+                    <span>প্রবেশ হচ্ছে…</span>
+                  </>
+                ) : (
+                  <span>ডেমো দিয়ে প্রবেশ →</span>
+                )}
               </button>
               <p className="text-xs text-gray-400 mt-2">এক ক্লিক — পাসওয়ার্ড লাগে না</p>
             </div>

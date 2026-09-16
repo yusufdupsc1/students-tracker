@@ -1,13 +1,15 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
+import PageLoader from './PageLoader'
+
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth()
 
   if (loading) {
     return (
-      <div className="min-h-full flex items-center justify-center">
-        <div className="text-gray-500">লোড হচ্ছে…</div>
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+        <PageLoader text="ব্যবহারকারী যাচাই হচ্ছে…" />
       </div>
     )
   }

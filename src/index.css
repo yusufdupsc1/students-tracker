@@ -104,6 +104,11 @@ textarea {
    Custom Scrollbar
    ========================================================================== */
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #6ee7b7 #ecfdf5;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -138,10 +143,6 @@ textarea {
            placeholder:text-gray-400 transition-all duration-200
            focus:border-bd-green-500 focus:bg-white focus:shadow-md focus:shadow-bd-green-900/5
            focus:outline-none;
-  }
-
-  .search-input {
-    @apply glass-input pl-14 pr-10;
   }
 }
 
@@ -218,25 +219,6 @@ textarea {
 .btn-secondary:disabled {
   @apply opacity-50 cursor-not-allowed;
   transform: none;
-}
-
-/* Ghost Button — Minimal, text-only */
-.btn-ghost {
-  @apply inline-flex items-center justify-center rounded-xl
-         px-4 py-2 text-sm font-medium text-gray-600
-         bg-transparent border border-transparent
-         transition-all duration-200 ease-out
-         active:scale-[0.97];
-  will-change: transform, background-color;
-}
-.btn-ghost:hover {
-  @apply bg-bd-green-50 text-bd-green-800;
-  transform: translateY(-1px);
-}
-.btn-ghost:active {
-  @apply bg-bd-green-100 text-bd-green-900;
-  transform: translateY(0) scale(0.97);
-  transition-duration: 100ms;
 }
 
 /* Tab Pills */
@@ -330,29 +312,8 @@ textarea {
   animation: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Rising Sun Glow — warm pulse for school name */
-@keyframes rising-sun-glow {
-  0%, 100% {
-    text-shadow:
-      0 0 4px rgba(200, 30, 30, 0.3),
-      0 0 8px rgba(200, 30, 30, 0.2),
-      0 0 12px rgba(255, 180, 50, 0.15);
-  }
-  50% {
-    text-shadow:
-      0 0 6px rgba(200, 30, 30, 0.5),
-      0 0 12px rgba(200, 30, 30, 0.35),
-      0 0 20px rgba(255, 180, 50, 0.25),
-      0 0 30px rgba(255, 215, 0, 0.15);
-  }
-}
-
-.school-name-glow {
-  animation: rising-sun-glow 3s ease-in-out infinite;
-}
-
 /* ==========================================================================
-   Dark mode — trending 2025, respects system
+   Dark mode — respects system
    ========================================================================== */
 .dark {
   color-scheme: dark;
@@ -369,44 +330,6 @@ textarea {
   background-color: rgba(255,255,255,0.04) !important;
 }
 
-/* ==========================================================================
-   Professional Polish — Consistent Spacing & Typography (2025)
-   ========================================================================== */
-
-/* Consistent page container */
-.page-container {
-  @apply max-w-6xl mx-auto;
-}
-
-/* Consistent section spacing */
-.section-spacing {
-  @apply space-y-6 md:space-y-8;
-}
-
-/* Professional card hover - subtle lift */
-.professional-card {
-  @apply transition-all duration-200 hover:shadow-lg hover:shadow-gray-900/5 hover:-translate-y-0.5;
-}
-
-/* Consistent focus */
-.professional-input:focus {
-  @apply ring-4 ring-gray-900/10 border-gray-900;
-}
-
-/* Trending: subtle grain texture for premium feel */
-.grain {
-  position: relative;
-}
-.grain::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
-  pointer-events: none;
-  opacity: 0.5;
-}
-
-/* ==========================================================================
 /* ==========================================================================
    FLN Command Center Theme — Mother Theme Alignment
    Fresh light canvas, crisp white cards, emerald accents, harmonious typography

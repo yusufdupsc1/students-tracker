@@ -57,7 +57,8 @@ function parseCsvText(text: string): { headers: string[]; rows: string[][] } {
   }
 
   if (rows.length === 0) return { headers: [], rows: [] }
-  const headers = rows[0].map((h) => h.trim())
+  const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+  const headers = rows[0].map((h) => h.trim()).filter((h) => !FORBIDDEN_KEYS.has(h.toLowerCase()))
   const dataRows = rows.slice(1).filter((r) => r.some((c) => c.trim() !== ''))
   return { headers, rows: dataRows }
 }
@@ -106,7 +107,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
     if (!knownIdx.has(i) && h.trim() !== '') {
       // Ignore empty or obvious non-subject headers like sl, id
       const norm = normalizeHeader(h)
-      if (['sl', 'no', 'id', 'serial'].includes(norm)) return
+      if (['sl', 'no', 'id', 'serial', '__proto__', 'constructor', 'prototype'].includes(norm)) return
       subjectHeaders.push({ idx: i, name: h.trim() })
     }
   })

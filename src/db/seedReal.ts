@@ -11,7 +11,7 @@ interface RealSeed {
 
 /**
  * Seed the database from the baked-in real spreadsheet data (generated at build
- * time by scripts/seed-from-xlsx.mjs from Result_Card_Bejkhonda_v3_3_FINAL.xlsx).
+ * time by scripts/seed-from-xlsx.mjs from Result_Card_Bejkhonda_v9_A4.xlsx).
  * The JSON is dynamically imported so it stays out of the initial bundle and is
  * only fetched on first run when the DB is empty.
  * Caller is responsible for the "only when empty" guard.

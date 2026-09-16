@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
 import { storageStatus } from '../lib/persistence'
+import { getBackupFreshness } from '../lib/backup'
 import { APP_VERSION } from '../lib/factoryReset'
 import { CommandPalette } from './CommandPalette'
 
@@ -37,13 +38,19 @@ export default function Layout() {
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [storage, setStorage] = useState<{ persisted: boolean; usagePercent: number } | null>(null)
+  const [backupFreshness, setBackupFreshness] = useState<{
+    needsBackup: boolean
+    daysAgo: number | null
+    message: string
+  }>({ needsBackup: false, daysAgo: null, message: '' })
 
-  // Load storage status once (side effect — must be useEffect, not useState initializer)
+  // Load storage and backup status once (side effect — must be useEffect, not useState initializer)
   useEffect(() => {
     let cancelled = false
     storageStatus().then((s) => {
       if (s && !cancelled) setStorage({ persisted: s.persisted, usagePercent: s.usagePercent })
     })
+    setBackupFreshness(getBackupFreshness())
     return () => { cancelled = true }
   }, [])
 
@@ -191,6 +198,21 @@ export default function Layout() {
           </div>
         </header>
 
+        {/* Mobile backup warning banner */}
+        {backupFreshness.needsBackup && (
+          <div className="md:hidden bg-amber-50 border-b border-amber-200/80 px-4 py-2 flex items-center justify-between text-xs text-amber-900 no-print">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+              <span className="truncate font-medium">
+                {backupFreshness.daysAgo !== null ? `শেষ ব্যাকআপ ${backupFreshness.daysAgo} দিন আগের` : 'ডেটা সুরক্ষায় ব্যাকআপ নিন'}
+              </span>
+            </div>
+            <NavLink to="/app/import" className="shrink-0 font-bold text-amber-800 underline ml-2">
+              ব্যাকআপ →
+            </NavLink>
+          </div>
+        )}
+
         {/* Mobile user menu */}
         {userMenuOpen && (
           <div className="md:hidden fixed inset-0 z-20" onClick={() => setUserMenuOpen(false)}>
@@ -209,7 +231,18 @@ export default function Layout() {
         <a href="#app-main" className="skip-link sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-bd-green-700 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           মূল কনটেন্টে যান
         </a>
-        <div className="hidden md:flex justify-end p-2 no-print">
+        <div className="hidden md:flex items-center justify-end gap-3 px-8 pt-3 no-print">
+          {backupFreshness.needsBackup && (
+            <NavLink
+              to="/app/import"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300/70 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-all shadow-sm"
+              title="ব্রাউজার ক্যাশ সাফ হলে ডেটা সুরক্ষিত রাখতে ব্যাকআপ নিন"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span>ব্যাকআপ প্রয়োজন {backupFreshness.daysAgo !== null ? `(${backupFreshness.daysAgo} দিন পুরানো)` : '(নতুন)'}</span>
+              <span className="font-bold text-amber-700">→</span>
+            </NavLink>
+          )}
           <CommandPalette />
         </div>
         <main id="app-main" className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-28 md:pb-8">

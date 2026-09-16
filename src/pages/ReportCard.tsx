@@ -59,6 +59,7 @@ function ReportCardView({
 }) {
   const active = getActiveSubjects(classConfig)
   const total = calculateTotal(student, classConfig)
+  const totalFull = active.reduce((sum, s) => sum + s.fullMarks, 0)
   const avg = calculateAverage(student, classConfig)
   const { gpa, grade, remark } = lookupGpaAndGrade(avg, scale)
   const result = calculateResult(student, classConfig, scale)
@@ -66,92 +67,217 @@ function ReportCardView({
   const rows = active.map((s) => subjectRow(s.name, s.fullMarks, student.marks?.[s.name] ?? null, scale))
 
   return (
-    <div className="report-card mx-auto max-w-[800px] border-2 border-bd-green-800 rounded-2xl p-6 bg-white text-gray-900 shadow-soft-lg">
-      {/* Header */}
-      <div className="text-center">
-        <div className="text-2xl font-heading font-bold text-bd-green-900">{school.name}</div>
-        <div className="text-sm text-gray-600 font-medium">{school.village}, {school.postOffice}, {school.upazila}, {school.district}</div>
-        <div className="mt-2 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <div className="mt-2 text-sm font-heading font-semibold tracking-[0.3em] text-gold">★ ACADEMIC RECORD ★</div>
-        <div className="text-sm text-gray-700 font-medium">শ্রেণি: {classConfig.name} | ফলাফল কার্ড</div>
-      </div>
-
-      {/* Student info */}
-      <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm border border-bd-green-200 rounded-xl p-4 bg-bd-green-50/30">
-        <div><span className="text-gray-500 font-medium">নাম:</span> <b className="text-bd-green-900">{student.name}</b></div>
-        <div><span className="text-gray-500 font-medium">রোল:</span> <b className="text-bd-green-900">{student.roll}</b></div>
-        <div><span className="text-gray-500 font-medium">মেধা স্থান:</span> <b className="text-bd-green-900">{rank ?? '—'}</b></div>
-        <div><span className="text-gray-500 font-medium">অভিভাবক:</span> <b className="text-bd-green-900">{student.guardian || '—'}</b></div>
-        <div><span className="text-gray-500 font-medium">গ্রাম:</span> <b className="text-bd-green-900">{student.village || '—'}</b></div>
-        <div><span className="text-gray-500 font-medium">উপস্থিতি:</span> <b className="text-bd-green-900">{student.attendance != null ? student.attendance + '%' : '—'}</b></div>
-      </div>
-
-      {/* Subject table */}
-      <div className="overflow-x-auto mt-4">
-        <table className="w-full border-collapse text-sm leading-5 min-w-[640px]">
-          <thead>
-            <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
-              <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">বিষয়</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">পূর্ণ</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">প্রাপ্ত</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">%</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">GPA</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">গ্রেড</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">স্ট্যাটাস</th>
-              <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">মন্তব্য</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.name} className="hover:bg-bd-green-50/30 transition-colors duration-150">
-                <td className="border border-bd-green-200 px-3 py-2 font-medium">{r.name}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">{r.full}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">{r.obtained}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">{r.pct}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">{r.gpa}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center font-semibold">{r.grade}</td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
-                    r.status === 'Pass' ? 'bg-bd-green-100 text-bd-green-800 border-bd-green-300' :
-                    r.status === 'Fail' ? 'bg-bd-red-100 text-bd-red-800 border-bd-red-300' :
-                    'bg-gold/15 text-yellow-800 border-gold/30'
-                  }`}>
-                    {r.status}
-                  </span>
-                </td>
-                <td className="border border-bd-green-200 px-3 py-2">{r.remark}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Summary */}
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
-        <div>মোট নম্বর: <span className="text-bd-green-700">{total}</span></div>
-        <div>গড় %: <span className="text-bd-green-700">{avg.toFixed(2)}</span></div>
-        <div>GPA: <span className="text-bd-green-700">{gpa.toFixed(2)}</span></div>
-        <div>গ্রেড: <span className="text-bd-green-700">{grade}</span></div>
-        <div>ফলাফল: <span className="text-bd-green-700">{result}</span></div>
-        <div>{promotionLabel(result)}</div>
-      </div>
-
-      {/* Performance meter */}
-      <div className="mt-3">
-        <div className="text-xs text-gray-500 font-medium mb-1">Performance Meter</div>
-        <div className="h-3 w-full bg-bd-green-100 rounded-full overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-gold-dark to-gold transition-all duration-500" style={{ width: `${avg}%` }} />
+    <div className="report-card mx-auto max-w-[820px] border-2 border-bd-green-800 rounded-2xl p-6 bg-white text-gray-900 shadow-soft-lg print:border print:border-gray-800 print:shadow-none print:p-5 print:rounded-none">
+      {/* Header Banner - Royal Theme */}
+      <div className="text-center relative pb-3 border-b-2 border-gold/40">
+        <div className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">{school.name}</div>
+        <div className="text-xs sm:text-sm text-gray-600 font-medium mt-0.5">
+          {school.village ? `গ্রাম: ${school.village}` : ''}
+          {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ''}
+          {school.upazila ? `, উপজেলা: ${school.upazila}` : ''}
+          {school.district ? `, জেলা: ${school.district}` : ''}
+        </div>
+        <div className="mt-2.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-xs font-bold tracking-widest shadow-sm">
+          <span>◆</span>
+          <span>ACADEMIC PROGRESS REPORT</span>
+          <span>◆</span>
+        </div>
+        <div className="mt-1.5 text-xs sm:text-sm text-gray-700 font-semibold flex items-center justify-center gap-3 flex-wrap">
+          <span className="bg-bd-green-50 text-bd-green-900 px-2.5 py-0.5 rounded border border-bd-green-200">প্রথম প্রান্তিক মূল্যায়ন</span>
+          <span className="text-gray-400">•</span>
+          <span>শিক্ষাবর্ষ: <b className="text-bd-green-900">২০২৬</b></span>
+          <span className="text-gray-400">•</span>
+          <span>শ্রেণি: <b className="text-bd-green-900">{classConfig.name}</b></span>
         </div>
       </div>
 
-      {/* Remark */}
-      <div className="mt-3 text-sm font-medium">মন্তব্য: <b className="text-bd-green-900">{remark}</b></div>
+      {/* Student Info Grid */}
+      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm border border-bd-green-200 rounded-xl p-3.5 bg-bd-green-50/25">
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">শিক্ষার্থীর নাম</span>
+          <b className="text-bd-green-900 text-sm font-semibold">{student.name}</b>
+        </div>
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">রোল নম্বর</span>
+          <b className="text-bd-green-900 text-sm font-semibold">{student.roll}</b>
+        </div>
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">মেধাক্রম (Rank)</span>
+          <b className="text-bd-green-900 text-sm font-semibold">{rank ?? '—'}</b>
+        </div>
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">অভিভাবকের নাম</span>
+          <b className="text-gray-800 text-sm font-semibold">{student.guardian || '—'}</b>
+        </div>
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">গ্রাম / ঠিকানা</span>
+          <b className="text-gray-800 text-sm font-semibold">{student.village || '—'}</b>
+        </div>
+        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
+          <span className="text-gray-500 font-medium block text-[11px]">উপস্থিতির হার</span>
+          <b className="text-bd-green-900 text-sm font-semibold">{student.attendance != null ? `${student.attendance}%` : '—'}</b>
+        </div>
+      </div>
 
-      {/* Signature lines */}
-      <div className="mt-6 flex justify-between text-sm">
-        <div className="border-t border-gray-400 pt-2 w-1/4 text-center text-gray-600">ক্লাস শিক্ষক</div>
-        <div className="border-t border-gray-400 pt-2 w-1/4 text-center text-gray-600">প্রধান শিক্ষক</div>
-        <div className="border-t border-gray-400 pt-2 w-1/4 text-center text-gray-600">অভিভাবক</div>
+      {/* Scholastic Area Table */}
+      <div className="mt-4">
+        <div className="text-xs font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-1.5">
+          <span className="text-bd-green-700">■</span>
+          <span>SCHOLASTIC AREA / শিক্ষাক্রমিক মূল্যায়ন</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs sm:text-sm leading-5 min-w-[620px]">
+            <thead>
+              <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
+                <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">বিষয় (Subject)</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-16">পূর্ণমান</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-16">প্রাপ্ত</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-16">%</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-16">GPA</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-16">গ্রেড</th>
+                <th className="border border-bd-green-700 px-2.5 py-2 text-center font-semibold w-20">স্ট্যাটাস</th>
+                <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">মন্তব্য</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.name} className="hover:bg-bd-green-50/30 transition-colors duration-150">
+                  <td className="border border-bd-green-200 px-3 py-2 font-semibold text-gray-800">{r.name}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center text-gray-600 font-medium">{r.full}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center font-bold text-bd-green-900">{r.obtained}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center text-gray-700">{r.pct}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center font-semibold text-gray-800">{r.gpa}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center font-bold text-bd-green-900">{r.grade}</td>
+                  <td className="border border-bd-green-200 px-2.5 py-2 text-center">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                      r.status === 'Pass' ? 'bg-bd-green-100 text-bd-green-800 border-bd-green-300' :
+                      r.status === 'Fail' ? 'bg-bd-red-100 text-bd-red-800 border-bd-red-300' :
+                      'bg-gold/15 text-yellow-800 border-gold/30'
+                    }`}>
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="border border-bd-green-200 px-3 py-2 text-gray-700 text-xs">{r.remark}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Summary Chips */}
+      <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-6 gap-2 text-center text-xs">
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">মোট নম্বর</span>
+          <b className="text-bd-green-900 text-sm">{total} / {totalFull}</b>
+        </div>
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">গড় শতকরা</span>
+          <b className="text-bd-green-900 text-sm">{avg.toFixed(2)}%</b>
+        </div>
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">সামগ্রিক GPA</span>
+          <b className="text-bd-green-900 text-sm">{gpa.toFixed(2)}</b>
+        </div>
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">গ্রেড</span>
+          <b className="text-bd-green-900 text-sm">{grade}</b>
+        </div>
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">ফলাফল</span>
+          <b className={`text-sm ${result === 'Pass' ? 'text-bd-green-800' : 'text-bd-red-700'}`}>{result}</b>
+        </div>
+        <div className="bg-bd-green-50 p-2 rounded-lg border border-bd-green-200">
+          <span className="text-gray-500 block text-[11px]">পদোন্নতি</span>
+          <b className="text-bd-green-900 text-xs font-semibold">{promotionLabel(result)}</b>
+        </div>
+      </div>
+
+      {/* Performance Meter */}
+      <div className="mt-3">
+        <div className="flex justify-between items-center text-[11px] text-gray-500 font-medium mb-1">
+          <span>★ Performance Meter</span>
+          <span>{avg.toFixed(1)}%</span>
+        </div>
+        <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+          <div className="h-full bg-gradient-to-r from-bd-green-600 via-gold to-emerald-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(0, avg))}%` }} />
+        </div>
+      </div>
+
+      {/* Co-Scholastic & Discipline Panels (from v9 A4 Royal Convent Theme) */}
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        {/* Co-Scholastic Area */}
+        <div className="border border-bd-green-200 rounded-xl p-3 bg-white">
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 pb-2 border-b border-bd-green-100">
+            <span className="text-gold">★</span>
+            <span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span>
+          </div>
+          <div className="mt-2 space-y-1.5">
+            <div className="flex justify-between items-center text-gray-700">
+              <span>কর্ম ও জীবনমুখী শিক্ষা (Work Education)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">সন্তোষজনক</span>
+            </div>
+            <div className="flex justify-between items-center text-gray-700">
+              <span>চারু ও কারুকলা (Art & Craft)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">সন্তোষজনক</span>
+            </div>
+            <div className="flex justify-between items-center text-gray-700">
+              <span>শারীরিক ও স্বাস্থ্য শিক্ষা (Health & Sports)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">সন্তোষজনক</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Discipline Area */}
+        <div className="border border-bd-green-200 rounded-xl p-3 bg-white">
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 pb-2 border-b border-bd-green-100">
+            <span className="text-bd-green-700">✓</span>
+            <span>DISCIPLINE & VALUES / শৃঙ্খলা ও মূল্যবোধ</span>
+          </div>
+          <div className="mt-2 space-y-1.5">
+            <div className="flex justify-between items-center text-gray-700">
+              <span>নিয়মানুবর্তিতা (Regularity & Punctuality)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">উত্তম</span>
+            </div>
+            <div className="flex justify-between items-center text-gray-700">
+              <span>আন্তরিকতা ও শিষ্টাচার (Sincerity)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">উত্তম</span>
+            </div>
+            <div className="flex justify-between items-center text-gray-700">
+              <span>আচরণ ও মূল্যবোধ (Behaviour & Values)</span>
+              <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[11px]">চমৎকার</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Grading Scale Legend Table (v9 A4) */}
+      <div className="mt-3.5 border border-gray-200 rounded-lg p-2.5 bg-gray-50/70 text-[10px] text-gray-600">
+        <div className="font-bold text-gray-700 mb-1 flex items-center gap-1">
+          <span>◆</span>
+          <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-medium">
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">80-100%:</b> A+ (5.00)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">70-79%:</b> A (4.00)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">60-69%:</b> A- (3.50)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">50-59%:</b> B (3.00)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">40-49%:</b> C (2.00)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-green-800">33-39%:</b> D (1.00)</div>
+          <div className="bg-white p-1 rounded border border-gray-200"><b className="text-bd-red-700">0-32%:</b> F (0.00)</div>
+        </div>
+      </div>
+
+      {/* Auto Remark */}
+      <div className="mt-3 text-xs sm:text-sm font-medium border-t border-bd-green-100 pt-2 flex items-center justify-between">
+        <div>শিক্ষকের মূল্যায়ন ও মন্তব্য: <b className="text-bd-green-900">{remark || 'সন্তোষজনক'}</b></div>
+      </div>
+
+      {/* Signatures */}
+      <div className="mt-7 flex justify-between text-xs sm:text-sm text-gray-600 font-medium">
+        <div className="border-t border-gray-400 pt-1.5 w-1/4 text-center">শ্রেণি শিক্ষক</div>
+        <div className="border-t border-gray-400 pt-1.5 w-1/4 text-center font-semibold text-gray-800">প্রধান শিক্ষক</div>
+        <div className="border-t border-gray-400 pt-1.5 w-1/4 text-center">অভিভাবকের স্বাক্ষর</div>
       </div>
     </div>
   )

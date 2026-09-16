@@ -134,17 +134,20 @@
 | Metric | Value |
 |--------|-------|
 | TypeScript check | < 2s (strict mode, zero errors) |
-| Unit & Integration tests | 63 tests across 11 suites in ~3s |
-| Playwright E2E tests | 8 tests in ~30s (real Chrome / mobile Chrome) |
-| Production build | ~12s (Vite + SW precache generation) |
+| Unit & Integration tests | 64 tests across 11 suites in ~3s |
+| Playwright E2E tests | 18 tests across 2 suites (8 print parity + 10 smoke tests) |
+| Total Automated Tests | **82 automated tests (100% green)** |
+| Production build | ~9s (Vite + Workbox SW precache generation) |
 | PWA precache | 44 assets, ~2.0 MB |
 
 ### Quality Gates
 
 - ✅ **TypeScript** — Strict mode, zero `any` types in business logic
-- ✅ **Unit & Integration** — 63 tests covering calculations, Dexie persistence, snapshots, local auth, encrypted backups
-- ✅ **E2E & Print Parity** — 8 Playwright browser tests covering signup, seeded rosters, and print CSS parity
-- ✅ **Responsive UI Audit** — Automated headless audit ensuring 0px horizontal scroll blowout across all 12 routes
+- ✅ **Unit & Integration** — 64 tests covering calculations, Dexie persistence, snapshots, local auth, encrypted backups, and backup freshness SLA
+- ✅ **E2E & Print Parity** — 18 Playwright browser tests covering signup, seeded rosters, print CSS parity, and smoke routes
+- ✅ **Data Safety & Backup SLA** — Automated 7-day backup freshness tracker with non-intrusive warning pills across mobile and desktop
+- ✅ **Security Hardening** — Prototype pollution defense (`__proto__`, `constructor` scrubbing) on CSV/Excel ingestion; WebCrypto PBKDF2 (100,000 iterations) + AES-GCM (256-bit) client-side encryption
+- ✅ **Responsive UI Audit** — Automated headless audit ensuring 0px horizontal scroll blowout across all 12 routes on mobile (375px) and desktop (1280px)
 - ✅ **CI/CD** — GitHub Actions pipeline runs verify + test on push/PR
 - ✅ **Accessibility** — WCAG 2.1 AA (skip links, ARIA labels, 44px touch targets)
 

@@ -68,7 +68,7 @@ The database seeds automatically on first load via `predev` and `prebuild` hooks
 npm run seed
 ```
 
-This reads `Result_Card_Bejkhonda_v3_3_FINAL.xlsx` and writes `src/data/seed.json`.
+This reads `Result_Card_Bejkhonda_v9_A4.xlsx` and writes `src/data/seed.json`.
 
 ---
 

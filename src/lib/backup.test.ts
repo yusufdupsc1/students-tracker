@@ -1,9 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { buildBackup, applyBackup } from './backup'
+import {
+  buildBackup,
+  applyBackup,
+  recordLastBackupTime,
+  getLastBackupTime,
+  getBackupFreshness,
+  LAST_BACKUP_STORAGE_KEY
+} from './backup'
 import { db } from '../db/schema'
 
 describe('backup', () => {
   beforeEach(async () => {
+    localStorage.clear()
     await db.school.clear()
     await db.classes.clear()
     await db.students.clear()
@@ -40,5 +48,28 @@ describe('backup', () => {
 
   it('throws on invalid structure', async () => {
     await expect(applyBackup(JSON.stringify({ foo: 'bar' }))).rejects.toThrow()
+  })
+
+  it('correctly tracks and evaluates backup freshness SLA', () => {
+    // 1. Initial state: no backup recorded
+    const initial = getBackupFreshness()
+    expect(initial.needsBackup).toBe(true)
+    expect(initial.daysAgo).toBeNull()
+
+    // 2. Record backup now
+    recordLastBackupTime()
+    const now = getLastBackupTime()
+    expect(now).toBeDefined()
+    const fresh = getBackupFreshness()
+    expect(fresh.needsBackup).toBe(false)
+    expect(fresh.daysAgo).toBe(0)
+
+    // 3. Simulate backup taken 8 days ago
+    const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    localStorage.setItem(LAST_BACKUP_STORAGE_KEY, eightDaysAgo)
+    const stale = getBackupFreshness()
+    expect(stale.needsBackup).toBe(true)
+    expect(stale.daysAgo).toBe(8)
+    expect(stale.message).toContain('8 দিন আগের')
   })
 })

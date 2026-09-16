@@ -31,6 +31,57 @@ export async function buildBackup(): Promise<Backup> {
   }
 }
 
+export const LAST_BACKUP_STORAGE_KEY = 'bejkhonda-last-backup'
+
+export function recordLastBackupTime(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString())
+    }
+  } catch {}
+}
+
+export function getLastBackupTime(): string | null {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem(LAST_BACKUP_STORAGE_KEY)
+    }
+  } catch {}
+  return null
+}
+
+export function getBackupFreshness(): {
+  needsBackup: boolean
+  daysAgo: number | null
+  message: string
+} {
+  const last = getLastBackupTime()
+  if (!last) {
+    return {
+      needsBackup: true,
+      daysAgo: null,
+      message: 'এখনও কোনো ব্যাকআপ নেওয়া হয়নি'
+    }
+  }
+  const lastTime = new Date(last).getTime()
+  if (isNaN(lastTime)) {
+    return { needsBackup: true, daysAgo: null, message: 'এখনও কোনো ব্যাকআপ নেওয়া হয়নি' }
+  }
+  const diffDays = Math.floor((Date.now() - lastTime) / (1000 * 60 * 60 * 24))
+  if (diffDays >= 7) {
+    return {
+      needsBackup: true,
+      daysAgo: diffDays,
+      message: `শেষ ব্যাকআপ ${diffDays} দিন আগের`
+    }
+  }
+  return {
+    needsBackup: false,
+    daysAgo: diffDays,
+    message: diffDays === 0 ? 'আজকে ব্যাকআপ নেওয়া হয়েছে' : `${diffDays} দিন আগে ব্যাকআপ নেওয়া হয়েছে`
+  }
+}
+
 export async function downloadBackup(): Promise<string> {
   const data = await buildBackup()
   const json = JSON.stringify(data, null, 2)
@@ -43,6 +94,7 @@ export async function downloadBackup(): Promise<string> {
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+  recordLastBackupTime()
   return json
 }
 

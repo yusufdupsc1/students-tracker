@@ -47,6 +47,19 @@ function slug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
+function parseAddress(addr: string) {
+  const out = { village: '', postOffice: '', upazila: '', district: '' }
+  if (!addr) return out
+  for (const part of addr.split(',')) {
+    const p = str(part)
+    if (p.startsWith('গ্রাম')) out.village = p.replace(/^গ্রাম[:：]?\s*/, '').trim()
+    else if (p.startsWith('পোস্ট')) out.postOffice = p.replace(/^পোস্ট[:：]?\s*/, '').trim()
+    else if (p.startsWith('উপজেলা')) out.upazila = p.replace(/^উপজেলা[:：]?\s*/, '').trim()
+    else if (p.startsWith('জেলা')) out.district = p.replace(/^জেলা[:：]?\s*/, '').replace(/[।.]$/, '').trim()
+  }
+  return out
+}
+
 export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
   const XLSX = await import('xlsx')
   const issues: string[] = []
@@ -73,13 +86,15 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
   const settingsWs = wb.Sheets[SETTINGS_SHEET]
   if (!settingsWs) issues.push(`'Settings' শিট পাওয়া যায়নি`)
 
+  const rawAddr = str(cellVal(settingsWs, 10, 1))
+  const address = parseAddress(rawAddr)
   const school: School = {
     id: 'school',
-    name: str(cellVal(settingsWs, 4, 1)) || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়',
-    village: str(cellVal(settingsWs, 10, 1)),
-    postOffice: '',
-    upazila: '',
-    district: ''
+    name: str(cellVal(settingsWs, 4, 1)) || 'বেজখন্ড সঃ প্রাঃ বিদ্যালয়',
+    village: address.village || rawAddr,
+    postOffice: address.postOffice,
+    upazila: address.upazila,
+    district: address.district
   }
 
   const gradingScale: GradingScaleRow[] = []

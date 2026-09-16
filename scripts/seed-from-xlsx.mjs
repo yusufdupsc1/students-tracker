@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -8,7 +8,23 @@ const XLSX = require('xlsx')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
-const XLSX_PATH = resolve(ROOT, 'Result_Card_Bejkhonda_v3_3_FINAL.xlsx')
+
+function resolveSpreadsheetPath() {
+  const preferred = [
+    'Result_Card_Bejkhonda_v9_A4.xlsx',
+    'Result_Card_Bejkhonda_v3_3_FINAL.xlsx'
+  ]
+  for (const name of preferred) {
+    const candidate = resolve(ROOT, name)
+    if (existsSync(candidate)) return candidate
+  }
+  const files = readdirSync(ROOT)
+  const autoMatch = files.find(f => f.startsWith('Result_Card_Bejkhonda') && f.endsWith('.xlsx'))
+  if (autoMatch) return resolve(ROOT, autoMatch)
+  throw new Error('No Result_Card_Bejkhonda spreadsheet found in root directory')
+}
+
+const XLSX_PATH = resolveSpreadsheetPath()
 
 // One sheet per class + a 'Settings' sheet. Coordinates are 0-indexed (A1 = {r:0,c:0}).
 const CLASS_SHEETS = [

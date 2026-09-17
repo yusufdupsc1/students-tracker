@@ -28,6 +28,13 @@
 
 ## ✨ Key Features
 
+### Cutting-Edge Analytics & v9 A4 Matrix
+- 🎛️ **Master Class Command Matrix** — Institutional grade analytics mirrored from `Result_Card_Bejkhonda_v9_A4.xlsx`. Live computation of Class Size, Active Subjects, Class Avg %, Top Avg %, A+ count, Needs Care (<33%) count, Pass Rate % with inline progress bars, Evaluation Progress, and Status Badges (`চমৎকার` / `সন্তোষজনক` / `পর্যালোচনা প্রয়োজন`).
+- 🏆 **Top Achievers Leaderboard (শীর্ষ মেধাবী শিক্ষার্থী)** — Instant recognition for top 5 academic performers across all grades with gold/silver/bronze rank badges, class, roll, percentage, and grade.
+- 🎯 **Subject Competency & Skill Gap Radar (বিষয়ভিত্তিক পারফরম্যান্স)** — Real-time pass rate and average score breakdown across active subjects (বাংলা, English, গণিত, বিজ্ঞান, বাওবি, ধর্ম) with color-coded performance thresholds.
+- 📑 **Multi-Term & Annual Evaluation Switcher** — Interactive selector allowing teachers to toggle between `১ম প্রান্তিক (1st Term)`, `২য় প্রান্তিক (2nd Term)`, `৩য় প্রান্তিক (3rd Term)`, and `★ বার্ষিক সারাংশ (Annual Cumulative Summary)` with promotion and honor status.
+- 🎓 **Royal Convent Theme A4 Report Card** — Single-page A4 print parity with institutional header banner, scholastic grading, co-scholastic domain evaluations (Work Education, Art & Craft, Physical Health), and discipline & values ratings.
+
 ### Core Functionality
 - 📊 **Dashboard** — Real-time class performance analytics with Recharts visualizations
 - 👥 **Class Roster** — Full CRUD for students with roll numbers, marks, attendance, auto-grading
@@ -40,13 +47,15 @@
 - 🔒 **Privacy-first** — No tracking, no cookies, no external API calls
 
 ### Technical Excellence
-- **Type-safe** — Full TypeScript coverage with strict mode
-- **Tested** — Unit tests for business logic (calculations, grading, merit ranking)
+- **Type-safe** — Full TypeScript coverage with strict mode (0 errors across entire codebase)
+- **Tested** — 82 automated tests (64 Vitest unit/integration tests + 18 Playwright E2E/print tests)
 - **CI/CD** — GitHub Actions pipeline with typecheck → test → build → deploy
 - **Dockerized** — Multi-stage Docker build, ~20 MB production image
 - **Accessible** — WCAG 2.1 AA compliant (skip links, ARIA labels, touch targets)
 - **Performant** — Code splitting, lazy loading, optimized bundle size
 - **Resilient** — Error boundaries, snapshot-based undo system, persistent storage
+- **Data Protection** — PBKDF2 + AES-GCM 256-bit client-side encrypted backup with SLA monitoring
+
 
 ---
 
@@ -182,12 +191,13 @@ npm run dev
 | `npm run dev` | Start dev server with HMR |
 | `npm run build` | Production build (typecheck + Vite) |
 | `npm run preview` | Preview production build locally |
-| `npm run typecheck` | TypeScript strict type checking |
-| `npm run test` | Run 63 unit & integration tests (Vitest) |
-| `npm run test:print` | Run 8 Playwright E2E print-parity browser tests |
+| `npm run typecheck` | TypeScript strict type checking (0 errors) |
+| `npm run test` | Run 64 unit & integration tests (Vitest) |
+| `npm run e2e` | Run 18 Playwright E2E & print-parity tests |
+| `npm run test:print` | Run 8 Playwright print-parity browser tests |
 | `npm run audit:ui` | Run automated headless UI inspection across 12 routes |
-| `npm run verify` | **CI gate**: typecheck → tests → build |
-| `npm run seed` | Seed database from Excel spreadsheet |
+| `npm run verify` | **CI gate**: typecheck → tests (64 unit + 18 E2E) → build |
+| `npm run seed` | Seed database from Excel spreadsheet (`v9_A4`) |
 
 ### Verification
 
@@ -421,6 +431,38 @@ git push origin feat/amazing-feature
 | `chore` | Maintenance | `chore(deps): upgrade Vite to 5.4` |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+
+---
+
+## 🧠 Senior Staff / Principal Engineering Architecture & Tradeoffs (Case Study)
+
+This project was engineered to solve real institutional constraints in low-connectivity, emerging-market environments without compromising security, speed, or UX. Below is the decision framework:
+
+### 1. Storage Architecture: IndexedDB (Dexie) vs. SQLite in WASM vs. Cloud Database
+* **The Dilemma**: Should an offline school app run a cloud database (Postgres/Supabase), SQLite compiled to WASM via OPFS, or browser-native IndexedDB?
+* **Tradeoff Analysis**:
+  - *Cloud DB (Supabase/Firebase)*: Failed the non-negotiable zero-connectivity mandate. Schools in rural Bangladesh cannot rely on uninterrupted 4G/LTE.
+  - *SQLite WASM*: Offers relational SQL power, but carries a heavy WASM download tax (~1.5–2.5 MB) and high initialization latency on budget Android phones (common among teachers).
+* **The Decision**: **IndexedDB with Dexie.js**. Native browser support, zero initialization latency, sub-10ms query times, and full reactive hook integration (`useLiveQuery`). All 106 student records and thousands of competency marks load instantly on cold start.
+
+### 2. Print Parity: Sub-Millimeter Single-Page A4 Engine
+* **The Dilemma**: Web-to-print frequently breaks onto a blank second page due to fluid flex layouts, box-model overflows, and browser header/footer insertions.
+* **Tradeoff Analysis**:
+  - *PDF Generation Libraries (jsPDF/html2canvas)*: Bloats the client bundle by ~400 KB and rasterizes Bengali fonts into blurry bitmap images.
+* **The Decision**: **Pure `@media print` CSS engine**. We established strict dimensional constraints (`size: A4 portrait; margin: 8mm`), silenced background noise, suppressed interactive controls, and clamped typography leading. Every single student card renders with crisp native vectors and prints on exactly one physical A4 sheet. Verified via automated Playwright headless print tests.
+
+### 3. Zero-Trust Spreadsheet Ingestion & Prototype Defense
+* **The Dilemma**: Ingesting messy Excel sheets (`.xlsx`) uploaded by different teachers poses data corruption and prototype pollution vulnerabilities.
+* **The Decision**: Built a dual-stage ingestion pipeline with explicit sanitization:
+  - Strips `__proto__`, `constructor`, and `prototype` keys during workbook parsing.
+  - Normalizes class names, fuzzy-matches Bengali subject aliases, and parses compound geographic strings (`Village / PO / Upazila / District`).
+  - Automatically captures an atomic database snapshot prior to commit, enabling single-click rollback.
+
+### 4. Client-Side Cryptographic Data Portability & Freshness SLA
+* **The Dilemma**: Without a central server, device loss or browser cache purging means total data loss unless teachers manually back up.
+* **The Decision**:
+  - **Military-Grade Local Encryption**: Utilizes native `crypto.subtle` with PBKDF2 (100,000 iterations) + AES-GCM (256-bit) to produce password-protected `.enc` backups that teachers can safely share over WhatsApp/email.
+  - **Backup Freshness SLA**: Tracks elapsed days since last backup (`students_tracker_last_backup_at`). Displays an automated non-intrusive warning badge on the dashboard when data is > 7 days old, turning backup discipline into an operational habit.
 
 ---
 

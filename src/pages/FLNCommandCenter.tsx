@@ -8,7 +8,7 @@ import { calculateAverage, calculateResult, lookupGpaAndGrade } from '../lib/cal
 import { exportCsv, downloadCsv } from '../lib/importCsv'
 import { manualFactoryReset } from '../lib/factoryReset'
 import type { ClassConfig, Student } from '../types'
-import { FileTextIcon, TrashIcon, CheckIcon } from '../components/Icons'
+import { FileTextIcon, TrashIcon, CheckIcon, SearchIcon, ChevronDownIcon, AppLogoMark } from '../components/Icons'
 
 // FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
 // Every number on this screen is computed live from IndexedDB.
@@ -219,9 +219,7 @@ export default function FLNCommandCenter() {
         <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-8 h-8 rounded-xl bg-bd-green-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                বে
-              </span>
+              <AppLogoMark size={32} />
               <p className="font-heading font-semibold text-sm text-emerald-800">
                 {school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'}
               </p>
@@ -251,79 +249,133 @@ export default function FLNCommandCenter() {
         </div>
       </div>
 
-      {/* Main Gauge & KPI Bento Card */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-sm">
-        <div className="flex flex-col items-center">
-          {/* High-contrast Clean Circular Progress Gauge */}
-          <div className="relative w-52 h-52 md:w-60 md:h-60 flex items-center justify-center my-2">
-            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+      {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme */}
+      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-6 md:p-8 shadow-2xl shadow-emerald-950/50 relative overflow-hidden text-white">
+        {/* Animated Emerald Aura & Drift Layers */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none animate-bd-drift-1" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-teal-300/15 blur-3xl pointer-events-none animate-bd-drift-2" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(ellipse_at_center,rgba(4,120,87,0.25)_0%,transparent_70%)] pointer-events-none" />
+
+        {/* Subtle Decorative Grid Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none opacity-40" />
+
+        <div className="relative z-10 flex flex-col items-center">
+          {/* BD Flag Thematic Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#f42a41] shadow-[0_0_10px_#f42a41] animate-pulse" />
+            <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • FLN সার্বিক মানদণ্ড</span>
+          </div>
+
+          {/* Bangladesh Flag Theme: Glowing Red Sun Circular Progress Gauge */}
+          <div className="relative w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group">
+            {/* Ambient Red Sun Glow Behind Gauge */}
+            <div className="absolute inset-4 rounded-full bg-gradient-to-tr from-[#dc2626] to-[#f42a41] blur-2xl opacity-35 animate-bd-sun pointer-events-none" />
+
+            <svg className="w-full h-full transform -rotate-90 relative z-10" viewBox="0 0 200 200">
+              <defs>
+                <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
+                  <stop offset="0%" stopColor="#ff4d61" />
+                  <stop offset="55%" stopColor="#f42a41" />
+                  <stop offset="100%" stopColor="#b91c1c" />
+                </radialGradient>
+                <linearGradient id="bdRedProgressStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#ff7b8b" />
+                  <stop offset="40%" stopColor="#f42a41" />
+                  <stop offset="100%" stopColor="#d61e35" />
+                </linearGradient>
+                <filter id="bdSunGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#f42a41" floodOpacity="0.8" />
+                </filter>
+              </defs>
+
+              {/* Outer Track Ring with subtle translucent contrast */}
               <circle
                 cx="100"
                 cy="100"
                 r={radius}
-                className="text-slate-100"
-                strokeWidth="14"
+                className="text-white/15"
+                strokeWidth="12"
                 stroke="currentColor"
                 fill="transparent"
               />
+
+              {/* Iconic BD Red Sun Center Disc */}
+              <circle
+                cx="100"
+                cy="100"
+                r="64"
+                fill="url(#bdRedSunCore)"
+                stroke="#ff6b7d"
+                strokeWidth="1.5"
+                strokeOpacity="0.5"
+                className="animate-bd-sun origin-center"
+              />
+
+              {/* Outer Progress Ring */}
               {overallPct != null && (
                 <circle
                   cx="100"
                   cy="100"
                   r={radius}
-                  className="text-emerald-600 transition-all duration-1000 ease-out"
-                  strokeWidth="14"
+                  stroke="url(#bdRedProgressStroke)"
+                  filter="url(#bdSunGlowFilter)"
+                  strokeWidth="13"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
                   strokeLinecap="round"
-                  stroke="currentColor"
                   fill="transparent"
+                  className="transition-all duration-1000 ease-out"
                 />
               )}
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+
+            {/* Inner Content inside Red Sun */}
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 select-none">
               {overallPct != null ? (
                 <>
-                  <span className="text-3xl md:text-4xl font-heading font-extrabold text-slate-900 tracking-tight">
+                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
                     {toBn(overallPct.toFixed(1))}%
                   </span>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
                     <span>সার্বিক গড়</span>
                     {overallGrade && (
                       <>
-                        <span>•</span>
+                        <span className="opacity-70">•</span>
                         <span>গ্রেড {overallGrade.grade}</span>
                       </>
                     )}
                   </div>
+                  <span className="mt-1 text-[10px] md:text-[11px] font-semibold text-emerald-100/90 tracking-wide drop-shadow-xs">
+                    জাতীয় মানদণ্ড সূচক
+                  </span>
                 </>
               ) : (
-                <span className="text-3xl text-slate-300 font-bold">—</span>
+                <span className="text-3xl text-white/60 font-bold">—</span>
               )}
             </div>
           </div>
 
-          {/* Stats Row — 5-stat Unified HUD */}
+          {/* Stats Row — 5-stat Unified HUD (Styled for BD Flag Theme) */}
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-4xl">
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center hover:border-slate-300 transition-colors">
-              <div className="text-2xl font-bold font-heading text-slate-900">{toBn(totalStudents)}</div>
-              <div className="text-xs font-medium text-slate-600 mt-1">মোট শিক্ষার্থী</div>
+            <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4 text-center hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
+              <div className="text-2xl font-bold font-heading text-white">{toBn(totalStudents)}</div>
+              <div className="text-xs font-medium text-emerald-100/80 mt-1">মোট শিক্ষার্থী</div>
             </div>
-            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 text-center hover:border-emerald-300 transition-colors">
-              <div className="text-2xl font-bold font-heading text-emerald-800">{toBn(activeClasses.length)}</div>
-              <div className="text-xs font-medium text-emerald-700 mt-1">সক্রিয় শ্রেণি</div>
+            <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-4 text-center hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
+              <div className="text-2xl font-bold font-heading text-emerald-200">{toBn(activeClasses.length)}</div>
+              <div className="text-xs font-medium text-emerald-100/80 mt-1">সক্রিয় শ্রেণি</div>
             </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-center shadow-xs hover:border-emerald-300 transition-colors">
-              <div className="text-2xl font-bold font-heading text-emerald-700">{toBn(assessed.achieved)}</div>
-              <div className="text-xs font-medium text-emerald-800 mt-1">অর্জিত (৮০%+)</div>
+            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-4 text-center hover:bg-emerald-500/35 transition-all shadow-sm">
+              <div className="text-2xl font-bold font-heading text-emerald-100">{toBn(assessed.achieved)}</div>
+              <div className="text-xs font-medium text-emerald-100 mt-1">অর্জিত (৮০%+)</div>
             </div>
-            <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-center shadow-xs hover:border-rose-300 transition-colors">
-              <div className="text-2xl font-bold font-heading text-rose-600">{toBn(assessed.atRisk)}</div>
-              <div className="text-xs font-medium text-rose-700 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
+            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-4 text-center hover:bg-rose-500/30 transition-all shadow-sm">
+              <div className="text-2xl font-bold font-heading text-rose-200">{toBn(assessed.atRisk)}</div>
+              <div className="text-xs font-medium text-rose-100 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
             </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-center shadow-xs col-span-2 sm:col-span-1 hover:border-amber-300 transition-colors">
-              <div className="text-2xl font-bold font-heading text-amber-600">{toBn(assessed.pending)}</div>
-              <div className="text-xs font-medium text-amber-800 mt-1">মূল্যায়ন বাকি</div>
+            <div className="rounded-2xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-4 text-center col-span-2 sm:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
+              <div className="text-2xl font-bold font-heading text-amber-200">{toBn(assessed.pending)}</div>
+              <div className="text-xs font-medium text-amber-100 mt-1">মূল্যায়ন বাকি</div>
             </div>
           </div>
         </div>
@@ -334,7 +386,7 @@ export default function FLNCommandCenter() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm border border-emerald-100">
-              ⌕
+              <SearchIcon size={16} />
             </span>
             বেইজলাইন সার্ভে
           </h3>
@@ -354,9 +406,12 @@ export default function FLNCommandCenter() {
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs">▼</span>
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <ChevronDownIcon className="w-4 h-4" />
+              </span>
             </div>
           </label>
+
           <label className="block">
             <span className="text-xs font-medium text-slate-600">রোল নম্বর</span>
             <input

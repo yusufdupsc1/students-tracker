@@ -365,3 +365,71 @@ textarea {
   border-color: #10b981;
 }
 
+/* ==========================================================================
+   Bangladesh Flag Theme — Dynamic Ambient Cockpit & Red Sun
+   Bottle Green (#006a4e) Animated Mesh + Crimson Sun (#f42a41) Radial Energy
+   ========================================================================== */
+
+@keyframes bd-flag-mesh {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes bd-green-drift-1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate(25px, -20px) scale(1.18);
+    opacity: 0.6;
+  }
+}
+
+@keyframes bd-green-drift-2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate(-30px, 25px) scale(1.22);
+    opacity: 0.5;
+  }
+}
+
+@keyframes bd-sun-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 25px rgba(244, 42, 65, 0.55)) drop-shadow(0 0 55px rgba(220, 38, 38, 0.3));
+  }
+  50% {
+    transform: scale(1.025);
+    filter: drop-shadow(0 0 40px rgba(244, 42, 65, 0.85)) drop-shadow(0 0 80px rgba(220, 38, 38, 0.45));
+  }
+}
+
+.bd-flag-cockpit {
+  background: linear-gradient(135deg, #006a4e 0%, #034f3a 35%, #023829 70%, #01241a 100%);
+  background-size: 200% 200%;
+  animation: bd-flag-mesh 14s ease infinite;
+}
+
+.animate-bd-drift-1 {
+  animation: bd-green-drift-1 10s ease-in-out infinite;
+}
+
+.animate-bd-drift-2 {
+  animation: bd-green-drift-2 14s ease-in-out infinite;
+}
+
+.animate-bd-sun {
+  animation: bd-sun-pulse 4s ease-in-out infinite;
+}
+

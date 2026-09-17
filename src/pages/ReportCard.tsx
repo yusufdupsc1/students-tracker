@@ -49,13 +49,15 @@ function ReportCardView({
   classConfig,
   scale,
   school,
-  rank
+  rank,
+  term = 'term1'
 }: {
   student: Student
   classConfig: ClassConfig
   scale: GradingScaleRow[]
   school: School
   rank?: number
+  term?: 'term1' | 'term2' | 'term3' | 'annual'
 }) {
   const active = getActiveSubjects(classConfig)
   const total = calculateTotal(student, classConfig)
@@ -65,6 +67,12 @@ function ReportCardView({
   const result = calculateResult(student, classConfig, scale)
 
   const rows = active.map((s) => subjectRow(s.name, s.fullMarks, student.marks?.[s.name] ?? null, scale))
+
+  const examName =
+    term === 'term1' ? 'প্রথম প্রান্তিক মূল্যায়ন' :
+    term === 'term2' ? 'দ্বিতীয় প্রান্তিক মূল্যায়ন' :
+    term === 'term3' ? 'তৃতীয় প্রান্তিক মূল্যায়ন' :
+    'বার্ষিক সমন্বিত মূল্যায়ন (৩ প্রান্তিক সম্মিলিত)'
 
   return (
     <div className="report-card mx-auto max-w-[820px] border-2 border-bd-green-800 rounded-2xl p-6 bg-white text-gray-900 shadow-soft-lg print:border print:border-gray-800 print:shadow-none print:p-5 print:rounded-none">
@@ -79,11 +87,13 @@ function ReportCardView({
         </div>
         <div className="mt-2.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-xs font-bold tracking-widest shadow-sm">
           <span>◆</span>
-          <span>ACADEMIC PROGRESS REPORT</span>
+          <span>{term === 'annual' ? 'ANNUAL PROGRESS & PROMOTION RECORD' : 'ACADEMIC PROGRESS REPORT'}</span>
           <span>◆</span>
         </div>
         <div className="mt-1.5 text-xs sm:text-sm text-gray-700 font-semibold flex items-center justify-center gap-3 flex-wrap">
-          <span className="bg-bd-green-50 text-bd-green-900 px-2.5 py-0.5 rounded border border-bd-green-200">প্রথম প্রান্তিক মূল্যায়ন</span>
+          <span className={`px-2.5 py-0.5 rounded border font-bold ${term === 'annual' ? 'bg-bd-green-900 text-gold border-gold/30' : 'bg-bd-green-50 text-bd-green-900 border-bd-green-200'}`}>
+            {examName}
+          </span>
           <span className="text-gray-400">•</span>
           <span>শিক্ষাবর্ষ: <b className="text-bd-green-900">২০২৬</b></span>
           <span className="text-gray-400">•</span>
@@ -290,6 +300,7 @@ export default function ReportCard() {
   const [classId, setClassId] = useState<number>(Number(params.get('classId')) || 1)
   const [studentId, setStudentId] = useState<string>(params.get('studentId') || '')
   const [batch, setBatch] = useState(false)
+  const [term, setTerm] = useState<'term1' | 'term2' | 'term3' | 'annual'>('term1')
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(
@@ -341,11 +352,47 @@ export default function ReportCard() {
 
   const visible = batch ? sorted : selected ? [selected] : []
 
+  const termLabel = 
+    term === 'term1' ? 'প্রথম প্রান্তিক মূল্যায়ন' :
+    term === 'term2' ? 'দ্বিতীয় প্রান্তিক মূল্যায়ন' :
+    term === 'term3' ? 'তৃতীয় প্রান্তিক মূল্যায়ন' :
+    'বার্ষিক সমন্বিত ফলাফল সারাংশ'
+
   return (
     <div>
       {/* Controls (hidden when printing) */}
       <div className="no-print space-y-3">
-        <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ফলাফল কার্ড</h1>
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ফলাফল কার্ড</h1>
+          {/* Term Selector */}
+          <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
+            <button
+              onClick={() => setTerm('term1')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term1' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              ১ম প্রান্তিক
+            </button>
+            <button
+              onClick={() => setTerm('term2')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term2' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              ২য় প্রান্তিক
+            </button>
+            <button
+              onClick={() => setTerm('term3')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term3' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              ৩য় প্রান্তিক
+            </button>
+            <button
+              onClick={() => setTerm('annual')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'annual' ? 'bg-bd-green-800 text-white shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              ★ বার্ষিক সারাংশ
+            </button>
+          </div>
+        </div>
+
         {/* Class selection pills */}
         <div className="flex flex-wrap gap-1.5">
           {(allClasses.length ? allClasses : []).map((cls) => (
@@ -392,7 +439,7 @@ export default function ReportCard() {
         </div>
         {batch && (
           <p className="text-sm text-gray-500 font-medium">
-            ব্যাচ মোড: এই ক্লাসের {sorted.length} জন শিক্ষার্থীর জন্য একটি করে পৃষ্ঠা তৈরি হবে।
+            ব্যাচ মোড: এই ক্লাসের {sorted.length} জন শিক্ষার্থীর জন্য একটি করে পৃষ্ঠা তৈরি হবে ({termLabel})।
           </p>
         )}
       </div>
@@ -406,6 +453,7 @@ export default function ReportCard() {
             scale={scale}
             school={school as School}
             rank={ranks[s.id]}
+            term={term}
           />
         ))}
         {visible.length === 0 && (

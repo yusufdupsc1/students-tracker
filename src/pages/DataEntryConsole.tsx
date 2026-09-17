@@ -1,0 +1,390 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db/schema'
+import { useAuth } from '../contexts/AuthContext'
+import { getActiveSubjects } from '../lib/calculations'
+import type { ClassConfig, TermKey, FLNPhase } from '../types'
+
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+function toBn(n: number | string): string {
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+}
+
+interface EntryTask {
+  id: string
+  title: string
+  category: 'academic' | 'fln'
+  term?: TermKey
+  phase?: FLNPhase
+  sheetName: string
+  percent: number
+  status: 'completed' | 'in_progress' | 'not_started'
+  actionUrl: string
+}
+
+export default function DataEntryConsole() {
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
+  const [filter, setFilter] = useState<'all' | 'in_progress' | 'not_started' | 'completed'>('all')
+
+  const students = useLiveQuery(
+    () => (schoolId ? db.students.where('schoolId').equals(schoolId).toArray() : db.students.toArray()),
+    [schoolId]
+  )
+  const classes = useLiveQuery(
+    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).toArray() : db.classes.toArray()),
+    [schoolId]
+  )
+  const mtrRecords = useLiveQuery(
+    () => (schoolId ? db.mtrRecords.where('schoolId').equals(schoolId).toArray() : db.mtrRecords.toArray()),
+    [schoolId]
+  )
+  const flnPhases = useLiveQuery(
+    () => (schoolId ? db.flnPhases.where('schoolId').equals(schoolId).toArray() : db.flnPhases.toArray()),
+    [schoolId]
+  )
+
+  const classTasks = useMemo(() => {
+    if (!classes || !students) return []
+
+    const result: { cls: ClassConfig; tasks: EntryTask[]; overallPct: number }[] = []
+
+    for (const cls of classes.filter((c) => c.id <= 5)) {
+      const clsStudents = students.filter((s) => s.classId === cls.id)
+      const activeSubjs = getActiveSubjects(cls)
+      const totalExpectedMarks = clsStudents.length * activeSubjs.length
+
+      const computeAcademicTerm = (term: TermKey, title: string, sheet: string): EntryTask => {
+        if (totalExpectedMarks === 0) {
+          return {
+            id: `acad_${cls.id}_${term}`,
+            title,
+            category: 'academic',
+            term,
+            sheetName: sheet,
+            percent: 0,
+            status: 'not_started',
+            actionUrl: `/app/roster?classId=${cls.id}&term=${term}`
+          }
+        }
+        let enteredCount = 0
+        for (const s of clsStudents) {
+          const marks = term === 'term1'
+            ? (s.termMarks?.term1 ?? s.marks ?? {})
+            : term === 'term2'
+            ? (s.termMarks?.term2 ?? {})
+            : (s.termMarks?.term3 ?? {})
+
+          for (const sb of activeSubjs) {
+            if (marks[sb.name] != null) enteredCount++
+          }
+        }
+        const pct = Math.round((enteredCount / totalExpectedMarks) * 100)
+        const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
+        return {
+          id: `acad_${cls.id}_${term}`,
+          title,
+          category: 'academic',
+          term,
+          sheetName: sheet,
+          percent: pct,
+          status,
+          actionUrl: `/app/roster?classId=${cls.id}&term=${term}`
+        }
+      }
+
+      // FLN MTR Assessment completion
+      const computeMtrTask = (phase: FLNPhase, title: string, sheet: string): EntryTask => {
+        const clsMtr = (mtrRecords ?? []).filter((r) => r.classId === cls.id && (r.phase === phase || (!r.phase && phase === 'baseline')))
+        let assessed = 0
+        const expectedSkills = clsStudents.length * 3 // 3 skills: bangla, math, english
+        if (expectedSkills === 0) {
+          return {
+            id: `mtr_${cls.id}_${phase}`,
+            title,
+            category: 'fln',
+            phase,
+            sheetName: sheet,
+            percent: 0,
+            status: 'not_started',
+            actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+          }
+        }
+        for (const r of clsMtr) {
+          if (r.banglaReading !== 'unassessed') assessed++
+          if (r.mathFourRules !== 'unassessed') assessed++
+          if (r.englishReading !== 'unassessed') assessed++
+        }
+        const pct = Math.round((assessed / expectedSkills) * 100)
+        const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
+        return {
+          id: `mtr_${cls.id}_${phase}`,
+          title,
+          category: 'fln',
+          phase,
+          sheetName: sheet,
+          percent: pct,
+          status,
+          actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+        }
+      }
+
+      const tasks: EntryTask[] = [
+        computeAcademicTerm('term1', 'একাডেমিক ১ম প্রান্তিক মূল্যায়ন', cls.name),
+        computeAcademicTerm('term2', 'একাডেমিক ২য় প্রান্তিক মূল্যায়ন', `২য় ${cls.name}`),
+        computeAcademicTerm('term3', 'একাডেমিক ৩য় প্রান্তিক মূল্যায়ন', `৩য় ${cls.name}`),
+        computeMtrTask('baseline', 'FLN ডায়াগনস্টিক: বেইজলাইন মূল্যায়ন', `বাংলা রুব্রিক ${cls.name}`),
+        computeMtrTask('midline', 'FLN ডায়াগনস্টিক: মিডলাইন মূল্যায়ন', `মিড বাংলা রুব্রিক ${cls.name}`),
+        computeMtrTask('endline', 'FLN ডায়াগনস্টিক: এন্ডলাইন মূল্যায়ন', `এন্ড বাংলা রুব্রিক ${cls.name}`)
+      ]
+
+      const overallPct = tasks.length ? Math.round(tasks.reduce((acc, t) => acc + t.percent, 0) / tasks.length) : 0
+      result.push({ cls, tasks, overallPct })
+    }
+
+    return result
+  }, [classes, students, mtrRecords, flnPhases])
+
+  const stats = useMemo(() => {
+    let total = 0
+    let completed = 0
+    let inProgress = 0
+    let notStarted = 0
+    let sumPct = 0
+
+    for (const ct of classTasks) {
+      for (const t of ct.tasks) {
+        total++
+        sumPct += t.percent
+        if (t.status === 'completed') completed++
+        else if (t.status === 'in_progress') inProgress++
+        else notStarted++
+      }
+    }
+    const schoolAvgPct = total > 0 ? Math.round(sumPct / total) : 0
+    return { total, completed, inProgress, notStarted, schoolAvgPct }
+  }, [classTasks])
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold mb-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            Excel v9 ফরম্যাট ইন্টিগ্রেটেড
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 tracking-tight">
+            ডেটা এন্ট্রি কনসোল
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            শ্রেণি অনুযায়ী সব এন্ট্রি টাস্ক একত্রে — একটার পর একটা সহজে সম্পন্ন করুন ও অগ্রগতি ট্র্যাক করুন।
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/app/roster"
+            className="px-4 py-2 text-sm font-medium rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+          >
+            ক্লাস রোস্টার
+          </Link>
+          <Link
+            to="/app/skill-gap"
+            className="px-4 py-2 text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
+          >
+            হিটম্যাপ দেখুন →
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Overview */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="glass-card p-4 border border-gray-200/80 bg-white">
+          <div className="text-xs font-medium text-gray-500">মোট এন্ট্রি টাস্ক</div>
+          <div className="text-2xl font-heading font-bold text-gray-900 mt-1">{toBn(stats.total)}টি</div>
+          <div className="text-[11px] text-gray-400 mt-0.5">৫টি শ্রেণির সম্মিলিত</div>
+        </div>
+        <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
+          <div className="text-xs font-medium text-emerald-700">✅ সম্পন্ন হয়েছে</div>
+          <div className="text-2xl font-heading font-bold text-emerald-800 mt-1">{toBn(stats.completed)}টি</div>
+          <div className="text-[11px] text-emerald-600 mt-0.5">১০০% ডেটা এন্ট্রি শেষ</div>
+        </div>
+        <div className="glass-card p-4 border border-amber-100 bg-amber-50/40">
+          <div className="text-xs font-medium text-amber-700">🟡 চলমান এন্ট্রি</div>
+          <div className="text-2xl font-heading font-bold text-amber-800 mt-1">{toBn(stats.inProgress)}টি</div>
+          <div className="text-[11px] text-amber-600 mt-0.5">আংশিক নম্বর দেওয়া বাকি</div>
+        </div>
+        <div className="glass-card p-4 border border-rose-100 bg-rose-50/30">
+          <div className="text-xs font-medium text-rose-700">⬜ শুরু হয়নি</div>
+          <div className="text-2xl font-heading font-bold text-rose-800 mt-1">{toBn(stats.notStarted)}টি</div>
+          <div className="text-[11px] text-rose-600 mt-0.5">পরবর্তী মূল্যায়নের জন্য</div>
+        </div>
+        <div className="glass-card p-4 border border-blue-100 bg-blue-50/40 col-span-2 lg:col-span-1">
+          <div className="text-xs font-medium text-blue-700">সার্বিক অগ্রগতি</div>
+          <div className="text-2xl font-heading font-bold text-blue-900 mt-1">{toBn(stats.schoolAvgPct)}%</div>
+          <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
+            <div
+              className="bg-blue-600 h-1.5 rounded-full transition-all duration-500"
+              style={{ width: `${stats.schoolAvgPct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
+        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mr-2">ফিল্টার:</span>
+        {[
+          { id: 'all', label: 'সকল টাস্ক' },
+          { id: 'in_progress', label: '🟡 চলমান' },
+          { id: 'completed', label: '✅ সম্পন্ন' },
+          { id: 'not_started', label: '⬜ শুরু হয়নি' }
+        ].map((f) => (
+          <button
+            key={f.id}
+            onClick={() => setFilter(f.id as any)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === f.id
+                ? 'bg-bd-green-800 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Class Task Sections */}
+      <div className="space-y-6">
+        {classTasks.map(({ cls, tasks, overallPct }) => {
+          const filteredTasks = tasks.filter((t) => {
+            if (filter === 'all') return true
+            return t.status === filter
+          })
+
+          if (filteredTasks.length === 0) return null
+
+          return (
+            <div key={cls.id} className="glass-card border border-gray-200/80 bg-white rounded-2xl overflow-hidden shadow-sm">
+              {/* Class Header */}
+              <div className="px-5 py-4 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-bd-green-800 text-white font-heading font-bold flex items-center justify-center text-sm shadow-sm">
+                    {cls.name.slice(0, 1)}
+                  </div>
+                  <div>
+                    <h2 className="font-heading font-bold text-gray-900 text-base">
+                      শ্রেণি: {cls.name}
+                    </h2>
+                    <p className="text-xs text-gray-500">
+                      মোট শিক্ষার্থী: {toBn(students?.filter((s) => s.classId === cls.id).length ?? 0)} জন
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <span className="text-xs text-gray-500">শ্রেণি এন্ট্রি পূর্ণতা: </span>
+                    <span className="font-heading font-bold text-gray-900">{toBn(overallPct)}%</span>
+                  </div>
+                  <div className="w-24 bg-gray-200 rounded-full h-2 overflow-hidden">
+                    <div
+                      className={`h-2 rounded-full transition-all duration-500 ${
+                        overallPct >= 80 ? 'bg-emerald-600' : overallPct >= 40 ? 'bg-amber-500' : 'bg-rose-500'
+                      }`}
+                      style={{ width: `${overallPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Task Table */}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 text-gray-500 text-xs font-semibold bg-gray-50/40">
+                      <th className="py-3 px-5">টাস্ক বিবরণ</th>
+                      <th className="py-3 px-4">ক্যাটাগরি</th>
+                      <th className="py-3 px-4">এক্সেল রেফারেন্স</th>
+                      <th className="py-3 px-4">অগ্রগতি %</th>
+                      <th className="py-3 px-4">স্ট্যাটাস</th>
+                      <th className="py-3 px-5 text-right">পদক্ষেপ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredTasks.map((t) => (
+                      <tr key={t.id} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="py-3.5 px-5">
+                          <span className="font-medium text-gray-900">{t.title}</span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                              t.category === 'academic'
+                                ? 'bg-blue-50 text-blue-700 border border-blue-100'
+                                : 'bg-purple-50 text-purple-700 border border-purple-100'
+                            }`}
+                          >
+                            {t.category === 'academic' ? 'একাডেমিক' : 'FLN দক্ষতা'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-gray-500">
+                          {t.sheetName}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-xs text-gray-800 min-w-[36px]">
+                              {toBn(t.percent)}%
+                            </span>
+                            <div className="w-20 bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                              <div
+                                className={`h-1.5 rounded-full ${
+                                  t.percent >= 100
+                                    ? 'bg-emerald-500'
+                                    : t.percent > 0
+                                    ? 'bg-amber-500'
+                                    : 'bg-gray-300'
+                                }`}
+                                style={{ width: `${t.percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {t.status === 'completed' && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                              ✅ সম্পন্ন
+                            </span>
+                          )}
+                          {t.status === 'in_progress' && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+                              🟡 চলমান
+                            </span>
+                          )}
+                          {t.status === 'not_started' && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">
+                              ⬜ শুরু হয়নি
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-5 text-right">
+                          <button
+                            onClick={() => navigate(t.actionUrl)}
+                            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-bd-green-50 text-bd-green-800 hover:bg-bd-green-800 hover:text-white border border-bd-green-200/80 transition-all shadow-xs"
+                          >
+                            এন্ট্রি করুন →
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord } from '../types'
+import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord, FLNPhaseRecord } from '../types'
 
 export interface Snapshot {
   id?: number
@@ -36,6 +36,7 @@ export class AppDB extends Dexie {
   mtrRecords!: Table<MTRRecord, string>
   snapshots!: Table<Snapshot, number>
   users!: Table<LocalUser, string>
+  flnPhases!: Table<FLNPhaseRecord, string>
 
   constructor() {
     super('bejkhonda-school')
@@ -95,6 +96,17 @@ export class AppDB extends Dexie {
       mtrRecords: 'id, schoolId, classId, studentId',
       snapshots: '++id, schoolId, createdAt',
       users: 'id, &email, schoolId'
+    })
+    // v6: Multi-phase FLN Rubrics store for baseline, midline, endline tracking
+    this.version(6).stores({
+      school: 'id',
+      gradingScale: 'minPercent, schoolId',
+      classes: 'id, schoolId',
+      students: 'id, schoolId, classId, roll, &[classId+roll]',
+      mtrRecords: 'id, schoolId, classId, studentId',
+      snapshots: '++id, schoolId, createdAt',
+      users: 'id, &email, schoolId',
+      flnPhases: 'id, schoolId, classId, studentId, phase, subject'
     })
   }
 }

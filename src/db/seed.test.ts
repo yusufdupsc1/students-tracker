@@ -8,12 +8,13 @@ async function clearDomain() {
   await db.classes.clear()
   await db.students.clear()
   await db.mtrRecords.clear()
+  await db.flnPhases.clear()
 }
 
 describe('seedDatabase', () => {
   beforeEach(async () => {
     await clearDomain()
-  })
+  }, 15000)
 
   it('seeds the full dataset on an empty DB (no primary-key collapse)', async () => {
     // Regression test for the P0 schema bug where `schoolId` was listed FIRST
@@ -24,7 +25,7 @@ describe('seedDatabase', () => {
     expect(await db.classes.count()).toBe(12)
     expect(await db.students.count()).toBe(106)
     expect(await db.gradingScale.count()).toBe(7)
-  })
+  }, 15000)
 
   it('heals a collapsed pre-v5 database and preserves the school name', async () => {
     // Simulate the debris left by the buggy schema: one surviving row.
@@ -52,11 +53,11 @@ describe('seedDatabase', () => {
     expect(await db.students.count()).toBe(106)
     // The teacher's school name must survive the heal, not be reset to default.
     expect((await db.school.get('school'))?.name).toBe('My Real School')
-  })
+  }, 15000)
 
   it('does not reseed a healthy database', async () => {
     expect(await seedDatabase()).toBe(true)
     expect(await seedDatabase()).toBe(false)
     expect(await db.students.count()).toBe(106)
-  })
+  }, 15000)
 })

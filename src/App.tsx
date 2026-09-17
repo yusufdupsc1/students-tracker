@@ -22,6 +22,8 @@ const StudentSearch = lazy(() => import('./pages/StudentSearch'))
 const Import = lazy(() => import('./pages/Import'))
 const Settings = lazy(() => import('./pages/Settings'))
 const QrIds = lazy(() => import('./pages/QrIds'))
+const DataEntryConsole = lazy(() => import('./pages/DataEntryConsole'))
+const SkillGapHeatmap = lazy(() => import('./pages/SkillGapHeatmap'))
 
 function lazyPage(node: React.ReactNode) {
   return (
@@ -90,6 +92,8 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             <Route path="roster" element={lazyPage(<ClassRoster />)} />
             <Route path="report-card" element={lazyPage(<ReportCard />)} />
             <Route path="mtr" element={lazyPage(<MtrTracking />)} />
+            <Route path="data-entry" element={lazyPage(<DataEntryConsole />)} />
+            <Route path="skill-gap" element={lazyPage(<SkillGapHeatmap />)} />
             <Route path="search" element={lazyPage(<StudentSearch />)} />
             <Route path="import" element={lazyPage(<Import />)} />
             <Route path="settings" element={lazyPage(<Settings />)} />

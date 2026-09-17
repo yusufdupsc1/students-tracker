@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import type { Student } from '../types'
+import type { Student, TermKey } from '../types'
+import { getStudentTermMarks } from '../lib/calculations'
 
 export type FormState = {
   id: string | null
@@ -43,10 +44,11 @@ export function emptyForm(classId: number, active: { name: string }[]): FormStat
   }
 }
 
-export function studentToForm(s: Student, active: { name: string }[]): FormState {
+export function studentToForm(s: Student, active: { name: string }[], term?: TermKey): FormState {
+  const termMarks = getStudentTermMarks(s, term)
   const marks: Record<string, string> = {}
   for (const sub of active) {
-    const m = s.marks?.[sub.name]
+    const m = termMarks[sub.name]
     marks[sub.name] = m == null ? '' : String(m)
   }
   return {

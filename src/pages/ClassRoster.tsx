@@ -7,12 +7,15 @@ import {
   lookupGpaAndGrade,
   calculateResult,
   calculateMeritRank,
+  calculateAnnualSummary,
+  calculateAnnualMeritRank,
+  getStudentTermMarks,
   passThreshold,
   getActiveSubjects
 } from '../lib/calculations'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import type { Student, ClassConfig, GradingScaleRow } from '../types'
+import type { Student, ClassConfig, GradingScaleRow, TermKey } from '../types'
 import { CLASS_NAMES } from '../lib/classes'
 import { SCHOOL_ID } from '../lib/schoolScope'
 import { useToast } from '../components/Toast'
@@ -42,11 +45,16 @@ function ResultBadge({ result }: { result: 'Pass' | 'Fail' | 'Incomplete' }) {
 export default function ClassRoster() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [classId, setClassId] = useState(() => Number(params.get('classId')) || 1)
+  const [term, setTerm] = useState<TermKey | 'annual'>(() => (params.get('term') as any) || 'term1')
   const [modal, setModal] = useState<FormState | null>(null)
   const [error, setError] = useState('')
   const { show } = useToast()
+
+  useEffect(() => {
+    setParams({ classId: String(classId), term }, { replace: true })
+  }, [classId, term, setParams])
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(
@@ -67,6 +75,7 @@ export default function ClassRoster() {
     () => schoolId ? db.gradingScale.where('schoolId').equals(schoolId).toArray() : db.gradingScale.toArray(),
     [schoolId]
   )
+  const school = useLiveQuery(() => db.school.get('school'))
 
   const active = useMemo<{ name: string; fullMarks: number }[]>(
     () => {
@@ -89,8 +98,20 @@ export default function ClassRoster() {
   }, [allClasses, classId])
 
   const ranks = useMemo(
-    () => (classConfig && students ? calculateMeritRank(students, classConfig) : {}),
-    [students, classConfig]
+    () => {
+      if (!classConfig || !students) return {}
+      if (term === 'annual') return {}
+      return calculateMeritRank(students, classConfig, term)
+    },
+    [students, classConfig, term]
+  )
+
+  const annualRanks = useMemo(
+    () => {
+      if (!classConfig || !students || !scale || scale.length === 0) return {}
+      return calculateAnnualMeritRank(students, classConfig, scale, school?.termWeights)
+    },
+    [students, classConfig, scale, school]
   )
 
   const threshold = scale && scale.length ? passThreshold(scale) : 33
@@ -103,8 +124,7 @@ export default function ClassRoster() {
 
   function openEdit(s: Student) {
     setError('')
-    // Need active for that student's class? Use current active but also handle marks for that class
-    setModal(studentToForm(s, active))
+    setModal(studentToForm(s, active, term === 'annual' ? 'term1' : term))
   }
 
   async function handleSave() {
@@ -162,6 +182,18 @@ export default function ClassRoster() {
       setError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId] ?? targetClassId})`)
       return
     }
+    const currentTerm: TermKey = term === 'annual' ? 'term1' : term
+    const existing = await db.students.get(id)
+    const existingTermMarks = existing?.termMarks ?? {
+      term1: existing?.marks ?? {},
+      term2: {},
+      term3: {}
+    }
+    const updatedTermMarks = {
+      ...existingTermMarks,
+      [currentTerm]: marks
+    }
+
     const student: Student = {
       schoolId: SCHOOL_ID,
       id,
@@ -171,7 +203,8 @@ export default function ClassRoster() {
       guardian: modal.guardian.trim() || undefined,
       village: modal.village.trim() || undefined,
       attendance,
-      marks,
+      marks: currentTerm === 'term1' ? marks : (existing?.marks ?? marks),
+      termMarks: updatedTermMarks,
       section: modal.section.trim() || undefined,
       group: modal.group.trim() || undefined,
       gender: (modal.gender as Student['gender']) || undefined,
@@ -186,8 +219,7 @@ export default function ClassRoster() {
       await db.transaction('rw', db.students, db.mtrRecords, async () => {
         if (modal.id && modal.id !== id) {
           await db.students.delete(modal.id)
-          // Roll/class changed → move the MTR record to the new id so the
-          // student's competency history follows them instead of orphaning.
+          // Roll/class changed → move the MTR record to the new id
           const oldMtr = await db.mtrRecords.where('studentId').equals(modal.id).first()
           if (oldMtr) {
             await db.mtrRecords.delete(oldMtr.id)
@@ -199,7 +231,6 @@ export default function ClassRoster() {
       setModal(null)
       setError('')
       show(modal.id ? 'শিক্ষার্থীর তথ্য হালনাগাদ হয়েছে ✓' : 'নতুন শিক্ষার্থী যোগ হয়েছে ✓', 'success')
-      // If we added to a different class than current tab, switch to it
       if (targetClassId !== classId) setClassId(targetClassId)
     } catch (e) {
       if (e instanceof Error && e.name === 'ConstraintError') {
@@ -236,10 +267,23 @@ export default function ClassRoster() {
 
   return (
     <section>
-      <h1 className="text-2xl font-heading font-bold text-bd-green-900 mb-4">শ্রেণি তালিকা</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-bd-green-900">শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা</h1>
+          <p className="text-xs text-gray-500 mt-0.5">১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/app/report-card?classId=${classId}&term=${term}`}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 shadow-xs"
+          >
+            সনদপত্র প্রিন্ট দেখুন →
+          </Link>
+        </div>
+      </div>
 
       {/* Class tabs — dynamic (1-12 + custom) */}
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-3">
         {(allClasses.length ? allClasses : []).map((cls) => (
           <button
             key={cls.id}
@@ -248,7 +292,7 @@ export default function ClassRoster() {
               setModal(null)
               setError('')
             }}
-            className={`px-3 py-2 rounded-lg text-sm border ${
+            className={`px-3 py-2 rounded-lg text-sm border transition-all ${
               classId === cls.id ? 'tab-active' : 'tab-inactive'
             }`}
           >
@@ -257,9 +301,34 @@ export default function ClassRoster() {
         ))}
       </div>
 
+      {/* Term Switcher Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 mb-4 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 w-fit">
+        {[
+          { k: 'term1', label: '১ম প্রান্তিক' },
+          { k: 'term2', label: '২য় প্রান্তিক' },
+          { k: 'term3', label: '৩য় প্রান্তিক' },
+          { k: 'annual', label: '📊 বার্ষিক সমন্বিত সারাংশ' }
+        ].map((t) => (
+          <button
+            key={t.k}
+            onClick={() => setTerm(t.k as any)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              term === t.k
+                ? 'bg-bd-green-800 text-white shadow-xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-gray-500">
-          মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% | <span className="text-bd-green-700 font-medium">ম্যানুয়াল + ইমপোর্ট উভয়ই</span>
+          মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% |{' '}
+          <span className="text-bd-green-700 font-medium">
+            {term === 'annual' ? 'বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%' : `${term === 'term1' ? '১ম' : term === 'term2' ? '২য়' : '৩য়'} প্রান্তিক নম্বর তালিকা`}
+          </span>
         </p>
         <button
           onClick={openAdd}
@@ -279,6 +348,70 @@ export default function ClassRoster() {
           >
             প্রথম শিক্ষার্থী যোগ করুন
           </button>
+        </div>
+      ) : term === 'annual' ? (
+        /* Annual Consolidated Summary Table (Sheet বার্ষিক প্রথম) */
+        <div className="overflow-x-auto rounded-xl border border-bd-green-200 bg-white/90 shadow-soft">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white text-xs">
+                <th className="px-3 py-3 text-left font-bold">রোল</th>
+                <th className="px-3 py-3 text-left font-bold">শিক্ষার্থীর নাম</th>
+                <th className="px-3 py-3 text-center">১ম প্রান্তিক %</th>
+                <th className="px-3 py-3 text-center">২য় প্রান্তিক %</th>
+                <th className="px-3 py-3 text-center">৩য় প্রান্তিক %</th>
+                <th className="px-3 py-3 text-center font-bold bg-bd-green-800/80">ওজনযুক্ত গড় %</th>
+                <th className="px-3 py-3 text-center font-bold">মেধাক্রম</th>
+                <th className="px-3 py-3 text-center">GPA</th>
+                <th className="px-3 py-3 text-center">গ্রেড</th>
+                <th className="px-3 py-3 text-center">বার্ষিক ফলাফল</th>
+                <th className="no-print px-3 py-3 text-right">পদক্ষেপ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {sorted.map((s) => {
+                const ann = calculateAnnualSummary(s, classConfig as ClassConfig, scaleRows, school?.termWeights)
+                return (
+                  <tr key={s.id} className="hover:bg-bd-green-50/40 transition-colors">
+                    <td className="px-3 py-2.5 font-bold text-gray-900">{s.roll}</td>
+                    <td className="px-3 py-2.5 font-medium text-gray-900">{s.name}</td>
+                    <td className="px-3 py-2.5 text-center text-gray-700">
+                      {ann.term1Pct != null ? `${ann.term1Pct.toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-center text-gray-700">
+                      {ann.term2Pct != null ? `${ann.term2Pct.toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-center text-gray-700">
+                      {ann.term3Pct != null ? `${ann.term3Pct.toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-center font-bold text-bd-green-900 bg-emerald-50/40">
+                      {ann.weightedAvgPct.toFixed(2)}%
+                    </td>
+                    <td className="px-3 py-2.5 text-center font-bold text-gray-900">
+                      {annualRanks[s.id] ?? '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-center font-semibold text-gray-800">
+                      {ann.gpa.toFixed(2)}
+                    </td>
+                    <td className="px-3 py-2.5 text-center font-bold text-gray-900">
+                      {ann.grade}
+                    </td>
+                    <td className="px-3 py-2.5 text-center">
+                      <ResultBadge result={ann.result} />
+                    </td>
+                    <td className="no-print px-3 py-2.5 text-right whitespace-nowrap">
+                      <Link
+                        to={`/app/report-card?classId=${classId}&roll=${s.roll}&term=annual`}
+                        className="text-xs font-semibold text-bd-green-800 hover:underline mr-3"
+                      >
+                        বার্ষিক সনদ →
+                      </Link>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         <>
@@ -306,10 +439,11 @@ export default function ClassRoster() {
               </thead>
               <tbody>
                 {sorted.map((s) => {
-                  const total = calculateTotal(s, classConfig as ClassConfig)
-                  const avg = calculateAverage(s, classConfig as ClassConfig)
+                  const studentMarks = getStudentTermMarks(s, term as TermKey)
+                  const total = calculateTotal(s, classConfig as ClassConfig, term as TermKey)
+                  const avg = calculateAverage(s, classConfig as ClassConfig, term as TermKey)
                   const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows)
-                  const result = calculateResult(s, classConfig as ClassConfig, scaleRows)
+                  const result = calculateResult(s, classConfig as ClassConfig, scaleRows, term as TermKey)
                   return (
                     <tr key={s.id} className="border-t border-bd-green-100 hover:bg-bd-green-50/40 transition-colors duration-150">
                       <td className="px-3 py-2 font-medium">{s.roll}</td>
@@ -317,7 +451,7 @@ export default function ClassRoster() {
                       <td className="px-3 py-2 text-center">{ranks[s.id] ?? '—'}</td>
                       {active.map((sub) => (
                         <td key={sub.name} className="px-3 py-2 text-center">
-                          {subjectCell(sub, s.marks?.[sub.name] ?? null)}
+                          {subjectCell(sub, studentMarks[sub.name] ?? null)}
                         </td>
                       ))}
                       <td className="px-3 py-2 text-center font-semibold">{total}</td>
@@ -351,10 +485,11 @@ export default function ClassRoster() {
           {/* Mobile cards */}
           <div className="md:hidden space-y-3">
             {sorted.map((s) => {
-              const total = calculateTotal(s, classConfig as ClassConfig)
-              const avg = calculateAverage(s, classConfig as ClassConfig)
+              const studentMarks = getStudentTermMarks(s, term as TermKey)
+              const total = calculateTotal(s, classConfig as ClassConfig, term as TermKey)
+              const avg = calculateAverage(s, classConfig as ClassConfig, term as TermKey)
               const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows)
-              const result = calculateResult(s, classConfig as ClassConfig, scaleRows)
+              const result = calculateResult(s, classConfig as ClassConfig, scaleRows, term as TermKey)
               return (
                 <div key={s.id} className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200">
                   <div className="flex items-start justify-between">
@@ -372,7 +507,7 @@ export default function ClassRoster() {
 
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
                     {active.map((sub) => {
-                      const m = s.marks?.[sub.name] ?? null
+                      const m = studentMarks[sub.name] ?? null
                       const low = m != null && (m / sub.fullMarks) * 100 < threshold
                       return (
                         <div

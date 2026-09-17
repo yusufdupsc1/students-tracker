@@ -49,7 +49,12 @@ export interface School {
   examTerms?: string[] // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
   sections?: string[] // e.g. ["ক", "খ"]
   groups?: string[] // e.g. ["Science", "Arts", "Commerce"]
+  termWeights?: { term1: number; term2: number; term3: number }
+  atRiskCutoff?: number // default 40
+  onTrackCutoff?: number // default 70
 }
+
+export type TermKey = 'term1' | 'term2' | 'term3'
 
 export interface Student {
   schoolId?: string
@@ -63,8 +68,14 @@ export interface Student {
   village?: string
   /** Attendance percentage. */
   attendance?: number
-  /** Subject name -> obtained mark. `null` means NOT YET ENTERED (blank, not zero). */
+  /** Subject name -> obtained mark. `null` means NOT YET ENTERED (blank, not zero). Defaults to term1. */
   marks: Record<string, number | null>
+  /** Multi-term mark dictionary for Term 1, Term 2, and Term 3. */
+  termMarks?: {
+    term1?: Record<string, number | null>
+    term2?: Record<string, number | null>
+    term3?: Record<string, number | null>
+  }
   // New fields aligning with school goal
   section?: string // ক/খ/গ
   group?: string // Science/Arts/Commerce
@@ -94,4 +105,20 @@ export interface MTRRecord {
   mathFourRules: MTRSkillStatus
   /** English সাবলীল পঠন */
   englishReading: MTRSkillStatus
+  phase?: 'baseline' | 'midline' | 'endline'
+}
+
+export type FLNPhase = 'baseline' | 'midline' | 'endline'
+
+export interface FLNPhaseRecord {
+  /** `${classId}_${roll}_${phase}_${subject}` */
+  id: string
+  schoolId?: string
+  studentId: string
+  classId: number
+  roll: number
+  phase: FLNPhase
+  subject: 'bangla' | 'english' | 'math'
+  scores: Record<string, number | null>
+  updatedAt?: string
 }

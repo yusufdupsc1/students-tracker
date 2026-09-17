@@ -12,6 +12,7 @@ const ROOT = resolve(__dirname, '..')
 function resolveSpreadsheetPath() {
   const preferred = [
     'Result_Card_Bejkhonda_v9_A4.xlsx',
+    'Result_Card_Bejkhonda_v9_A4 (1).xlsx',
     'Result_Card_Bejkhonda_v3_3_FINAL.xlsx'
   ]
   for (const name of preferred) {
@@ -21,10 +22,18 @@ function resolveSpreadsheetPath() {
   const files = readdirSync(ROOT)
   const autoMatch = files.find(f => f.startsWith('Result_Card_Bejkhonda') && f.endsWith('.xlsx'))
   if (autoMatch) return resolve(ROOT, autoMatch)
-  throw new Error('No Result_Card_Bejkhonda spreadsheet found in root directory')
+  return null
 }
 
 const XLSX_PATH = resolveSpreadsheetPath()
+if (!XLSX_PATH) {
+  const seedJsonPath = resolve(ROOT, 'src/data/seed.json')
+  if (existsSync(seedJsonPath)) {
+    console.log('[Seed] No spreadsheet found, but src/data/seed.json is present. Skipping extraction for CI build.')
+    process.exit(0)
+  }
+  throw new Error('No Result_Card_Bejkhonda spreadsheet or seed.json found in root directory')
+}
 
 // One sheet per class + a 'Settings' sheet. Coordinates are 0-indexed (A1 = {r:0,c:0}).
 const CLASS_SHEETS = [
@@ -100,7 +109,14 @@ function readSettings(wb) {
     village: address.village,
     postOffice: address.postOffice,
     upazila: address.upazila,
-    district: address.district
+    district: address.district,
+    termWeights: {
+      term1: num(g(59, 1)) ?? 34,
+      term2: num(g(60, 1)) ?? 33,
+      term3: num(g(61, 1)) ?? 33
+    },
+    atRiskCutoff: num(g(65, 1)) ?? 40,
+    onTrackCutoff: num(g(66, 1)) ?? 70
   }
   const gradingScale = []
   for (let r = 15; r <= 21; r++) {
@@ -116,6 +132,18 @@ function readSettings(wb) {
   }
   gradingScale.sort((a, b) => a.minPercent - b.minPercent)
   return { school, gradingScale }
+}
+
+function readTermMarks(ws, r, subjects) {
+  if (!ws) return undefined
+  const marks = {}
+  let hasAny = false
+  subjects.forEach((s, i) => {
+    const val = num(getCell(ws, r, 6 + i)?.v)
+    marks[s.name] = val
+    if (val != null) hasAny = true
+  })
+  return marks
 }
 
 function readClassesAndStudents(wb) {
@@ -141,6 +169,9 @@ function readClassesAndStudents(wb) {
     }
     classes.push({ schoolId: 'school', id: classId, name: sheetName, subjects })
 
+    const wsTerm2 = wb.Sheets[`২য় ${sheetName}`]
+    const wsTerm3 = wb.Sheets[`৩য় ${sheetName}`]
+
     // Per-class max roll so the missing-roll fallback (max+1) can never
     // collide across classes (a previous global counter could).
     let maxRoll = 0
@@ -152,11 +183,14 @@ function readClassesAndStudents(wb) {
       const roll = rollRaw ?? ++maxRoll
       if (rollRaw != null) maxRoll = Math.max(maxRoll, rollRaw)
       // null stays null (blank) — never coerced to 0 (trap #1).
-      const marks = {}
+      const term1Marks = {}
       subjects.forEach((s, i) => {
-        marks[s.name] = num(getCell(ws, r, 6 + i)?.v)
+        term1Marks[s.name] = num(getCell(ws, r, 6 + i)?.v)
       })
+      const term2Marks = readTermMarks(wsTerm2, r, subjects)
+      const term3Marks = readTermMarks(wsTerm3, r, subjects)
       const attendance = num(getCell(ws, r, C.attendance)?.v)
+
       students.push({
         schoolId: 'school',
         id: `${classId}_${roll}`,
@@ -166,24 +200,79 @@ function readClassesAndStudents(wb) {
         guardian: str(getCell(ws, r, C.guardian)?.v) || undefined,
         village: str(getCell(ws, r, C.village)?.v) || undefined,
         attendance: attendance ?? undefined,
-        marks
+        marks: term1Marks,
+        termMarks: {
+          term1: term1Marks,
+          term2: term2Marks,
+          term3: term3Marks
+        }
       })
     }
   }
   return { classes, students }
 }
 
+function readFLNRubrics(wb) {
+  const records = []
+  const phases = [
+    { prefix: '', phase: 'baseline' },
+    { prefix: 'মিড ', phase: 'midline' },
+    { prefix: 'এন্ড ', phase: 'endline' }
+  ]
+  const subjects = [
+    { name: 'বাংলা রুব্রিক', subject: 'bangla' },
+    { name: 'ইংরেজি রুব্রিক', subject: 'english' },
+    { name: 'গণিত রুব্রিক', subject: 'math' }
+  ]
+
+  for (const [sheetName, classId] of CLASS_SHEETS) {
+    if (classId > 5) continue
+    for (const ph of phases) {
+      for (const sb of subjects) {
+        const fullSheetName = `${ph.prefix}${sb.name} ${sheetName}`
+        const ws = wb.Sheets[fullSheetName]
+        if (!ws) continue
+        const subtasks = []
+        for (let c = 3; c <= 9; c++) {
+          const title = getCell(ws, 2, c)?.v
+          if (title) subtasks.push({ col: c, key: str(title).split('\n')[0].trim() })
+        }
+        for (let r = 5; r < 205; r++) {
+          const roll = num(getCell(ws, r, 1)?.v)
+          if (roll == null) continue
+          const scores = {}
+          for (const st of subtasks) {
+            scores[st.key] = num(getCell(ws, r, st.col)?.v)
+          }
+          records.push({
+            id: `${classId}_${roll}_${ph.phase}_${sb.subject}`,
+            schoolId: 'school',
+            studentId: `${classId}_${roll}`,
+            classId,
+            roll,
+            phase: ph.phase,
+            subject: sb.subject,
+            scores
+          })
+        }
+      }
+    }
+  }
+  return records
+}
+
 function main() {
   const wb = XLSX.readFile(XLSX_PATH)
   const { school, gradingScale } = readSettings(wb)
   const { classes, students } = readClassesAndStudents(wb)
+  const flnPhases = readFLNRubrics(wb)
 
-  const seed = { school, gradingScale, classes, students }
+  const seed = { school, gradingScale, classes, students, flnPhases }
   const outDir = resolve(ROOT, 'src/data')
   mkdirSync(outDir, { recursive: true })
   writeFileSync(resolve(outDir, 'seed.json'), JSON.stringify(seed, null, 2), 'utf8')
 
-  console.log(`Seed written: ${students.length} students across ${classes.length} classes`)
+  console.log(`Seed written: ${students.length} students across ${classes.length} classes, ${flnPhases.length} FLN rubric records`)
   classes.forEach((c) =>
     console.log(
       `  class ${c.name}: ${students.filter((s) => s.classId === c.id).length} students, ${c.subjects.length} subjects`

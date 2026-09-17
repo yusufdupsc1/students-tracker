@@ -2,7 +2,8 @@ import type {
   Student,
   ClassConfig,
   GradingScaleRow,
-  SubjectSlot
+  SubjectSlot,
+  TermKey
 } from '../types'
 
 /** Active subjects for a class: only slots with fullMarks > 0 count. */
@@ -10,20 +11,28 @@ export function getActiveSubjects(classConfig: ClassConfig): SubjectSlot[] {
   return classConfig.subjects.filter((s) => s.fullMarks > 0)
 }
 
-function enteredMark(student: Student, name: string): number | null {
-  const v = student.marks[name]
+/** Resolves marks for a given term, defaulting to Term 1 / legacy marks map. */
+export function getStudentTermMarks(student: Student, term?: TermKey): Record<string, number | null> {
+  if (term === 'term2') return student.termMarks?.term2 ?? {}
+  if (term === 'term3') return student.termMarks?.term3 ?? {}
+  return student.termMarks?.term1 ?? student.marks ?? {}
+}
+
+function enteredMark(student: Student, name: string, term?: TermKey): number | null {
+  const marks = getStudentTermMarks(student, term)
+  const v = marks[name]
   // `undefined` (key missing) and `null` (explicitly blank) are both "not entered".
   return v == null ? null : v
 }
 
 /**
- * Sum of ENTERED marks for active subjects.
+ * Sum of ENTERED marks for active subjects in a given term.
  * Blank marks (null/undefined) are SKIPPED — they are never treated as 0.
  * An explicit 0 IS counted, because 0 is a real mark, not a missing one.
  */
-export function calculateTotal(student: Student, classConfig: ClassConfig): number {
+export function calculateTotal(student: Student, classConfig: ClassConfig, term?: TermKey): number {
   return getActiveSubjects(classConfig).reduce((sum, s) => {
-    const m = enteredMark(student, s.name)
+    const m = enteredMark(student, s.name, term)
     return m == null ? sum : sum + m
   }, 0)
 }
@@ -31,14 +40,13 @@ export function calculateTotal(student: Student, classConfig: ClassConfig): numb
 /**
  * Average % = total obtained / sum of ALL active subjects' full marks * 100.
  * The denominator uses every active subject's full marks, even when some marks
- * are still blank (this is what makes an "Incomplete" student's average correct,
- * e.g. 5 obtained of 150 full = 3.33%, NOT 5/50 = 10%).
+ * are still blank (this is what makes an "Incomplete" student's average correct).
  */
-export function calculateAverage(student: Student, classConfig: ClassConfig): number {
+export function calculateAverage(student: Student, classConfig: ClassConfig, term?: TermKey): number {
   const active = getActiveSubjects(classConfig)
   const totalFull = active.reduce((a, s) => a + s.fullMarks, 0)
   if (totalFull === 0) return 0
-  return (calculateTotal(student, classConfig) / totalFull) * 100
+  return (calculateTotal(student, classConfig, term) / totalFull) * 100
 }
 
 /**
@@ -67,35 +75,27 @@ export function passThreshold(gradingScale: GradingScaleRow[]): number {
 }
 
 /**
- * Result status:
- *
- *  - 'Incomplete' — when ANY active subject's mark is still blank (missing),
- *    regardless of how many other subjects have marks. A blank is NOT a 0, so a
- *    student with one empty box is "Incomplete", never "Fail". (This also covers
- *    the all-blank case.)
- *  - 'Fail'  — every active subject has a mark, but at least one subject's
- *    percentage is below the pass threshold (subject-wise fail).
- *  - 'Pass'  — every active subject has a mark AND all are at/above the threshold.
+ * Result status for a given term:
+ *  - 'Incomplete' — when ANY active subject's mark is still blank.
+ *  - 'Fail'  — every active subject has a mark, but >=1 subject is below pass threshold.
+ *  - 'Pass'  — every active subject has a mark AND all are at/above threshold.
  */
 export function calculateResult(
   student: Student,
   classConfig: ClassConfig,
-  gradingScale: GradingScaleRow[]
+  gradingScale: GradingScaleRow[],
+  term?: TermKey
 ): 'Pass' | 'Fail' | 'Incomplete' {
   const active = getActiveSubjects(classConfig)
 
-  const enteredCount = active.filter((s) => enteredMark(student, s.name) != null).length
+  const enteredCount = active.filter((s) => enteredMark(student, s.name, term) != null).length
   if (enteredCount < active.length) {
-    // ----- BLANK vs ZERO -----
-    // We only get here if a mark is missing. If we had treated blanks as 0 we would
-    // wrongly compute a low average and could call this student "Fail". Instead it is
-    // explicitly "Incomplete" until every active subject has a real mark.
     return 'Incomplete'
   }
 
   const threshold = passThreshold(gradingScale)
   for (const s of active) {
-    const m = enteredMark(student, s.name) as number
+    const m = enteredMark(student, s.name, term) as number
     const pct = (m / s.fullMarks) * 100
     if (pct < threshold) return 'Fail'
   }
@@ -103,16 +103,15 @@ export function calculateResult(
 }
 
 /**
- * Merit rank within a class, by total descending (competition ranking:
- * tied totals share a rank, the next distinct total resumes at its 1-based index).
- * Uses calculateTotal so blank marks never masquerade as 0 in the ranking.
+ * Merit rank within a class for a specific term, by total descending.
  */
 export function calculateMeritRank(
   students: Student[],
-  classConfig: ClassConfig
+  classConfig: ClassConfig,
+  term?: TermKey
 ): Record<string, number> {
   const ranked = students
-    .map((s) => ({ id: s.id, total: calculateTotal(s, classConfig) }))
+    .map((s) => ({ id: s.id, total: calculateTotal(s, classConfig, term) }))
     .sort((a, b) => b.total - a.total)
 
   const ranks: Record<string, number> = {}
@@ -122,4 +121,197 @@ export function calculateMeritRank(
     ranks[ranked[i].id] = rank
   }
   return ranks
+}
+
+export interface AnnualSummary {
+  term1Pct: number | null
+  term2Pct: number | null
+  term3Pct: number | null
+  weightedAvgPct: number
+  gpa: number
+  grade: string
+  remark: string
+  result: 'Pass' | 'Fail' | 'Incomplete'
+  termsCompleted: number
+}
+
+/**
+ * Computes the 3-term weighted annual summary according to Settings weights.
+ * Default weights: Term 1 (34%), Term 2 (33%), Term 3 (33%).
+ * Enforces Policy A: Fail in any active subject across completed terms = Fail.
+ */
+export function calculateAnnualSummary(
+  student: Student,
+  classConfig: ClassConfig,
+  gradingScale: GradingScaleRow[],
+  weights: { term1: number; term2: number; term3: number } = { term1: 34, term2: 33, term3: 33 }
+): AnnualSummary {
+  const res1 = calculateResult(student, classConfig, gradingScale, 'term1')
+  const res2 = calculateResult(student, classConfig, gradingScale, 'term2')
+  const res3 = calculateResult(student, classConfig, gradingScale, 'term3')
+
+  const t1Pct = res1 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term1') : null
+  const t2Pct = res2 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term2') : null
+  const t3Pct = res3 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term3') : null
+
+  let weightSum = 0
+  let weightedTotal = 0
+  let termsCompleted = 0
+
+  if (t1Pct != null) {
+    weightedTotal += t1Pct * weights.term1
+    weightSum += weights.term1
+    termsCompleted++
+  }
+  if (t2Pct != null) {
+    weightedTotal += t2Pct * weights.term2
+    weightSum += weights.term2
+    termsCompleted++
+  }
+  if (t3Pct != null) {
+    weightedTotal += t3Pct * weights.term3
+    weightSum += weights.term3
+    termsCompleted++
+  }
+
+  const weightedAvgPct = weightSum > 0 ? weightedTotal / weightSum : 0
+  const lookup = lookupGpaAndGrade(weightedAvgPct, gradingScale)
+
+  // Policy A: If any evaluated term failed, annual result is Fail
+  let result: 'Pass' | 'Fail' | 'Incomplete' = 'Pass'
+  if (termsCompleted === 0) {
+    result = 'Incomplete'
+  } else if (res1 === 'Fail' || res2 === 'Fail' || res3 === 'Fail') {
+    result = 'Fail'
+  } else if (res1 === 'Incomplete' || res2 === 'Incomplete' || res3 === 'Incomplete') {
+    // Partial terms complete, but in-progress
+    result = 'Pass'
+  }
+
+  const finalGpa = result === 'Fail' ? 0 : lookup.gpa
+  const finalGrade = result === 'Fail' ? 'F' : lookup.grade
+
+  return {
+    term1Pct: t1Pct,
+    term2Pct: t2Pct,
+    term3Pct: t3Pct,
+    weightedAvgPct,
+    gpa: finalGpa,
+    grade: finalGrade,
+    remark: lookup.remark,
+    result,
+    termsCompleted
+  }
+}
+
+/**
+ * Calculates annual merit ranks for students based on weighted average percentage.
+ */
+export function calculateAnnualMeritRank(
+  students: Student[],
+  classConfig: ClassConfig,
+  gradingScale: GradingScaleRow[],
+  weights?: { term1: number; term2: number; term3: number }
+): Record<string, number> {
+  const ranked = students
+    .map((s) => ({
+      id: s.id,
+      summary: calculateAnnualSummary(s, classConfig, gradingScale, weights),
+      attendance: s.attendance ?? 0
+    }))
+    .sort((a, b) => {
+      if (b.summary.weightedAvgPct !== a.summary.weightedAvgPct) {
+        return b.summary.weightedAvgPct - a.summary.weightedAvgPct
+      }
+      return b.attendance - a.attendance
+    })
+
+  const ranks: Record<string, number> = {}
+  let rank = 1
+  for (let i = 0; i < ranked.length; i++) {
+    if (i > 0 && ranked[i].summary.weightedAvgPct !== ranked[i - 1].summary.weightedAvgPct) {
+      rank = i + 1
+    }
+    ranks[ranked[i].id] = rank
+  }
+  return ranks
+}
+
+/**
+ * Generates insightful Bengali teacher remarks based on performance and attendance.
+ */
+export function generateAutoRemarks({
+  gpa,
+  grade,
+  attendance,
+  weakestSubject
+}: {
+  gpa: number
+  grade: string
+  attendance?: number
+  weakestSubject?: string
+}): string {
+  if (grade === 'A+' || gpa >= 5) {
+    if (attendance && attendance >= 90) {
+      return 'অসাধারণ ফলাফল ও নিয়মিত উপস্থিতি! বিদ্যালয়ের মুখ উজ্জ্বল করার মতো মেধা।'
+    }
+    return 'অসাধারণ মেধা ও পাঠ্যক্রমে ধারাবাহিক সাফল্য বজায় রয়েছে। অভিনন্দন!'
+  }
+  if (grade === 'A' || gpa >= 4) {
+    return `ফলাফল অত্যন্ত প্রশংসনীয়। ${weakestSubject ? `${weakestSubject}-এ আরেকটু যত্ন নিলে` : 'সামান্য পরিশ্রমে'} পরবর্তী মূল্যায়নে A+ অর্জন সম্ভব।`
+  }
+  if (grade === 'B' || gpa >= 3) {
+    return `ফলাফল ভালো ও সন্তোষজনক। ${weakestSubject ? `${weakestSubject}-এ নিয়মিত অনুশীলন` : 'নিয়মিত পাঠাভ্যাস'} এবং শ্রেণিকক্ষে সক্রিয় অংশগ্রহণ প্রত্যাশিত।`
+  }
+  if (grade === 'C' || grade === 'D' || gpa >= 1) {
+    return `পাস মার্ক অর্জন করেছে, তবে বিশেষ যত্ন প্রয়োজন। ${weakestSubject ? `${weakestSubject}-এর ভিত্তি` : 'পড়ার টেবিলে সময়'} বাড়াতে অভিভাবকদের সহযোগিতা কাম্য।`
+  }
+  // Grade F or Below Pass
+  return `কাঙ্ক্ষিত মান অর্জিত হয়নি। ${weakestSubject ? `${weakestSubject}-এ বিশেষ রিমিডিয়াল ক্লাস` : 'নিয়মিত ক্লাসে উপস্থিতি'} ও অভিভাবকের নিবিড় তদারকি অপরিহার্য।`
+}
+
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+export function toBn(n: number | string): string {
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+}
+
+/**
+ * Prepares pre-formatted Bengali SMS / WhatsApp notification for guardians.
+ */
+export function generateWhatsAppMessage({
+  student,
+  termTitle,
+  total,
+  avgPct,
+  gpa,
+  grade,
+  merit,
+  schoolName
+}: {
+  student: Student
+  termTitle: string
+  total: number
+  avgPct: number
+  gpa: number
+  grade: string
+  merit?: number
+  schoolName?: string
+}): string {
+  const school = schoolName || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
+  const meritText = merit ? `\n🏅 মেধা স্থান: ${toBn(merit)}তম` : ''
+  const attendText = student.attendance != null ? `\n📅 উপস্থিতি: ${toBn(student.attendance)}%` : ''
+
+  return `সম্মানিত অভিভাবক,\n` +
+    `${school}-এর পক্ষ থেকে শুভেচ্ছা।\n\n` +
+    `শিক্ষার্থী: ${student.name} (শ্রেণি: ${toBn(student.classId)}, রোল: ${toBn(student.roll)})\n` +
+    `পরীক্ষা: ${termTitle}\n` +
+    `--------------------------\n` +
+    `📊 মোট নম্বর: ${toBn(Math.round(total))}\n` +
+    `📈 প্রাপ্ত গড়: ${toBn(avgPct.toFixed(1))}%\n` +
+    `🎯 জিপিএ (GPA): ${toBn(gpa.toFixed(2))}\n` +
+    `🏆 গ্রেড: ${grade}` +
+    meritText +
+    attendText +
+    `\n--------------------------\n` +
+    `আপনার সন্তানের সার্বিক অগ্রগতিতে আমাদের সাথে যোগাযোগ রাখুন। ধন্যবাদ।`
 }

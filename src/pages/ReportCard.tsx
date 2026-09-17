@@ -8,11 +8,15 @@ import {
   lookupGpaAndGrade,
   calculateResult,
   calculateMeritRank,
+  calculateAnnualSummary,
+  getStudentTermMarks,
+  generateAutoRemarks,
+  generateWhatsAppMessage,
   passThreshold,
   getActiveSubjects
 } from '../lib/calculations'
 import { useAuth } from '../contexts/AuthContext'
-import type { Student, ClassConfig, GradingScaleRow, School } from '../types'
+import type { Student, ClassConfig, GradingScaleRow, School, TermKey } from '../types'
 
 function subjectRow(
   name: string,
@@ -44,6 +48,47 @@ function promotionLabel(result: string) {
   return 'মুলতুবি (Pending)'
 }
 
+function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
+  if (grade === 'A+' || gpa >= 5) {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-heading font-bold text-xs shadow-sm border border-amber-300">
+        <span>🏆</span>
+        <span>অসাধারণ (Top Performer)</span>
+      </div>
+    )
+  }
+  if (grade === 'A' || gpa >= 4) {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 text-white font-heading font-bold text-xs shadow-sm">
+        <span>🔵</span>
+        <span>চমৎকার (Excellent)</span>
+      </div>
+    )
+  }
+  if (grade === 'B' || gpa >= 3) {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white font-heading font-bold text-xs shadow-sm">
+        <span>🟢</span>
+        <span>ভালো (Good)</span>
+      </div>
+    )
+  }
+  if (grade === 'C' || grade === 'D' || gpa >= 1) {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white font-heading font-bold text-xs shadow-sm">
+        <span>🟡</span>
+        <span>সন্তোষজনক (Satisfactory)</span>
+      </div>
+    )
+  }
+  return (
+    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white font-heading font-bold text-xs shadow-sm">
+      <span>🔴</span>
+      <span>উন্নতি প্রয়োজন (Needs Care)</span>
+    </div>
+  )
+}
+
 function ReportCardView({
   student,
   classConfig,
@@ -60,13 +105,43 @@ function ReportCardView({
   term?: 'term1' | 'term2' | 'term3' | 'annual'
 }) {
   const active = getActiveSubjects(classConfig)
-  const total = calculateTotal(student, classConfig)
-  const totalFull = active.reduce((sum, s) => sum + s.fullMarks, 0)
-  const avg = calculateAverage(student, classConfig)
-  const { gpa, grade, remark } = lookupGpaAndGrade(avg, scale)
-  const result = calculateResult(student, classConfig, scale)
+  const isAnnual = term === 'annual'
+  const activeTermKey: TermKey = isAnnual ? 'term1' : term
+  const termMarks = getStudentTermMarks(student, activeTermKey)
 
-  const rows = active.map((s) => subjectRow(s.name, s.fullMarks, student.marks?.[s.name] ?? null, scale))
+  // Annual Summary calculation
+  const annualSummary = useMemo(() => {
+    if (!isAnnual) return null
+    return calculateAnnualSummary(student, classConfig, scale, school.termWeights)
+  }, [student, classConfig, scale, school, isAnnual])
+
+  const total = isAnnual
+    ? Math.round((annualSummary?.weightedAvgPct ?? 0) / 100 * active.reduce((sum, s) => sum + s.fullMarks, 0))
+    : calculateTotal(student, classConfig, activeTermKey)
+
+  const totalFull = active.reduce((sum, s) => sum + s.fullMarks, 0)
+  const avg = isAnnual ? (annualSummary?.weightedAvgPct ?? 0) : calculateAverage(student, classConfig, activeTermKey)
+  const gpa = isAnnual ? (annualSummary?.gpa ?? 0) : lookupGpaAndGrade(avg, scale).gpa
+  const grade = isAnnual ? (annualSummary?.grade ?? 'F') : lookupGpaAndGrade(avg, scale).grade
+  const result = isAnnual ? (annualSummary?.result ?? 'Pass') : calculateResult(student, classConfig, scale, activeTermKey)
+
+  const rows = active.map((s) => subjectRow(s.name, s.fullMarks, termMarks[s.name] ?? null, scale))
+
+  // Find weakest subject for remark
+  const weakestSubject = active.reduce<{ name: string; pct: number } | null>((acc, s) => {
+    const mark = termMarks[s.name]
+    if (mark == null) return acc
+    const p = (mark / s.fullMarks) * 100
+    if (!acc || p < acc.pct) return { name: s.name, pct: p }
+    return acc
+  }, null)?.name
+
+  const autoRemark = generateAutoRemarks({
+    gpa,
+    grade,
+    attendance: student.attendance,
+    weakestSubject
+  })
 
   const examName =
     term === 'term1' ? 'প্রথম প্রান্তিক মূল্যায়ন' :
@@ -87,11 +162,11 @@ function ReportCardView({
         </div>
         <div className="mt-2.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-xs font-bold tracking-widest shadow-sm">
           <span>◆</span>
-          <span>{term === 'annual' ? 'ANNUAL PROGRESS & PROMOTION RECORD' : 'ACADEMIC PROGRESS REPORT'}</span>
+          <span>{isAnnual ? 'ANNUAL PROGRESS & PROMOTION RECORD' : 'ACADEMIC PROGRESS REPORT'}</span>
           <span>◆</span>
         </div>
-        <div className="mt-1.5 text-xs sm:text-sm text-gray-700 font-semibold flex items-center justify-center gap-3 flex-wrap">
-          <span className={`px-2.5 py-0.5 rounded border font-bold ${term === 'annual' ? 'bg-bd-green-900 text-gold border-gold/30' : 'bg-bd-green-50 text-bd-green-900 border-bd-green-200'}`}>
+        <div className="mt-2 text-xs sm:text-sm text-gray-700 font-semibold flex items-center justify-center gap-3 flex-wrap">
+          <span className={`px-2.5 py-0.5 rounded border font-bold ${isAnnual ? 'bg-bd-green-900 text-gold border-gold/30' : 'bg-bd-green-50 text-bd-green-900 border-bd-green-200'}`}>
             {examName}
           </span>
           <span className="text-gray-400">•</span>
@@ -101,39 +176,73 @@ function ReportCardView({
         </div>
       </div>
 
-      {/* Student Info Grid */}
-      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm border border-bd-green-200 rounded-xl p-3.5 bg-bd-green-50/25">
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">শিক্ষার্থীর নাম</span>
-          <b className="text-bd-green-900 text-sm font-semibold">{student.name}</b>
+      {/* Student Info Grid & Achievement Badge */}
+      <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-bd-green-200 rounded-xl p-3.5 bg-bd-green-50/25">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm w-full sm:w-3/4">
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">শিক্ষার্থীর নাম</span>
+            <b className="text-bd-green-900 text-sm font-semibold">{student.name}</b>
+          </div>
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">রোল নম্বর</span>
+            <b className="text-bd-green-900 text-sm font-semibold">{student.roll}</b>
+          </div>
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">মেধাক্রম (Rank)</span>
+            <b className="text-bd-green-900 text-sm font-semibold">{rank ?? '—'}</b>
+          </div>
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">অভিভাবকের নাম</span>
+            <b className="text-gray-800 text-sm font-semibold">{student.guardian || '—'}</b>
+          </div>
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">গ্রাম / ঠিকানা</span>
+            <b className="text-gray-800 text-sm font-semibold">{student.village || '—'}</b>
+          </div>
+          <div className="bg-white/90 p-2 rounded-lg border border-bd-green-100">
+            <span className="text-gray-500 font-medium block text-[11px]">উপস্থিতির হার</span>
+            <b className="text-bd-green-900 text-sm font-semibold">{student.attendance != null ? `${student.attendance}%` : '—'}</b>
+          </div>
         </div>
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">রোল নম্বর</span>
-          <b className="text-bd-green-900 text-sm font-semibold">{student.roll}</b>
-        </div>
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">মেধাক্রম (Rank)</span>
-          <b className="text-bd-green-900 text-sm font-semibold">{rank ?? '—'}</b>
-        </div>
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">অভিভাবকের নাম</span>
-          <b className="text-gray-800 text-sm font-semibold">{student.guardian || '—'}</b>
-        </div>
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">গ্রাম / ঠিকানা</span>
-          <b className="text-gray-800 text-sm font-semibold">{student.village || '—'}</b>
-        </div>
-        <div className="bg-white/80 p-2 rounded-lg border border-bd-green-100">
-          <span className="text-gray-500 font-medium block text-[11px]">উপস্থিতির হার</span>
-          <b className="text-bd-green-900 text-sm font-semibold">{student.attendance != null ? `${student.attendance}%` : '—'}</b>
+        <div className="sm:w-1/4 flex flex-col items-center justify-center p-2 text-center w-full">
+          <span className="text-[11px] text-gray-500 mb-1">অ্যাকাডেমিক সম্মাননা:</span>
+          <AchievementBadge grade={grade} gpa={gpa} />
         </div>
       </div>
+
+      {/* Annual 3-Term Comparison Box (When in Annual Mode) */}
+      {isAnnual && annualSummary && (
+        <div className="mt-4 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs">
+          <div className="font-bold text-emerald-950 flex items-center gap-1.5 mb-2">
+            <span>📊</span>
+            <span>৩ প্রান্তিক ফলাফল অগ্রগতি ও ওজনযুক্ত সমন্বয় (Term-wise Weighting):</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="bg-white p-2 rounded-lg border border-emerald-100">
+              <span className="text-gray-500 block text-[10px]">১ম প্রান্তিক (৩৪%)</span>
+              <b className="text-gray-900 text-sm">{annualSummary.term1Pct != null ? `${annualSummary.term1Pct.toFixed(1)}%` : '—'}</b>
+            </div>
+            <div className="bg-white p-2 rounded-lg border border-emerald-100">
+              <span className="text-gray-500 block text-[10px]">২য় প্রান্তিক (৩৩%)</span>
+              <b className="text-gray-900 text-sm">{annualSummary.term2Pct != null ? `${annualSummary.term2Pct.toFixed(1)}%` : '—'}</b>
+            </div>
+            <div className="bg-white p-2 rounded-lg border border-emerald-100">
+              <span className="text-gray-500 block text-[10px]">৩য় প্রান্তিক (৩৩%)</span>
+              <b className="text-gray-900 text-sm">{annualSummary.term3Pct != null ? `${annualSummary.term3Pct.toFixed(1)}%` : '—'}</b>
+            </div>
+            <div className="bg-emerald-700 text-white p-2 rounded-lg shadow-xs">
+              <span className="text-emerald-100 block text-[10px]">সমন্বিত বার্ষিক গড়</span>
+              <b className="text-white text-sm font-heading">{annualSummary.weightedAvgPct.toFixed(2)}%</b>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Scholastic Area Table */}
       <div className="mt-4">
         <div className="text-xs font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-1.5">
           <span className="text-bd-green-700">■</span>
-          <span>SCHOLASTIC AREA / শিক্ষাক্রমিক মূল্যায়ন</span>
+          <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs sm:text-sm leading-5 min-w-[620px]">
@@ -280,7 +389,7 @@ function ReportCardView({
 
       {/* Auto Remark */}
       <div className="mt-3 text-xs sm:text-sm font-medium border-t border-bd-green-100 pt-2 flex items-center justify-between">
-        <div>শিক্ষকের মূল্যায়ন ও মন্তব্য: <b className="text-bd-green-900">{remark || 'সন্তোষজনক'}</b></div>
+        <div>শিক্ষকের মূল্যায়ন ও পর্যবেক্ষণ: <b className="text-bd-green-900">{autoRemark}</b></div>
       </div>
 
       {/* Signatures */}
@@ -301,6 +410,9 @@ export default function ReportCard() {
   const [studentId, setStudentId] = useState<string>(params.get('studentId') || '')
   const [batch, setBatch] = useState(false)
   const [term, setTerm] = useState<'term1' | 'term2' | 'term3' | 'annual'>('term1')
+  const [showWaModal, setShowWaModal] = useState(false)
+  const [waPhone, setWaPhone] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(
@@ -345,6 +457,51 @@ export default function ReportCard() {
   )
 
   const selected = sorted.find((s) => s.id === studentId) ?? sorted[0]
+
+  useEffect(() => {
+    if (selected) {
+      setWaPhone((selected as any).phone || (selected as any).guardianPhone || '')
+      setCopied(false)
+    }
+  }, [selected])
+
+  const waMessage = useMemo(() => {
+    if (!selected || !classConfig || !school || !scale) return ''
+    const termTitle = 
+      term === 'term1' ? 'প্রথম প্রান্তিক মূল্যায়ন' :
+      term === 'term2' ? 'দ্বিতীয় প্রান্তিক মূল্যায়ন' :
+      term === 'term3' ? 'তৃতীয় প্রান্তিক মূল্যায়ন' :
+      'বার্ষিক সমন্বিত ফলাফল'
+    
+    if (term === 'annual') {
+      const summary = calculateAnnualSummary(selected, classConfig, scale)
+      return generateWhatsAppMessage({
+        student: selected,
+        termTitle,
+        total: summary.weightedAvgPct,
+        avgPct: summary.weightedAvgPct,
+        gpa: summary.gpa,
+        grade: summary.grade,
+        merit: ranks[selected.id],
+        schoolName: school.name
+      })
+    }
+
+    const total = calculateTotal(selected, classConfig, term)
+    const avgPct = calculateAverage(selected, classConfig, term)
+    const { gpa, grade } = lookupGpaAndGrade(avgPct, scale)
+
+    return generateWhatsAppMessage({
+      student: selected,
+      termTitle,
+      total,
+      avgPct,
+      gpa,
+      grade,
+      merit: ranks[selected.id],
+      schoolName: school.name
+    })
+  }, [selected, classConfig, school, scale, term, ranks])
 
   if (!classConfig || !scale || scale.length === 0 || !school) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>
@@ -425,6 +582,16 @@ export default function ReportCard() {
             </select>
           )}
           <div className="flex flex-wrap items-center gap-3 ml-auto">
+            {!batch && selected && (
+              <button
+                type="button"
+                onClick={() => setShowWaModal(true)}
+                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100"
+              >
+                <span>📲</span>
+                <span>অভিভাবক বার্তা (WhatsApp)</span>
+              </button>
+            )}
             <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
               <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="rounded border-bd-green-300 text-bd-green-700 focus:ring-bd-green-500" />
               ব্যাচ প্রিন্ট (পুরো ক্লাস)
@@ -443,6 +610,90 @@ export default function ReportCard() {
           </p>
         )}
       </div>
+
+      {/* WhatsApp / SMS Parent Notification Modal */}
+      {showWaModal && selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm no-print">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">📲</span>
+                <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">অভিভাবক নোটিফিকেশন (WhatsApp / SMS)</h3>
+              </div>
+              <button
+                onClick={() => setShowWaModal(false)}
+                className="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  অভিভাবকের ফোন নম্বর (WhatsApp):
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={waPhone}
+                    onChange={(e) => setWaPhone(e.target.value)}
+                    placeholder="যেমন: 01712345678"
+                    className="glass-input flex-1 text-sm font-mono"
+                  />
+                  {selected.phone && (
+                    <span className="text-xs text-bd-green-700 font-medium whitespace-nowrap">✓ রজিস্টার্ড নম্বর</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-xs font-semibold text-gray-700">
+                    মেসেজ প্রিভিউ ({termLabel}):
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(waMessage)
+                      setCopied(true)
+                      setTimeout(() => setCopied(false), 2000)
+                    }}
+                    className="text-xs text-bd-green-700 hover:text-bd-green-900 font-semibold"
+                  >
+                    {copied ? '✓ কপি হয়েছে!' : '📋 মেসেজ কপি করুন'}
+                  </button>
+                </div>
+                <textarea
+                  readOnly
+                  rows={8}
+                  value={waMessage}
+                  className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 leading-relaxed focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setShowWaModal(false)}
+                  className="btn-secondary text-xs sm:text-sm"
+                >
+                  বন্ধ করুন
+                </button>
+                <a
+                  href={`https://wa.me/${waPhone.replace(/[^0-9]/g, '') ? (waPhone.replace(/[^0-9]/g, '').startsWith('88') ? waPhone.replace(/[^0-9]/g, '') : '88' + waPhone.replace(/[^0-9]/g, '')) : ''}?text=${encodeURIComponent(waMessage)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white border-transparent"
+                >
+                  <span>💬</span>
+                  <span>WhatsApp এ পাঠান</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 space-y-6">
         {visible.map((s) => (

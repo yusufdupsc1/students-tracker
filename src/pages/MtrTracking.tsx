@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router-dom'
 import { db } from '../db/schema'
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback'
 import { useAuth } from '../contexts/AuthContext'
@@ -21,13 +22,14 @@ const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
   { classId: 5, skill: 'englishReading', label: '৫ম শ্রেণি (ইংরেজি)' }
 ]
 
-function defaultRecord(s: Student): MTRRecord {
+function defaultRecord(s: Student, phase: 'baseline' | 'midline' | 'endline' = 'baseline'): MTRRecord {
   return {
     schoolId: SCHOOL_ID,
-    id: `${s.classId}_${s.roll}`,
+    id: `${s.classId}_${s.roll}_${phase}`,
     studentId: s.id,
     classId: s.classId,
     roll: s.roll,
+    phase,
     banglaReading: 'unassessed',
     mathFourRules: 'unassessed',
     englishReading: 'unassessed'
@@ -70,6 +72,7 @@ export default function MTRTracking() {
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [tab, setTab] = useState<'entry' | 'summary' | 'official'>('entry')
   const [classId, setClassId] = useState(1)
+  const [phase, setPhase] = useState<'baseline' | 'midline' | 'endline'>('baseline')
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as any[])
   const [savedAt, setSavedAt] = useState(0)
   const [printing, setPrinting] = useState(false)
@@ -92,27 +95,28 @@ export default function MTRTracking() {
     [mtrAll, classId]
   )
 
-  // Local editable mirror (snappy UI), re-synced on class change.
-  // Rebuilt from scratch whenever the class roster or saved records change so
-  // added students appear and deleted students can never be resurrected by a
-  // later bulkPut of a stale mirror.
+  // Local editable mirror (snappy UI), re-synced on class or phase change.
   const [records, setRecords] = useState<Record<string, MTRRecord>>({})
   const lastClass = useRef<string>('')
   useEffect(() => {
     if (!studentsInClass || !mtrInClass) return
     const rosterKey = studentsInClass.map((s) => s.id).join(',')
-    const savedKey = mtrInClass.map((r) => `${r.studentId}:${r.banglaReading},${r.mathFourRules},${r.englishReading}`).join('|')
-    const fingerprint = `${classId}#${rosterKey}#${savedKey}`
+    const savedKey = mtrInClass
+      .filter((r) => (r.phase === phase) || (!r.phase && phase === 'baseline'))
+      .map((r) => `${r.studentId}:${r.banglaReading},${r.mathFourRules},${r.englishReading}`).join('|')
+    const fingerprint = `${classId}#${phase}#${rosterKey}#${savedKey}`
     if (lastClass.current !== fingerprint) {
       const map: Record<string, MTRRecord> = {}
       for (const s of studentsInClass) {
-        const existing = mtrInClass.find((r) => r.studentId === s.id)
-        map[s.id] = existing ?? defaultRecord(s)
+        const existing = mtrInClass.find(
+          (r) => r.studentId === s.id && ((r.phase === phase) || (!r.phase && phase === 'baseline'))
+        )
+        map[s.id] = existing ?? defaultRecord(s, phase)
       }
       setRecords(map)
       lastClass.current = fingerprint
     }
-  }, [studentsInClass, mtrInClass, classId])
+  }, [studentsInClass, mtrInClass, classId, phase])
 
   const saveRecords = useDebouncedCallback((all: Record<string, MTRRecord>) => {
     // Stamp schoolId so records saved from older in-memory defaults stay
@@ -122,17 +126,28 @@ export default function MTRTracking() {
   }, 500)
 
   const setSkill = (studentId: string, key: SkillKey, val: MTRSkillStatus) => {
-    const next = { ...records, [studentId]: { ...records[studentId], [key]: val } }
+    const prev = records[studentId] || defaultRecord(studentsInClass.find(s => s.id === studentId)!, phase)
+    const updated: MTRRecord = {
+      ...prev,
+      id: `${prev.classId}_${prev.roll}_${phase}`,
+      phase,
+      [key]: val
+    }
+    const next = { ...records, [studentId]: updated }
     setRecords(next)
     saveRecords(next)
   }
 
-  // Summary across all classes, derived from live data.
+  // Summary across all classes, derived from live data for active phase.
   const mtrMap = useMemo(() => {
     const map: Record<string, MTRRecord> = {}
-    for (const r of mtrAll ?? []) map[r.studentId] = r
+    for (const r of mtrAll ?? []) {
+      if ((r.phase === phase) || (!r.phase && phase === 'baseline')) {
+        map[r.studentId] = r
+      }
+    }
     return map
-  }, [mtrAll])
+  }, [mtrAll, phase])
 
   function skillCounts(cid: number, skill: SkillKey) {
     const list = (studentsAll ?? []).filter((s) => s.classId === cid)
@@ -140,7 +155,7 @@ export default function MTRTracking() {
     let no = 0
     let unassessed = 0
     for (const s of list) {
-      const st = (mtrMap[s.id] ?? defaultRecord(s))[skill]
+      const st = (mtrMap[s.id] ?? defaultRecord(s, phase))[skill]
       if (st === 'yes') yes++
       else if (st === 'no') no++
       else unassessed++
@@ -191,25 +206,68 @@ export default function MTRTracking() {
 
   return (
     <div>
-      <h1 className="text-3xl font-heading font-bold text-bd-green-900 mb-4 tracking-tight">Progress ট্র্যাকিং</h1>
-
-      {/* Tabs */}
-      <div className="no-print mt-3 flex flex-wrap gap-2">
-        {[
-          { k: 'entry', label: 'মূল্যায়ন এন্ট্রি' },
-          { k: 'summary', label: 'সারসংক্ষেপ' },
-          { k: 'official', label: 'সরকারি ফর্ম' }
-        ].map((t) => (
-          <button
-            key={t.k}
-            onClick={() => setTab(t.k as 'entry' | 'summary' | 'official')}
-            className={`px-5 py-2.5 rounded-xl text-sm font-medium border transition-all duration-200 ${
-              tab === t.k ? 'tab-active' : 'tab-inactive'
-            }`}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">Progress ট্র্যাকিং (MTR & FLN)</h1>
+          <p className="text-xs text-gray-500 mt-0.5">জাতীয় প্রাথমিক শিক্ষাক্রম ও FLN নির্দেশিকা অনুযায়ী তিন প্রান্তিকের শিখন অগ্রগতি</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/app/skill-gap"
+            className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-bd-green-50 text-bd-green-800 border-bd-green-300 hover:bg-bd-green-100 font-semibold"
           >
-            {t.label}
-          </button>
-        ))}
+            <span>🎯</span>
+            <span>স্কিল-গ্যাপ হিটম্যাপ</span>
+          </Link>
+          <Link
+            to="/app/data-entry"
+            className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 font-semibold"
+          >
+            <span>📋</span>
+            <span>এন্ট্রি ককপিট</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Tabs & Phase Selector */}
+      <div className="no-print mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { k: 'entry', label: 'মূল্যায়ন এন্ট্রি' },
+            { k: 'summary', label: 'সারসংক্ষেপ' },
+            { k: 'official', label: 'সরকারি ফর্ম' }
+          ].map((t) => (
+            <button
+              key={t.k}
+              onClick={() => setTab(t.k as 'entry' | 'summary' | 'official')}
+              className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 ${
+                tab === t.k ? 'tab-active' : 'tab-inactive'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* FLN Phase Pills */}
+        <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
+          {[
+            { p: 'baseline', label: '১ম / Baseline' },
+            { p: 'midline', label: '২য় / Midline' },
+            { p: 'endline', label: '৩য় / Endline' }
+          ].map((item) => (
+            <button
+              key={item.p}
+              type="button"
+              onClick={() => setPhase(item.p as any)}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all ${
+                phase === item.p ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'entry' && (

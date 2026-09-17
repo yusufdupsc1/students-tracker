@@ -19,6 +19,8 @@ const PRIMARY_NAV: NavItem[] = [
 ]
 
 const SHEET_NAV: NavItem[] = [
+  { to: '/app/skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', icon: '🎯' },
+  { to: '/app/data-entry', label: 'এন্ট্রি ককপিট', icon: '📋' },
   { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: '⬢' },
   { to: '/app/qr-ids', label: 'QR আইডি', icon: '⬣' },
   { to: '/app/import', label: 'ইমপোর্ট ও ব্যাকআপ', icon: '⤓' },

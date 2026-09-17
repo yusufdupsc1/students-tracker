@@ -109,11 +109,12 @@ export async function seedDatabase(): Promise<boolean> {
   if (existing > 0) {
     console.warn(`[Seed] Collapsed database detected (${existing} class rows) — clearing and reseeding`)
     preserveSchool = await db.school.get('school')
-    await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, async () => {
+    await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, db.flnPhases, async () => {
       await db.gradingScale.clear()
       await db.classes.clear()
       await db.students.clear()
       await db.mtrRecords.clear()
+      await db.flnPhases.clear()
     })
   }
 

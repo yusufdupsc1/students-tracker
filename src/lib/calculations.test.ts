@@ -6,7 +6,11 @@ import {
   lookupGpaAndGrade,
   passThreshold,
   calculateResult,
-  calculateMeritRank
+  calculateMeritRank,
+  calculateAnnualSummary,
+  calculateAnnualMeritRank,
+  generateAutoRemarks,
+  generateWhatsAppMessage
 } from './calculations'
 import type { Student, ClassConfig, GradingScaleRow } from '../types'
 
@@ -142,3 +146,128 @@ describe('lookupGpaAndGrade (defensive)', () => {
     expect(ranks['1_3']).toBe(4)
   })
 })
+
+describe('calculateAnnualSummary', () => {
+  const cc = classConfig([
+    { name: 'বাংলা', fullMarks: 50 },
+    { name: 'English', fullMarks: 50 },
+    { name: 'গণিত', fullMarks: 50 }
+  ])
+
+  it('computes weighted average across terms with Policy A fail check', () => {
+    const s: Student = {
+      schoolId: 'test',
+      id: '1_1',
+      classId: 1,
+      roll: 1,
+      name: 'Test Student',
+      marks: { বাংলা: 40, English: 40, গণিত: 40 }, // term1: 80%
+      termMarks: {
+        term1: { বাংলা: 40, English: 40, গণিত: 40 }, // 80%
+        term2: { বাংলা: 50, English: 50, গণিত: 50 }, // 100%
+        term3: { বাংলা: null, English: null, গণিত: null } // Incomplete
+      }
+    }
+
+    const summary = calculateAnnualSummary(s, cc, SCALE, { term1: 50, term2: 50, term3: 0 })
+    // Weighted avg = (80 * 50 + 100 * 50) / 100 = 90%
+    expect(summary.weightedAvgPct).toBeCloseTo(90, 1)
+    expect(summary.grade).toBe('A+')
+    expect(summary.gpa).toBe(5)
+    expect(summary.result).toBe('Pass')
+  })
+
+  it('enforces Policy A: fails annual if any active subject in a term failed', () => {
+    const s: Student = {
+      schoolId: 'test',
+      id: '1_2',
+      classId: 1,
+      roll: 2,
+      name: 'Failing Student',
+      marks: { বাংলা: 10, English: 40, গণিত: 40 }, // term1 বাংলা < 33% = Fail
+      termMarks: {
+        term1: { বাংলা: 10, English: 40, গণিত: 40 },
+        term2: { বাংলা: 50, English: 50, গণিত: 50 }
+      }
+    }
+
+    const summary = calculateAnnualSummary(s, cc, SCALE)
+    expect(summary.result).toBe('Fail')
+    expect(summary.grade).toBe('F')
+    expect(summary.gpa).toBe(0)
+  })
+})
+
+describe('calculateAnnualMeritRank', () => {
+  const cc = classConfig([
+    { name: 'বাংলা', fullMarks: 50 },
+    { name: 'গণিত', fullMarks: 50 }
+  ])
+
+  it('ranks students correctly by annual weighted average', () => {
+    const s1: Student = {
+      schoolId: 'test',
+      id: '1_1',
+      classId: 1,
+      roll: 1,
+      name: 'First',
+      marks: {},
+      termMarks: {
+        term1: { বাংলা: 45, গণিত: 45 } // 90%
+      }
+    }
+    const s2: Student = {
+      schoolId: 'test',
+      id: '1_2',
+      classId: 1,
+      roll: 2,
+      name: 'Second',
+      marks: {},
+      termMarks: {
+        term1: { বাংলা: 35, গণিত: 35 } // 70%
+      }
+    }
+
+    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE)
+    expect(ranks['1_1']).toBe(1)
+    expect(ranks['1_2']).toBe(2)
+  })
+})
+
+describe('generateAutoRemarks', () => {
+  it('generates appropriate remarks based on result, grade, and weakest subject', () => {
+    const passRemark = generateAutoRemarks({ grade: 'A+', gpa: 5, weakestSubject: 'বাংলা' })
+    expect(passRemark).toContain('মেধা')
+
+    const failRemark = generateAutoRemarks({ grade: 'F', gpa: 0, weakestSubject: 'গণিত' })
+    expect(failRemark).toContain('গণিত')
+  })
+})
+
+describe('generateWhatsAppMessage', () => {
+  it('formats Bangla SMS message accurately', () => {
+    const s: Student = {
+      schoolId: 'test',
+      id: '1_1',
+      classId: 1,
+      roll: 5,
+      name: 'আরিফুল ইসলাম',
+      marks: {}
+    }
+    const msg = generateWhatsAppMessage({
+      student: s,
+      termTitle: '১ম প্রান্তিক',
+      total: 285,
+      avgPct: 95.0,
+      gpa: 5.0,
+      grade: 'A+',
+      merit: 1
+    })
+
+    expect(msg).toContain('আরিফুল ইসলাম')
+    expect(msg).toContain('১ম প্রান্তিক')
+    expect(msg).toContain('জিপিএ (GPA): ৫.০০')
+    expect(msg).toContain('১তম')
+  })
+})
+

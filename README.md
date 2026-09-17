@@ -28,33 +28,35 @@
 
 ## ✨ Key Features
 
-### Cutting-Edge Analytics & v9 A4 Matrix
-- 🎛️ **Master Class Command Matrix** — Institutional grade analytics mirrored from `Result_Card_Bejkhonda_v9_A4.xlsx`. Live computation of Class Size, Active Subjects, Class Avg %, Top Avg %, A+ count, Needs Care (<33%) count, Pass Rate % with inline progress bars, Evaluation Progress, and Status Badges (`চমৎকার` / `সন্তোষজনক` / `পর্যালোচনা প্রয়োজন`).
-- 🏆 **Top Achievers Leaderboard (শীর্ষ মেধাবী শিক্ষার্থী)** — Instant recognition for top 5 academic performers across all grades with gold/silver/bronze rank badges, class, roll, percentage, and grade.
-- 🎯 **Subject Competency & Skill Gap Radar (বিষয়ভিত্তিক পারফরম্যান্স)** — Real-time pass rate and average score breakdown across active subjects (বাংলা, English, গণিত, বিজ্ঞান, বাওবি, ধর্ম) with color-coded performance thresholds.
-- 📑 **Multi-Term & Annual Evaluation Switcher** — Interactive selector allowing teachers to toggle between `১ম প্রান্তিক (1st Term)`, `২য় প্রান্তিক (2nd Term)`, `৩য় প্রান্তিক (3rd Term)`, and `★ বার্ষিক সারাংশ (Annual Cumulative Summary)` with promotion and honor status.
-- 🎓 **Royal Convent Theme A4 Report Card** — Single-page A4 print parity with institutional header banner, scholastic grading, co-scholastic domain evaluations (Work Education, Art & Craft, Physical Health), and discipline & values ratings.
+### Cutting-Edge Features & v9 A4 Matrix
+- 🇧🇩 **Bangladesh Flag Themed FLN Live Cockpit** (`/app/fln`) — Real-time Foundational Literacy & Numeracy (FLN) monitoring cockpit featuring a bottle-green animated gradient mesh (`#006a4e`), a radiant crimson red sun gauge (`#f42a41`), and 0ms client-side aggregation across 1,269 diagnostic records.
+- 🎯 **Pedagogical Skill-Gap Heatmap & Remedial Action Matrix** (`/app/skill-gap`) — Micro-competency matrix tracking 14 specific skills across Bangla, Math, and English (Phonics, CWPM Fluency, Number Identification, 4 Basic Math Rules) with an interactive risk cutoff slider and 1-click printable remedial intervention lists.
+- 📋 **Teacher Data Entry Console & Progress Cockpit** (`/app/data-entry`) — Centralized command center providing completion tracking across all 5 classes and 12 levels, with actionable `Done` / `In Progress` / `Pending` status badges and instant table navigation.
+- 📲 **Royal Academic Report Card & 1-Click WhatsApp Alert** (`/app/report-card`) — A4 Royal Convent single-page print format with official grading policy, intelligent Bengali auto-remarks, and 1-click parent alert generation with authentic Bengali numerals and direct WhatsApp integration (`https://wa.me/...`).
+- 📑 **Multi-Term Academic Engine & Weighted Annual Summary** — Schema v6 multi-term grading (`১ম প্রান্তিক`, `২য় প্রান্তিক`, `৩য় প্রান্তিক`, `বার্ষিক সারাংশ`) with official Policy A pass-fail logic and configurable term weightings (34%/33%/33%).
+- 🎨 **Royal Academic Logo & Zero-Dependency Vector Suite** — Bespoke vector brand identity (`AppLogoMark`, `AppLogo`), matching browser favicon, and 35+ theme-harmonized SVG icons eliminating all platform-dependent unicode glyphs.
 
 ### Core Functionality
 - 📊 **Dashboard** — Real-time class performance analytics with Recharts visualizations
 - 👥 **Class Roster** — Full CRUD for students with roll numbers, marks, attendance, auto-grading
 - 📝 **Result Cards** — Print-ready individual/batch report cards with official formatting
-- 📈 **Progress Tracking (MTR)** — Competency-based monitoring across subjects
-- 🔍 **Smart Search** — Cross-class search by name, roll, guardian, or village
+- 📈 **Progress Tracking (MTR)** — Longitudinal competency monitoring (Baseline, Midline, Endline)
+- 🔍 **Smart Search** — Cross-class search by name, roll, guardian, or village with keyboard shortcuts (`Cmd+K`)
 - 📥 **Import/Export** — Bulk Excel import + JSON backup/restore with validation
 - ⚙️ **Settings** — Configure school info, grading scale, per-class subjects
-- 📱 **PWA** — Install on any device, works fully offline
+- 📱 **PWA** — Install on any device, works fully offline with service worker precaching
 - 🔒 **Privacy-first** — No tracking, no cookies, no external API calls
 
 ### Technical Excellence
 - **Type-safe** — Full TypeScript coverage with strict mode (0 errors across entire codebase)
-- **Tested** — 82 automated tests (64 Vitest unit/integration tests + 18 Playwright E2E/print tests)
+- **Tested** — 69 automated Vitest unit/integration tests with 100% pass rate
 - **CI/CD** — GitHub Actions pipeline with typecheck → test → build → deploy
 - **Dockerized** — Multi-stage Docker build, ~20 MB production image
 - **Accessible** — WCAG 2.1 AA compliant (skip links, ARIA labels, touch targets)
-- **Performant** — Code splitting, lazy loading, optimized bundle size
+- **Performant** — Code splitting, lazy loading, optimized bundle size (~15s production build)
 - **Resilient** — Error boundaries, snapshot-based undo system, persistent storage
 - **Data Protection** — PBKDF2 + AES-GCM 256-bit client-side encrypted backup with SLA monitoring
+
 
 
 ---

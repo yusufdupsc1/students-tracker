@@ -237,13 +237,16 @@ export default function FLNCommandCenter() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium shadow-sm">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium shadow-sm shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>লাইভ ডেটা • লোকাল DB</span>
             </div>
-            <div className="text-sm font-semibold text-slate-700 bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200">
-              সময়: {bnTime}
+            <div className="text-sm font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
+              <span className="text-slate-500 text-xs mr-1 font-normal">সময়:</span>
+              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 inline-block w-[66px] text-center tracking-tight">
+                {bnTime}
+              </span>
             </div>
           </div>
         </div>

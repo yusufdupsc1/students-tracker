@@ -92,12 +92,14 @@ body,
   font-variant-ligatures: common-ligatures;
 }
 
-/* Prevent iOS zoom on input focus (16px minimum) */
+/* Prevent OS dark-mode bleed-through and enforce crisp contrast */
 input,
 select,
 textarea {
   font-family: inherit;
-  font-size: 16px;
+  font-size: 14px;
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
 /* ==========================================================================

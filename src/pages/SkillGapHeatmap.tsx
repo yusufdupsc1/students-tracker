@@ -198,9 +198,9 @@ export default function SkillGapHeatmap() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="skill-gap-print-page space-y-4 print:space-y-2">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 print:hidden">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold mb-2">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -213,7 +213,7 @@ export default function SkillGapHeatmap() {
             {school?.name || 'বিদ্যালয়'} • প্রতিটি সাব-টাস্কে কত% শিক্ষার্থী ঝুঁকিপূর্ণ (at-risk) অঞ্চলে রয়েছে — সরাসরি রিমিডিয়াল ইন্টারভেনশন গাইড।
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 no-print">
           <Link
             to="/app/data-entry"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"
@@ -231,8 +231,30 @@ export default function SkillGapHeatmap() {
         </div>
       </div>
 
-      {/* Control Panel: Subject + Phase + Cutoff */}
-      <div className="glass-card p-3 sm:p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      {/* Print-Only Official Header Banner */}
+      <div className="hidden print:block border-b border-gray-300 pb-1.5 mb-1.5">
+        <div className="flex justify-between items-center text-xs text-gray-700">
+          <div>
+            <span className="font-bold text-gray-900 text-sm">{school?.name || 'বিদ্যালয়'}</span>
+            <span className="text-gray-500 ml-1.5">({school?.upazila ? `${school.upazila}, ` : ''}{school?.district || 'বাংলাদেশ'})</span>
+          </div>
+          <div className="font-semibold text-bd-green-900 text-xs">
+            EGRA/EGMA স্কিল-গ্যাপ ডায়াগনস্টিক রিপোর্ট • ২০২৬
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5 text-[10.5px] text-gray-600 mt-0.5">
+          <span>বিষয়: <b className="text-gray-900">{activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'}</b></span>
+          <span>•</span>
+          <span>পর্যায়: <b className="text-gray-900">{phase === 'baseline' ? '১ম (বেইজলাইন)' : phase === 'midline' ? '২য় (মিডলাইন)' : '৩য় (এন্ডলাইন)'}</b></span>
+          <span>•</span>
+          <span>কাটঅফ: <b className="text-gray-900">&lt; {toBn(cutoff)}%</b></span>
+          <span>•</span>
+          <span>মূল্যায়নকৃত শিক্ষার্থী: <b className="text-gray-900">{toBn(students?.length ?? 0)} জন</b></span>
+        </div>
+      </div>
+
+      {/* Control Panel: Subject + Phase + Cutoff (Hidden in print) */}
+      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         {/* Subject tabs */}
         <div className="flex items-center gap-1 p-1 bg-gray-100/90 rounded-xl">
           {[
@@ -297,7 +319,7 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Heatmap Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-gray-600 px-1">
+      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-[10px] font-medium text-gray-600 px-1 print:py-0">
         <span className="font-semibold text-gray-700">ব্যান্ড নির্দেশিকা:</span>
         <div className="flex items-center gap-1.5">
           <CheckCircleIcon className="w-4 h-4 text-emerald-600" />
@@ -314,19 +336,19 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Main Heatmap Matrix Table */}
-      <div className="glass-card border border-gray-200/90 bg-white rounded-2xl overflow-hidden shadow-sm">
+      <div className="glass-card border border-gray-200/90 bg-white rounded-2xl print:rounded-lg overflow-hidden shadow-sm print:shadow-none">
         <div className="overflow-x-auto">
           <table className="w-full text-center border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-700">
-                <th className="py-3.5 px-4 text-left font-bold min-w-[120px]">শ্রেণি</th>
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-[10px]">শ্রেণি</th>
                 {subtasks.map((st) => (
-                  <th key={st.key} className="py-3.5 px-3 font-semibold min-w-[110px]">
+                  <th key={st.key} className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[100px] print:min-w-0 print:text-[9.5px]">
                     <div>{st.label}</div>
-                    <div className="text-[10px] text-gray-400 font-normal mt-0.5">পূর্ণমান: {st.maxScore}</div>
+                    <div className="text-[10px] print:text-[8.5px] text-gray-400 font-normal mt-0.5">পূর্ণমান: {st.maxScore}</div>
                   </th>
                 ))}
-                <th className="py-3.5 px-4 font-bold text-gray-900 bg-gray-100/80 min-w-[110px]">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 bg-gray-100/80 min-w-[100px] print:min-w-0 print:text-[10px]">
                   গড় ঝুঁকিপূর্ণ %
                 </th>
               </tr>
@@ -334,31 +356,31 @@ export default function SkillGapHeatmap() {
             <tbody className="divide-y divide-gray-100">
               {heatmapData.map((row) => (
                 <tr key={row.cls.id} className="hover:bg-gray-50/40 transition-colors">
-                  <td className="py-3.5 px-4 text-left font-bold text-gray-900">
+                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 print:text-[10.5px]">
                     {row.cls.name} শ্রেণি
-                    <div className="text-[11px] font-normal text-gray-400">{toBn(row.count)} শিক্ষার্থী</div>
+                    <div className="text-[11px] print:text-[9px] font-normal text-gray-400">{toBn(row.count)} শিক্ষার্থী</div>
                   </td>
                   {subtasks.map((st) => {
                     const taskStat = row.tasks[st.key]
                     const pct = taskStat?.pct ?? 0
                     return (
-                      <td key={st.key} className="p-2">
+                      <td key={st.key} className="p-2 print:p-0.5">
                         <div
-                          className={`py-2 px-2.5 rounded-xl transition-all duration-200 ${getHeatColor(
+                          className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md transition-all duration-200 ${getHeatColor(
                             pct
                           )}`}
                         >
-                          <div className="text-sm font-heading">{toBn(pct)}%</div>
-                          <div className="text-[10px] opacity-80 mt-0.5">
+                          <div className="text-sm print:text-xs font-heading font-semibold">{toBn(pct)}%</div>
+                          <div className="text-[10px] print:text-[8.5px] opacity-80 mt-0.5">
                             {toBn(taskStat?.atRiskCount ?? 0)} জন
                           </div>
                         </div>
                       </td>
                     )
                   })}
-                  <td className="p-2 bg-gray-50/60">
+                  <td className="p-2 print:p-0.5 bg-gray-50/60">
                     <div
-                      className={`py-2 px-2.5 rounded-xl font-bold font-heading text-sm ${getHeatColor(
+                      className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md font-bold font-heading text-sm print:text-xs ${getHeatColor(
                         row.avgRiskPct
                       )}`}
                     >
@@ -371,20 +393,20 @@ export default function SkillGapHeatmap() {
             {/* School Overall Aggregate Footer */}
             <tfoot>
               <tr className="bg-gray-100/90 border-t-2 border-gray-300 text-gray-900 font-bold">
-                <td className="py-3.5 px-4 text-left">
+                <td className="py-2.5 px-3.5 print:py-1 print:px-1.5 text-left print:text-[10.5px]">
                   বিদ্যালয় সার্বিক গড়
                 </td>
                 {subtasks.map((st) => {
                   const avg = schoolAggregates.tasks[st.key] ?? 0
                   return (
-                    <td key={st.key} className="p-2">
-                      <div className={`py-1.5 px-2 rounded-lg text-xs ${getHeatColor(avg)}`}>
+                    <td key={st.key} className="p-2 print:p-0.5">
+                      <div className={`py-1 px-1.5 print:py-0.5 print:px-1 rounded-lg text-xs print:text-[10px] ${getHeatColor(avg)}`}>
                         {toBn(avg)}%
                       </div>
                     </td>
                   )
                 })}
-                <td className="p-2 bg-gray-200/80 text-center font-heading text-base font-bold">
+                <td className="p-2 print:p-0.5 bg-gray-200/80 text-center font-heading text-sm print:text-xs font-bold">
                   {toBn(schoolAggregates.overallRiskPct)}%
                 </td>
               </tr>
@@ -394,33 +416,33 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Pedagogical Remedial Guidance Card */}
-      <div className="glass-card border border-amber-200 bg-amber-50/40 p-5 rounded-2xl">
+      <div className="glass-card border border-amber-200 bg-amber-50/40 p-4 print:p-2 rounded-2xl print:rounded-lg">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
-            <SparklesIcon size={18} className="text-white" />
+          <div className="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm print:hidden">
+            <SparklesIcon size={16} className="text-white" />
           </div>
-          <div className="space-y-3 w-full">
+          <div className="space-y-2.5 print:space-y-1 w-full">
             <div>
-              <h2 className="text-base font-heading font-bold text-amber-950">
+              <h2 className="text-sm sm:text-base print:text-xs font-heading font-bold text-amber-950">
                 শিক্ষক পরামর্শ ও রিমিডিয়াল ইন্টারভেনশন অ্যাকশন প্ল্যান
               </h2>
-              <p className="text-xs text-amber-800/80 mt-0.5">
+              <p className="text-xs print:text-[9.5px] text-amber-800/80 mt-0.5">
                 হিটম্যাপ অ্যানালিটিক্স থেকে শনাক্তকৃত অগ্রাধিকার দুর্বলতা ও শ্রেণিকক্ষ সমাধান:
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-2.5 print:gap-1.5 pt-0.5">
               {vulnerableSkills.map((v, i) => (
-                <div key={i} className="bg-white/80 border border-amber-200/80 p-3 rounded-xl shadow-2xs">
+                <div key={i} className="bg-white/80 border border-amber-200/80 p-2.5 print:p-1.5 rounded-xl print:rounded-md shadow-2xs print:shadow-none">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-900">
+                    <span className="text-xs print:text-[10px] font-bold text-gray-900">
                       {v.className} শ্রেণি • {v.skill}
                     </span>
-                    <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-xs print:text-[9px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 print:py-0 rounded-full border border-rose-200">
                       {toBn(v.pct)}% ঝুঁকিপূর্ণ
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600 mt-1.5">
+                  <p className="text-xs print:text-[9px] text-gray-600 mt-1 print:mt-0.5 leading-snug">
                     {v.skill.includes('ধ্বনি') || v.skill.includes('Letter')
                       ? 'ফ্ল্যাশ কার্ড ও ধ্বনি-ভিত্তিক খেলায় প্রতিদিন প্রথম ১৫ মিনিট জোর দিন।'
                       : v.skill.includes('স্থানীয় মান')

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Student, TermKey } from '../types'
 import { getStudentTermMarks } from '../lib/calculations'
+import { CloseIcon, CheckIcon, UserPlusIcon } from './Icons'
 
 export type FormState = {
   id: string | null
@@ -71,6 +72,14 @@ export function studentToForm(s: Student, active: { name: string }[], term?: Ter
   }
 }
 
+const inputClass =
+  'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs'
+
+const selectClass =
+  'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs'
+
+const labelClass = 'text-xs font-semibold text-gray-700'
+
 export function StudentFormModal({
   form,
   setForm,
@@ -88,7 +97,8 @@ export function StudentFormModal({
   error: string
   classNames?: Record<number, string>
 }) {
-  const setMark = (name: string, value: string) => setForm({ ...form, marks: { ...form.marks, [name]: value } })
+  const setMark = (name: string, value: string) =>
+    setForm({ ...form, marks: { ...form.marks, [name]: value } })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,249 +116,337 @@ export function StudentFormModal({
         .sort((a, b) => a - b)
     : Array.from({ length: 12 }, (_, i) => i + 1)
 
+  const classNameText = classNames?.[form.classId] ?? `শ্রেণি ${form.classId}`
+
   return (
-    <div className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-black/40 p-0 md:p-4">
-      <div className="bg-white w-full md:max-w-2xl md:rounded-xl rounded-t-xl max-h-[95vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-          <h2 className="text-lg font-heading font-semibold text-bd-green-900">
-            {form.id ? 'শিক্ষার্থী সম্পাদনা' : 'নতুন শিক্ষার্থী'}{' '}
-            {classNames ? `— ${classNames[form.classId] ?? `ক্লাস ${form.classId}`}` : ''}
-          </h2>
-          <button onClick={onClose} className="text-gray-500 text-2xl leading-none px-2" aria-label="বন্ধ করুন">
-            ×
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[92vh] overflow-hidden my-auto">
+        {/* Modal Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gradient-to-r from-bd-green-50/70 via-white to-white">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-bd-green-100 text-bd-green-800 flex items-center justify-center shrink-0 border border-bd-green-200">
+              <UserPlusIcon size={16} />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug">
+                {form.id ? 'শিক্ষার্থী তথ্য সম্পাদনা' : 'নতুন শিক্ষার্থী নিবন্ধন'}
+              </h2>
+              <p className="text-xs text-gray-500 font-medium">
+                {classNameText} {form.roll ? `• রোল: ${form.roll}` : ''} {form.name ? `(${form.name})` : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            aria-label="বন্ধ করুন"
+          >
+            <CloseIcon size={18} />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-4 py-3 space-y-4">
-          {/* Academic core */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">ক্লাস *</span>
-              <select
-                value={String(form.classId)}
-                onChange={(e) => setForm({ ...form, classId: Number(e.target.value) })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                {classOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {classNames?.[c] ?? `ক্লাস ${c}`} ({c})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">রোল *</span>
-              <input
-                type="number"
-                min={1}
-                inputMode="numeric"
-                value={form.roll}
-                onChange={(e) => setForm({ ...form, roll: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="1"
-              />
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">শাখা (Section)</span>
-              <select
-                value={form.section}
-                onChange={(e) => setForm({ ...form, section: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="ক">ক</option>
-                <option value="খ">খ</option>
-                <option value="গ">গ</option>
-                <option value="A">A</option>
-                <option value="B">B</option>
-                <option value="C">C</option>
-              </select>
-            </label>
+        {/* Modal Scrollable Body */}
+        <div className="overflow-y-auto px-5 py-4 space-y-4 max-h-[calc(92vh-130px)]">
+          {error && (
+            <div className="rounded-xl bg-bd-red-50 border border-bd-red-200 text-bd-red-700 text-xs font-semibold p-3 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-bd-red-500 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Section 1: Academic Information */}
+          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
+            <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
+              <span>১. প্রাতিষ্ঠানিক তথ্য</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <label className="block">
+                <span className={labelClass}>শ্রেণি *</span>
+                <select
+                  value={String(form.classId)}
+                  onChange={(e) => setForm({ ...form, classId: Number(e.target.value) })}
+                  className={selectClass}
+                >
+                  {classOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {classNames?.[c] ?? `ক্লাস ${c}`} ({c})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>রোল নম্বর *</span>
+                <input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={form.roll}
+                  onChange={(e) => setForm({ ...form, roll: e.target.value })}
+                  className={inputClass}
+                  placeholder="যেমন: ১"
+                />
+              </label>
+
+              <label className="block col-span-2 sm:col-span-1">
+                <span className={labelClass}>শাখা (Section)</span>
+                <select
+                  value={form.section}
+                  onChange={(e) => setForm({ ...form, section: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="">— প্রযোজ্য নয় —</option>
+                  <option value="ক">ক শাখা</option>
+                  <option value="খ">খ শাখা</option>
+                  <option value="গ">গ শাখা</option>
+                  <option value="A">Section A</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                </select>
+              </label>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">গ্রুপ (9-12)</span>
-              <select
-                value={form.group}
-                onChange={(e) => setForm({ ...form, group: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="Science">Science</option>
-                <option value="Arts">Arts</option>
-                <option value="Commerce">Commerce</option>
-                <option value="General">General</option>
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">লিঙ্গ</span>
-              <select
-                value={form.gender}
-                onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="male">ছেলে</option>
-                <option value="female">মেয়ে</option>
-                <option value="other">অন্যান্য</option>
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">জন্ম তারিখ</span>
+          {/* Section 2: Personal & Contact Information */}
+          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
+            <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
+              <span>২. শিক্ষার্থীর ব্যক্তিগত ও যোগাযোগ তথ্য</span>
+            </div>
+
+            {/* Name */}
+            <label className="block">
+              <span className={labelClass}>শিক্ষার্থীর পূর্ণ নাম *</span>
               <input
-                type="date"
-                value={form.dob}
-                onChange={(e) => setForm({ ...form, dob: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={inputClass}
+                placeholder="যেমন: মোঃ রহিম হাসান"
               />
             </label>
+
+            {/* Gender, DOB, Blood Group */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block">
+                <span className={labelClass}>লিঙ্গ</span>
+                <select
+                  value={form.gender}
+                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="">— নির্বাচন করুন —</option>
+                  <option value="male">ছেলে (Male)</option>
+                  <option value="female">মেয়ে (Female)</option>
+                  <option value="other">অন্যান্য</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>জন্ম তারিখ</span>
+                <input
+                  type="date"
+                  value={form.dob}
+                  onChange={(e) => setForm({ ...form, dob: e.target.value })}
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>রক্তের গ্রুপ</span>
+                <select
+                  value={form.bloodGroup}
+                  onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="">— নির্বাচন করুন —</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
+              </label>
+            </div>
+
+            {/* Guardian & Phone */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block">
+                <span className={labelClass}>অভিভাবকের নাম</span>
+                <input
+                  value={form.guardian}
+                  onChange={(e) => setForm({ ...form, guardian: e.target.value })}
+                  className={inputClass}
+                  placeholder="পিতা / মাতার নাম"
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>মোবাইল নম্বর (SMS/WhatsApp)</span>
+                <input
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className={inputClass}
+                  placeholder="017XXXXXXXX"
+                />
+              </label>
+            </div>
+
+            {/* Village, Religion, Attendance */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block">
+                <span className={labelClass}>গ্রাম / এলাকা</span>
+                <input
+                  value={form.village}
+                  onChange={(e) => setForm({ ...form, village: e.target.value })}
+                  className={inputClass}
+                  placeholder="যেমন: বেজখণ্ড"
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>ধর্ম</span>
+                <select
+                  value={form.religion}
+                  onChange={(e) => setForm({ ...form, religion: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="">— নির্বাচন করুন —</option>
+                  <option value="Islam">ইসলাম (Islam)</option>
+                  <option value="Hindu">হিন্দু (Hindu)</option>
+                  <option value="Christian">খ্রিস্টান (Christian)</option>
+                  <option value="Buddhist">বৌদ্ধ (Buddhist)</option>
+                  <option value="Other">অন্যান্য</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>উপস্থিতির হার (%)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  inputMode="decimal"
+                  value={form.attendance}
+                  onChange={(e) => setForm({ ...form, attendance: e.target.value })}
+                  className={inputClass}
+                  placeholder="যেমন: ৯৫"
+                />
+              </label>
+            </div>
+
+            {/* Address & Group (if 9-12) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block">
+                <span className={labelClass}>বাড়ি / পূর্ণ ঠিকানা</span>
+                <input
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  className={inputClass}
+                  placeholder="বাড়ি নং, রাস্তা, ডাকঘর"
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>বিভাগ / গ্রুপ (৯ম-১২শ শ্রেণি)</span>
+                <select
+                  value={form.group}
+                  onChange={(e) => setForm({ ...form, group: e.target.value })}
+                  className={selectClass}
+                >
+                  <option value="">— প্রযোজ্য নয় —</option>
+                  <option value="General">সাধারণ (General)</option>
+                  <option value="Science">বিজ্ঞান (Science)</option>
+                  <option value="Arts">মানবিক (Humanities)</option>
+                  <option value="Commerce">ব্যবসায় শিক্ষা (Commerce)</option>
+                </select>
+              </label>
+            </div>
           </div>
 
-          <label className="block text-sm">
-            <span className="text-gray-600">নাম *</span>
-            <input
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-              placeholder="মোঃ রহিম"
-            />
-          </label>
+          {/* Section 3: Subject Marks Entry */}
+          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
+                <span>৩. বিষয়ভিত্তিক নম্বর এন্ট্রি</span>
+              </div>
+              <span className="text-[11px] text-gray-500 font-medium">
+                মোট সক্রিয় বিষয়: {active.length} টি
+              </span>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">অভিভাবক</span>
-              <input
-                value={form.guardian}
-                onChange={(e) => setForm({ ...form, guardian: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="পিতার নাম"
-              />
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">ফোন</span>
-              <input
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="01XXXXXXXXX"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">গ্রাম</span>
-              <input
-                value={form.village}
-                onChange={(e) => setForm({ ...form, village: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="বেজখণ্ড"
-              />
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">রক্তের গ্রুপ</span>
-              <select
-                value={form.bloodGroup}
-                onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">ধর্ম</span>
-              <select
-                value={form.religion}
-                onChange={(e) => setForm({ ...form, religion: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 bg-white"
-              >
-                <option value="">—</option>
-                <option value="Islam">Islam</option>
-                <option value="Hindu">Hindu</option>
-                <option value="Christian">Christian</option>
-                <option value="Buddhist">Buddhist</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm">
-              <span className="text-gray-600">উপস্থিতি %</span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                inputMode="decimal"
-                value={form.attendance}
-                onChange={(e) => setForm({ ...form, attendance: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="85"
-              />
-            </label>
-            <label className="text-sm">
-              <span className="text-gray-600">ঠিকানা</span>
-              <input
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-                placeholder="বাড়ি/রাস্তা"
-              />
-            </label>
-          </div>
-
-          <div className="pt-2 border-t border-gray-100">
-            <div className="text-sm font-medium text-gray-700 mb-2">নম্বর (প্রতি বিষয়) — সব ক্লাস 1-12 এর জন্য</div>
             {active.length === 0 ? (
-              <p className="text-xs text-gray-400">এই ক্লাসে কোনো সক্রিয় বিষয় নেই — Settings থেকে বিষয় যোগ করুন।</p>
+              <p className="text-xs text-gray-400 py-2">
+                এই ক্লাসে কোনো সক্রিয় বিষয় নেই — সেটিংস থেকে বিষয় কনফিগার করুন।
+              </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {active.map((s) => {
                   const raw = form.marks[s.name]?.trim() ?? ''
                   const m = raw === '' ? null : Number(raw)
                   const pct = m == null || !Number.isFinite(m) ? null : (m / s.fullMarks) * 100
                   return (
-                    <label key={s.name} className="text-sm">
-                      <span className="text-gray-600">
-                        {s.name} <span className="text-gray-400">/ {s.fullMarks}</span>
-                      </span>
-                      <div className="mt-1 flex items-center gap-2">
+                    <div
+                      key={s.name}
+                      className="bg-white border border-gray-200 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-bold text-gray-800">{s.name}</span>
+                        <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                          পূর্ণমান: {s.fullMarks}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
                         <input
                           type="number"
                           min={0}
+                          max={s.fullMarks}
                           inputMode="decimal"
                           value={raw}
-                          placeholder="—"
+                          placeholder="প্রাপ্ত নম্বর"
                           onChange={(e) => setMark(s.name, e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs"
                         />
-                        {pct != null && <span className="text-xs text-gray-500 whitespace-nowrap">{pct.toFixed(0)}%</span>}
+                        {pct != null && (
+                          <span
+                            className={`text-xs font-bold px-2 py-1 rounded-lg shrink-0 ${
+                              pct >= 80
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : pct >= 40
+                                ? 'bg-bd-green-50 text-bd-green-800 border border-bd-green-200'
+                                : 'bg-rose-50 text-rose-800 border border-rose-200'
+                            }`}
+                          >
+                            {pct.toFixed(0)}%
+                          </span>
+                        )}
                       </div>
-                    </label>
+                    </div>
                   )
                 })}
               </div>
             )}
           </div>
-
-          {error && <div className="rounded-lg bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-3 py-2">{error}</div>}
         </div>
 
-        <div className="flex gap-2 px-4 py-3 border-t border-gray-200">
-          <button onClick={onClose} className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700">
+        {/* Modal Footer */}
+        <div className="flex items-center justify-end gap-2.5 px-5 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors shadow-2xs"
+          >
             বাতিল
           </button>
-          <button onClick={onSave} className="btn-primary flex-1">
-            সংরক্ষণ
+          <button
+            onClick={onSave}
+            className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold rounded-xl"
+          >
+            <CheckIcon size={16} className="text-white" />
+            <span>সংরক্ষণ করুন</span>
           </button>
         </div>
       </div>

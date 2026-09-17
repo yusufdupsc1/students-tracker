@@ -1,35 +1,59 @@
 import { Link } from 'react-router-dom'
+import {
+  AppLogo,
+  DashboardIcon,
+  ReportCardIcon,
+  SkillGapIcon,
+  DataEntryIcon,
+  ProgressIcon,
+  QrIcon,
+  ImportIcon,
+  ShieldCheckIcon,
+  ZapIcon,
+  PrinterIcon,
+  CheckCircleIcon
+} from '../components/Icons'
 
 const FEATURES = [
   { 
-    title: 'ড্যাশবোর্ড', 
-    desc: 'সম্পূর্ণ স্কুলের এক নজরে সারসংক্ষেপ — গড়, পাস রেট, A+ গণনা',
-    icon: '📊'
+    title: 'ড্যাশবোর্ড ও ক্লাস্টার অ্যানালিটিক্স', 
+    desc: 'সম্পূর্ণ স্কুলের এক নজরে সারসংক্ষেপ — গড়, পাস রেট, A+ গণনা ও বিষয়ভিত্তিক বিশ্লেষণ।',
+    icon: <DashboardIcon size={22} className="text-emerald-700" />
   },
   { 
-    title: 'ফলাফল কার্ড', 
-    desc: 'প্রতিটি শিক্ষার্থীর প্রিন্টযোগ্য ফলাফল কার্ড স্বয়ংক্রিয়ভাবে — GPA, গ্রেড, মেধা',
-    icon: '📝'
+    title: 'স্কিল-গ্যাপ হিটম্যাপ ও ইন্টারভেনশন', 
+    desc: 'বাংলা ও গণিত মাইক্রো-দক্ষতার লাইভ হিটম্যাপ — ঝুঁকিপূর্ণ শিক্ষার্থী চিহ্নিতকরণ ও রিমিডিয়াল অ্যাকশন।',
+    icon: <SkillGapIcon size={22} className="text-amber-700" />
   },
   { 
-    title: 'MTR ট্র্যাকিং', 
-    desc: 'মিড টার্ম রিভিউ — বাংলা, গণিত ও ইংরেজি সাবলীল পঠন মূল্যায়ন',
-    icon: '📈'
+    title: 'ডেটা এন্ট্রি কনসোল ও ককপিট', 
+    desc: 'সব শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।',
+    icon: <DataEntryIcon size={22} className="text-purple-700" />
   },
   { 
-    title: 'QR আইডি', 
-    desc: 'প্রতিটি শিক্ষার্থীর QR কোড — ডিজিটাল আইডি কার্ড ও হাজিরা',
-    icon: '🔗'
+    title: 'বার্ষিক সমন্বিত ফলাফল কার্ড', 
+    desc: '৩ প্রান্তিকের সমন্বিত মেধা ও GPA — A4 রয়্যাল ফরম্যাটে প্রিন্ট-রেডি সার্টিফিকেট ও অভিভাবক বার্তা।',
+    icon: <ReportCardIcon size={22} className="text-blue-700" />
   },
   { 
-    title: 'স্মার্ট ইমপোর্ট', 
-    desc: 'Excel (.xlsx), CSV, JSON থেকে ডেটা আমদানি — প্রিভিউ সহ, সব ক্লাস ১-১২',
-    icon: '📥'
+    title: 'FLN ও MTR ট্র্যাকিং', 
+    desc: 'জাতীয় প্রাথমিক নির্দেশিকা অনুযায়ী বেইজলাইন, মিডলাইন ও এন্ডলাইন মূল্যায়নের অগ্রগতি ও সরকারি ফর্ম।',
+    icon: <ProgressIcon size={22} className="text-teal-700" />
   },
   { 
-    title: 'সম্পূর্ণ অফলাইন', 
-    desc: 'PWA — ইন্টারনেট ছাড়াই চলে, ডেটা ব্রাউজারে নিরাপদে সংরক্ষিত',
-    icon: '✓'
+    title: 'QR আইডি ও ডিজিটাল হাজিরা', 
+    desc: 'প্রতিটি শিক্ষার্থীর কিউআর কোড — দ্রুত স্ক্যান, ডিজিটাল আইডি কার্ড ও নিরাপদ অভিভাবক যোগাযোগ।',
+    icon: <QrIcon size={22} className="text-indigo-700" />
+  },
+  { 
+    title: 'স্মার্ট মাল্টি-ফরম্যাট ইমপোর্ট', 
+    desc: 'Excel (.xlsx), CSV, JSON থেকে সরাসরি ডেটা আমদানি — ভ্যালিডেশন প্রিভিউ সহ, সব ক্লাস ১-১২।',
+    icon: <ImportIcon size={22} className="text-rose-700" />
+  },
+  { 
+    title: '১০০% অফলাইন PWA আর্কিটেকচার', 
+    desc: 'কোনো ইন্টারনেটের প্রয়োজন নেই — সমস্ত ডেটা লোকাল ব্রাউজার IndexedDB তে সম্পূর্ণ সুরক্ষিত।',
+    icon: <CheckCircleIcon size={22} className="text-emerald-700" />
   }
 ]
 
@@ -57,12 +81,7 @@ export default function Landing() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           {/* Top bar */}
           <nav className="flex items-center justify-between py-6">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center">
-                <span className="text-white font-bold text-sm">বে</span>
-              </div>
-              <span className="text-white font-heading font-semibold">বেজখণ্ড ট্র্যাকার</span>
-            </div>
+            <AppLogo size={42} theme="light" />
             <div className="hidden sm:flex items-center gap-2">
               <Link to="/login" className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors">
                 লগইন
@@ -126,17 +145,26 @@ export default function Landing() {
 
       {/* Social proof */}
       <div className="border-y border-gray-100 bg-gray-50/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-500">
-          <span className="flex items-center gap-2">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-600">
+          <span className="flex items-center gap-2 font-medium">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
             অফলাইন PWA
           </span>
           <span className="hidden sm:block w-px h-4 bg-gray-200" />
-          <span>🔒 সব ডেটা আপনার ব্রাউজারে</span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <ShieldCheckIcon size={16} className="text-emerald-600" />
+            <span>সব ডেটা আপনার ব্রাউজারে</span>
+          </span>
           <span className="hidden sm:block w-px h-4 bg-gray-200" />
-          <span>⚡ ১ সেকেন্ডে লোড</span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <ZapIcon size={16} className="text-amber-500" />
+            <span>১ সেকেন্ডে ইনস্ট্যান্ট লোড</span>
+          </span>
           <span className="hidden sm:block w-px h-4 bg-gray-200" />
-          <span>🖨️ প্রিন্ট রেডি</span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <PrinterIcon size={16} className="text-bd-green-800" />
+            <span>সরকারি A4 প্রিন্ট রেডি</span>
+          </span>
         </div>
       </div>
 

@@ -1,80 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <defs>
-    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFE5B4"/>
-      <stop offset="40%" stop-color="#E63946"/>
-      <stop offset="100%" stop-color="#811B22"/>
-    </radialGradient>
-    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFD700" stop-opacity="0.6"/>
-      <stop offset="50%" stop-color="#E63946" stop-opacity="0.3"/>
-      <stop offset="100%" stop-color="#811B22" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-      <feGaussianBlur stdDeviation="2.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <linearGradient id="favBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="50%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+
+    <linearGradient id="favGold" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="40%" stop-color="#facc15"/>
+      <stop offset="80%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+
+    <linearGradient id="favPages" x1="16" y1="26" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d1fae5"/>
+    </linearGradient>
+
+    <filter id="favGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#047857" flood-opacity="0.45"/>
     </filter>
-    <style>
-      @keyframes rise {
-        0% { transform: translateY(8px); }
-        50% { transform: translateY(2px); }
-        100% { transform: translateY(8px); }
-      }
-      @keyframes pulse {
-        0%, 100% { opacity: 0.7; transform: scale(1); }
-        50% { opacity: 1; transform: scale(1.08); }
-      }
-      @keyframes rotateRays {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-      }
-      @keyframes rayPulse {
-        0%, 100% { opacity: 0.5; }
-        50% { opacity: 1; }
-      }
-      .sun-body {
-        animation: rise 4s ease-in-out infinite;
-        transform-origin: 32px 38px;
-      }
-      .sun-glow {
-        animation: pulse 3s ease-in-out infinite;
-        transform-origin: 32px 38px;
-      }
-      .rays {
-        animation: rotateRays 20s linear infinite;
-        transform-origin: 32px 38px;
-      }
-      .ray {
-        animation: rayPulse 2s ease-in-out infinite;
-      }
-    </style>
   </defs>
 
-  <!-- Background -->
-  <rect width="64" height="64" fill="#0F172A" rx="12"/>
+  <!-- Squircle Base with Gold Rim -->
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#favBg)" stroke="url(#favGold)" stroke-width="2" filter="url(#favGlow)"/>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.2"/>
 
-  <!-- Glow behind sun -->
-  <circle class="sun-glow" cx="32" cy="38" r="22" fill="url(#glowGrad)" filter="url(#glow)"/>
+  <!-- Academic Mortarboard Cap -->
+  <polygon points="32,12 45,18 32,24 19,18" fill="url(#favGold)" stroke="#78350f" stroke-width="0.5"/>
+  <path d="M42 20v6c0 1.6-4.5 3-10 3s-10-1.4-10-3v-6" fill="none" stroke="url(#favGold)" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="45" cy="21" r="1.5" fill="#fef08a"/>
+  <line x1="45" y1="21" x2="45" y2="27" stroke="#fef08a" stroke-width="1.2" stroke-linecap="round"/>
 
-  <!-- Rays -->
-  <g class="rays">
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(45 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(90 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(135 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(180 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(225 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(270 32 38)"/>
-    <line class="ray" x1="32" y1="10" x2="32" y2="4" stroke="#FFD700" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(315 32 38)"/>
+  <!-- Open Scholastic Book -->
+  <g transform="translate(0, 6)">
+    <path d="M16 38C22 36 27 36.5 32 39C37 36.5 42 36 48 38V42C42 40 37 40.5 32 43C27 40.5 22 40 16 42V38Z" fill="#064e3b" opacity="0.6"/>
+    <path d="M15 35C21 32.8 26.5 33.5 32 36.5C37.5 33.5 43 32.8 49 35V39C43 36.8 37.5 37.5 32 40.5C26.5 37.5 21 36.8 15 39V35Z" fill="url(#favPages)" stroke="#065f46" stroke-width="0.8"/>
+    <line x1="32" y1="36.5" x2="32" y2="40.8" stroke="#047857" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M30.5 40.8V46.5L32 45.5L33.5 46.5V40.8H30.5Z" fill="url(#favGold)"/>
   </g>
 
-  <!-- Sun body -->
-  <circle class="sun-body" cx="32" cy="38" r="14" fill="url(#sunGrad)" filter="url(#glow)"/>
-
-  <!-- Inner highlight -->
-  <circle class="sun-body" cx="28" cy="34" r="5" fill="#FFE5B4" opacity="0.4"/>
+  <!-- Learning Star Apex -->
+  <path d="M32 13L33 15.5L35.5 16.5L33 17.5L32 20L31 17.5L28.5 16.5L31 15.5Z" fill="#ffffff" opacity="0.95"/>
 </svg>

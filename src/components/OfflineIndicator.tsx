@@ -1,31 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CheckIcon } from './Icons'
 
 export function OfflineIndicator() {
-  const [isOffline, setIsOffline] = useState(
-    typeof navigator !== 'undefined' ? !navigator.onLine : false
-  )
+  const [isOffline, setIsOffline] = useState(!navigator.onLine)
   const [showOnline, setShowOnline] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    const onOnline = () => {
+    const handleOnline = () => {
       setIsOffline(false)
-      // Briefly confirm reconnection, then hide
       setShowOnline(true)
-      if (timer.current) clearTimeout(timer.current)
-      timer.current = setTimeout(() => setShowOnline(false), 2500)
+      const timer = setTimeout(() => setShowOnline(false), 3000)
+      return () => clearTimeout(timer)
     }
-    const onOffline = () => {
-      if (timer.current) clearTimeout(timer.current)
-      setShowOnline(false)
+
+    const handleOffline = () => {
       setIsOffline(true)
+      setShowOnline(false)
     }
-    window.addEventListener('online', onOnline)
-    window.addEventListener('offline', onOffline)
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
     return () => {
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('offline', onOffline)
-      if (timer.current) clearTimeout(timer.current)
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
     }
   }, [])
 
@@ -41,7 +39,14 @@ export function OfflineIndicator() {
         }`}
       >
         <span className={`w-2 h-2 rounded-full ${isOffline ? 'bg-white animate-pulse' : 'bg-white'}`} />
-        {isOffline ? 'অফলাইন — ডেটা লোকালি সংরক্ষিত হচ্ছে' : '✓ অনলাইন — সব ঠিক আছে'}
+        {isOffline ? (
+          <span>অফলাইন — ডেটা লোকালি সংরক্ষিত হচ্ছে</span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            <CheckIcon size={14} className="text-white" />
+            <span>অনলাইন — সব ঠিক আছে</span>
+          </span>
+        )}
       </div>
     </div>
   )

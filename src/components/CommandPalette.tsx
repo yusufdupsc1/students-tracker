@@ -1,9 +1,21 @@
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
+import {
+  DashboardIcon,
+  RosterIcon,
+  ReportCardIcon,
+  SearchIcon,
+  SkillGapIcon,
+  DataEntryIcon,
+  ProgressIcon,
+  QrIcon,
+  ImportIcon,
+  SettingsIcon
+} from './Icons'
 
-type Command = { id: string; label: string; desc: string; action: () => void; icon: string }
+type Command = { id: string; label: string; desc: string; action: () => void; icon: ReactNode }
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
@@ -50,14 +62,16 @@ export function CommandPalette() {
   }, [open])
 
   const commands: Command[] = useMemo(() => [
-    { id: 'dashboard', label: 'ড্যাশবোর্ড', desc: 'সারসংক্ষেপ', icon: '◈', action: () => navigate('/app') },
-    { id: 'roster', label: 'তালিকা — নতুন শিক্ষার্থী', desc: 'Class Roster', icon: '≡', action: () => navigate('/app/roster') },
-    { id: 'report', label: 'ফলাফল কার্ড', desc: 'প্রিন্ট', icon: '✦', action: () => navigate('/app/report-card') },
-    { id: 'search', label: 'অনুসন্ধান', desc: 'নাম/রোল/গ্রাম', icon: '⌕', action: () => navigate('/app/search') },
-    { id: 'mtr', label: 'MTR ট্র্যাকিং', desc: 'মূল্যায়ন এন্ট্রি', icon: '⬢', action: () => navigate('/app/mtr') },
-    { id: 'qr', label: 'QR আইডি', desc: 'ডিজিটাল আইডি', icon: '⬣', action: () => navigate('/app/qr-ids') },
-    { id: 'import', label: 'ইমপোর্ট', desc: '.xlsx .csv .json', icon: '⤓', action: () => navigate('/app/import') },
-    { id: 'settings', label: 'সেটিংস', desc: 'ক্লাস/বিষয়', icon: '⚙', action: () => navigate('/app/settings') },
+    { id: 'dashboard', label: 'ড্যাশবোর্ড', desc: 'সারসংক্ষেপ ও অ্যানালিটিক্স', icon: <DashboardIcon size={17} />, action: () => navigate('/app') },
+    { id: 'roster', label: 'শ্রেণি তালিকা', desc: 'Class Roster ও শিক্ষার্থী যোগ', icon: <RosterIcon size={17} />, action: () => navigate('/app/roster') },
+    { id: 'skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', desc: 'মাইক্রো-দক্ষতা ও রিমিডিয়াল', icon: <SkillGapIcon size={17} />, action: () => navigate('/app/skill-gap') },
+    { id: 'data-entry', label: 'ডেটা এন্ট্রি কনসোল', desc: 'এন্ট্রি অগ্রগতি ককপিট', icon: <DataEntryIcon size={17} />, action: () => navigate('/app/data-entry') },
+    { id: 'report', label: 'ফলাফল কার্ড', desc: 'A4 প্রিন্ট ও WhatsApp নোটিফিকেশন', icon: <ReportCardIcon size={17} />, action: () => navigate('/app/report-card') },
+    { id: 'search', label: 'অনুসন্ধান', desc: 'নাম/রোল/গ্রাম ফিল্টার', icon: <SearchIcon size={17} />, action: () => navigate('/app/search') },
+    { id: 'mtr', label: 'FLN ও MTR ট্র্যাকিং', desc: 'বেইজলাইন, মিডলাইন ও এন্ডলাইন', icon: <ProgressIcon size={17} />, action: () => navigate('/app/mtr') },
+    { id: 'qr', label: 'QR আইডি কার্ড', desc: 'ডিজিটাল আইডি ও হাজিরা', icon: <QrIcon size={17} />, action: () => navigate('/app/qr-ids') },
+    { id: 'import', label: 'স্মার্ট ইমপোর্ট/এক্সপোর্ট', desc: '.xlsx .csv .json ব্যাকআপ', icon: <ImportIcon size={17} />, action: () => navigate('/app/import') },
+    { id: 'settings', label: 'সিস্টেম সেটিংস', desc: 'ক্লাস, বিষয় ও গ্রেডিং স্কেল', icon: <SettingsIcon size={17} />, action: () => navigate('/app/settings') },
   ], [navigate])
 
   const q = query.trim().normalize('NFC').toLowerCase()
@@ -121,7 +135,7 @@ export function CommandPalette() {
       <div className="absolute inset-0 bg-gray-900/20 backdrop-blur-sm" onClick={close} />
       <div className="relative w-full max-w-lg bg-white rounded-[1.5rem] shadow-2xl border border-gray-200 overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
-          <span className="text-gray-400">⌕</span>
+          <SearchIcon size={18} className="text-gray-400 shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -133,7 +147,7 @@ export function CommandPalette() {
             aria-expanded="true"
             aria-controls="cmd-list"
           />
-          <button onClick={close} className="px-2 py-1 rounded-lg hover:bg-gray-100 text-xs" aria-label="বন্ধ করুন">ESC</button>
+          <button onClick={close} className="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 text-[11px] font-mono font-medium text-gray-500" aria-label="বন্ধ করুন">ESC</button>
         </div>
         <div className="max-h-80 overflow-y-auto p-2" id="cmd-list" role="listbox">
           {filtered.map((c, i) => (

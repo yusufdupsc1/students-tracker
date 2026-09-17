@@ -19,7 +19,9 @@ import {
   ProgressIcon,
   QrIcon,
   ImportIcon,
-  SettingsIcon
+  SettingsIcon,
+  CheckIcon,
+  AppLogoMark
 } from './Icons'
 
 type NavItem = {
@@ -94,24 +96,29 @@ export default function Layout() {
         {/* Header */}
         <div className="relative px-6 py-7 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white text-bd-green-900 flex items-center justify-center font-bold shadow-lg">
-              বে
-            </div>
+            <AppLogoMark size={42} />
             <div className="min-w-0">
               <h1 className="text-[15px] font-heading font-bold tracking-tight leading-tight truncate">
                 {school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'}
               </h1>
-              <p className="text-xs text-white/60 truncate">
-                {(school as any)?.academicYear ? `শিক্ষাবর্ষ ${(school as any).academicYear}` : 'অফলাইন PWA • লোকাল'}
+              <p className="text-xs text-emerald-200/75 truncate">
+                {(school as any)?.academicYear ? `শিক্ষাবর্ষ ${(school as any).academicYear}` : 'অফলাইন PWA • স্মার্ট রেজাল্ট'}
               </p>
             </div>
           </div>
           
-          {/* Storage indicator — trending: subtle health dot */}
+          {/* Storage indicator — subtle health badge */}
           <div className="mt-4 flex items-center gap-2 text-xs">
             <span className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-400 shadow shadow-emerald-400/50' : 'bg-amber-400 animate-pulse'}`} />
-            <span className="text-white/70">
-              {storage?.persisted ? 'স্থায়ী স্টোরেজ ✓' : 'স্টোরেজ চেক হচ্ছে…'}
+            <span className="inline-flex items-center gap-1 text-white/75">
+              {storage?.persisted ? (
+                <>
+                  <span>স্থায়ী স্টোরেজ</span>
+                  <CheckIcon size={12} className="text-emerald-400" />
+                </>
+              ) : (
+                'স্টোরেজ চেক হচ্ছে…'
+              )}
             </span>
             {storage && storage.usagePercent > 0 && (
               <span className="ml-auto text-white/50">{storage.usagePercent}%</span>
@@ -201,8 +208,8 @@ export default function Layout() {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc]">
         {/* Mobile top bar — enhanced */}
         <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-100 px-4 py-3 flex items-center justify-between no-print">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-bd-green-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">বে</div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AppLogoMark size={32} />
             <h1 className="font-heading font-bold text-gray-900 truncate text-[15px]">
               {school?.name || 'বেজখণ্ড'}
             </h1>

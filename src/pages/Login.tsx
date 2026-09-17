@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { AppLogo } from '../components/AppLogo'
+import { AlertCircleIcon } from '../components/Icons'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -52,13 +54,9 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
         <div className="w-full max-w-md">
           {/* Logo */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-2xl bg-gray-900 text-white flex items-center justify-center font-bold">বে</div>
-            <div>
-              <p className="font-heading font-bold text-gray-900 leading-none">বেজখণ্ড ট্র্যাকার</p>
-              <p className="text-xs text-gray-500">অফলাইন • লোকাল • PWA</p>
-            </div>
-            <span className="ml-auto hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+          <div className="flex items-center justify-between mb-8">
+            <AppLogo size={42} theme="dark" subtitle="অফলাইন • লোকাল • PWA" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
               <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
               লোকাল DB
             </span>
@@ -69,8 +67,8 @@ export default function Login() {
             <p className="text-sm text-gray-500 mt-2">আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন</p>
 
             {error && (
-              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex gap-2">
-                <span className="shrink-0 mt-0.5">⚠</span>
+              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex items-center gap-2.5">
+                <AlertCircleIcon size={16} className="text-red-600 shrink-0" />
                 <span>{error}</span>
               </div>
             )}

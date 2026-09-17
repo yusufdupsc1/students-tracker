@@ -15,6 +15,7 @@ import { StudentFormModal, emptyForm, type FormState } from '../components/Stude
 import { CLASS_NAMES } from '../lib/classes'
 import { useAuth } from '../contexts/AuthContext'
 import type { Student } from '../types'
+import { CheckIcon } from '../components/Icons'
 
 export default function Import() {
   const { profile } = useAuth()
@@ -574,7 +575,7 @@ export default function Import() {
         ) : (
           <div className="text-sm space-y-2">
             <div>
-              স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold">হ্যাঁ ✓</span> : <span className="text-gold-dark font-semibold">না</span>}
+              স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-gold-dark font-semibold">না</span>}
             </div>
             {storageWarning && <p className="text-xs text-gold-dark font-medium">{storageWarning}</p>}
             {storage.quota > 0 && <div className="text-gray-500">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}

@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, MTRRecord, MTRSkillStatus } from '../types'
 import { CLASS_NAMES } from '../lib/classes'
+import { CloseIcon, CheckIcon, SearchIcon } from '../components/Icons'
 
 type SkillKey = 'banglaReading' | 'mathFourRules' | 'englishReading'
 const SKILLS: { key: SkillKey; label: string }[] = [
@@ -187,8 +188,9 @@ export default function StudentSearch() {
             <button
               onClick={() => setQuery('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-900 transition-colors"
+              aria-label="ক্লিয়ার করুন"
             >
-              ✕
+              <CloseIcon size={16} />
             </button>
           )}
         </div>
@@ -235,14 +237,17 @@ export default function StudentSearch() {
           {q || filterClass !== 'all' ? `${sortedMatches.length} জন পাওয়া গেছে` : `${students.length} জন মোট`} 
           <span className="hidden sm:inline"> • স্থায়ী লোকাল DB</span>
         </p>
-        <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
-          IndexedDB ✓
+        <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">
+          <CheckIcon size={12} />
+          <span>IndexedDB সিঙ্কড</span>
         </span>
       </div>
 
       {students.length === 0 ? (
         <div className="rounded-[1.5rem] border-2 border-dashed border-gray-200 bg-gray-50/50 p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 flex items-center justify-center mx-auto mb-3">◈</div>
+          <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 flex items-center justify-center mx-auto mb-3 text-gray-400">
+            <SearchIcon size={22} />
+          </div>
           <p className="font-medium text-gray-900">এখনও কোনো শিক্ষার্থী নেই</p>
           <p className="text-sm text-gray-500 mt-1">Roster থেকে যোগ করুন বা Import থেকে ফাইল আনুন</p>
         </div>

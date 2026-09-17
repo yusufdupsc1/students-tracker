@@ -9,6 +9,7 @@ import { stampSchoolId, SCHOOL_ID } from '../lib/schoolScope'
 import { manualFactoryReset } from '../lib/factoryReset'
 import { downloadBackup } from '../lib/backup'
 import { generateId as uid } from '../lib/localAuth'
+import { TrashIcon, CheckIcon } from '../components/Icons'
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string }
 
@@ -516,9 +517,10 @@ export default function Settings() {
                 alert('রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।')
               }
             }}
-            className="w-full sm:w-auto rounded-xl bg-bd-red-600 text-white px-6 py-3 text-sm font-bold hover:bg-bd-red-700 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-bd-red-600 text-white px-6 py-3 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
           >
-            🗑️ সব ডেটা মুছে ফেলুন (Factory Reset)
+            <TrashIcon size={16} />
+            <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
           </button>
         </div>
         <p className="mt-3 text-xs text-gray-400">
@@ -528,8 +530,9 @@ export default function Settings() {
 
       {/* Saved indicator */}
       {showSaved && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg">
-          সংরক্ষিত ✓
+        <div className="fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
+          <CheckIcon size={14} />
+          <span>সংরক্ষিত</span>
         </div>
       )}
     </div>

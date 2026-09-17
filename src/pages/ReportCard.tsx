@@ -325,7 +325,10 @@ function ReportCardView({
       {/* Performance Meter */}
       <div className="mt-3">
         <div className="flex justify-between items-center text-[11px] text-gray-500 font-medium mb-1">
-          <span>★ Performance Meter</span>
+          <span className="inline-flex items-center gap-1">
+            <StarIcon size={11} className="text-amber-500" />
+            <span>Performance Meter</span>
+          </span>
           <span>{avg.toFixed(1)}%</span>
         </div>
         <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
@@ -338,7 +341,7 @@ function ReportCardView({
         {/* Co-Scholastic Area */}
         <div className="border border-bd-green-200 rounded-xl p-3 bg-white">
           <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 pb-2 border-b border-bd-green-100">
-            <span className="text-gold">★</span>
+            <StarIcon size={13} className="text-amber-500" />
             <span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span>
           </div>
           <div className="mt-2 space-y-1.5">

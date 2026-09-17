@@ -8,7 +8,7 @@ import { calculateAverage, calculateResult, lookupGpaAndGrade } from '../lib/cal
 import { exportCsv, downloadCsv } from '../lib/importCsv'
 import { manualFactoryReset } from '../lib/factoryReset'
 import type { ClassConfig, Student } from '../types'
-import { FileTextIcon, TrashIcon } from '../components/Icons'
+import { FileTextIcon, TrashIcon, CheckIcon } from '../components/Icons'
 
 // FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
 // Every number on this screen is computed live from IndexedDB.
@@ -478,8 +478,9 @@ export default function FLNCommandCenter() {
             </span>
           </h3>
           {totalPendingInActionFeed === 0 && (
-            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-              সকল শ্রেণির মূল্যায়ন সম্পন্ন ✓
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+              <span>সকল শ্রেণির মূল্যায়ন সম্পন্ন</span>
+              <CheckIcon size={12} className="text-emerald-600" />
             </span>
           )}
         </div>
@@ -497,9 +498,9 @@ export default function FLNCommandCenter() {
             >
               <div>
                 <div className="font-medium text-slate-900 text-sm flex items-center gap-2">
-                  {a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}
+                  <span>{a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}</span>
                   {a.pending === 0 && (
-                    <span className="text-xs text-emerald-600 font-bold">✓</span>
+                    <CheckIcon size={13} className="text-emerald-600 shrink-0" />
                   )}
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">

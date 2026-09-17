@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { AppLogo } from '../components/AppLogo'
+import { AlertCircleIcon, CheckIcon } from '../components/Icons'
 
 export default function Signup() {
   const [fullName, setFullName] = useState('')
@@ -44,12 +46,8 @@ export default function Signup() {
     <div className="min-h-screen flex">
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
         <div className="w-full max-w-md">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-2xl bg-gray-900 text-white flex items-center justify-center font-bold">বে</div>
-            <div>
-              <p className="font-heading font-bold text-gray-900 leading-none">বেজখণ্ড ট্র্যাকার</p>
-              <p className="text-xs text-gray-500">লোকাল DB • ১-১২ ক্লাস</p>
-            </div>
+          <div className="mb-8">
+            <AppLogo size={42} theme="dark" subtitle="লোকাল DB • ১-১২ ক্লাস" />
           </div>
 
           <div className="bg-white rounded-[1.5rem] border border-gray-100 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
@@ -57,8 +55,8 @@ export default function Signup() {
             <p className="text-sm text-gray-500 mt-2">নতুন স্কুল — ৩০ সেকেন্ডে শুরু</p>
 
             {error && (
-              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex gap-2">
-                <span className="shrink-0">⚠</span>
+              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex items-center gap-2.5">
+                <AlertCircleIcon size={16} className="text-red-600 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -69,7 +67,9 @@ export default function Signup() {
             )}
 
             <div className="mt-6 rounded-2xl bg-gray-900 text-white p-4 flex gap-3">
-              <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">✓</div>
+              <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <CheckIcon size={16} className="text-emerald-400" />
+              </div>
               <div className="text-sm">
                 <p className="font-medium">কোনো ইমেইল ভেরিফিকেশন নেই</p>
                 <p className="text-white/70 text-xs mt-1">সাইন আপ → তাৎক্ষণিক লগইন → ড্যাশবোর্ড</p>

@@ -24,6 +24,7 @@ import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, GradingScaleRow } from '../types'
 import { Link } from 'react-router-dom'
 import { EmptyIllustration } from '../components/EmptyState'
+import { CheckCircleIcon, AlertCircleIcon, TrophyIcon } from '../components/Icons'
 
 const EXCELLENT_PASS_RATE = 80
 const COLORS = ['#047857', '#10b981', '#f59e0b', '#ef4444', '#6b7280']
@@ -365,7 +366,24 @@ export default function Dashboard() {
                             c.status === 'Review' ? 'bg-amber-50 text-amber-800 border-amber-200' :
                             'bg-gray-50 text-gray-500 border-gray-200'
                           }`}>
-                            {c.status === 'Excellent' ? '✓ Excellent' : c.status === 'Good' ? '● Good' : c.status === 'Review' ? '◎ Review' : '—'}
+                            {c.status === 'Excellent' ? (
+                              <span className="inline-flex items-center gap-1">
+                                <CheckCircleIcon size={12} className="text-emerald-600" />
+                                <span>Excellent</span>
+                              </span>
+                            ) : c.status === 'Good' ? (
+                              <span className="inline-flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                                <span>Good</span>
+                              </span>
+                            ) : c.status === 'Review' ? (
+                              <span className="inline-flex items-center gap-1">
+                                <AlertCircleIcon size={12} className="text-amber-600" />
+                                <span>Review</span>
+                              </span>
+                            ) : (
+                              '—'
+                            )}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-right">
@@ -457,7 +475,7 @@ export default function Dashboard() {
             <section className="rounded-2xl bg-white border border-gray-200 p-5 shadow-soft">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-gold text-base">★</span>
+                  <TrophyIcon size={16} className="text-amber-500" />
                   <h3 className="font-heading font-bold text-gray-900 text-sm">শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)</h3>
                 </div>
                 <span className="text-xs text-gray-500 font-medium">সর্বোচ্চ গড় স্কোর</span>

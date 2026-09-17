@@ -8,23 +8,43 @@ import { getBackupFreshness } from '../lib/backup'
 import { APP_VERSION } from '../lib/factoryReset'
 import { CommandPalette } from './CommandPalette'
 
-type NavItem = { to: string; label: string; icon: string; end?: boolean; badge?: string }
+import {
+  DashboardIcon,
+  RosterIcon,
+  ReportCardIcon,
+  SearchIcon,
+  MoreIcon,
+  SkillGapIcon,
+  DataEntryIcon,
+  ProgressIcon,
+  QrIcon,
+  ImportIcon,
+  SettingsIcon
+} from './Icons'
+
+type NavItem = {
+  to: string
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  end?: boolean
+  badge?: string
+}
 
 const PRIMARY_NAV: NavItem[] = [
-  { to: '/app', label: 'ড্যাশবোর্ড', icon: '◈', end: true },
-  { to: '/app/roster', label: 'তালিকা', icon: '≡' },
-  { to: '/app/report-card', label: 'ফলাফল', icon: '✦' },
-  { to: '/app/search', label: 'অনুসন্ধান', icon: '⌕' },
-  { to: '#more', label: 'আরও', icon: '⋯' }
+  { to: '/app', label: 'ড্যাশবোর্ড', icon: DashboardIcon, end: true },
+  { to: '/app/roster', label: 'তালিকা', icon: RosterIcon },
+  { to: '/app/report-card', label: 'ফলাফল', icon: ReportCardIcon },
+  { to: '/app/search', label: 'অনুসন্ধান', icon: SearchIcon },
+  { to: '#more', label: 'আরও', icon: MoreIcon }
 ]
 
 const SHEET_NAV: NavItem[] = [
-  { to: '/app/skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', icon: '🎯' },
-  { to: '/app/data-entry', label: 'এন্ট্রি ককপিট', icon: '📋' },
-  { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: '⬢' },
-  { to: '/app/qr-ids', label: 'QR আইডি', icon: '⬣' },
-  { to: '/app/import', label: 'ইমপোর্ট ও ব্যাকআপ', icon: '⤓' },
-  { to: '/app/settings', label: 'সেটিংস', icon: '⚙' }
+  { to: '/app/skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', icon: SkillGapIcon },
+  { to: '/app/data-entry', label: 'এন্ট্রি ককপিট', icon: DataEntryIcon },
+  { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: ProgressIcon },
+  { to: '/app/qr-ids', label: 'QR আইডি', icon: QrIcon },
+  { to: '/app/import', label: 'ইমপোর্ট ও ব্যাকআপ', icon: ImportIcon },
+  { to: '/app/settings', label: 'সেটিংস', icon: SettingsIcon }
 ]
 
 function linkClass({ isActive }: { isActive: boolean }) {
@@ -110,8 +130,8 @@ export default function Layout() {
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
               }
             >
-              <span className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center text-sm">
-                {item.icon}
+              <span className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center">
+                <item.icon className="w-4 h-4" />
               </span>
               {item.label}
             </NavLink>
@@ -126,8 +146,8 @@ export default function Layout() {
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
               }
             >
-              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-sm">
-                {item.icon}
+              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                <item.icon className="w-4 h-4" />
               </span>
               {item.label}
             </NavLink>
@@ -280,7 +300,7 @@ export default function Layout() {
                       : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  <span className="text-base leading-none">{item.icon}</span>
+                  <item.icon className="w-5 h-5 mb-0.5" />
                   {item.label}
                 </button>
               )
@@ -291,14 +311,14 @@ export default function Layout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${
+                  `flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-medium transition-all ${
                     isActive
                       ? 'bg-bd-green-900 text-white shadow font-semibold'
                       : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
                   }`
                 }
               >
-                <span className="text-base leading-none">{item.icon}</span>
+                <item.icon className="w-5 h-5 mb-0.5" />
                 {item.label}
               </NavLink>
             )
@@ -327,7 +347,9 @@ export default function Layout() {
                   }
                   onClick={() => setSheetOpen(false)}
                 >
-                  <div className="text-xl mb-2">{item.icon}</div>
+                  <div className="w-9 h-9 rounded-xl bg-bd-green-50 text-bd-green-800 flex items-center justify-center mb-2.5">
+                    <item.icon className="w-5 h-5" />
+                  </div>
                   <div className="text-sm font-medium">{item.label}</div>
                 </NavLink>
               ))}

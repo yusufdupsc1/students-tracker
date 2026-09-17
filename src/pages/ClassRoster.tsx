@@ -20,6 +20,7 @@ import { CLASS_NAMES } from '../lib/classes'
 import { SCHOOL_ID } from '../lib/schoolScope'
 import { useToast } from '../components/Toast'
 import { StudentFormModal, emptyForm, studentToForm, type FormState } from '../components/StudentFormModal'
+import { UserPlusIcon, ReportCardIcon, ProgressIcon, ArrowRightIcon } from '../components/Icons'
 
 const RESULT_STYLE: Record<'Pass' | 'Fail' | 'Incomplete', string> = {
   Pass: 'bg-bd-green-100 text-bd-green-800 border-bd-green-300',
@@ -275,9 +276,11 @@ export default function ClassRoster() {
         <div className="flex items-center gap-2">
           <Link
             to={`/app/report-card?classId=${classId}&term=${term}`}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"
           >
-            সনদপত্র প্রিন্ট দেখুন →
+            <ReportCardIcon size={14} className="text-bd-green-800" />
+            <span>সনদপত্র প্রিন্ট দেখুন</span>
+            <ArrowRightIcon size={12} className="text-gray-400" />
           </Link>
         </div>
       </div>
@@ -307,18 +310,21 @@ export default function ClassRoster() {
           { k: 'term1', label: '১ম প্রান্তিক' },
           { k: 'term2', label: '২য় প্রান্তিক' },
           { k: 'term3', label: '৩য় প্রান্তিক' },
-          { k: 'annual', label: '📊 বার্ষিক সমন্বিত সারাংশ' }
+          { k: 'annual', label: 'বার্ষিক সমন্বিত সারাংশ', isAnnual: true }
         ].map((t) => (
           <button
             key={t.k}
             onClick={() => setTerm(t.k as any)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               term === t.k
                 ? 'bg-bd-green-800 text-white shadow-xs'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
             }`}
           >
-            {t.label}
+            {t.isAnnual && (
+              <ProgressIcon size={13} className={term === t.k ? 'text-emerald-300' : 'text-emerald-700'} />
+            )}
+            <span>{t.label}</span>
           </button>
         ))}
       </div>
@@ -332,9 +338,10 @@ export default function ClassRoster() {
         </p>
         <button
           onClick={openAdd}
-          className="btn-primary"
+          className="btn-primary inline-flex items-center gap-1.5"
         >
-          + নতুন শিক্ষার্থী
+          <UserPlusIcon size={15} />
+          <span>নতুন শিক্ষার্থী</span>
         </button>
       </div>
 
@@ -344,9 +351,10 @@ export default function ClassRoster() {
           <p className="text-xs text-gray-400 mt-1">ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন</p>
           <button
             onClick={openAdd}
-            className="btn-secondary mt-3"
+            className="btn-secondary mt-3 inline-flex items-center gap-1.5"
           >
-            প্রথম শিক্ষার্থী যোগ করুন
+            <UserPlusIcon size={15} />
+            <span>প্রথম শিক্ষার্থী যোগ করুন</span>
           </button>
         </div>
       ) : term === 'annual' ? (

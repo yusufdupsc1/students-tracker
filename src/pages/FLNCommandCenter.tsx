@@ -8,6 +8,7 @@ import { calculateAverage, calculateResult, lookupGpaAndGrade } from '../lib/cal
 import { exportCsv, downloadCsv } from '../lib/importCsv'
 import { manualFactoryReset } from '../lib/factoryReset'
 import type { ClassConfig, Student } from '../types'
+import { FileTextIcon, TrashIcon } from '../components/Icons'
 
 // FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
 // Every number on this screen is computed live from IndexedDB.
@@ -548,13 +549,15 @@ export default function FLNCommandCenter() {
           disabled={exportBusy}
           className="flex-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-medium shadow-sm transition-colors"
         >
-          <span>📄</span> {exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)'}
+          <FileTextIcon size={16} className="text-slate-500" />
+          <span>{exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)'}</span>
         </button>
         <button
           onClick={handleReset}
           className="rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 py-3 px-4 flex items-center justify-center gap-2 text-sm font-medium transition-colors"
         >
-          <span>🗑</span> ডেটা রিসেট
+          <TrashIcon size={16} className="text-rose-500" />
+          <span>ডেটা রিসেট</span>
         </button>
       </div>
 

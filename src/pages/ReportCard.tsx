@@ -17,6 +17,16 @@ import {
 } from '../lib/calculations'
 import { useAuth } from '../contexts/AuthContext'
 import type { Student, ClassConfig, GradingScaleRow, School, TermKey } from '../types'
+import {
+  TrophyIcon,
+  CheckIcon,
+  PrinterIcon,
+  WhatsAppIcon,
+  CopyIcon,
+  ProgressIcon,
+  StarIcon,
+  CloseIcon
+} from '../components/Icons'
 
 function subjectRow(
   name: string,
@@ -52,7 +62,7 @@ function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
   if (grade === 'A+' || gpa >= 5) {
     return (
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-heading font-bold text-xs shadow-sm border border-amber-300">
-        <span>🏆</span>
+        <TrophyIcon size={14} className="text-white" />
         <span>অসাধারণ (Top Performer)</span>
       </div>
     )
@@ -60,7 +70,7 @@ function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
   if (grade === 'A' || gpa >= 4) {
     return (
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 text-white font-heading font-bold text-xs shadow-sm">
-        <span>🔵</span>
+        <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
         <span>চমৎকার (Excellent)</span>
       </div>
     )
@@ -68,7 +78,7 @@ function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
   if (grade === 'B' || gpa >= 3) {
     return (
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white font-heading font-bold text-xs shadow-sm">
-        <span>🟢</span>
+        <span className="w-2 h-2 rounded-full bg-white" />
         <span>ভালো (Good)</span>
       </div>
     )
@@ -76,14 +86,14 @@ function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
   if (grade === 'C' || grade === 'D' || gpa >= 1) {
     return (
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white font-heading font-bold text-xs shadow-sm">
-        <span>🟡</span>
+        <span className="w-2 h-2 rounded-full bg-white" />
         <span>সন্তোষজনক (Satisfactory)</span>
       </div>
     )
   }
   return (
     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white font-heading font-bold text-xs shadow-sm">
-      <span>🔴</span>
+      <span className="w-2 h-2 rounded-full bg-white" />
       <span>উন্নতি প্রয়োজন (Needs Care)</span>
     </div>
   )
@@ -214,7 +224,7 @@ function ReportCardView({
       {isAnnual && annualSummary && (
         <div className="mt-4 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs">
           <div className="font-bold text-emerald-950 flex items-center gap-1.5 mb-2">
-            <span>📊</span>
+            <ProgressIcon size={15} className="text-emerald-800" />
             <span>৩ প্রান্তিক ফলাফল অগ্রগতি ও ওজনযুক্ত সমন্বয় (Term-wise Weighting):</span>
           </div>
           <div className="grid grid-cols-4 gap-2 text-center">
@@ -350,7 +360,7 @@ function ReportCardView({
         {/* Discipline Area */}
         <div className="border border-bd-green-200 rounded-xl p-3 bg-white">
           <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 pb-2 border-b border-bd-green-100">
-            <span className="text-bd-green-700">✓</span>
+            <CheckIcon size={14} className="text-bd-green-700" />
             <span>DISCIPLINE & VALUES / শৃঙ্খলা ও মূল্যবোধ</span>
           </div>
           <div className="mt-2 space-y-1.5">
@@ -543,9 +553,10 @@ export default function ReportCard() {
             </button>
             <button
               onClick={() => setTerm('annual')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'annual' ? 'bg-bd-green-800 text-white shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === 'annual' ? 'bg-bd-green-800 text-white shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
             >
-              ★ বার্ষিক সারাংশ
+              <StarIcon size={12} className={term === 'annual' ? 'text-amber-300' : 'text-amber-500'} />
+              <span>বার্ষিক সারাংশ</span>
             </button>
           </div>
         </div>
@@ -586,9 +597,9 @@ export default function ReportCard() {
               <button
                 type="button"
                 onClick={() => setShowWaModal(true)}
-                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100"
+                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-semibold"
               >
-                <span>📲</span>
+                <WhatsAppIcon size={15} className="text-[#25D366]" />
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
@@ -597,10 +608,11 @@ export default function ReportCard() {
               ব্যাচ প্রিন্ট (পুরো ক্লাস)
             </label>
             <button
-              className="btn-primary"
+              className="btn-primary inline-flex items-center gap-1.5"
               onClick={() => window.print()}
             >
-              প্রিন্ট করুন
+              <PrinterIcon size={15} />
+              <span>প্রিন্ট করুন</span>
             </button>
           </div>
         </div>
@@ -617,14 +629,15 @@ export default function ReportCard() {
           <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <span className="text-xl">📲</span>
+                <WhatsAppIcon size={22} className="text-[#25D366]" />
                 <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">অভিভাবক নোটিফিকেশন (WhatsApp / SMS)</h3>
               </div>
               <button
                 onClick={() => setShowWaModal(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 rounded-lg"
+                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors"
+                aria-label="Close"
               >
-                ✕
+                <CloseIcon size={18} />
               </button>
             </div>
 
@@ -642,7 +655,10 @@ export default function ReportCard() {
                     className="glass-input flex-1 text-sm font-mono"
                   />
                   {selected.phone && (
-                    <span className="text-xs text-bd-green-700 font-medium whitespace-nowrap">✓ রজিস্টার্ড নম্বর</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-bd-green-700 font-medium whitespace-nowrap">
+                      <CheckIcon size={12} />
+                      <span>রজিস্টার্ড নম্বর</span>
+                    </span>
                   )}
                 </div>
               </div>
@@ -659,9 +675,19 @@ export default function ReportCard() {
                       setCopied(true)
                       setTimeout(() => setCopied(false), 2000)
                     }}
-                    className="text-xs text-bd-green-700 hover:text-bd-green-900 font-semibold"
+                    className="inline-flex items-center gap-1 text-xs text-bd-green-700 hover:text-bd-green-900 font-semibold"
                   >
-                    {copied ? '✓ কপি হয়েছে!' : '📋 মেসেজ কপি করুন'}
+                    {copied ? (
+                      <>
+                        <CheckIcon size={12} />
+                        <span>কপি হয়েছে!</span>
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon size={12} />
+                        <span>মেসেজ কপি করুন</span>
+                      </>
+                    )}
                   </button>
                 </div>
                 <textarea
@@ -686,7 +712,7 @@ export default function ReportCard() {
                   rel="noopener noreferrer"
                   className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white border-transparent"
                 >
-                  <span>💬</span>
+                  <WhatsAppIcon size={16} />
                   <span>WhatsApp এ পাঠান</span>
                 </a>
               </div>

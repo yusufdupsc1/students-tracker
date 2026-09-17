@@ -6,6 +6,7 @@ import { useDebouncedCallback } from '../hooks/useDebouncedCallback'
 import { useAuth } from '../contexts/AuthContext'
 import { SCHOOL_ID } from '../lib/schoolScope'
 import type { Student, MTRRecord, MTRSkillStatus, School } from '../types'
+import { SkillGapIcon, DataEntryIcon, PrinterIcon, CheckIcon } from '../components/Icons'
 
 
 type SkillKey = 'banglaReading' | 'mathFourRules' | 'englishReading'
@@ -216,14 +217,14 @@ export default function MTRTracking() {
             to="/app/skill-gap"
             className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-bd-green-50 text-bd-green-800 border-bd-green-300 hover:bg-bd-green-100 font-semibold"
           >
-            <span>🎯</span>
+            <SkillGapIcon size={15} />
             <span>স্কিল-গ্যাপ হিটম্যাপ</span>
           </Link>
           <Link
             to="/app/data-entry"
             className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 font-semibold"
           >
-            <span>📋</span>
+            <DataEntryIcon size={15} />
             <span>এন্ট্রি ককপিট</span>
           </Link>
         </div>
@@ -309,8 +310,9 @@ export default function MTRTracking() {
             <p className="text-gray-500">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
           )}
           {showSaved && (
-            <div className="no-print fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg">
-              সংরক্ষিত ✓
+            <div className="no-print fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
+              <CheckIcon size={14} />
+              <span>সংরক্ষিত</span>
             </div>
           )}
         </div>
@@ -358,10 +360,11 @@ export default function MTRTracking() {
         <div className="mt-5">
           <div className="no-print mb-4">
             <button
-              className="btn-primary"
+              className="btn-primary inline-flex items-center gap-1.5"
               onClick={() => setPrinting(true)}
             >
-              প্রিন্ট করুন (সরকারি ফর্ম)
+              <PrinterIcon size={15} />
+              <span>প্রিন্ট করুন (সরকারি ফর্ম)</span>
             </button>
           </div>
           <OfficialForm school={school} skillCounts={skillCounts} />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
+import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon } from '../components/Icons'
 import type { FLNPhaseRecord } from '../types'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
@@ -215,27 +216,29 @@ export default function SkillGapHeatmap() {
         <div className="flex items-center gap-2">
           <Link
             to="/app/data-entry"
-            className="px-4 py-2 text-sm font-medium rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"
           >
-            ← ডেটা এন্ট্রি কনসোল
+            <ArrowLeftIcon className="w-4 h-4 text-gray-500" />
+            <span>ডেটা এন্ট্রি কনসোল</span>
           </Link>
           <button
             onClick={() => window.print()}
-            className="px-4 py-2 text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
           >
-            🖨 হিটম্যাপ প্রিন্ট করুন
+            <PrinterIcon className="w-4 h-4" />
+            <span>হিটম্যাপ প্রিন্ট করুন</span>
           </button>
         </div>
       </div>
 
       {/* Control Panel: Subject + Phase + Cutoff */}
-      <div className="glass-card p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div className="glass-card p-3 sm:p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         {/* Subject tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-gray-100 rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-gray-100/90 rounded-xl">
           {[
-            { id: 'bangla', label: '📖 বাংলা রুব্রিক' },
-            { id: 'math', label: '📐 গণিত রুব্রিক' },
-            { id: 'english', label: '🔤 ইংরেজি রুব্রিক' }
+            { id: 'bangla', label: 'বাংলা রুব্রিক' },
+            { id: 'math', label: 'গণিত রুব্রিক' },
+            { id: 'english', label: 'ইংরেজি রুব্রিক' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -256,9 +259,9 @@ export default function SkillGapHeatmap() {
           <span className="text-xs font-medium text-gray-500">পর্যায়:</span>
           <div className="inline-flex rounded-xl border border-gray-200 overflow-hidden bg-white text-xs">
             {[
-              { id: 'baseline', label: 'বেইজলাইন' },
-              { id: 'midline', label: 'মিডলাইন' },
-              { id: 'endline', label: 'এন্ডলাইন' }
+              { id: 'baseline', label: '১ম / বেইজলাইন' },
+              { id: 'midline', label: '২য় / মিডলাইন' },
+              { id: 'endline', label: '৩য় / এন্ডলাইন' }
             ].map((p) => (
               <button
                 key={p.id}
@@ -276,7 +279,8 @@ export default function SkillGapHeatmap() {
         </div>
 
         {/* Cutoff Threshold Slider */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/80">
+          <SlidersIcon className="w-4 h-4 text-gray-500" />
           <label className="text-xs font-medium text-gray-600">
             ঝুঁকিপূর্ণ কাটঅফ: <span className="font-bold text-gray-900">{toBn(cutoff)}%</span>
           </label>
@@ -287,7 +291,7 @@ export default function SkillGapHeatmap() {
             step={5}
             value={cutoff}
             onChange={(e) => setCutoff(Number(e.target.value))}
-            className="w-24 accent-bd-green-800 cursor-pointer"
+            className="w-20 sm:w-24 accent-bd-green-800 cursor-pointer"
           />
         </div>
       </div>
@@ -296,15 +300,15 @@ export default function SkillGapHeatmap() {
       <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-gray-600 px-1">
         <span className="font-semibold text-gray-700">ব্যান্ড নির্দেশিকা:</span>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-300" />
+          <CheckCircleIcon className="w-4 h-4 text-emerald-600" />
           <span>নিরাপদ (&lt; ২০% ঝুঁকি)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-300" />
+          <ClockIcon className="w-4 h-4 text-amber-500" />
           <span>সতর্কতা (২০% - ৪৯% ঝুঁকি)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-rose-500 text-white" />
+          <AlertCircleIcon className="w-4 h-4 text-rose-500" />
           <span>জরুরি রিমিডিয়াল প্রয়োজন (≥ ৫০% ঝুঁকি)</span>
         </div>
       </div>
@@ -393,7 +397,7 @@ export default function SkillGapHeatmap() {
       <div className="glass-card border border-amber-200 bg-amber-50/40 p-5 rounded-2xl">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
-            💡
+            <SparklesIcon size={18} className="text-white" />
           </div>
           <div className="space-y-3 w-full">
             <div>

@@ -5,6 +5,16 @@ import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
 import { getActiveSubjects } from '../lib/calculations'
 import type { ClassConfig, TermKey, FLNPhase } from '../types'
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  AlertCircleIcon,
+  ArrowRightIcon,
+  ProgressIcon,
+  SkillGapIcon,
+  RosterIcon,
+  DataEntryIcon
+} from '../components/Icons'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
 function toBn(n: number | string): string {
@@ -186,15 +196,18 @@ export default function DataEntryConsole() {
         <div className="flex items-center gap-2.5">
           <Link
             to="/app/roster"
-            className="px-4 py-2 text-sm font-medium rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
           >
-            ক্লাস রোস্টার
+            <RosterIcon size={16} className="text-gray-500" />
+            <span>ক্লাস রোস্টার</span>
           </Link>
           <Link
             to="/app/skill-gap"
-            className="px-4 py-2 text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
           >
-            হিটম্যাপ দেখুন →
+            <SkillGapIcon size={16} className="text-white" />
+            <span>হিটম্যাপ দেখুন</span>
+            <ArrowRightIcon size={14} className="text-white/80" />
           </Link>
         </div>
       </div>
@@ -202,27 +215,42 @@ export default function DataEntryConsole() {
       {/* KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="glass-card p-4 border border-gray-200/80 bg-white">
-          <div className="text-xs font-medium text-gray-500">মোট এন্ট্রি টাস্ক</div>
+          <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+            <span>মোট এন্ট্রি টাস্ক</span>
+            <DataEntryIcon size={15} className="text-gray-400" />
+          </div>
           <div className="text-2xl font-heading font-bold text-gray-900 mt-1">{toBn(stats.total)}টি</div>
           <div className="text-[11px] text-gray-400 mt-0.5">৫টি শ্রেণির সম্মিলিত</div>
         </div>
         <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
-          <div className="text-xs font-medium text-emerald-700">✅ সম্পন্ন হয়েছে</div>
+          <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
+            <span>সম্পন্ন হয়েছে</span>
+            <CheckCircleIcon size={15} className="text-emerald-600" />
+          </div>
           <div className="text-2xl font-heading font-bold text-emerald-800 mt-1">{toBn(stats.completed)}টি</div>
           <div className="text-[11px] text-emerald-600 mt-0.5">১০০% ডেটা এন্ট্রি শেষ</div>
         </div>
         <div className="glass-card p-4 border border-amber-100 bg-amber-50/40">
-          <div className="text-xs font-medium text-amber-700">🟡 চলমান এন্ট্রি</div>
+          <div className="flex items-center justify-between text-xs font-medium text-amber-700">
+            <span>চলমান এন্ট্রি</span>
+            <ClockIcon size={15} className="text-amber-600" />
+          </div>
           <div className="text-2xl font-heading font-bold text-amber-800 mt-1">{toBn(stats.inProgress)}টি</div>
           <div className="text-[11px] text-amber-600 mt-0.5">আংশিক নম্বর দেওয়া বাকি</div>
         </div>
         <div className="glass-card p-4 border border-rose-100 bg-rose-50/30">
-          <div className="text-xs font-medium text-rose-700">⬜ শুরু হয়নি</div>
+          <div className="flex items-center justify-between text-xs font-medium text-rose-700">
+            <span>শুরু হয়নি</span>
+            <AlertCircleIcon size={15} className="text-rose-500" />
+          </div>
           <div className="text-2xl font-heading font-bold text-rose-800 mt-1">{toBn(stats.notStarted)}টি</div>
           <div className="text-[11px] text-rose-600 mt-0.5">পরবর্তী মূল্যায়নের জন্য</div>
         </div>
         <div className="glass-card p-4 border border-blue-100 bg-blue-50/40 col-span-2 lg:col-span-1">
-          <div className="text-xs font-medium text-blue-700">সার্বিক অগ্রগতি</div>
+          <div className="flex items-center justify-between text-xs font-medium text-blue-700">
+            <span>সার্বিক অগ্রগতি</span>
+            <ProgressIcon size={15} className="text-blue-600" />
+          </div>
           <div className="text-2xl font-heading font-bold text-blue-900 mt-1">{toBn(stats.schoolAvgPct)}%</div>
           <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
             <div
@@ -236,24 +264,49 @@ export default function DataEntryConsole() {
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
         <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mr-2">ফিল্টার:</span>
-        {[
-          { id: 'all', label: 'সকল টাস্ক' },
-          { id: 'in_progress', label: '🟡 চলমান' },
-          { id: 'completed', label: '✅ সম্পন্ন' },
-          { id: 'not_started', label: '⬜ শুরু হয়নি' }
-        ].map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setFilter(f.id as any)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              filter === f.id
-                ? 'bg-bd-green-800 text-white shadow-sm'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+        <button
+          onClick={() => setFilter('all')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filter === 'all'
+              ? 'bg-bd-green-800 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          সকল টাস্ক
+        </button>
+        <button
+          onClick={() => setFilter('in_progress')}
+          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filter === 'in_progress'
+              ? 'bg-bd-green-800 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <ClockIcon size={13} className={filter === 'in_progress' ? 'text-white' : 'text-amber-500'} />
+          <span>চলমান</span>
+        </button>
+        <button
+          onClick={() => setFilter('completed')}
+          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filter === 'completed'
+              ? 'bg-bd-green-800 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <CheckCircleIcon size={13} className={filter === 'completed' ? 'text-white' : 'text-emerald-500'} />
+          <span>সম্পন্ন</span>
+        </button>
+        <button
+          onClick={() => setFilter('not_started')}
+          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            filter === 'not_started'
+              ? 'bg-bd-green-800 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <AlertCircleIcon size={13} className={filter === 'not_started' ? 'text-white' : 'text-gray-400'} />
+          <span>শুরু হয়নি</span>
+        </button>
       </div>
 
       {/* Class Task Sections */}
@@ -353,18 +406,21 @@ export default function DataEntryConsole() {
                         </td>
                         <td className="py-3.5 px-4">
                           {t.status === 'completed' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                              ✅ সম্পন্ন
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200/60">
+                              <CheckCircleIcon size={13} className="text-emerald-600" />
+                              <span>সম্পন্ন</span>
                             </span>
                           )}
                           {t.status === 'in_progress' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
-                              🟡 চলমান
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200/60">
+                              <ClockIcon size={13} className="text-amber-600" />
+                              <span>চলমান</span>
                             </span>
                           )}
                           {t.status === 'not_started' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">
-                              ⬜ শুরু হয়নি
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-md border border-gray-200">
+                              <AlertCircleIcon size={13} className="text-gray-400" />
+                              <span>শুরু হয়নি</span>
                             </span>
                           )}
                         </td>
@@ -373,7 +429,8 @@ export default function DataEntryConsole() {
                             onClick={() => navigate(t.actionUrl)}
                             className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-bd-green-50 text-bd-green-800 hover:bg-bd-green-800 hover:text-white border border-bd-green-200/80 transition-all shadow-xs"
                           >
-                            এন্ট্রি করুন →
+                            <span>এন্ট্রি করুন</span>
+                            <ArrowRightIcon size={12} />
                           </button>
                         </td>
                       </tr>

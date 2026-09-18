@@ -10,13 +10,13 @@ test.describe('Application smoke tests', () => {
   })
 
   test('homepage loads without errors', async ({ page }) => {
-    await expect(page.locator('h1')).toContainText('স্কুলের রেজাল্ট')
+    await expect(page.getByRole('heading', { name: 'স্কুলের রেজাল্ট' })).toBeVisible()
     await expect(page.locator('text=বিনামূল্যে শুরু করুন').first()).toBeVisible()
   })
 
   test('login page loads', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.locator('h1')).toContainText('স্বাগতম')
+    await expect(page.getByRole('heading', { name: 'স্বাগতম' })).toBeVisible()
     // Scope to the button: the helper paragraph above it contains the same
     // words, and a bare text= locator would match both (strict violation).
     await expect(page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' })).toBeVisible()
@@ -24,7 +24,7 @@ test.describe('Application smoke tests', () => {
 
   test('signup page loads', async ({ page }) => {
     await page.goto('/signup')
-    await expect(page.locator('h1')).toContainText('অ্যাকাউন্ট তৈরি')
+    await expect(page.getByRole('heading', { name: 'অ্যাকাউন্ট তৈরি' })).toBeVisible()
   })
 
   test('protected routes redirect to login when signed out', async ({ page }) => {

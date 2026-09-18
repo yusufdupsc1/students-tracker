@@ -1,0 +1,133 @@
+{
+  "timestamp": "2026-09-20T03:29:59.323Z",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "mobile": {
+      "width": 375,
+      "height": 667
+    }
+  },
+  "screenshots": [
+    {
+      "target": "login",
+      "viewport": "desktop",
+      "filename": "login-desktop.png",
+      "filepath": "docs/qc/screenshots/login-desktop.png"
+    },
+    {
+      "target": "dashboard",
+      "viewport": "desktop",
+      "filename": "dashboard-desktop.png",
+      "filepath": "docs/qc/screenshots/dashboard-desktop.png"
+    },
+    {
+      "target": "report-card",
+      "viewport": "desktop",
+      "filename": "report-card-desktop.png",
+      "filepath": "docs/qc/screenshots/report-card-desktop.png"
+    },
+    {
+      "target": "settings",
+      "viewport": "desktop",
+      "filename": "settings-desktop.png",
+      "filepath": "docs/qc/screenshots/settings-desktop.png"
+    },
+    {
+      "target": "login",
+      "viewport": "mobile",
+      "filename": "login-mobile.png",
+      "filepath": "docs/qc/screenshots/login-mobile.png"
+    },
+    {
+      "target": "dashboard",
+      "viewport": "mobile",
+      "filename": "dashboard-mobile.png",
+      "filepath": "docs/qc/screenshots/dashboard-mobile.png"
+    },
+    {
+      "target": "report-card",
+      "viewport": "mobile",
+      "filename": "report-card-mobile.png",
+      "filepath": "docs/qc/screenshots/report-card-mobile.png"
+    },
+    {
+      "target": "settings",
+      "viewport": "mobile",
+      "filename": "settings-mobile.png",
+      "filepath": "docs/qc/screenshots/settings-mobile.png"
+    }
+  ],
+  "deepLinkCheck": {
+    "description": "Verifies unauthenticated navigation to protected routes",
+    "results": [
+      {
+        "requestedRoute": "/app/report-card?class=3&roll=5",
+        "finalUrl": "http://localhost:4173/login",
+        "redirectedToLogin": true,
+        "preservedRedirectParam": false
+      },
+      {
+        "requestedRoute": "/app/settings",
+        "finalUrl": "http://localhost:4173/login",
+        "redirectedToLogin": true,
+        "preservedRedirectParam": false
+      },
+      {
+        "requestedRoute": "/app/dashboard",
+        "finalUrl": "http://localhost:4173/login",
+        "redirectedToLogin": true,
+        "preservedRedirectParam": false
+      }
+    ],
+    "finding": "Protected routes redirect unauthenticated visitors to /login (after initial IndexedDB boot check), but destination URL and query parameters are lost upon redirect."
+  },
+  "offlineReloadCheck": {
+    "serviceWorker": {
+      "supported": true,
+      "active": true,
+      "scope": "http://localhost:4173/"
+    },
+    "offlineReloadSuccess": true,
+    "offlineError": null,
+    "finding": "Application successfully reloads from Workbox service worker precache while 100% offline."
+  },
+  "consoleAndNetworkIssues": [],
+  "performanceMetrics": {
+    "/": {
+      "dnsLookup": 0,
+      "tcpHandshake": 0.30000000004656613,
+      "ttfb": 7.899999999906868,
+      "responseDuration": 6.100000000093132,
+      "domInteractive": 47.9000000001397,
+      "domContentLoaded": 192.30000000004657,
+      "loadComplete": 192.70000000018626,
+      "firstPaintMs": 120,
+      "firstContentfulPaintMs": 120
+    },
+    "/login": {
+      "dnsLookup": 0,
+      "tcpHandshake": 0,
+      "ttfb": 2.300000000046566,
+      "responseDuration": 9,
+      "domInteractive": 62,
+      "domContentLoaded": 152.10000000009313,
+      "loadComplete": 152.5,
+      "firstPaintMs": 120,
+      "firstContentfulPaintMs": 120
+    },
+    "/app/dashboard": {
+      "dnsLookup": 0,
+      "tcpHandshake": 0,
+      "ttfb": 1.9000000001396984,
+      "responseDuration": 6.099999999860302,
+      "domInteractive": 42.699999999953434,
+      "domContentLoaded": 80.5,
+      "loadComplete": 80.69999999995343,
+      "firstPaintMs": 64,
+      "firstContentfulPaintMs": 64
+    }
+  }
+}

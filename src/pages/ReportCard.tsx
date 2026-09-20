@@ -108,7 +108,8 @@ function ReportCardView({
   scale,
   school,
   rank,
-  term = 'term1'
+  term = 'term1',
+  isDemo
 }: {
   student: Student
   classConfig: ClassConfig
@@ -116,6 +117,7 @@ function ReportCardView({
   school: School
   rank?: number
   term?: 'term1' | 'term2' | 'term3' | 'annual'
+  isDemo?: boolean
 }) {
   const active = getActiveSubjects(classConfig)
   const isAnnual = term === 'annual'
@@ -164,6 +166,13 @@ function ReportCardView({
 
   return (
     <div className="report-card mx-auto max-w-[780px] border-2 border-bd-green-800 rounded-xl p-4 sm:p-5 bg-white text-gray-900 shadow-soft-lg print:border print:border-gray-800 print:shadow-none print:p-2.5 print:rounded-none print:max-w-none print:w-full">
+      {isDemo && (
+        <div className="mb-2 py-1 px-3 bg-amber-100 border border-amber-400 text-amber-950 text-center font-bold text-xs rounded tracking-wider flex items-center justify-center gap-2 print:border-black print:text-black">
+          <span>⚠️</span>
+          <span>ডেমো — কাল্পনিক তথ্য (DEMO MODE — FICTIONAL DATA)</span>
+          <span>⚠️</span>
+        </div>
+      )}
       {/* Header Banner - Royal Theme */}
       <div className="text-center relative pb-2 border-b-2 border-gold/40">
         <div className="text-xl sm:text-2xl font-heading font-bold text-bd-green-900 tracking-tight">{school.name}</div>
@@ -930,6 +939,7 @@ export default function ReportCard() {
             school={school as School}
             rank={ranks[s.id]}
             term={term}
+            isDemo={isDemo}
           />
         ))}
         {visible.length === 0 && (

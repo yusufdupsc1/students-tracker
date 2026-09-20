@@ -58,8 +58,8 @@ async function run() {
   const report = {
     timestamp: new Date().toISOString(),
     viewports: {
-      desktop: { width: 1280, height: 800 },
-      mobile: { width: 375, height: 667 },
+      '1440': { width: 1440, height: 900 },
+      '393': { width: 393, height: 852 },
     },
     screenshots: [],
     deepLinkCheck: {},
@@ -75,7 +75,7 @@ async function run() {
 
   try {
     // -------------------------------------------------------------
-    // 1. Capture Screenshots (Desktop & Mobile)
+    // 1. Capture Screenshots (1440px & 393px)
     // -------------------------------------------------------------
     const targets = [
       { name: 'login', path: '/login', requiresAuth: false },
@@ -85,11 +85,11 @@ async function run() {
     ]
 
     for (const [vpName, vp] of Object.entries(report.viewports)) {
-      console.log(`\n[Baseline] Capturing screenshots for ${vpName} (${vp.width}x${vp.height})...`)
+      console.log(`\n[Baseline] Capturing screenshots for ${vpName}px (${vp.width}x${vp.height})...`)
       const context = await browser.newContext({
         viewport: vp,
-        userAgent: vpName === 'mobile'
-          ? 'Mozilla/5.0 (Linux; Android 12; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+        userAgent: vpName === '393'
+          ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1'
           : undefined,
       })
 
@@ -130,7 +130,6 @@ async function run() {
       async function ensureAuth() {
         if (authenticated) return
         await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' })
-        // Click demo login button
         const demoBtn = page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' })
         await demoBtn.waitFor({ state: 'visible', timeout: 10000 })
         await demoBtn.click()
@@ -144,38 +143,9 @@ async function run() {
           await ensureAuth()
         }
 
-        console.log(`[Baseline] Visiting ${t.path} (${vpName})...`)
+        console.log(`[Baseline] Visiting ${t.path} (${vpName}px)...`)
         await page.goto(`${BASE_URL}${t.path}`, { waitUntil: 'networkidle' })
         await page.waitForTimeout(1000)
-
-        // PRIVACY GUARANTEE: Redact student names and guardian names if present on Report Card
-        if (t.name === 'report-card') {
-          await page.evaluate(() => {
-            // Mask all student names in dropdowns or tables
-            const selectOptions = document.querySelectorAll('select option')
-            selectOptions.forEach((opt, i) => {
-              if (opt.textContent && !opt.textContent.includes('সব')) {
-                opt.textContent = `শিক্ষার্থী ${i + 1}`
-              }
-            })
-
-            // Mask student info grid values in ReportCard
-            document.querySelectorAll('div').forEach((div) => {
-              const span = div.querySelector('span')
-              const b = div.querySelector('b')
-              if (span && b) {
-                const label = span.textContent?.trim() || ''
-                if (label.includes('শিক্ষার্থীর নাম')) {
-                  b.textContent = 'নমুনা শিক্ষার্থী (Demo Student)'
-                } else if (label.includes('অভিভাবকের নাম')) {
-                  b.textContent = 'নমুনা অভিভাবক (Demo Guardian)'
-                } else if (label.includes('গ্রাম / ঠিকানা')) {
-                  b.textContent = 'নমুনা গ্রাম (Demo Village)'
-                }
-              }
-            })
-          })
-        }
 
         const filename = `${t.name}-${vpName}.png`
         const filepath = path.join(SCREENSHOT_DIR, filename)
@@ -183,7 +153,7 @@ async function run() {
         console.log(`[Baseline] Saved: ${filepath}`)
         report.screenshots.push({
           target: t.name,
-          viewport: vpName,
+          viewport: `${vpName}px`,
           filename,
           filepath: `docs/qc/screenshots/${filename}`,
         })
@@ -191,6 +161,28 @@ async function run() {
 
       await context.close()
     }
+
+    // Capture A4 Print Output for Report Card
+    console.log('\n[Baseline] Capturing A4 print layout baseline...')
+    const printContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const printPage = await printContext.newPage()
+    await printPage.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' })
+    const printDemoBtn = printPage.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' })
+    await printDemoBtn.waitFor({ state: 'visible', timeout: 10000 })
+    await printDemoBtn.click()
+    await printPage.waitForURL('**/app**', { timeout: 15000 })
+    await printPage.goto(`${BASE_URL}/app/report-card`, { waitUntil: 'networkidle' })
+    await printPage.emulateMedia({ media: 'print' })
+    const printFile = path.join(SCREENSHOT_DIR, 'report-card-print.png')
+    await printPage.screenshot({ path: printFile, fullPage: true })
+    console.log(`[Baseline] Saved: ${printFile}`)
+    report.screenshots.push({
+      target: 'report-card',
+      viewport: 'print (A4)',
+      filename: 'report-card-print.png',
+      filepath: 'docs/qc/screenshots/report-card-print.png',
+    })
+    await printContext.close()
 
     // -------------------------------------------------------------
     // 2. Deep-Link to Protected Routes Check

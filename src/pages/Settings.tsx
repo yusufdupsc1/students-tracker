@@ -9,7 +9,7 @@ import { stampSchoolId, SCHOOL_ID } from '../lib/schoolScope'
 import { manualFactoryReset } from '../lib/factoryReset'
 import { downloadBackup } from '../lib/backup'
 import { generateId as uid } from '../lib/localAuth'
-import { TrashIcon, CheckIcon } from '../components/Icons'
+import { TrashIcon, CheckIcon, ShieldCheckIcon } from '../components/Icons'
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string }
 
@@ -518,6 +518,65 @@ export default function Settings() {
           </div>
         </div>
         <div className="mt-3 text-xs text-slate-700 font-medium">এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।</div>
+      </section>
+
+      {/* Device Security & Practical Guidance — Transparent Threat Model */}
+      <section className="glass-card p-6 border border-emerald-200 bg-white/90 shadow-soft">
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">
+            <ShieldCheckIcon size={18} />
+          </div>
+          <div>
+            <h2 className="text-lg font-heading font-bold text-gray-950">ডিভাইস নিরাপত্তা চেকলিস্ট ও বাস্তবতা</h2>
+            <p className="text-xs text-slate-700 font-medium">অফলাইন PWA ও লোকাল ডেটা সুরক্ষার বাস্তবায়ন নির্দেশনা</p>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-amber-50/80 border border-amber-300 p-4 mb-5 text-xs text-amber-950 leading-relaxed font-medium">
+          <p className="font-bold text-sm mb-1 text-amber-900">⚠️ নিরাপত্তা স্থাপত্য ও লোকাল স্টোরেজ বাস্তবতা:</p>
+          এই অ্যাপ্লিকেশনটি <b>১০০% অফলাইন-ফার্স্ট</b> এবং সব ডেটা সরাসরি আপনার ডিভাইসের ব্রাউজারে (IndexedDB) সংরক্ষিত থাকে। কোনো কেন্দ্রীয় ক্লাউড সার্ভার নেই। এই অ্যাপের ভেতরের পাসওয়ার্ড/লগইন কেবল সাধারণ অন-স্ক্রিন লক হিসেবে কাজ করে। একই কম্পিউটার বা ডিভাইসে অন্য কোনো ব্যক্তি ব্রাউজার ডেভেলপার টুলস (F12) ব্যবহার করলে স্থানীয় ডেটা পড়তে বা কপি করতে পারেন। তাই <b>কম্পিউটার বা ডিভাইসের অপারেটিং সিস্টেম লেভেলের সুরক্ষাই</b> এই অ্যাপের মূল নিরাপত্তা সীমানা।
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-bold text-gray-900">প্রাতিষ্ঠানিক নিরাপত্তা চেকলিস্ট (৫টি অপরিহার্য ধাপ):</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">১</span>
+              <div>
+                <b className="text-gray-900 block">পৃথক কম্পিউটার/ওএস প্রোফাইল</b>
+                <span className="text-slate-700">স্কুলের কাজের জন্য অপারেটিং সিস্টেমে পৃথক শিক্ষক ইউজার অ্যাকাউন্ট ব্যবহার করুন।</span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">২</span>
+              <div>
+                <b className="text-gray-900 block">স্বয়ংক্রিয় স্ক্রিন লক</b>
+                <span className="text-slate-700">কম্পিউটার বা ফোন ছেড়ে যাওয়ার সময় ২-৫ মিনিটের স্বয়ংক্রিয় স্ক্রিন লক ও পিন চালু রাখুন।</span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">৩</span>
+              <div>
+                <b className="text-gray-900 block">ফুল ডিস্ক এনক্রিপশন</b>
+                <span className="text-slate-700">ল্যাপটপ বা কম্পিউটারে Windows BitLocker, Linux LUKS বা Mac FileVault সক্রিয় রাখুন।</span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">৪</span>
+              <div>
+                <b className="text-gray-900 block">ব্রাউজার ও ওএস আপডেট</b>
+                <span className="text-slate-700">ব্রাউজার নিয়মিত আপডেট করুন যাতে ব্রাউজার স্যান্ডবক্স ও নিরাপত্তা প্যাচ কার্যকর থাকে।</span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60 md:col-span-2">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">৫</span>
+              <div>
+                <b className="text-gray-900 block">পাসওয়ার্ড-সুরক্ষিত এনক্রিপ্টেড ব্যাকআপ</b>
+                <span className="text-slate-700">প্রতি পরীক্ষার পর 'ইমপোর্ট ও ব্যাকআপ' থেকে শক্তিশালী পাসওয়ার্ড দিয়ে AES-256 এনক্রিপ্ট করা ফাইল ডাউনলোড করে নিরাপদ পেনড্রাইভে সংরক্ষণ করুন।</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Factory Reset — local lite DB */}

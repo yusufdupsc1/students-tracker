@@ -21,7 +21,12 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
   const text = await file.text()
   let parsed: any
   try {
-    parsed = JSON.parse(text)
+    parsed = JSON.parse(text, (key, value) => {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        return undefined
+      }
+      return value
+    })
   } catch {
     throw new Error('JSON ফাইল সঠিক নয় — পার্স করা যায়নি')
   }

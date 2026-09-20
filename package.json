@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "verify": "npm run typecheck && npm run test && npm run build",
     "qc": "npm run lint && npm run test && npm run build && npm run e2e",
+    "gate": "npm run typecheck && npm run test && npm run build && npx playwright test tests/e2e/release-gate.spec.ts tests/e2e/accessibility.spec.ts",
+    "release:gate": "npm run gate",
     "qc:baseline": "node scripts/capture-baseline.mjs",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",

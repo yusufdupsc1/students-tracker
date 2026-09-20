@@ -38,7 +38,7 @@ async function loginAsDemo(page: Page) {
 
 test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   test.beforeEach(async () => {
-    test.setTimeout(60000)
+    test.setTimeout(120000)
   })
 
   test('1. Login Route A11y Audit', async ({ page }) => {

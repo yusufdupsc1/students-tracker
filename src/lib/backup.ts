@@ -135,13 +135,13 @@ export async function applyBackup(json: string): Promise<void> {
       row.marks != null &&
       typeof row.marks === 'object'
     if (!ok) {
-      console.warn('[Backup] Dropping malformed student row:', s)
+      console.warn('[Backup] Dropping malformed student row: missing required fields')
       return false
     }
     const classRoll = `${row.classId}_${row.roll}`
     const id = row.id ?? classRoll
     if (seenStudentIds.has(id) || seenClassRolls.has(classRoll)) {
-      console.warn('[Backup] Dropping duplicate student row:', id, classRoll)
+      console.warn('[Backup] Dropping duplicate student record (class and roll combination already processed)')
       return false
     }
     seenStudentIds.add(id)
@@ -157,7 +157,7 @@ export async function applyBackup(json: string): Promise<void> {
       Number.isInteger(row.id) &&
       typeof row.name === 'string' &&
       Array.isArray(row.subjects)
-    if (!ok) console.warn('[Backup] Dropping malformed class row:', c)
+    if (!ok) console.warn('[Backup] Dropping malformed class row: missing id, name or subjects array')
     return ok
   })
   if (classes.length === 0) throw new Error('Backup has no valid classes')

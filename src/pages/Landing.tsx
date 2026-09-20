@@ -263,7 +263,7 @@ export default function Landing() {
               <span className="w-2 h-2 bg-emerald-500 rounded-full" />
               সব ডেটা লোকাল
             </span>
-            <a href="https://github.com/yusufdupsc1/students-tracker" target="_blank" rel="noreferrer" className="hover:text-gray-900 transition-colors">GitHub</a>
+            <a href="https://github.com/yusufdupsc1/students-tracker" target="_blank" rel="noopener noreferrer" className="hover:text-gray-900 transition-colors">GitHub</a>
           </div>
         </div>
       </footer>

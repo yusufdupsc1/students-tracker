@@ -1,63 +1,69 @@
 {
-  "timestamp": "2026-09-20T03:29:59.323Z",
+  "timestamp": "2026-09-20T09:36:49.668Z",
   "viewports": {
-    "desktop": {
-      "width": 1280,
-      "height": 800
+    "393": {
+      "width": 393,
+      "height": 852
     },
-    "mobile": {
-      "width": 375,
-      "height": 667
+    "1440": {
+      "width": 1440,
+      "height": 900
     }
   },
   "screenshots": [
     {
       "target": "login",
-      "viewport": "desktop",
-      "filename": "login-desktop.png",
-      "filepath": "docs/qc/screenshots/login-desktop.png"
+      "viewport": "393px",
+      "filename": "login-393.png",
+      "filepath": "docs/qc/screenshots/login-393.png"
     },
     {
       "target": "dashboard",
-      "viewport": "desktop",
-      "filename": "dashboard-desktop.png",
-      "filepath": "docs/qc/screenshots/dashboard-desktop.png"
+      "viewport": "393px",
+      "filename": "dashboard-393.png",
+      "filepath": "docs/qc/screenshots/dashboard-393.png"
     },
     {
       "target": "report-card",
-      "viewport": "desktop",
-      "filename": "report-card-desktop.png",
-      "filepath": "docs/qc/screenshots/report-card-desktop.png"
+      "viewport": "393px",
+      "filename": "report-card-393.png",
+      "filepath": "docs/qc/screenshots/report-card-393.png"
     },
     {
       "target": "settings",
-      "viewport": "desktop",
-      "filename": "settings-desktop.png",
-      "filepath": "docs/qc/screenshots/settings-desktop.png"
+      "viewport": "393px",
+      "filename": "settings-393.png",
+      "filepath": "docs/qc/screenshots/settings-393.png"
     },
     {
       "target": "login",
-      "viewport": "mobile",
-      "filename": "login-mobile.png",
-      "filepath": "docs/qc/screenshots/login-mobile.png"
+      "viewport": "1440px",
+      "filename": "login-1440.png",
+      "filepath": "docs/qc/screenshots/login-1440.png"
     },
     {
       "target": "dashboard",
-      "viewport": "mobile",
-      "filename": "dashboard-mobile.png",
-      "filepath": "docs/qc/screenshots/dashboard-mobile.png"
+      "viewport": "1440px",
+      "filename": "dashboard-1440.png",
+      "filepath": "docs/qc/screenshots/dashboard-1440.png"
     },
     {
       "target": "report-card",
-      "viewport": "mobile",
-      "filename": "report-card-mobile.png",
-      "filepath": "docs/qc/screenshots/report-card-mobile.png"
+      "viewport": "1440px",
+      "filename": "report-card-1440.png",
+      "filepath": "docs/qc/screenshots/report-card-1440.png"
     },
     {
       "target": "settings",
-      "viewport": "mobile",
-      "filename": "settings-mobile.png",
-      "filepath": "docs/qc/screenshots/settings-mobile.png"
+      "viewport": "1440px",
+      "filename": "settings-1440.png",
+      "filepath": "docs/qc/screenshots/settings-1440.png"
+    },
+    {
+      "target": "report-card",
+      "viewport": "print (A4)",
+      "filename": "report-card-print.png",
+      "filepath": "docs/qc/screenshots/report-card-print.png"
     }
   ],
   "deepLinkCheck": {
@@ -65,19 +71,19 @@
     "results": [
       {
         "requestedRoute": "/app/report-card?class=3&roll=5",
-        "finalUrl": "http://localhost:4173/login",
+        "finalUrl": "http://localhost:4173/login?returnTo=%2Fapp%2Freport-card%3Fclass%3D3%26roll%3D5",
         "redirectedToLogin": true,
         "preservedRedirectParam": false
       },
       {
         "requestedRoute": "/app/settings",
-        "finalUrl": "http://localhost:4173/login",
+        "finalUrl": "http://localhost:4173/login?returnTo=%2Fapp%2Fsettings",
         "redirectedToLogin": true,
         "preservedRedirectParam": false
       },
       {
         "requestedRoute": "/app/dashboard",
-        "finalUrl": "http://localhost:4173/login",
+        "finalUrl": "http://localhost:4173/login?returnTo=%2Fapp%2Fdashboard",
         "redirectedToLogin": true,
         "preservedRedirectParam": false
       }
@@ -98,36 +104,36 @@
   "performanceMetrics": {
     "/": {
       "dnsLookup": 0,
-      "tcpHandshake": 0.30000000004656613,
-      "ttfb": 7.899999999906868,
-      "responseDuration": 6.100000000093132,
-      "domInteractive": 47.9000000001397,
-      "domContentLoaded": 192.30000000004657,
-      "loadComplete": 192.70000000018626,
-      "firstPaintMs": 120,
-      "firstContentfulPaintMs": 120
+      "tcpHandshake": 0,
+      "ttfb": 16.599999997764826,
+      "responseDuration": 10.900000002235174,
+      "domInteractive": 82,
+      "domContentLoaded": 337.30000000074506,
+      "loadComplete": 337.6000000014901,
+      "firstPaintMs": 232,
+      "firstContentfulPaintMs": 232
     },
     "/login": {
       "dnsLookup": 0,
       "tcpHandshake": 0,
-      "ttfb": 2.300000000046566,
-      "responseDuration": 9,
-      "domInteractive": 62,
-      "domContentLoaded": 152.10000000009313,
-      "loadComplete": 152.5,
-      "firstPaintMs": 120,
-      "firstContentfulPaintMs": 120
+      "ttfb": 7.199999999254942,
+      "responseDuration": 3,
+      "domInteractive": 47.600000001490116,
+      "domContentLoaded": 148.30000000074506,
+      "loadComplete": 153,
+      "firstPaintMs": 168,
+      "firstContentfulPaintMs": 168
     },
     "/app/dashboard": {
       "dnsLookup": 0,
       "tcpHandshake": 0,
-      "ttfb": 1.9000000001396984,
-      "responseDuration": 6.099999999860302,
-      "domInteractive": 42.699999999953434,
-      "domContentLoaded": 80.5,
-      "loadComplete": 80.69999999995343,
-      "firstPaintMs": 64,
-      "firstContentfulPaintMs": 64
+      "ttfb": 4.200000002980232,
+      "responseDuration": 4.5,
+      "domInteractive": 125.90000000223517,
+      "domContentLoaded": 166.80000000074506,
+      "loadComplete": 168.40000000223517,
+      "firstPaintMs": 184,
+      "firstContentfulPaintMs": 184
     }
   }
 }

@@ -49,7 +49,7 @@
 
 ### Technical Excellence
 - **Type-safe** — Full TypeScript coverage with strict mode (0 errors across entire codebase)
-- **Tested** — 69 automated Vitest unit/integration tests with 100% pass rate
+- **Tested** — 101 automated Vitest unit/integration tests across 13 test suites + 44 Playwright E2E & WCAG 2.1 AA audits across Desktop & Mobile viewports with a 1-command release gate (`npm run gate`)
 - **CI/CD** — GitHub Actions pipeline with typecheck → test → build → deploy
 - **Dockerized** — Multi-stage Docker build, ~20 MB production image
 - **Accessible** — WCAG 2.1 AA compliant (skip links, ARIA labels, touch targets)

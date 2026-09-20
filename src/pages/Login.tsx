@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLogo } from '../components/AppLogo'
 import { AlertCircleIcon } from '../components/Icons'
+import { sanitizeReturnUrl } from '../lib/navigation'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -12,6 +13,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const { signIn, signInDemo } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+
+  const rawReturn = searchParams.get('returnTo') || searchParams.get('next')
+  const stateFrom = (location.state as any)?.from
+  const statePath = stateFrom ? (stateFrom.pathname + (stateFrom.search || '') + (stateFrom.hash || '')) : undefined
+  const destination = sanitizeReturnUrl(rawReturn || statePath, '/app')
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -25,14 +33,12 @@ export default function Login() {
     if (error) {
       setError(error.message || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
     } else {
-      navigate('/app', { replace: true })
+      navigate(destination, { replace: true })
     }
     setBusy(false)
   }
 
   // One-click demo: creates the demo account on first use, then logs in.
-  // (Previously this only filled credentials for an account that never
-  // existed, so demo login always failed.)
   const [demoBusy, setDemoBusy] = useState(false)
   async function loginDemo() {
     setError('')
@@ -40,7 +46,7 @@ export default function Login() {
     try {
       const { error } = await signInDemo()
       if (error) throw error
-      navigate('/app', { replace: true })
+      navigate(destination, { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ডেমো লগইন ব্যর্থ হয়েছে')
     } finally {
@@ -149,7 +155,13 @@ export default function Login() {
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-600">
-              অ্যাকাউন্ট নেই? <Link to="/signup" className="font-semibold text-gray-900 hover:underline">সাইন আপ করুন</Link>
+              অ্যাকাউন্ট নেই?{' '}
+              <Link
+                to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ''}`}
+                className="font-semibold text-gray-900 hover:underline"
+              >
+                সাইন আপ করুন
+              </Link>
             </p>
           </div>
 

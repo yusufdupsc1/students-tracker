@@ -24,6 +24,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const QrIds = lazy(() => import('./pages/QrIds'))
 const DataEntryConsole = lazy(() => import('./pages/DataEntryConsole'))
 const SkillGapHeatmap = lazy(() => import('./pages/SkillGapHeatmap'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 function lazyPage(node: React.ReactNode) {
   return (
@@ -99,6 +100,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             <Route path="settings" element={lazyPage(<Settings />)} />
             <Route path="qr-ids" element={lazyPage(<QrIds />)} />
             <Route path="fln" element={lazyPage(<FLNCommandCenter />)} />
+            <Route path="*" element={lazyPage(<NotFound />)} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

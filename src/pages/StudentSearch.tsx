@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import {
@@ -319,6 +320,19 @@ export default function StudentSearch() {
                       </div>
                     ))}
                   </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                  <div className="text-xs text-gray-500">
+                    উপস্থিতি: <b className="text-gray-900">{s.attendance ?? 100}%</b>
+                  </div>
+                  <Link
+                    to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-semibold transition-all shadow-xs"
+                  >
+                    <span>ফলাফল কার্ড</span>
+                    <span>→</span>
+                  </Link>
                 </div>
               </div>
             )

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 import { db } from '../db/schema'
 import {
   calculateTotal,
@@ -421,10 +421,16 @@ export default function ReportCard() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [params, setParams] = useSearchParams()
-  const [classId, setClassId] = useState<number>(Number(params.get('classId')) || 1)
-  const [studentId, setStudentId] = useState<string>(params.get('studentId') || '')
+  const rawClass = Number(params.get('classId') || params.get('class')) || 1
+  const rawStudent = params.get('studentId') || params.get('student') || ''
+  const [roll, setRoll] = useState<string | null>(params.get('roll'))
+  const rawTerm = params.get('term')
+  const initialTerm = (rawTerm === 'term1' || rawTerm === 'term2' || rawTerm === 'term3' || rawTerm === 'annual') ? rawTerm : 'term1'
+
+  const [classId, setClassId] = useState<number>(rawClass)
+  const [studentId, setStudentId] = useState<string>(rawStudent)
   const [batch, setBatch] = useState(false)
-  const [term, setTerm] = useState<'term1' | 'term2' | 'term3' | 'annual'>('term1')
+  const [term, setTerm] = useState<'term1' | 'term2' | 'term3' | 'annual'>(initialTerm)
   const [showWaModal, setShowWaModal] = useState(false)
   const [waPhone, setWaPhone] = useState('')
   const [copied, setCopied] = useState(false)
@@ -444,13 +450,72 @@ export default function ReportCard() {
   )
   const school = useLiveQuery(() => db.school.get('school'))
 
-  // Keep URL in sync (so roster deep-links work and back/forward is sane).
+  const sorted = useMemo(
+    () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
+    [students]
+  )
+  const ranks = useMemo(
+    () => (classConfig && students ? calculateMeritRank(students, classConfig) : {}),
+    [students, classConfig]
+  )
+
+  const selected = useMemo(() => {
+    if (!sorted || sorted.length === 0) return undefined
+    if (studentId) {
+      const match = sorted.find((s) => s.id === studentId)
+      if (match) return match
+    }
+    if (roll) {
+      const matchRoll = sorted.find((s) => s.roll === Number(roll))
+      if (matchRoll) return matchRoll
+    }
+    return sorted[0]
+  }, [sorted, studentId, roll])
+
   useEffect(() => {
+    if (selected && selected.id !== studentId) {
+      setStudentId(selected.id)
+    }
+  }, [selected, studentId])
+
+  // Keep URL in sync (so roster deep-links work and back/forward is sane).
+  // Only sync once students query has loaded to prevent wiping initial query parameters.
+  useEffect(() => {
+    if (!students) return
+
     const next = new URLSearchParams()
     next.set('classId', String(classId))
-    if (!batch && studentId) next.set('studentId', studentId)
+    if (term !== 'term1') {
+      next.set('term', term)
+    }
+    if (!batch && selected?.id) {
+      next.set('studentId', selected.id)
+      if (selected.roll) {
+        next.set('roll', String(selected.roll))
+      }
+    }
     setParams(next, { replace: true })
-  }, [classId, studentId, batch, setParams])
+  }, [students, classId, selected?.id, selected?.roll, batch, term, setParams])
+
+  // Listen to browser navigation changes in search parameters
+  useEffect(() => {
+    const nextClass = Number(params.get('classId') || params.get('class'))
+    if (nextClass && nextClass !== classId) {
+      setClassId(nextClass)
+    }
+    const nextTerm = params.get('term')
+    if (nextTerm && (nextTerm === 'term1' || nextTerm === 'term2' || nextTerm === 'term3' || nextTerm === 'annual')) {
+      if (nextTerm !== term) setTerm(nextTerm)
+    }
+    const nextStudent = params.get('studentId') || params.get('student')
+    if (nextStudent && nextStudent !== studentId) {
+      setStudentId(nextStudent)
+    }
+    const nextRoll = params.get('roll')
+    if (nextRoll !== roll) {
+      setRoll(nextRoll)
+    }
+  }, [params])
 
   // If the URL carries a classId that no longer exists (deleted class or
   // stale bookmark), fall back to the first available class instead of
@@ -461,17 +526,6 @@ export default function ReportCard() {
       setStudentId('')
     }
   }, [allClasses, classId])
-
-  const sorted = useMemo(
-    () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
-    [students]
-  )
-  const ranks = useMemo(
-    () => (classConfig && students ? calculateMeritRank(students, classConfig) : {}),
-    [students, classConfig]
-  )
-
-  const selected = sorted.find((s) => s.id === studentId) ?? sorted[0]
 
   useEffect(() => {
     if (selected) {
@@ -739,7 +793,18 @@ export default function ReportCard() {
           />
         ))}
         {visible.length === 0 && (
-          <p className="text-gray-500">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
+          <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-10 text-center shadow-xs">
+            <p className="font-heading font-semibold text-gray-900 text-lg">এই ক্লাসে কোনো শিক্ষার্থী নেই</p>
+            <p className="text-sm text-gray-500 mt-1">শিক্ষার্থী যোগ করতে শ্রেণি তালিকায় যান অথবা অন্য ক্লাস নির্বাচন করুন</p>
+            <div className="mt-4 flex flex-wrap gap-3 justify-center">
+              <Link
+                to={`/app/roster?classId=${classId}`}
+                className="btn-primary inline-flex items-center gap-1.5 text-sm"
+              >
+                <span>শ্রেণি তালিকায় শিক্ষার্থী যোগ করুন →</span>
+              </Link>
+            </div>
+          </div>
         )}
       </div>
     </div>

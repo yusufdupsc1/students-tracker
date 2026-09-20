@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { NavLink, Outlet, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
@@ -7,6 +7,8 @@ import { storageStatus } from '../lib/persistence'
 import { getBackupFreshness } from '../lib/backup'
 import { APP_VERSION } from '../lib/factoryReset'
 import { CommandPalette } from './CommandPalette'
+import { getAppRouteTitle, TERM_LABELS } from '../lib/navigation'
+import { CLASS_NAMES } from '../lib/classes'
 
 import {
   DashboardIcon,
@@ -61,12 +63,52 @@ export default function Layout() {
   const school = useLiveQuery(() => db.school.get('school'))
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
   const [storage, setStorage] = useState<{ persisted: boolean; usagePercent: number } | null>(null)
   const [backupFreshness, setBackupFreshness] = useState<{
     needsBackup: boolean
     daysAgo: number | null
     message: string
   }>({ needsBackup: false, daysAgo: null, message: '' })
+
+  const pageTitle = getAppRouteTitle(location.pathname)
+
+  const contextBadge = useMemo(() => {
+    const classIdParam = searchParams.get('classId') || searchParams.get('class')
+    const termParam = searchParams.get('term')
+    const rollParam = searchParams.get('roll')
+    const parts: string[] = []
+    if (classIdParam) {
+      const num = Number(classIdParam)
+      parts.push(CLASS_NAMES[num] ? `${CLASS_NAMES[num]} শ্রেণি` : `ক্লাস ${classIdParam}`)
+    }
+    if (rollParam) {
+      parts.push(`রোল ${rollParam}`)
+    }
+    if (termParam && TERM_LABELS[termParam]) {
+      parts.push(TERM_LABELS[termParam])
+    }
+    return parts.join(' • ')
+  }, [searchParams])
+
+  // Dynamic document.title update
+  useEffect(() => {
+    const schoolName = school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
+    document.title = `${pageTitle} • ${schoolName}`
+  }, [pageTitle, school?.name])
+
+  // Escape key handler for accessible modal dismissal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (sheetOpen) setSheetOpen(false)
+        if (userMenuOpen) setUserMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [sheetOpen, userMenuOpen])
 
   // Load storage and backup status once (side effect — must be useEffect, not useState initializer)
   useEffect(() => {
@@ -207,20 +249,25 @@ export default function Layout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc]">
         {/* Mobile top bar — enhanced */}
-        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-100 px-4 py-3 flex items-center justify-between no-print">
+        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-100 px-4 py-2.5 flex items-center justify-between no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <AppLogoMark size={32} />
-            <h1 className="font-heading font-bold text-gray-900 truncate text-[15px]">
-              {school?.name || 'বেজখণ্ড'}
-            </h1>
+            <div className="min-w-0">
+              <h1 className="font-heading font-bold text-gray-900 truncate text-[14px] leading-tight">
+                {school?.name || 'বেজখণ্ড'}
+              </h1>
+              <p className="text-[11px] font-medium text-emerald-800 truncate">
+                {pageTitle}{contextBadge ? ` • ${contextBadge}` : ''}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            <div className={`w-2 h-2 rounded-full ${storage?.persisted ? 'bg-emerald-500' : 'bg-amber-500'}`} title={storage?.persisted ? 'স্থায়ী স্টোরেজ সক্রিয়' : 'স্টোরেজ সক্রিয় হচ্ছে'} />
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               aria-label="ব্যবহারকারী মেনু"
               aria-expanded={userMenuOpen}
-              className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold"
+              className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold shadow-xs"
             >
               {(profile as any)?.full_name?.[0] || 'অ'}
             </button>
@@ -260,19 +307,31 @@ export default function Layout() {
         <a href="#app-main" className="skip-link sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-bd-green-700 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           মূল কনটেন্টে যান
         </a>
-        <div className="hidden md:flex items-center justify-end gap-3 px-8 pt-3 no-print">
-          {backupFreshness.needsBackup && (
-            <NavLink
-              to="/app/import"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300/70 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-all shadow-sm"
-              title="ব্রাউজার ক্যাশ সাফ হলে ডেটা সুরক্ষিত রাখতে ব্যাকআপ নিন"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>ব্যাকআপ প্রয়োজন {backupFreshness.daysAgo !== null ? `(${backupFreshness.daysAgo} দিন পুরানো)` : '(নতুন)'}</span>
-              <span className="font-bold text-amber-700">→</span>
-            </NavLink>
-          )}
-          <CommandPalette />
+        <div className="hidden md:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-100 bg-white/70 backdrop-blur-md no-print">
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <span className="text-gray-400 font-medium">অ্যাপ</span>
+            <span className="text-gray-300">/</span>
+            <span className="font-heading font-semibold text-gray-900">{pageTitle}</span>
+            {contextBadge && (
+              <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800">
+                {contextBadge}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            {backupFreshness.needsBackup && (
+              <NavLink
+                to="/app/import"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300/70 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-all shadow-sm"
+                title="ব্রাউজার ক্যাশ সাফ হলে ডেটা সুরক্ষিত রাখতে ব্যাকআপ নিন"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span>ব্যাকআপ প্রয়োজন {backupFreshness.daysAgo !== null ? `(${backupFreshness.daysAgo} দিন পুরানো)` : '(নতুন)'}</span>
+                <span className="font-bold text-amber-700">→</span>
+              </NavLink>
+            )}
+            <CommandPalette />
+          </div>
         </div>
         <main id="app-main" className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-28 md:pb-8">
           <Outlet />
@@ -301,6 +360,7 @@ export default function Layout() {
                   onClick={() => setSheetOpen(true)}
                   aria-label="আরও টুলস খুলুন"
                   aria-expanded={sheetOpen}
+                  aria-controls="mobile-more-sheet"
                   className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-[11px] font-medium transition-all ${
                     sheetOpen
                       ? 'bg-bd-green-900 text-white shadow font-semibold'
@@ -336,10 +396,23 @@ export default function Layout() {
       {/* Mobile sheet — refined */}
       {sheetOpen && (
         <>
-          <div className="fixed inset-0 z-30 bg-gray-900/20 backdrop-blur-sm md:hidden" onClick={() => setSheetOpen(false)} />
-          <div className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[70vh] overflow-y-auto bg-white text-gray-900 border-t border-gray-100">
-            <div className="w-10 h-1 rounded-full mx-auto mb-6 bg-gray-200" />
-            <h3 className="font-heading font-semibold mb-4 text-gray-900">আরও টুলস</h3>
+          <div
+            className="fixed inset-0 z-30 bg-gray-900/20 backdrop-blur-sm md:hidden"
+            onClick={() => setSheetOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            id="mobile-more-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="আরও টুলস"
+            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white text-gray-900 border-t border-gray-100"
+          >
+            <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-gray-200" />
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-heading font-bold text-gray-900 text-base">আরও টুলস ও সেটিংস</h3>
+              <span className="text-xs text-gray-400 font-mono">ESC দিয়ে বন্ধ</span>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               {SHEET_NAV.map((item) => (
                 <NavLink
@@ -348,7 +421,7 @@ export default function Layout() {
                   className={({ isActive }) =>
                     `p-4 rounded-2xl border text-left transition-all ${
                       isActive
-                        ? 'bg-bd-green-900 text-white border-bd-green-900 font-semibold'
+                        ? 'bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md'
                         : 'bg-gray-50 border-gray-100 text-gray-700 hover:border-gray-200 hover:bg-white'
                     }`
                   }
@@ -363,9 +436,11 @@ export default function Layout() {
             </div>
             <button
               onClick={() => setSheetOpen(false)}
-              className="mt-4 w-full py-3 rounded-2xl font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+              aria-label="মেনু বন্ধ করুন"
+              className="mt-4 w-full py-3 rounded-2xl font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center justify-center gap-2"
             >
-              বন্ধ করুন
+              <span>বন্ধ করুন</span>
+              <span className="text-xs bg-gray-200 px-1.5 py-0.5 rounded text-gray-600 font-mono">ESC</span>
             </button>
           </div>
         </>

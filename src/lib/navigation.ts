@@ -1,0 +1,87 @@
+/**
+ * Navigation Security & Route Context Helpers
+ * Ensures safe internal redirection, open-redirect prevention, and route metadata.
+ */
+
+/**
+ * Sanitizes and validates a redirect/return target to ensure it is strictly
+ * an internal same-origin relative path starting with `/app` or `/`.
+ * Rejects external protocols (https:, http:, javascript:, data:), protocol-relative
+ * URLs (//evil.com), backslash tricks (/\evil.com), control characters, and malformed inputs.
+ */
+export function sanitizeReturnUrl(target: string | null | undefined, fallback = '/app'): string {
+  if (!target || typeof target !== 'string') return fallback
+  const trimmed = target.trim()
+  if (!trimmed) return fallback
+
+  // Disallow control characters and whitespace characters like \r, \n, \t
+  if (/[\r\n\t\x00-\x1f]/.test(trimmed)) {
+    return fallback
+  }
+
+  // Must strictly start with a single forward slash and NOT start with '//' or '/\'
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return fallback
+  }
+
+  // Disallow common URL scheme indicators anywhere before query parameters
+  const pathPart = trimmed.split('?')[0].split('#')[0]
+  if (pathPart.includes(':') || pathPart.includes('\\')) {
+    return fallback
+  }
+
+  try {
+    // Parse against a controlled localhost dummy base
+    const parsed = new URL(trimmed, 'http://localhost')
+
+    // Must resolve on http://localhost without changing hostname or protocol
+    if (parsed.protocol !== 'http:' || parsed.host !== 'localhost') {
+      return fallback
+    }
+
+    // Must be either exactly '/' or start with '/app' (or '/login', '/signup')
+    const pathname = parsed.pathname
+    if (pathname !== '/' && !pathname.startsWith('/app') && !pathname.startsWith('/login') && !pathname.startsWith('/signup')) {
+      return fallback
+    }
+
+    return parsed.pathname + parsed.search + parsed.hash
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * Maps known application paths to Bengali UI titles for breadcrumbs and document title.
+ */
+export function getAppRouteTitle(pathname: string): string {
+  // Strip trailing slashes
+  const clean = pathname.replace(/\/+$/, '') || '/'
+
+  if (clean === '/app' || clean === '/app/fln') return 'ড্যাশবোর্ড (FLN ককপিট)'
+  if (clean === '/app/dashboard') return 'অ্যাকাডেমিক ড্যাশবোর্ড'
+  if (clean === '/app/roster') return 'শ্রেণি তালিকা'
+  if (clean === '/app/report-card') return 'ফলাফল কার্ড'
+  if (clean === '/app/mtr') return 'FLN ও MTR ট্র্যাকিং'
+  if (clean === '/app/data-entry') return 'ডেটা এন্ট্রি ককপিট'
+  if (clean === '/app/skill-gap') return 'স্কিল-গ্যাপ হিটম্যাপ'
+  if (clean === '/app/search') return 'শিক্ষার্থী অনুসন্ধান'
+  if (clean === '/app/import') return 'ইমপোর্ট ও ব্যাকআপ'
+  if (clean === '/app/settings') return 'সিস্টেম সেটিংস'
+  if (clean === '/app/qr-ids') return 'ডিজিটাল QR আইডি'
+  if (clean === '/login') return 'লগইন'
+  if (clean === '/signup') return 'সাইন আপ'
+  if (clean === '/') return 'হোম'
+
+  return 'স্কুল ম্যানেজমেন্ট'
+}
+
+/**
+ * Human-friendly labels for terms
+ */
+export const TERM_LABELS: Record<string, string> = {
+  term1: '১ম প্রান্তিক',
+  term2: '২য় প্রান্তিক',
+  term3: '৩য় প্রান্তিক',
+  annual: 'বার্ষিক সারাংশ'
+}

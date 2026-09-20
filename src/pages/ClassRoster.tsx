@@ -47,8 +47,11 @@ export default function ClassRoster() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [params, setParams] = useSearchParams()
-  const [classId, setClassId] = useState(() => Number(params.get('classId')) || 1)
-  const [term, setTerm] = useState<TermKey | 'annual'>(() => (params.get('term') as any) || 'term1')
+  const [classId, setClassId] = useState(() => Number(params.get('classId') || params.get('class')) || 1)
+  const [term, setTerm] = useState<TermKey | 'annual'>(() => {
+    const rawTerm = params.get('term')
+    return (rawTerm === 'term1' || rawTerm === 'term2' || rawTerm === 'term3' || rawTerm === 'annual') ? rawTerm : 'term1'
+  })
   const [modal, setModal] = useState<FormState | null>(null)
   const [error, setError] = useState('')
   const { show } = useToast()
@@ -56,6 +59,17 @@ export default function ClassRoster() {
   useEffect(() => {
     setParams({ classId: String(classId), term }, { replace: true })
   }, [classId, term, setParams])
+
+  useEffect(() => {
+    const nextClass = Number(params.get('classId') || params.get('class'))
+    if (nextClass && nextClass !== classId) {
+      setClassId(nextClass)
+    }
+    const nextTerm = params.get('term') as (TermKey | 'annual') | null
+    if (nextTerm && (nextTerm === 'term1' || nextTerm === 'term2' || nextTerm === 'term3' || nextTerm === 'annual') && nextTerm !== term) {
+      setTerm(nextTerm)
+    }
+  }, [params])
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(

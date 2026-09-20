@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLogo } from '../components/AppLogo'
 import { AlertCircleIcon, CheckIcon } from '../components/Icons'
+import { sanitizeReturnUrl } from '../lib/navigation'
 
 export default function Signup() {
   const [fullName, setFullName] = useState('')
@@ -15,6 +16,14 @@ export default function Signup() {
   const [busy, setBusy] = useState(false)
   const { signUp } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+
+  const rawReturn = searchParams.get('returnTo') || searchParams.get('next')
+  const stateFrom = (location.state as any)?.from
+  const statePath = stateFrom ? (stateFrom.pathname + (stateFrom.search || '') + (stateFrom.hash || '')) : undefined
+  const destination = sanitizeReturnUrl(rawReturn || statePath, '/app')
+
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
@@ -36,8 +45,8 @@ export default function Signup() {
       const msg = error.message || ''
       setError(msg || 'সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।')
     } else {
-      setSuccess('রেজিস্ট্রেশন সফল! ড্যাশবোর্ডে নিয়ে যাচ্ছি…')
-      timer.current = setTimeout(() => navigate('/app', { replace: true }), 800)
+      setSuccess('রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…')
+      timer.current = setTimeout(() => navigate(destination, { replace: true }), 800)
     }
     setBusy(false)
   }

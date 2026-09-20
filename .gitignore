@@ -84,3 +84,4 @@ yarn.lock
 *.msi
 .vercel
 .env*.local
+.env*

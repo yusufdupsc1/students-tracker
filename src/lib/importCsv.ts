@@ -80,7 +80,12 @@ function findHeader(headers: string[], candidates: string[]): number {
   return isHeader(headers, candidates)
 }
 
+export const MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
+
 export async function importCsvFile(file: File): Promise<ImportResult> {
+  if (file.size > MAX_IMPORT_SIZE_BYTES) {
+    throw new Error('ফাইলটি অনেক বড় (১০ MB-এর বেশি)')
+  }
   const text = await file.text()
   const { headers, rows } = parseCsvText(text)
   const issues: string[] = []

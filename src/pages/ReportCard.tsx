@@ -16,6 +16,8 @@ import {
   getActiveSubjects
 } from '../lib/calculations'
 import { useAuth } from '../contexts/AuthContext'
+import { DEMO_EMAIL } from '../lib/localAuth'
+import { validateBdPhone } from '../lib/phone'
 import type { Student, ClassConfig, GradingScaleRow, School, TermKey } from '../types'
 import {
   TrophyIcon,
@@ -418,7 +420,8 @@ function ReportCardView({
 
 
 export default function ReportCard() {
-  const { profile } = useAuth()
+  const { profile, user } = useAuth()
+  const isDemo = profile?.email === DEMO_EMAIL || user?.email === DEMO_EMAIL
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
   const [params, setParams] = useSearchParams()
   const rawClass = Number(params.get('classId') || params.get('class')) || 1
@@ -433,6 +436,8 @@ export default function ReportCard() {
   const [term, setTerm] = useState<'term1' | 'term2' | 'term3' | 'annual'>(initialTerm)
   const [showWaModal, setShowWaModal] = useState(false)
   const [waPhone, setWaPhone] = useState('')
+  const [editableMessage, setEditableMessage] = useState('')
+  const [consentChecked, setConsentChecked] = useState(false)
   const [copied, setCopied] = useState(false)
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
@@ -531,8 +536,11 @@ export default function ReportCard() {
     if (selected) {
       setWaPhone((selected as any).phone || (selected as any).guardianPhone || '')
       setCopied(false)
+      setConsentChecked(false)
     }
   }, [selected])
+
+  const phoneVal = useMemo(() => validateBdPhone(waPhone), [waPhone])
 
   const waMessage = useMemo(() => {
     if (!selected || !classConfig || !school || !scale) return ''
@@ -571,6 +579,12 @@ export default function ReportCard() {
       schoolName: school.name
     })
   }, [selected, classConfig, school, scale, term, ranks])
+
+  useEffect(() => {
+    if (waMessage) {
+      setEditableMessage(waMessage)
+    }
+  }, [waMessage])
 
   if (!classConfig || !scale || scale.length === 0 || !school) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>
@@ -682,14 +696,14 @@ export default function ReportCard() {
         )}
       </div>
 
-      {/* WhatsApp / SMS Parent Notification Modal */}
+      {/* WhatsApp Parent Notification Modal — Safe, Validated, Consent-Enforced */}
       {showWaModal && selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm no-print">
           <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <WhatsAppIcon size={18} className="text-[#25D366]" />
-                <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">অভিভাবক নোটিফিকেশন (WhatsApp / SMS)</h3>
+                <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">অভিভাবক যোগাযোগ (WhatsApp বার্তা)</h3>
               </div>
               <button
                 onClick={() => setShowWaModal(false)}
@@ -701,13 +715,25 @@ export default function ReportCard() {
             </div>
 
             <div className="mt-4 space-y-3.5">
+              {/* Demo Mode Security Warning */}
+              {isDemo && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900 text-xs">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-950">
+                    <span>⚠️ ডেমো মোড সক্রিয়</span>
+                  </div>
+                  <p className="mt-1 leading-relaxed">
+                    কাল্পনিক শিক্ষার্থী তথ্যের সুরক্ষায় ডেমো অ্যাকাউন্টে সরাসরি WhatsApp-এ বার্তা প্রেরণ সম্পূর্ণ নিষিদ্ধ। আপনি নিচে বার্তাটি কপি করতে পারেন।
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   অভিভাবকের ফোন নম্বর (WhatsApp):
                 </label>
                 <div className="flex items-center gap-2">
                   <input
-                    type="text"
+                    type="tel"
                     value={waPhone}
                     onChange={(e) => setWaPhone(e.target.value)}
                     placeholder="যেমন: 01712345678"
@@ -716,21 +742,60 @@ export default function ReportCard() {
                   {selected.phone && (
                     <span className="inline-flex items-center gap-1 text-xs text-bd-green-700 font-medium whitespace-nowrap">
                       <CheckIcon size={11} />
-                      <span>রজিস্টার্ড নম্বর</span>
+                      <span>সংরক্ষিত নম্বর</span>
                     </span>
                   )}
                 </div>
+
+                {/* Validation and Status Feedback */}
+                {!waPhone.trim() ? (
+                  <p className="text-xs text-amber-700 mt-1 font-medium">
+                    ⚠️ কোনো ফোন নম্বর দেওয়া হয়নি — নিচে বার্তা কপি করে অফলাইনে পাঠাতে পারেন।
+                  </p>
+                ) : !phoneVal.valid ? (
+                  <p className="text-xs text-rose-600 mt-1 font-medium">
+                    ❌ {phoneVal.error}
+                  </p>
+                ) : (
+                  <p className="text-xs text-emerald-700 mt-1 font-medium">
+                    ✓ সঠিক বাংলাদেশি মোবাইল নম্বর
+                  </p>
+                )}
               </div>
+
+              {/* Masked Number Confirmation */}
+              {phoneVal.valid && (
+                <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+                  <span className="text-gray-500 font-medium block">প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):</span>
+                  <div className="flex items-center gap-2 mt-1">
+                    <b className="font-mono text-sm tracking-wider text-emerald-900">{phoneVal.masked}</b>
+                    <span className="text-emerald-700 text-[11px] font-mono">(+{phoneVal.whatsappNumber})</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Recipient Consent Confirmation (Required for real mode) */}
+              {!isDemo && (
+                <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={consentChecked}
+                    onChange={(e) => setConsentChecked(e.target.checked)}
+                    className="mt-0.5 rounded border-gray-300 text-bd-green-700 focus:ring-bd-green-500"
+                  />
+                  <span>অভিভাবকের সাথে যোগাযোগের সম্মতি গ্রহণ করা হয়েছে এবং ফলাফল কার্ড পাঠানোর অনুমতি রয়েছে।</span>
+                </label>
+              )}
 
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <label className="block text-xs font-semibold text-gray-700">
-                    মেসেজ প্রিভিউ ({termLabel}):
+                    বার্তা প্রিভিউ (সম্পাদনাযোগ্য):
                   </label>
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(waMessage)
+                      navigator.clipboard.writeText(editableMessage)
                       setCopied(true)
                       setTimeout(() => setCopied(false), 2000)
                     }}
@@ -750,10 +815,10 @@ export default function ReportCard() {
                   </button>
                 </div>
                 <textarea
-                  readOnly
-                  rows={8}
-                  value={waMessage}
-                  className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 leading-relaxed focus:outline-none"
+                  rows={7}
+                  value={editableMessage}
+                  onChange={(e) => setEditableMessage(e.target.value)}
+                  className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 leading-relaxed focus:bg-white focus:border-bd-green-500 focus:outline-none"
                 />
               </div>
 
@@ -765,15 +830,37 @@ export default function ReportCard() {
                 >
                   বন্ধ করুন
                 </button>
-                <a
-                  href={`https://wa.me/${waPhone.replace(/[^0-9]/g, '') ? (waPhone.replace(/[^0-9]/g, '').startsWith('88') ? waPhone.replace(/[^0-9]/g, '') : '88' + waPhone.replace(/[^0-9]/g, '')) : ''}?text=${encodeURIComponent(waMessage)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white border-transparent"
-                >
-                  <WhatsAppIcon size={14} />
-                  <span>WhatsApp এ পাঠান</span>
-                </a>
+
+                {isDemo ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 opacity-50 cursor-not-allowed bg-gray-400 border-transparent text-white"
+                    title="ডেমো মোডে বাহ্যিক বার্তা পাঠানো যায় না"
+                  >
+                    <WhatsAppIcon size={14} />
+                    <span>ডেমো মোডে পাঠানো নিষিদ্ধ</span>
+                  </button>
+                ) : (
+                  <a
+                    href={
+                      !isDemo && phoneVal.valid && consentChecked && editableMessage.trim()
+                        ? `https://wa.me/${phoneVal.whatsappNumber}?text=${encodeURIComponent(editableMessage)}`
+                        : undefined
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-disabled={!(!isDemo && phoneVal.valid && consentChecked && editableMessage.trim())}
+                    className={`btn-primary text-xs sm:text-sm flex items-center gap-1.5 ${
+                      !isDemo && phoneVal.valid && consentChecked && editableMessage.trim()
+                        ? 'bg-[#25D366] hover:bg-[#20bd5a] text-white border-transparent'
+                        : 'opacity-50 pointer-events-none bg-gray-300 text-gray-600 border-gray-300 cursor-not-allowed'
+                    }`}
+                  >
+                    <WhatsAppIcon size={14} />
+                    <span>WhatsApp এ পাঠান</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

@@ -12,7 +12,12 @@ function isBackup(obj: any): boolean {
   return obj && typeof obj === 'object' && Array.isArray(obj.students) && Array.isArray(obj.classes) && Array.isArray(obj.gradingScale)
 }
 
+export const MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
+
 export async function importJsonFile(file: File): Promise<ImportResult> {
+  if (file.size > MAX_IMPORT_SIZE_BYTES) {
+    throw new Error('ফাইলটি অনেক বড় (১০ MB-এর বেশি)')
+  }
   const text = await file.text()
   let parsed: any
   try {
@@ -69,9 +74,10 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
   if (Array.isArray(parsed)) {
     const arr = parsed as any[]
     const students: Student[] = []
+    const seen = new Set<string>()
     for (let i = 0; i < arr.length; i++) {
       const s = arr[i]
-      if (!s?.name) {
+      if (!s?.name || typeof s.name !== 'string' || !s.name.trim()) {
         issues.push(`সারি ${i + 1}: নাম নেই — বাদ`)
         continue
       }
@@ -80,10 +86,18 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
       if (!classId || classId < 1 || classId > 12) {
         issues.push(`সারি ${i + 1}: ক্লাস ${s.classId} সঠিক নয় — 1 ধরা হয়েছে`)
       }
+      const validClassId = classId >= 1 && classId <= 12 ? classId : 1
+      const validRoll = Number.isInteger(roll) && roll > 0 ? roll : i + 1
+      const id = s.id ?? `${validClassId}_${validRoll}`
+      if (seen.has(id)) {
+        issues.push(`সারি ${i + 1}: ডুপ্লিকেট শিক্ষার্থী বাদ — ক্লাস ${validClassId}, রোল ${validRoll}`)
+        continue
+      }
+      seen.add(id)
       students.push({
-        id: s.id ?? `${classId}_${roll}`,
-        classId: classId >= 1 && classId <= 12 ? classId : 1,
-        roll: Number.isInteger(roll) && roll > 0 ? roll : i + 1,
+        id,
+        classId: validClassId,
+        roll: validRoll,
         name: String(s.name).trim(),
         guardian: s.guardian ? String(s.guardian).trim() : undefined,
         village: s.village ? String(s.village).trim() : undefined,

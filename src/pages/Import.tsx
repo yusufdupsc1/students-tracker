@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { importXlsxFile, applyImport, type ImportResult } from '../lib/importXlsx'
 import { importCsvFile, exportCsv, downloadCsv } from '../lib/importCsv'
 import { importJsonFile, exportJsonFile } from '../lib/importJson'
-import { downloadBackup, applyBackup, buildBackup } from '../lib/backup'
+import { downloadBackup, applyBackup, buildBackup, recordLastBackupTime } from '../lib/backup'
 import { encryptBackup, decryptBackup, type EncryptedBackup } from '../lib/encryptedBackup'
 import { db } from '../db/schema'
 import { captureSnapshot, restoreSnapshot } from '../db/snapshots'
@@ -29,16 +29,23 @@ export default function Import() {
   const [done, setDone] = useState(false)
   const [fileType, setFileType] = useState<'xlsx' | 'csv' | 'json' | ''>('')
 
+  // Encrypted Backup States (Primary & Default)
+  const [encExportPassword, setEncExportPassword] = useState('')
+  const [encImportPassword, setEncImportPassword] = useState('')
+  const [encFile, setEncFile] = useState<File | null>(null)
+  const [encError, setEncError] = useState('')
+  const [encSuccess, setEncSuccess] = useState('')
+  const [encBusy, setEncBusy] = useState(false)
+
+  // Plaintext Export Warning Modal States
+  const [pendingExport, setPendingExport] = useState<'csv' | 'json' | 'backup' | null>(null)
+  const [ackWarning, setAckWarning] = useState(false)
+
+  // Unencrypted Backup Restore States
   const [backupFile, setBackupFile] = useState<File | null>(null)
   const [backupError, setBackupError] = useState('')
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupDone, setBackupDone] = useState(false)
-
-  const [encPassword, setEncPassword] = useState('')
-  const [encFile, setEncFile] = useState<File | null>(null)
-  const [encError, setEncError] = useState('')
-  const [encBusy, setEncBusy] = useState(false)
-  const [encDone, setEncDone] = useState(false)
 
   const { show } = useToast()
   const [storage, setStorage] = useState<{
@@ -56,7 +63,6 @@ export default function Import() {
     () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === addClassId).first() : db.classes.get(addClassId)),
     [schoolId, addClassId]
   )
-  // For manual add modal: react to the class selected inside the modal as well
   const effectiveAddClassId = addModal?.classId ?? addClassId
   const modalClassConfig = useLiveQuery(
     () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === effectiveAddClassId).first() : db.classes.get(effectiveAddClassId)),
@@ -114,7 +120,6 @@ export default function Import() {
         setFileType('xlsx')
         parsed = await importXlsxFile(file)
       } else {
-        // Try to detect by content: try xlsx, then csv, then json
         try {
           parsed = await importXlsxFile(file)
           setFileType('xlsx')
@@ -157,13 +162,123 @@ export default function Import() {
       setFileType('')
       show('ইমপোর্ট সফল হয়েছে ✓', 'success')
     } catch {
-      setError('ডেটা সংরক্ষণে সমস্যা হয়েছে।')
+      setError('ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।')
     } finally {
       setBusy(false)
     }
   }
 
-  // Manual Add Student handlers (consistent with ClassRoster)
+  // Encrypted Backup Export (Primary & Default)
+  async function onEncryptedExport() {
+    if (!encExportPassword.trim()) {
+      setEncError('দয়া করে একটি পাসওয়ার্ড দিন।')
+      return
+    }
+    setEncBusy(true)
+    setEncError('')
+    setEncSuccess('')
+    try {
+      const data = await buildBackup()
+      const json = JSON.stringify(data, null, 2)
+      const encrypted = await encryptBackup(json, encExportPassword, {
+        schoolName: data.school?.name,
+        studentCount: data.students.length,
+        classCount: data.classes.length
+      })
+      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `bejkhonda-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      recordLastBackupTime()
+      setEncSuccess('এনক্রিপ্টেড ব্যাকআপ ডাউনলোড সম্পন্ন হয়েছে ✓')
+      setEncExportPassword('')
+      show('এনক্রিপ্টেড ব্যাকআপ তৈরি হয়েছে ✓', 'success')
+    } catch (e) {
+      setEncError(e instanceof Error ? e.message : 'এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।')
+    } finally {
+      setEncBusy(false)
+    }
+  }
+
+  // Encrypted Backup Restore
+  async function onEncryptedImport() {
+    if (!encFile) {
+      setEncError('দয়া করে একটি এনক্রিপ্টেড .json ব্যাকআপ ফাইল নির্বাচন করুন।')
+      return
+    }
+    if (!encImportPassword.trim()) {
+      setEncError('দয়া করে ডিক্রিপ্ট করার পাসওয়ার্ড দিন।')
+      return
+    }
+    setEncBusy(true)
+    setEncError('')
+    setEncSuccess('')
+    try {
+      const text = await encFile.text()
+      let encrypted: EncryptedBackup
+      try {
+        encrypted = JSON.parse(text) as EncryptedBackup
+      } catch {
+        throw new Error('ফাইলটি সঠিক JSON নয়।')
+      }
+      const decrypted = await decryptBackup(encrypted, encImportPassword)
+      await captureSnapshot('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে')
+      await applyBackup(decrypted)
+      setEncSuccess('এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓')
+      setEncFile(null)
+      setEncImportPassword('')
+      show('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
+    } catch (e) {
+      setEncError(e instanceof Error ? e.message : 'ভুল পাসওয়ার্ড অথবা ফাইলটি ক্ষতিগ্রস্ত (Incorrect password or corrupted file)')
+    } finally {
+      setEncBusy(false)
+    }
+  }
+
+  // Plaintext Export Triggers with Explicit Warning Modal
+  function requestPlainExport(type: 'csv' | 'json' | 'backup') {
+    setPendingExport(type)
+    setAckWarning(false)
+  }
+
+  async function executePlainExport() {
+    if (!ackWarning || !pendingExport) return
+    const type = pendingExport
+    setPendingExport(null)
+    setAckWarning(false)
+
+    if (type === 'csv') {
+      try {
+        const csv = await exportCsv()
+        downloadCsv(csv)
+        show('CSV এক্সপোর্ট সম্পন্ন হয়েছে', 'success')
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'CSV এক্সপোর্ট ব্যর্থ')
+      }
+    } else if (type === 'json') {
+      try {
+        const data = await buildBackup()
+        exportJsonFile(data, `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`)
+        show('JSON এক্সপোর্ট সম্পন্ন হয়েছে', 'success')
+      } catch {
+        setError('JSON এক্সপোর্ট ব্যর্থ')
+      }
+    } else if (type === 'backup') {
+      try {
+        await downloadBackup()
+        show('আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে', 'success')
+      } catch {
+        setError('ব্যাকআপ ডাউনলোড ব্যর্থ')
+      }
+    }
+  }
+
+  // Manual Add Student handlers
   function openAdd() {
     setAddError('')
     setAddModal(emptyForm(addClassId, addActive))
@@ -203,9 +318,6 @@ export default function Import() {
       }
     }
     const id = `${targetClassId}_${rollNum}`
-    // Explicit duplicate-roll guard: the id is derived from class+roll, so a
-    // blind `put` would SILENTLY OVERWRITE another student instead of raising
-    // ConstraintError. Never rely on the unique index alone here.
     const clash = await db.students.get(id)
     if (clash && clash.id !== addModal.id) {
       setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
@@ -253,7 +365,7 @@ export default function Import() {
 
   async function onCommitBackup() {
     if (!backupFile) return
-    if (!window.confirm('ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?')) {
+    if (!window.confirm('আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?')) {
       return
     }
     setBackupBusy(true)
@@ -266,80 +378,9 @@ export default function Import() {
       setBackupFile(null)
       show('ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
     } catch {
-      setBackupError('ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি।')
+      setBackupError('ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি। পূর্বের ডেটা অপরিবর্তিত রাখা হয়েছে।')
     } finally {
       setBackupBusy(false)
-    }
-  }
-
-  async function onEncryptedExport() {
-    if (!encPassword) {
-      setEncError('দয়া করে একটি পাসওয়ার্ড দিন।')
-      return
-    }
-    setEncBusy(true)
-    setEncError('')
-    try {
-      const text = await downloadBackup()
-      const encrypted = await encryptBackup(text, encPassword)
-      const blob = new Blob([JSON.stringify(encrypted)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `bejkhonda-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`
-      a.click()
-      URL.revokeObjectURL(url)
-      setEncDone(true)
-      setEncPassword('')
-    } catch {
-      setEncError('এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।')
-    } finally {
-      setEncBusy(false)
-    }
-  }
-
-  async function onEncryptedImport() {
-    if (!encFile) return
-    if (!encPassword) {
-      setEncError('দয়া করে ডিক্রিপ্ট পাসওয়ার্ড দিন।')
-      return
-    }
-    setEncBusy(true)
-    setEncError('')
-    try {
-      const text = await encFile.text()
-      const encrypted = JSON.parse(text) as EncryptedBackup
-      const decrypted = await decryptBackup(encrypted, encPassword)
-      await captureSnapshot('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে')
-      await applyBackup(decrypted)
-      setEncDone(true)
-      setEncFile(null)
-      setEncPassword('')
-      show('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
-    } catch {
-      setEncError('এনক্রিপ্টেড ব্যাকআপ ফাইল সঠিক নয় বা পাসওয়ার্ড ভুল।')
-    } finally {
-      setEncBusy(false)
-    }
-  }
-
-  async function handleExportCsv() {
-    try {
-      const csv = await exportCsv()
-      downloadCsv(csv)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : 'CSV এক্সপোর্ট ব্যর্থ'
-      setError(msg)
-    }
-  }
-
-  async function handleExportJson() {
-    try {
-      const data = await buildBackup()
-      exportJsonFile(data, `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.json`)
-      show('JSON এক্সপোর্ট হয়েছে ✓', 'success')
-    } catch {
-      setError('JSON এক্সপোর্ট ব্যর্থ')
     }
   }
 
@@ -347,26 +388,136 @@ export default function Import() {
     <section className="space-y-6">
       <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ইমপোর্ট ও ব্যাকআপ</h1>
 
-      {/* Manual Add Student — independent of import, consistent across app */}
-      <div className="glass-card p-6 border-2 border-bd-green-200">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
-        <div className="flex flex-wrap gap-3 items-center">
-          <select value={String(addClassId)} onChange={(e) => setAddClassId(Number(e.target.value))} className="glass-input">
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
-              <option key={c} value={c}>
-                {CLASS_NAMES[c]} ({c})
-              </option>
-            ))}
-          </select>
-          <button onClick={openAdd} className="btn-primary">
-            + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
-          </button>
-          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
+      {/* 1. In-App Offline Data Recovery Guide */}
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+        <div className="flex items-center gap-2 font-heading font-bold text-emerald-950 text-base">
+          <span>🛡️</span>
+          <h2>অফলাইন ডেটা সুরক্ষা ও রিকভারি নির্দেশিকা (Recovery Guide)</h2>
+        </div>
+        <p className="text-xs sm:text-sm text-emerald-900/80 mt-1">
+          আপনার স্কুলের সমস্ত ডেটা স্থানীয়ভাবে আপনার ব্রাউজারে সংরক্ষিত থাকে। ডিভাইস নষ্ট বা ডেটা মুছে যাওয়া এড়াতে এই ৪টি ধাপ অনুসরণ করুন:
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 text-xs">
+          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">১</span>
+            <b className="text-emerald-950 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
+            <span className="text-gray-600">প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে রাখুন।</span>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">২</span>
+            <b className="text-emerald-950 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
+            <span className="text-gray-600">ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে রাখুন।</span>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">৩</span>
+            <b className="text-emerald-950 block text-xs mb-1">নতুন ডিভাইসে রিকভারি</b>
+            <span className="text-gray-600">নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড করলেই সব ডেটা ফিরবে।</span>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+            <span className="w-5 h-5 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">৪</span>
+            <b className="text-amber-950 block text-xs mb-1">ব্রাউজার ক্যাশ রিসেট</b>
+            <span className="text-gray-600">"Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই ব্যাকআপ ডাউনলোড করুন।</span>
+          </div>
         </div>
       </div>
 
-      {/* Unified import: xlsx / csv / json */}
+      {/* 2. Primary / Default Action: Encrypted Backup & Restore (AES-256-GCM) */}
+      <div className="glass-card p-6 border-2 border-emerald-500/80 bg-white shadow-md relative overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">🔐</span>
+            <h2 className="text-xl font-heading font-bold text-bd-green-950">
+              এনক্রিপ্টেড ব্যাকআপ ও পুনরুদ্ধার (AES-256-GCM)
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-heading font-bold text-xs">
+            <CheckIcon size={12} className="text-emerald-700" />
+            <span>ডিফল্ট ও নিরাপদ পদ্ধতি (Recommended)</span>
+          </span>
+        </div>
+        <p className="text-sm text-gray-600 mb-5 leading-relaxed">
+          আপনার পাসওয়ার্ড ব্যবহার করে সম্পূর্ণ অফলাইনে সামরিক গ্রেড AES-256-GCM এনক্রিপশন দিয়ে ব্যাকআপ তৈরি ও পুনরুদ্ধার করুন। সঠিক পাসওয়ার্ড ছাড়া এই ফাইল কেউ খুলতে পারবে না।
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Encrypted Export Card */}
+          <div className="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-200/80 flex flex-col justify-between">
+            <div>
+              <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
+                এনক্রিপ্টেড ব্যাকআপ ডাউনলোড
+              </h3>
+              <p className="text-xs text-gray-500 mb-3">
+                একটি গোপন পাসওয়ার্ড দিন। ব্যাকআপ ফাইলটি সুরক্ষিত অবস্থায় ডাউনলোড হবে।
+              </p>
+              <input
+                type="password"
+                value={encExportPassword}
+                onChange={(e) => setEncExportPassword(e.target.value)}
+                placeholder="একটি শক্তিশালী পাসওয়ার্ড দিন"
+                className="glass-input text-sm w-full font-mono mb-3"
+              />
+            </div>
+            <button
+              onClick={onEncryptedExport}
+              disabled={encBusy || !encExportPassword.trim()}
+              className="btn-primary w-full text-sm font-semibold"
+            >
+              {encBusy ? 'এনক্রিপ্ট হচ্ছে…' : '⤓ সুরক্ষিত ব্যাকআপ ডাউনলোড করুন'}
+            </button>
+          </div>
+
+          {/* Encrypted Restore Card */}
+          <div className="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-200/80 flex flex-col justify-between">
+            <div>
+              <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
+                এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার
+              </h3>
+              <p className="text-xs text-gray-500 mb-3">
+                পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা পুনরুদ্ধার করুন।
+              </p>
+              <div className="space-y-2 mb-3">
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  className="block w-full text-xs text-gray-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    setEncFile(f ?? null)
+                    setEncError('')
+                  }}
+                />
+                <input
+                  type="password"
+                  value={encImportPassword}
+                  onChange={(e) => setEncImportPassword(e.target.value)}
+                  placeholder="ব্যাকআপের পাসওয়ার্ড দিন"
+                  className="glass-input text-sm w-full font-mono"
+                />
+              </div>
+            </div>
+            <button
+              onClick={onEncryptedImport}
+              disabled={encBusy || !encFile || !encImportPassword.trim()}
+              className="btn-primary w-full text-sm font-semibold bg-emerald-800 hover:bg-emerald-900"
+            >
+              {encBusy ? 'ডিক্রিপ্ট হচ্ছে…' : '⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন'}
+            </button>
+          </div>
+        </div>
+
+        {encError && (
+          <div className="mt-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-sm px-4 py-2.5 font-medium">
+            ❌ {encError}
+          </div>
+        )}
+        {encSuccess && (
+          <div className="mt-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm px-4 py-2.5 font-medium">
+            ✓ {encSuccess}
+          </div>
+        )}
+      </div>
+
+      {/* 3. File Import (.xlsx / .csv / .json) */}
       <div className="glass-card p-6">
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ফাইল থেকে ইমপোর্ট — .xlsx / .csv / .json</h2>
         <p className="text-sm text-gray-500 mb-4">
@@ -381,7 +532,7 @@ export default function Import() {
 
         <label className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-bd-green-300 px-4 py-10 text-center cursor-pointer hover:border-bd-green-500 hover:bg-bd-green-50/30 transition-all duration-200">
           <span className="text-bd-green-700 font-heading font-semibold text-lg">ফাইল নির্বাচন করুন</span>
-          <span className="text-xs text-gray-400 font-medium">{fileName || '.xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন'}</span>
+          <span className="text-xs text-gray-400 font-medium">{fileName || '.xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন (সর্বোচ্চ ১০ MB)'}</span>
           <input
             type="file"
             accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -393,18 +544,6 @@ export default function Import() {
           />
         </label>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={handleExportCsv} className="rounded-xl border border-blue-300 text-blue-700 px-4 py-2 text-sm font-medium hover:bg-blue-50">
-            CSV এক্সপোর্ট
-          </button>
-          <button onClick={handleExportJson} className="rounded-xl border border-amber-300 text-amber-700 px-4 py-2 text-sm font-medium hover:bg-amber-50">
-            JSON এক্সপোর্ট
-          </button>
-          <button onClick={() => void downloadBackup()} className="rounded-xl border border-bd-green-300 text-bd-green-700 px-4 py-2 text-sm font-medium hover:bg-bd-green-50">
-            ব্যাকআপ JSON এক্সপোর্ট
-          </button>
-        </div>
-
         {error && <div className="mt-4 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{error}</div>}
 
         {result && (
@@ -412,23 +551,27 @@ export default function Import() {
             <div className="text-sm font-heading font-semibold text-bd-green-900">
               প্রিভিউ — {fileType.toUpperCase()} {fileName && `(${fileName})`}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <div>
-                স্কুল: <b>{result.school.name}</b>
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
+                <span className="text-gray-500 text-xs block">স্কুল</span>
+                <b className="text-gray-900 truncate block">{result.school.name}</b>
               </div>
-              <div>
-                শিক্ষার্থী: <b>{result.students.length}</b> জন
+              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
+                <span className="text-gray-500 text-xs block">শিক্ষার্থী</span>
+                <b className="text-gray-900">{result.students.length} জন</b>
               </div>
-              <div>
-                ক্লাস: <b>{result.classes.length}</b> টি
+              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
+                <span className="text-gray-500 text-xs block">ক্লাস সংখ্যা</span>
+                <b className="text-gray-900">{result.classes.length} টি</b>
               </div>
-              <div>
-                গ্রেড স্কেল: <b>{result.gradingScale.length}</b> সারি
+              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
+                <span className="text-gray-500 text-xs block">গ্রেড স্কেল</span>
+                <b className="text-gray-900">{result.gradingScale.length} সারি</b>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {result.classes.map((c) => (
-                <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1.5 text-xs font-medium">
+                <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium">
                   {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} • {c.subjects.length} বিষয়
                 </span>
               ))}
@@ -437,10 +580,10 @@ export default function Import() {
             {result.issues.length > 0 && (
               <details className="mt-4">
                 <summary className="text-sm text-gold-dark font-semibold cursor-pointer hover:text-gold transition-colors duration-200">
-                  {result.issues.length} টি সতর্কতা (দেখুন)
+                  {result.issues.length} টি সতর্কতা বা ডুপ্লিকেট নোটিশ (দেখুন)
                 </summary>
-                <ul className="mt-2 list-disc pl-5 text-xs text-gray-600 space-y-1">
-                  {result.issues.slice(0, 20).map((iss, i) => (
+                <ul className="mt-2 list-disc pl-5 text-xs text-gray-600 space-y-1 max-h-40 overflow-y-auto">
+                  {result.issues.map((iss, i) => (
                     <li key={i}>{iss}</li>
                   ))}
                 </ul>
@@ -450,7 +593,7 @@ export default function Import() {
             <button onClick={onCommit} disabled={busy} className="btn-primary mt-4 w-full">
               {busy ? 'সংরক্ষণ হচ্ছে…' : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
-            <p className="mt-2 text-xs text-gray-400 text-center">একই লজিক: .xlsx = .csv = .json — সবই applyImport দিয়ে atomic replace</p>
+            <p className="mt-2 text-xs text-gray-400 text-center">ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা যাবে।</p>
           </div>
         )}
 
@@ -461,18 +604,47 @@ export default function Import() {
         )}
       </div>
 
-      {/* Backup */}
-      <div className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ব্যাকআপ (JSON) — লোকাল</h2>
-        <p className="text-sm text-gray-500 mb-4 font-medium">সম্পূর্ণ ডেটা লোকালভাবে এক্সপোর্ট করুন বা পূর্ববর্তী ব্যাকআপ থেকে পুনরুদ্ধার করুন। কোনো সার্ভার লাগে না।</p>
+      {/* 4. Plaintext / Unencrypted Exports (Privacy Warning Required) */}
+      <div className="glass-card p-6 border border-amber-200 bg-amber-50/20">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-amber-600 text-lg">⚠️</span>
+          <h2 className="text-lg font-heading font-semibold text-amber-950">
+            সাধারণ ফাইল এক্সপোর্ট (সংবেদনশীল ডেটা — পাসওয়ার্ডবিহীন)
+          </h2>
+        </div>
+        <p className="text-xs sm:text-sm text-gray-600 mb-4">
+          এই ফাইলগুলোতে শিক্ষার্থীদের রোল, নাম, উপস্থিতির হার এবং পরীক্ষার নম্বর সাধারণ টেক্সটে (Plaintext) থাকে। শুধুমাত্র প্রিন্ট বা বিশেষ অফিসিয়াল প্রসেসিংয়ের জন্য ব্যবহার করুন।
+        </p>
 
-        <div className="flex flex-wrap gap-3">
-          <button onClick={() => void downloadBackup()} className="btn-secondary">
-            ব্যাকআপ এক্সপোর্ট
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            onClick={() => requestPlainExport('csv')}
+            className="rounded-xl border border-blue-300 bg-white text-blue-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors shadow-2xs"
+          >
+            CSV এক্সপোর্ট (Plain)
           </button>
+          <button
+            onClick={() => requestPlainExport('json')}
+            className="rounded-xl border border-amber-300 bg-white text-amber-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-amber-50 transition-colors shadow-2xs"
+          >
+            JSON এক্সপোর্ট (Plain)
+          </button>
+          <button
+            onClick={() => requestPlainExport('backup')}
+            className="rounded-xl border border-gray-300 bg-white text-gray-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-gray-50 transition-colors shadow-2xs"
+          >
+            আন-এনক্রিপ্টেড ব্যাকআপ (.json)
+          </button>
+        </div>
 
-          <label className="rounded-xl border border-bd-green-200 px-4 py-2.5 text-sm text-gray-700 cursor-pointer hover:bg-bd-green-50 transition-all duration-200 font-medium">
-            ব্যাকআপ থেকে পুনরুদ্ধার
+        {/* Restore from unencrypted legacy backup */}
+        <div className="mt-5 pt-4 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xs sm:text-sm font-semibold text-gray-800">আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার</h3>
+            <span className="text-xs text-gray-500">পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন</span>
+          </div>
+          <label className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs sm:text-sm text-gray-700 cursor-pointer hover:bg-gray-50 transition-all font-medium shadow-2xs">
+            ফাইল নির্বাচন করুন
             <input
               type="file"
               accept=".json,application/json"
@@ -481,11 +653,6 @@ export default function Import() {
                 const f = e.target.files?.[0]
                 if (f && !f.name.toLowerCase().endsWith('.json')) {
                   setBackupError('দয়া করে একটি .json ব্যাকআপ ফাইল নির্বাচন করুন।')
-                  setBackupFile(null)
-                  return
-                }
-                if (f && f.size > 50 * 1024 * 1024) {
-                  setBackupError('ব্যাকআপ ফাইলটি অনেক বড় (৫০ MB-এর বেশি)।')
                   setBackupFile(null)
                   return
                 }
@@ -498,10 +665,10 @@ export default function Import() {
         </div>
 
         {backupFile && (
-          <div className="mt-3 flex items-center gap-3">
-            <span className="text-sm text-gray-600 font-medium truncate">{backupFile.name}</span>
-            <button onClick={onCommitBackup} disabled={backupBusy} className="btn-primary">
-              {backupBusy ? 'পুনরুদ্ধার…' : 'পুনরুদ্ধার করুন'}
+          <div className="mt-3 flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-200">
+            <span className="text-xs sm:text-sm text-gray-700 font-medium truncate flex-1">{backupFile.name}</span>
+            <button onClick={onCommitBackup} disabled={backupBusy} className="btn-primary text-xs sm:text-sm py-2 px-4">
+              {backupBusy ? 'পুনরুদ্ধার…' : 'পুনরুদ্ধার নিশ্চিত করুন'}
             </button>
           </div>
         )}
@@ -513,111 +680,142 @@ export default function Import() {
         )}
       </div>
 
-      {/* Encrypted backup */}
-      <div className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">এনক্রিপ্টেড ব্যাকআপ (AES-256-GCM)</h2>
-        <p className="text-sm text-gray-500 mb-4 font-medium">পাসওয়ার্ড দিয়ে এনক্রিপ্ট করা ব্যাকআপ এক্সপোর্ট বা ইমপোর্ট করুন — সম্পূর্ণ অফলাইন।</p>
-
-        <div className="flex flex-wrap gap-3">
-          <button onClick={onEncryptedExport} disabled={encBusy} className="btn-secondary">
-            {encBusy ? 'এনক্রিপ্ট হচ্ছে…' : 'এনক্রিপ্টেড এক্সপোর্ট'}
+      {/* 5. Manual Add Student */}
+      <div className="glass-card p-6 border-2 border-bd-green-200">
+        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
+        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
+        <div className="flex flex-wrap gap-3 items-center">
+          <select value={String(addClassId)} onChange={(e) => setAddClassId(Number(e.target.value))} className="glass-input max-w-xs">
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
+              <option key={c} value={c}>
+                {CLASS_NAMES[c]} ({c})
+              </option>
+            ))}
+          </select>
+          <button onClick={openAdd} className="btn-primary">
+            + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
           </button>
-
-          <label className="rounded-xl border border-bd-green-200 px-4 py-2.5 text-sm text-gray-700 cursor-pointer hover:bg-bd-green-50 transition-all duration-200 font-medium">
-            এনক্রিপ্টেড পুনরুদ্ধার
-            <input
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f && !f.name.toLowerCase().endsWith('.json')) {
-                  setEncError('দয়া করে একটি .json ফাইল নির্বাচন করুন।')
-                  setEncFile(null)
-                  return
-                }
-                setEncFile(f ?? null)
-                setEncDone(false)
-                setEncError('')
-              }}
-            />
-          </label>
+          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
         </div>
+      </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <input
-            type="password"
-            value={encPassword}
-            onChange={(e) => setEncPassword(e.target.value)}
-            placeholder="পাসওয়ার্ড"
-            className="glass-input w-48"
-          />
-          {encFile && (
-            <button onClick={onEncryptedImport} disabled={encBusy} className="btn-primary">
-              {encBusy ? 'ডিক্রিপ্ট হচ্ছে…' : 'ডিক্রিপ্ট ও পুনরুদ্ধার'}
-            </button>
+      {/* 6. Storage Durability & Snapshots (Undo) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Storage durability */}
+        <div className="glass-card p-6">
+          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">স্টোরেজ অবস্থা</h2>
+          {storage === null ? (
+            <p className="text-sm text-gray-500">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
+          ) : (
+            <div className="text-sm space-y-2 mt-3">
+              <div>
+                স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-gold-dark font-semibold">না</span>}
+              </div>
+              {storageWarning && <p className="text-xs text-gold-dark font-medium">{storageWarning}</p>}
+              {storage.quota > 0 && <div className="text-gray-500">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
+            </div>
           )}
         </div>
 
-        {encError && <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{encError}</div>}
-        {encDone && (
-          <div className="mt-3 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            এনক্রিপ্টেড ব্যাকআপ সফলভাবে প্রসেস করা হয়েছে।
-          </div>
-        )}
-      </div>
+        {/* Snapshots Undo */}
+        <div className="glass-card p-6">
+          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">সাম্প্রতিক স্ন্যাপশট (Undo)</h2>
+          <p className="text-sm text-gray-500 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
 
-      {/* Storage durability status */}
-      <div className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">স্টোরেজ অবস্থা</h2>
-        {storage === null ? (
-          <p className="text-sm text-gray-500">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
-        ) : (
-          <div className="text-sm space-y-2">
-            <div>
-              স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-gold-dark font-semibold">না</span>}
-            </div>
-            {storageWarning && <p className="text-xs text-gold-dark font-medium">{storageWarning}</p>}
-            {storage.quota > 0 && <div className="text-gray-500">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
-          </div>
-        )}
-      </div>
-
-      {/* Auto-snapshots */}
-      <div className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">সাম্প্রতিক স্ন্যাপশট (Undo)</h2>
-        <p className="text-sm text-gray-500 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপ পুনরুদ্ধারের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
-
-        {snapshots.length === 0 ? (
-          <p className="text-sm text-gray-400">কোনো স্ন্যাপশট নেই।</p>
-        ) : (
-          <ul className="divide-y divide-bd-green-100">
-            {snapshots.map((s) => (
-              <li key={s.id} className="py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-bd-green-900">{s.reason}</div>
-                  <div className="text-xs text-gray-400">{new Date(s.createdAt).toLocaleString('bn-BD')}</div>
-                </div>
-                <button
-                  onClick={async () => {
-                    if (window.confirm('এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?')) {
-                      try {
-                        await restoreSnapshot(s.id!)
-                        show('স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓', 'success')
-                      } catch {
-                        show('পুনরুদ্ধার ব্যর্থ হয়েছে', 'error')
+          {snapshots.length === 0 ? (
+            <p className="text-sm text-gray-400">কোনো স্ন্যাপশট নেই।</p>
+          ) : (
+            <ul className="divide-y divide-bd-green-100 max-h-56 overflow-y-auto">
+              {snapshots.map((s) => (
+                <li key={s.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-medium text-bd-green-900 truncate">{s.reason}</div>
+                    <div className="text-[11px] text-gray-400">{new Date(s.createdAt).toLocaleString('bn-BD')}</div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (window.confirm('এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?')) {
+                        try {
+                          await restoreSnapshot(s.id!)
+                          show('স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓', 'success')
+                        } catch {
+                          show('পুনরুদ্ধার ব্যর্থ হয়েছে', 'error')
+                        }
                       }
-                    }
-                  }}
-                  className="shrink-0 rounded-xl border border-bd-green-700 text-bd-green-700 px-4 py-2 text-sm font-semibold hover:bg-bd-green-50 transition-all duration-200"
-                >
-                  পুনরুদ্ধার
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+                    }}
+                    className="shrink-0 rounded-xl border border-bd-green-700 text-bd-green-700 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 transition-all"
+                  >
+                    পুনরুদ্ধার
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
+
+      {/* Explicit Plaintext Privacy Warning Modal */}
+      {pendingExport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs no-print">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 text-amber-700 pb-3 border-b border-gray-100">
+              <span className="text-2xl">⚠️</span>
+              <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">
+                সংবেদনশীল ডেটা এক্সপোর্ট সতর্কতা
+              </h3>
+            </div>
+
+            <div className="mt-4 space-y-3.5 text-xs sm:text-sm text-gray-700 leading-relaxed">
+              <p>
+                আপনি পাসওয়ার্ড সুরক্ষা ছাড়া একটি <b>আন-এনক্রিপ্টেড (Plain) {pendingExport.toUpperCase()}</b> ফাইল ডাউনলোড করতে যাচ্ছেন।
+              </p>
+              <div className="rounded-xl bg-amber-50 p-3 border border-amber-200 text-amber-900 text-xs">
+                <b>ঝুঁকি সতর্কতা:</b> এই ফাইলে শিক্ষার্থীদের নাম, রোল, উপস্থিতির হার, সকল বিষয়ের প্রাপ্ত নম্বর ও ফলাফল সাধারণ লেখায় থাকবে। অরক্ষিত ডিভাইসে এই ফাইল রাখলে শিক্ষার্থীদের ব্যক্তিগত তথ্যের গোপনীয়তা ক্ষুণ্ন হতে পারে।
+              </div>
+              <p className="text-xs text-gray-500">
+                সুপারিশ: নিরাপদ সংরক্ষণের জন্য অনুগ্রহ করে উপরে থাকা <b>এনক্রিপ্টেড ব্যাকআপ</b> ব্যবহার করুন।
+              </p>
+
+              <label className="flex items-start gap-2.5 pt-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={ackWarning}
+                  onChange={(e) => setAckWarning(e.target.checked)}
+                  className="mt-0.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                />
+                <span className="text-xs font-medium text-gray-800">
+                  আমি ঝুঁকি বুঝেছি এবং আন-এনক্রিপ্টেড ফাইল ডাউনলোড করতে সম্মতি দিচ্ছি।
+                </span>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 mt-6 pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingExport(null)
+                  setAckWarning(false)
+                }}
+                className="btn-secondary text-xs sm:text-sm py-2 px-4"
+              >
+                বাতিল করুন
+              </button>
+              <button
+                type="button"
+                onClick={executePlainExport}
+                disabled={!ackWarning}
+                className={`btn-primary text-xs sm:text-sm py-2 px-4 ${
+                  ackWarning
+                    ? 'bg-amber-600 hover:bg-amber-700 border-amber-600 text-white'
+                    : 'opacity-50 cursor-not-allowed bg-gray-300 border-transparent text-gray-500'
+                }`}
+              >
+                ডাউনলোড নিশ্চিত করুন
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {addModal && (
         <StudentFormModal

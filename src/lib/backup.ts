@@ -118,8 +118,10 @@ export async function applyBackup(json: string): Promise<void> {
   ) {
     throw new Error('ব্যাকআপ ফাইলের গঠন সঠিক নয়')
   }
-  // Row-level validation: a single malformed row must never corrupt the DB or
+  // Row-level validation: a single malformed or duplicate row must never corrupt the DB or
   // crash every page. Invalid rows are dropped (and reported via console).
+  const seenStudentIds = new Set<string>()
+  const seenClassRolls = new Set<string>()
   const students = (data.students as unknown[]).filter((s): s is Student => {
     const row = s as Student
     const ok =
@@ -129,11 +131,24 @@ export async function applyBackup(json: string): Promise<void> {
       row.name.trim() !== '' &&
       Number.isInteger(row.classId) &&
       Number.isInteger(row.roll) &&
+      row.roll > 0 &&
       row.marks != null &&
       typeof row.marks === 'object'
-    if (!ok) console.warn('[Backup] Dropping malformed student row:', s)
-    return ok
-  })
+    if (!ok) {
+      console.warn('[Backup] Dropping malformed student row:', s)
+      return false
+    }
+    const classRoll = `${row.classId}_${row.roll}`
+    const id = row.id ?? classRoll
+    if (seenStudentIds.has(id) || seenClassRolls.has(classRoll)) {
+      console.warn('[Backup] Dropping duplicate student row:', id, classRoll)
+      return false
+    }
+    seenStudentIds.add(id)
+    seenClassRolls.add(classRoll)
+    return true
+  }).map(s => ({ ...s, id: s.id ?? `${s.classId}_${s.roll}` }))
+
   const classes = (data.classes as unknown[]).filter((c): c is ClassConfig => {
     const row = c as ClassConfig
     const ok =

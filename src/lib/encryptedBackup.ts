@@ -3,7 +3,19 @@
  * Format: AES-256-GCM with PBKDF2 key derivation.
  */
 
+import { APP_VERSION } from './factoryReset'
+
+export interface EncryptedBackupMetadata {
+  schoolName?: string
+  studentCount?: number
+  classCount?: number
+}
+
 export interface EncryptedBackup {
+  formatVersion?: number
+  appVersion?: string
+  createdAt?: string
+  metadata?: EncryptedBackupMetadata
   iv: string
   salt: string
   ciphertext: string
@@ -32,7 +44,14 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
   )
 }
 
-export async function encryptBackup(json: string, password: string): Promise<EncryptedBackup> {
+export async function encryptBackup(
+  json: string,
+  password: string,
+  metadata?: EncryptedBackupMetadata
+): Promise<EncryptedBackup> {
+  if (!password || !password.trim()) {
+    throw new Error('পাসওয়ার্ড আবশ্যক (Password is required)')
+  }
   const enc = new TextEncoder()
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
@@ -43,6 +62,10 @@ export async function encryptBackup(json: string, password: string): Promise<Enc
     enc.encode(json)
   )
   return {
+    formatVersion: 2,
+    appVersion: APP_VERSION,
+    createdAt: new Date().toISOString(),
+    metadata,
     iv: bufferToBase64(iv),
     salt: bufferToBase64(salt),
     ciphertext: bufferToBase64(new Uint8Array(ciphertext))
@@ -50,15 +73,33 @@ export async function encryptBackup(json: string, password: string): Promise<Enc
 }
 
 export async function decryptBackup(data: EncryptedBackup, password: string): Promise<string> {
-  const iv = base64ToBuffer(data.iv)
-  const salt = base64ToBuffer(data.salt)
-  const key = await deriveKey(password, salt)
-  const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: iv as unknown as BufferSource },
-    key,
-    base64ToBuffer(data.ciphertext) as unknown as BufferSource
-  )
-  return new TextDecoder().decode(plaintext)
+  if (!data || typeof data !== 'object' || !data.iv || !data.salt || !data.ciphertext) {
+    throw new Error('ব্যাকআপ ফাইলের গঠন সঠিক নয় (Invalid encrypted backup format)')
+  }
+  if (!password) {
+    throw new Error('পাসওয়ার্ড দিন (Password is required)')
+  }
+
+  try {
+    const iv = base64ToBuffer(data.iv)
+    const salt = base64ToBuffer(data.salt)
+    const key = await deriveKey(password, salt)
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv as unknown as BufferSource },
+      key,
+      base64ToBuffer(data.ciphertext) as unknown as BufferSource
+    )
+    const decoded = new TextDecoder().decode(plaintext)
+    // Quick validation that decoded string is parseable JSON
+    JSON.parse(decoded)
+    return decoded
+  } catch (err) {
+    // Distinguish format errors from password/integrity failures
+    if (err instanceof SyntaxError) {
+      throw new Error('ডিক্রিপ্ট করা ডেটা সঠিক JSON নয় (Corrupted decrypted payload)')
+    }
+    throw new Error('ভুল পাসওয়ার্ড অথবা ফাইলটি ক্ষতিগ্রস্ত (Incorrect password or corrupted file)')
+  }
 }
 
 function bufferToBase64(buf: Uint8Array): string {

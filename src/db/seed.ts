@@ -83,7 +83,9 @@ export const DEFAULT_SCHOOL: School = {
   village: 'বেজখণ্ড',
   postOffice: 'মাত্রাই',
   upazila: 'কালাই',
-  district: 'জয়পুরহাট'
+  district: 'জয়পুরহাট',
+  academicYear: '2026',
+  session: '2026'
 }
 
 /**

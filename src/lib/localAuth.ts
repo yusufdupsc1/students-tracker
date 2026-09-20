@@ -160,6 +160,8 @@ export async function signUpLocal(
       postOffice: '',
       upazila: '',
       district: '',
+      academicYear: '2026',
+      session: '2026',
     }
   }
 

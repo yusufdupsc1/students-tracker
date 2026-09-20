@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-09-20T12:31:40.961Z",
+  "tests": [
+    {
+      "name": "Login Page renders demo entry button",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Demo login redirects to /app dashboard",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Persistent Demo watermark visible on Dashboard",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Unauthenticated deep link redirected to login with returnTo",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Post-login redirect restores exact class, term, and roll query parameters",
+      "status": true,
+      "details": "http://localhost:4173/app/report-card?classId=2&roll=1&term=term2"
+    },
+    {
+      "name": "Mobile 393px report card renders main landmark",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Mobile report card view renders without layout crash",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Mobile bottom navigation bar is active and positioned",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Settings displays authoritative academic year (2026)",
+      "status": true,
+      "details": "Value: 2026"
+    },
+    {
+      "name": "Print media hides application navigation chrome",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Print media preserves academic report card content",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Print media preserves persistent demo watermark",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Warm-cache offline reload renders application shell without network",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "Offline UI explicitly displays offline-ready / local status badge",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "robots.txt disallows administrative staff routes (/app/)",
+      "status": true,
+      "details": ""
+    },
+    {
+      "name": "HTML document contains strict meta robots noindex, nofollow",
+      "status": true,
+      "details": ""
+    }
+  ],
+  "pass": true
+}

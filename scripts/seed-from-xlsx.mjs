@@ -110,6 +110,8 @@ function readSettings(wb) {
     postOffice: address.postOffice,
     upazila: address.upazila,
     district: address.district,
+    academicYear: '2026',
+    session: '2026',
     termWeights: {
       term1: num(g(59, 1)) ?? 34,
       term2: num(g(60, 1)) ?? 33,

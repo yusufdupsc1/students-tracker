@@ -441,7 +441,7 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Filter Bar — working class filter */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div tabIndex={0} role="region" aria-label="শ্রেণিভিত্তিক ফিল্টার বোতাম তালিকা" className="flex gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => setFilterClass('all')}
           className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
@@ -451,7 +451,7 @@ export default function FLNCommandCenter() {
           }`}
         >
           সকল শ্রেণি
-          <span className="ml-1.5 text-xs opacity-80">({toBn(totalStudents)} জন)</span>
+          <span className={`ml-1.5 text-xs ${filterClass === 'all' ? 'text-white' : 'text-slate-700 font-semibold'}`}>({toBn(totalStudents)} জন)</span>
         </button>
         {(activeClasses ?? []).map((c) => (
           <button
@@ -464,7 +464,7 @@ export default function FLNCommandCenter() {
             }`}
           >
             <span className="font-medium">{c.name}</span>
-            <span className="ml-1.5 text-xs opacity-70">({toBn(countInClass(c.id))} জন)</span>
+            <span className={`ml-1.5 text-xs ${filterClass === c.id ? 'text-white' : 'text-slate-700 font-semibold'}`}>({toBn(countInClass(c.id))} জন)</span>
           </button>
         ))}
       </div>
@@ -473,41 +473,41 @@ export default function FLNCommandCenter() {
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
         <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between">
           <h3 className="font-heading font-bold text-base text-slate-900">শিক্ষার্থী তালিকা</h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold">
             {filterClass === 'all' ? 'সকল শ্রেণি' : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)} · {toBn(filteredStudents.length)} জন
           </span>
         </div>
 
         <div className="p-4 md:p-5 space-y-4">
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600">⌕</span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="নাম বা রোল দিয়ে খুঁজুন..."
               aria-label="শিক্ষার্থী খুঁজুন"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50/80 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-600 focus:border-emerald-600 focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
+          <div tabIndex={0} role="region" aria-label="শিক্ষার্থী তালিকা কার্ড গ্রিড" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
             {filteredStudents.slice(0, 24).map((s) => (
               <button
                 key={s.id}
                 onClick={() => navigate(`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`)}
-                className="rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
                 <div className="w-11 h-11 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
                   {s.name.charAt(0)}
                 </div>
                 <div className="mt-2 font-medium text-slate-900 text-xs truncate">{s.name}</div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-700 font-medium">
                   {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল {toBn(s.roll)}
                 </div>
               </button>
             ))}
             {filteredStudents.length === 0 && (
-              <div className="col-span-full py-12 text-center text-sm text-slate-500">
+              <div className="col-span-full py-12 text-center text-sm text-slate-700 font-medium">
                 {totalStudents === 0 ? 'এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন' : 'কোনো শিক্ষার্থী পাওয়া যায়নি'}
               </div>
             )}
@@ -515,7 +515,7 @@ export default function FLNCommandCenter() {
           {filteredStudents.length > 24 && (
             <button
               onClick={() => navigate('/app/search')}
-              className="w-full py-2.5 text-sm text-emerald-700 hover:text-emerald-800 font-medium transition-colors text-center"
+              className="w-full py-2.5 text-sm text-emerald-800 hover:text-emerald-900 font-semibold transition-colors text-center"
             >
               আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
             </button>
@@ -527,18 +527,18 @@ export default function FLNCommandCenter() {
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">
+            <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-950 flex items-center justify-center text-xs font-bold">
               !
             </span>
             অ্যাকশন ফিড
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 font-bold">
               {toBn(totalPendingInActionFeed)} টি বাকি
             </span>
           </h3>
           {totalPendingInActionFeed === 0 && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
               <span>সকল শ্রেণির মূল্যায়ন সম্পন্ন</span>
-              <CheckIcon size={12} className="text-emerald-600" />
+              <CheckIcon size={12} className="text-emerald-700" />
             </span>
           )}
         </div>
@@ -555,23 +555,23 @@ export default function FLNCommandCenter() {
               }`}
             >
               <div>
-                <div className="font-medium text-slate-900 text-sm flex items-center gap-2">
+                <div className="font-semibold text-slate-900 text-sm flex items-center gap-2">
                   <span>{a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}</span>
                   {a.pending === 0 && (
-                    <CheckIcon size={13} className="text-emerald-600 shrink-0" />
+                    <CheckIcon size={13} className="text-emerald-700 shrink-0" />
                   )}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-700 font-medium mt-0.5">
                   {a.pending > 0 ? 'এখনও মার্ক এন্ট্রি শেষ হয়নি' : 'সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে'}
                 </div>
               </div>
-              <div className={`text-base font-bold ${a.pending > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+              <div className={`text-base font-bold ${a.pending > 0 ? 'text-amber-950' : 'text-emerald-800'}`}>
                 {toBn(a.pending)}/{toBn(a.total)}
               </div>
             </button>
           ))}
           {actionFeed.length === 0 && (
-            <p className="text-sm text-slate-500">কোনো সক্রিয় শ্রেণি নেই</p>
+            <p className="text-sm text-slate-700 font-medium">কোনো সক্রিয় শ্রেণি নেই</p>
           )}
         </div>
       </div>
@@ -580,14 +580,14 @@ export default function FLNCommandCenter() {
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
         <h3 className="font-heading font-bold text-base text-slate-900 mb-3">স্কিল-গ্যাপ বিশ্লেষণ</h3>
         {weakestSkills.length === 0 ? (
-          <p className="text-sm text-slate-500 leading-relaxed">তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।</p>
+          <p className="text-sm text-slate-700 leading-relaxed font-medium">তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।</p>
         ) : (
           <div className="space-y-3">
             {weakestSkills.map((w) => (
               <div key={w.name}>
                 <div className="flex items-center justify-between text-sm mb-1.5">
-                  <span className="text-slate-700 font-medium">{w.name}</span>
-                  <span className="font-bold text-emerald-700">{toBn(w.avg.toFixed(1))}%</span>
+                  <span className="text-slate-800 font-semibold">{w.name}</span>
+                  <span className="font-bold text-emerald-800">{toBn(w.avg.toFixed(1))}%</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                   <div
@@ -606,22 +606,22 @@ export default function FLNCommandCenter() {
         <button
           onClick={handleExport}
           disabled={exportBusy}
-          className="flex-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-medium shadow-sm transition-colors"
+          className="flex-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
         >
-          <FileTextIcon size={16} className="text-slate-500" />
+          <FileTextIcon size={16} className="text-slate-600" />
           <span>{exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)'}</span>
         </button>
         <button
           onClick={handleReset}
-          className="rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 py-3 px-4 flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+          className="rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 py-3 px-4 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
         >
-          <TrashIcon size={16} className="text-rose-500" />
+          <TrashIcon size={16} className="text-rose-600" />
           <span>ডেটা রিসেট</span>
         </button>
       </div>
 
       {/* Footer Info */}
-      <p className="text-center text-xs text-slate-400 py-2">
+      <p className="text-center text-xs text-slate-700 font-medium py-2">
         ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
       </p>
     </div>

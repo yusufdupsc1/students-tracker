@@ -66,7 +66,13 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
   return (
     <div>
       <div className="flex gap-2">
-        <input value={name} onChange={e => setName(e.target.value)} placeholder={`নতুন ক্লাস নাম (উদা: ত্রয়োদশ, প্লে, ${nextId})`} className="glass-input flex-1" />
+        <input
+          value={name}
+          onChange={e => setName(e.target.value)}
+          placeholder={`নতুন ক্লাস নাম (উদা: ত্রয়োদশ, প্লে, ${nextId})`}
+          className="glass-input flex-1"
+          aria-label="নতুন ক্লাসের নাম"
+        />
         <button onClick={onAdd} disabled={busy} className="btn-primary whitespace-nowrap">
           {busy ? '...' : `+ ক্লাস ${nextId}`}
         </button>
@@ -76,12 +82,12 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
           {classes.filter(c => c.id > 12).map(c => (
             <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-bd-green-300 bg-white px-3 py-1.5 text-xs font-medium">
               {c.name} ({c.id})
-              <button onClick={() => onDelete(c.id)} className="text-bd-red-600 hover:text-bd-red-800">×</button>
+              <button onClick={() => onDelete(c.id)} className="text-bd-red-600 hover:text-bd-red-800" aria-label={`ক্লাস ${c.name} মুছুন`}>×</button>
             </span>
           ))}
         </div>
       )}
-      <p className="mt-2 text-xs text-gray-400">১-১২ ডিফল্ট, এর বাইরে যেকোনো নামে ক্লাস যোগ করা যায় — Roster/Report/Import সবখানে দেখা যাবে।</p>
+      <p className="mt-2 text-xs text-slate-700 font-medium">১-১২ ডিফল্ট, এর বাইরে যেকোনো নামে ক্লাস যোগ করা যায় — Roster/Report/Import সবখানে দেখা যাবে।</p>
     </div>
   )
 }
@@ -295,7 +301,7 @@ export default function Settings() {
             <input className="glass-input mt-1.5" value={((school as any)?.sections ?? []).join(', ')} onChange={(e) => onSchool({ sections: e.target.value.split(',').map(s=>s.trim()).filter(Boolean) } as any)} placeholder="ক, খ, গ" />
           </label>
         </div>
-        <p className="mt-4 text-xs text-gray-400 font-medium">পরিবর্তন স্বয়ংক্রিয়ভাবে লোকাল ডেটাবেসে সংরক্ষিত — সব ফর্মে (Add Student, Report) প্রতিফলিত হয়।</p>
+        <p className="mt-4 text-xs text-slate-700 font-medium">পরিবর্তন স্বয়ংক্রিয়ভাবে লোকাল ডেটাবেসে সংরক্ষিত — সব ফর্মে (Add Student, Report) প্রতিফলিত হয়।</p>
       </section>
 
       {/* Grading scale */}
@@ -309,8 +315,14 @@ export default function Settings() {
             + সারি যোগ করুন
           </button>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-bd-green-100">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="গ্রেড স্কেল কনফিগারেশন টেবিল"
+          className="overflow-x-auto rounded-xl border border-bd-green-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+        >
           <table className="w-full text-left border-collapse">
+            <caption className="sr-only">গ্রেড স্কেল ও শতাংশ হার</caption>
             <thead>
               <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
                 <th className="py-3 pr-3 font-semibold">ন্যূনতম %</th>
@@ -355,6 +367,7 @@ export default function Settings() {
                     <button
                       className="text-bd-red-600 text-sm font-medium hover:text-bd-red-800 transition-colors duration-200"
                       onClick={() => removeScaleRow(r._uid)}
+                      aria-label={`সারি মুছুন (${r.grade || 'গ্রেড'})`}
                     >
                       মুছুন
                     </button>
@@ -363,7 +376,7 @@ export default function Settings() {
               ))}
               {scaleSorted.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-3 text-gray-400">
+                  <td colSpan={4} className="py-3 text-slate-600 font-medium">
                     কোনো সারি নেই
                   </td>
                 </tr>
@@ -383,7 +396,7 @@ export default function Settings() {
               : 'সব সারিতে বৈধ % (০–১০০), GPA ও গ্রেড থাকতে হবে।'}
           </p>
         )}
-        <p className="mt-3 text-xs text-gray-400">
+        <p className="mt-3 text-xs text-slate-700 font-medium">
           এই টেবিলটিই গ্রেডের একমাত্র উৎস (single source of truth) — লোকালেই সংরক্ষিত।
         </p>
       </section>
@@ -403,8 +416,14 @@ export default function Settings() {
                 + বিষয় (স্লট {cls.subjects.length}/8)
               </button>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-bd-green-100">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={`ক্লাস ${cls.name} বিষয় ও পূর্ণমান টেবিল`}
+              className="overflow-x-auto rounded-xl border border-bd-green-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+            >
               <table className="w-full text-left border-collapse">
+                <caption className="sr-only">ক্লাস {cls.name} এর পাঠ্য বিষয় ও পূর্ণমান তালিকা</caption>
                 <thead>
                   <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
                     <th className="py-3 pr-3 font-semibold">বিষয়ের নাম</th>
@@ -438,6 +457,7 @@ export default function Settings() {
                         <button
                           className="text-bd-red-600 text-sm font-medium hover:text-bd-red-800 transition-colors duration-200"
                           onClick={() => removeSubject(cls.id, s.id)}
+                          aria-label={`বিষয় মুছুন (${s.name || 'নতুন বিষয়'})`}
                         >
                           মুছুন
                         </button>
@@ -446,7 +466,7 @@ export default function Settings() {
                   ))}
                   {cls.subjects.length === 0 && (
                     <tr>
-                      <td colSpan={3} className="py-3 text-gray-400">
+                      <td colSpan={3} className="py-3 text-slate-600 font-medium">
                         কোনো সক্রিয় বিষয় নেই
                       </td>
                     </tr>
@@ -461,7 +481,7 @@ export default function Settings() {
       {/* Add New Class — dynamic, aligns with goal: any class beyond 12 */}
       <section className="glass-card p-6 border-2 border-bd-green-200 bg-bd-green-50/30">
         <h2 className="text-lg font-heading font-semibold mb-2 text-bd-green-900">নতুন ক্লাস যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-3">যেকোনো নতুন ক্লাস (১৩+, প্লে, নার্সারি, কাস্টম) যোগ করুন — সাথে বিষয় ও পূর্ণমান ঠিক করুন। সব পেজে (Roster, Report, MTR, QR) তাৎক্ষণিক দেখা যাবে।</p>
+        <p className="text-sm text-slate-700 font-medium mb-3">যেকোনো নতুন ক্লাস (১৩+, প্লে, নার্সারি, কাস্টম) যোগ করুন — সাথে বিষয় ও পূর্ণমান ঠিক করুন। সব পেজে (Roster, Report, MTR, QR) তাৎক্ষণিক দেখা যাবে।</p>
         <AddNewClassForm classes={classes} />
       </section>
 
@@ -471,27 +491,39 @@ export default function Settings() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
             <div className="font-semibold text-bd-green-800">গ্রুপ (৯-১২)</div>
-            <div className="text-xs text-gray-500 mt-1">Science / Arts / Commerce — Add Student ফর্মে দেখা যাবে</div>
-            <input className="glass-input mt-2" value={((school as any)?.groups ?? []).join(', ')} onChange={(e) => onSchool({ groups: e.target.value.split(',').map(s=>s.trim()).filter(Boolean) } as any)} placeholder="Science, Arts, Commerce" />
+            <div className="text-xs text-slate-700 font-medium mt-1">Science / Arts / Commerce — Add Student ফর্মে দেখা যাবে</div>
+            <input
+              className="glass-input mt-2"
+              value={((school as any)?.groups ?? []).join(', ')}
+              onChange={(e) => onSchool({ groups: e.target.value.split(',').map(s=>s.trim()).filter(Boolean) } as any)}
+              placeholder="Science, Arts, Commerce"
+              aria-label="গ্রুপ অপশনসমূহ (৯-১২)"
+            />
           </div>
           <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
             <div className="font-semibold text-bd-green-800">থিম</div>
-            <div className="text-xs text-gray-500 mt-1">ডার্ক / লাইট — সিস্টেম অনুযায়ী</div>
+            <div className="text-xs text-slate-700 font-medium mt-1">ডার্ক / লাইট — সিস্টেম অনুযায়ী</div>
             <div className="mt-2"><DarkModeToggle /></div>
           </div>
           <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
             <div className="font-semibold text-bd-green-800">লোগো URL</div>
-            <div className="text-xs text-gray-500 mt-1">প্রিন্ট কার্ডে লোগো দেখাতে URL দিন (ঐচ্ছিক)</div>
-            <input className="glass-input mt-2" value={(school as any)?.logoUrl ?? ''} onChange={(e) => onSchool({ logoUrl: e.target.value } as any)} placeholder="https://..." />
+            <div className="text-xs text-slate-700 font-medium mt-1">প্রিন্ট কার্ডে লোগো দেখাতে URL দিন (ঐচ্ছিক)</div>
+            <input
+              className="glass-input mt-2"
+              value={(school as any)?.logoUrl ?? ''}
+              onChange={(e) => onSchool({ logoUrl: e.target.value } as any)}
+              placeholder="https://..."
+              aria-label="স্কুল লোগো URL"
+            />
           </div>
         </div>
-        <div className="mt-3 text-xs text-gray-400">এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।</div>
+        <div className="mt-3 text-xs text-slate-700 font-medium">এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।</div>
       </section>
 
       {/* Factory Reset — local lite DB */}
       <section className="glass-card p-6 border-2 border-bd-red-200 bg-bd-red-50/30">
         <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700">ডেঞ্জার জোন — সব ডেটা রিসেট</h2>
-        <p className="text-sm text-gray-600 mb-4">
+        <p className="text-sm text-slate-700 font-medium mb-4">
           এই বাটন চাপলে <b>IndexedDB + LocalStorage</b> এর সব ডেটা (স্কুল, শিক্ষার্থী, ইউজার, সেশন) মুছে যাবে এবং ব্রাউজার রিফ্রেশ হয়ে আবার <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা এখান থেকেই শুরু করবে — কোনো ইমেইল ভেরিফিকেশন লাগে না।
         </p>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -523,14 +555,18 @@ export default function Settings() {
             <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
           </button>
         </div>
-        <p className="mt-3 text-xs text-gray-400">
+        <p className="mt-3 text-xs text-slate-700 font-medium">
           টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক লগইন → কোনো ইমেইল ভেরিফিকেশন নেই।
         </p>
       </section>
 
       {/* Saved indicator */}
       {showSaved && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+        >
           <CheckIcon size={14} />
           <span>সংরক্ষিত</span>
         </div>

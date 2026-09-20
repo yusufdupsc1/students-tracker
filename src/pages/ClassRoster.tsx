@@ -25,7 +25,7 @@ import { UserPlusIcon, ReportCardIcon, ProgressIcon, ArrowRightIcon } from '../c
 const RESULT_STYLE: Record<'Pass' | 'Fail' | 'Incomplete', string> = {
   Pass: 'bg-bd-green-100 text-bd-green-800 border-bd-green-300',
   Fail: 'bg-bd-red-100 text-bd-red-800 border-bd-red-300',
-  Incomplete: 'bg-gold/15 text-yellow-800 border-gold/30'
+  Incomplete: 'bg-amber-100 text-amber-950 border-amber-300 font-bold'
 }
 const RESULT_LABEL: Record<'Pass' | 'Fail' | 'Incomplete', string> = {
   Pass: 'উত্তীর্ণ',
@@ -277,7 +277,7 @@ export default function ClassRoster() {
   }
 
   if (!classConfig || !scale || scale.length === 0) {
-    return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>
+    return <p className="text-slate-700 font-medium p-4">লোড হচ্ছে…</p>
   }
 
   return (
@@ -285,16 +285,16 @@ export default function ClassRoster() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl font-heading font-bold text-bd-green-900">শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা</h1>
-          <p className="text-xs text-gray-500 mt-0.5">১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল</p>
+          <p className="text-xs text-slate-700 font-medium mt-0.5">১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to={`/app/report-card?classId=${classId}&term=${term}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-gray-300 text-slate-800 hover:bg-slate-50 shadow-xs transition-all"
           >
             <ReportCardIcon size={14} className="text-bd-green-800" />
             <span>সনদপত্র প্রিন্ট দেখুন</span>
-            <ArrowRightIcon size={12} className="text-gray-400" />
+            <ArrowRightIcon size={12} className="text-slate-600" />
           </Link>
         </div>
       </div>
@@ -332,7 +332,7 @@ export default function ClassRoster() {
             className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               term === t.k
                 ? 'bg-bd-green-800 text-white shadow-xs'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+                : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             {t.isAnnual && (
@@ -344,9 +344,9 @@ export default function ClassRoster() {
       </div>
 
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-700 font-medium">
           মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% |{' '}
-          <span className="text-bd-green-700 font-medium">
+          <span className="text-bd-green-700 font-bold">
             {term === 'annual' ? 'বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%' : `${term === 'term1' ? '১ম' : term === 'term2' ? '২য়' : '৩য়'} প্রান্তিক নম্বর তালিকা`}
           </span>
         </p>
@@ -361,8 +361,8 @@ export default function ClassRoster() {
 
       {sorted.length === 0 ? (
         <div className="glass-card-subtle p-8 text-center border-dashed">
-          <p className="text-gray-600 font-medium">এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।</p>
-          <p className="text-xs text-gray-400 mt-1">ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন</p>
+          <p className="text-slate-800 font-medium">এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।</p>
+          <p className="text-xs text-slate-600 font-medium mt-1">ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন</p>
           <button
             onClick={openAdd}
             className="btn-secondary mt-3 inline-flex items-center gap-1.5"
@@ -373,8 +373,9 @@ export default function ClassRoster() {
         </div>
       ) : term === 'annual' ? (
         /* Annual Consolidated Summary Table (Sheet বার্ষিক প্রথম) */
-        <div className="overflow-x-auto rounded-xl border border-bd-green-200 bg-white/90 shadow-soft">
+        <div tabIndex={0} role="region" aria-label="বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ টেবিল" className="overflow-x-auto rounded-xl border border-bd-green-200 bg-white/90 shadow-soft">
           <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ</caption>
             <thead>
               <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white text-xs">
                 <th className="px-3 py-3 text-left font-bold">রোল</th>
@@ -438,8 +439,9 @@ export default function ClassRoster() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden md:block overflow-x-auto rounded-xl border border-bd-green-100 bg-white/80 shadow-soft">
+          <div tabIndex={0} role="region" aria-label="শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল টেবিল" className="hidden md:block overflow-x-auto rounded-xl border border-bd-green-100 bg-white/80 shadow-soft">
             <table className="w-full border-collapse text-sm">
+              <caption className="sr-only">শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল</caption>
               <thead>
                 <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
                   <th className="px-3 py-2 text-left">রোল</th>
@@ -448,7 +450,7 @@ export default function ClassRoster() {
                   {active.map((s) => (
                     <th key={s.name} className="px-3 py-2 text-center">
                       {s.name}
-                      <span className="block text-[10px] font-normal opacity-80">/ {s.fullMarks}</span>
+                      <span className="block text-xs font-medium text-emerald-100">/ {s.fullMarks}</span>
                     </th>
                   ))}
                   <th className="px-3 py-2 text-center">মোট</th>
@@ -519,7 +521,7 @@ export default function ClassRoster() {
                       <div className="font-heading font-semibold">
                         রোল {s.roll} — {s.name}
                       </div>
-                      <div className="text-xs text-gray-500 mt-0.5">
+                      <div className="text-xs text-slate-700 font-medium mt-0.5">
                         মেধা স্থান: {ranks[s.id] ?? '—'} | উপস্থিতি:{' '}
                         {s.attendance != null ? s.attendance + '%' : '—'}
                       </div>
@@ -538,10 +540,10 @@ export default function ClassRoster() {
                             low ? 'border-bd-red-300 bg-bd-red-50' : 'border-bd-green-200 bg-bd-green-50/30'
                           }`}
                         >
-                          <div className="text-[11px] text-gray-500 truncate">{sub.name}</div>
+                          <div className="text-xs text-slate-700 font-medium truncate">{sub.name}</div>
                           <div
                             className={`text-base font-heading font-bold ${
-                              m == null ? 'text-gray-400' : low ? 'text-bd-red-600' : 'text-gray-900'
+                              m == null ? 'text-slate-500' : low ? 'text-rose-700' : 'text-gray-900'
                             }`}
                           >
                             {m == null ? '—' : m}

@@ -215,41 +215,41 @@ export default function DataEntryConsole() {
       {/* KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="glass-card p-4 border border-gray-200/80 bg-white">
-          <div className="flex items-center justify-between text-xs font-medium text-gray-500">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
             <span>মোট এন্ট্রি টাস্ক</span>
-            <DataEntryIcon size={15} className="text-gray-400" />
+            <DataEntryIcon size={15} className="text-slate-600" />
           </div>
           <div className="text-2xl font-heading font-bold text-gray-900 mt-1">{toBn(stats.total)}টি</div>
-          <div className="text-[11px] text-gray-400 mt-0.5">৫টি শ্রেণির সম্মিলিত</div>
+          <div className="text-xs text-slate-700 font-medium mt-0.5">৫টি শ্রেণির সম্মিলিত</div>
         </div>
         <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
-          <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
             <span>সম্পন্ন হয়েছে</span>
-            <CheckCircleIcon size={15} className="text-emerald-600" />
+            <CheckCircleIcon size={15} className="text-emerald-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-emerald-800 mt-1">{toBn(stats.completed)}টি</div>
-          <div className="text-[11px] text-emerald-600 mt-0.5">১০০% ডেটা এন্ট্রি শেষ</div>
+          <div className="text-2xl font-heading font-bold text-emerald-900 mt-1">{toBn(stats.completed)}টি</div>
+          <div className="text-xs text-emerald-800 font-medium mt-0.5">১০০% ডেটা এন্ট্রি শেষ</div>
         </div>
         <div className="glass-card p-4 border border-amber-100 bg-amber-50/40">
-          <div className="flex items-center justify-between text-xs font-medium text-amber-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-amber-900">
             <span>চলমান এন্ট্রি</span>
-            <ClockIcon size={15} className="text-amber-600" />
+            <ClockIcon size={15} className="text-amber-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-amber-800 mt-1">{toBn(stats.inProgress)}টি</div>
-          <div className="text-[11px] text-amber-600 mt-0.5">আংশিক নম্বর দেওয়া বাকি</div>
+          <div className="text-2xl font-heading font-bold text-amber-950 mt-1">{toBn(stats.inProgress)}টি</div>
+          <div className="text-xs text-amber-900 font-medium mt-0.5">আংশিক নম্বর দেওয়া বাকি</div>
         </div>
         <div className="glass-card p-4 border border-rose-100 bg-rose-50/30">
-          <div className="flex items-center justify-between text-xs font-medium text-rose-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-rose-800">
             <span>শুরু হয়নি</span>
-            <AlertCircleIcon size={15} className="text-rose-500" />
+            <AlertCircleIcon size={15} className="text-rose-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-rose-800 mt-1">{toBn(stats.notStarted)}টি</div>
-          <div className="text-[11px] text-rose-600 mt-0.5">পরবর্তী মূল্যায়নের জন্য</div>
+          <div className="text-2xl font-heading font-bold text-rose-900 mt-1">{toBn(stats.notStarted)}টি</div>
+          <div className="text-xs text-rose-800 font-medium mt-0.5">পরবর্তী মূল্যায়নের জন্য</div>
         </div>
         <div className="glass-card p-4 border border-blue-100 bg-blue-50/40 col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-xs font-medium text-blue-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-blue-800">
             <span>সার্বিক অগ্রগতি</span>
-            <ProgressIcon size={15} className="text-blue-600" />
+            <ProgressIcon size={15} className="text-blue-700" />
           </div>
           <div className="text-2xl font-heading font-bold text-blue-900 mt-1">{toBn(stats.schoolAvgPct)}%</div>
           <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
@@ -263,13 +263,13 @@ export default function DataEntryConsole() {
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
-        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mr-2">ফিল্টার:</span>
+        <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-2">ফিল্টার:</span>
         <button
           onClick={() => setFilter('all')}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filter === 'all'
               ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-gray-600 hover:bg-gray-100'
+              : 'text-slate-700 hover:bg-gray-100'
           }`}
         >
           সকল টাস্ক
@@ -279,10 +279,10 @@ export default function DataEntryConsole() {
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filter === 'in_progress'
               ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-gray-600 hover:bg-gray-100'
+              : 'text-slate-700 hover:bg-gray-100'
           }`}
         >
-          <ClockIcon size={13} className={filter === 'in_progress' ? 'text-white' : 'text-amber-500'} />
+          <ClockIcon size={13} className={filter === 'in_progress' ? 'text-white' : 'text-amber-600'} />
           <span>চলমান</span>
         </button>
         <button
@@ -290,10 +290,10 @@ export default function DataEntryConsole() {
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filter === 'completed'
               ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-gray-600 hover:bg-gray-100'
+              : 'text-slate-700 hover:bg-gray-100'
           }`}
         >
-          <CheckCircleIcon size={13} className={filter === 'completed' ? 'text-white' : 'text-emerald-500'} />
+          <CheckCircleIcon size={13} className={filter === 'completed' ? 'text-white' : 'text-emerald-600'} />
           <span>সম্পন্ন</span>
         </button>
         <button
@@ -301,10 +301,10 @@ export default function DataEntryConsole() {
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             filter === 'not_started'
               ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-gray-600 hover:bg-gray-100'
+              : 'text-slate-700 hover:bg-gray-100'
           }`}
         >
-          <AlertCircleIcon size={13} className={filter === 'not_started' ? 'text-white' : 'text-gray-400'} />
+          <AlertCircleIcon size={13} className={filter === 'not_started' ? 'text-white' : 'text-slate-600'} />
           <span>শুরু হয়নি</span>
         </button>
       </div>
@@ -331,14 +331,14 @@ export default function DataEntryConsole() {
                     <h2 className="font-heading font-bold text-gray-900 text-base">
                       শ্রেণি: {cls.name}
                     </h2>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-slate-700 font-medium">
                       মোট শিক্ষার্থী: {toBn(students?.filter((s) => s.classId === cls.id).length ?? 0)} জন
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <span className="text-xs text-gray-500">শ্রেণি এন্ট্রি পূর্ণতা: </span>
+                    <span className="text-xs text-slate-700 font-medium">শ্রেণি এন্ট্রি পূর্ণতা: </span>
                     <span className="font-heading font-bold text-gray-900">{toBn(overallPct)}%</span>
                   </div>
                   <div className="w-24 bg-gray-200 rounded-full h-2 overflow-hidden">
@@ -353,10 +353,11 @@ export default function DataEntryConsole() {
               </div>
 
               {/* Task Table */}
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label={`শ্রেণি ${cls.name} এর ডেটা এন্ট্রি টাস্ক টেবিল`} className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
+                  <caption className="sr-only">শ্রেণি {cls.name} এর ডেটা এন্ট্রি টাস্ক তালিকা</caption>
                   <thead>
-                    <tr className="border-b border-gray-100 text-gray-500 text-xs font-semibold bg-gray-50/40">
+                    <tr className="border-b border-gray-100 text-slate-700 text-xs font-semibold bg-slate-50/70">
                       <th className="py-3 px-5">টাস্ক বিবরণ</th>
                       <th className="py-3 px-4">ক্যাটাগরি</th>
                       <th className="py-3 px-4">এক্সেল রেফারেন্স</th>
@@ -373,16 +374,16 @@ export default function DataEntryConsole() {
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
                               t.category === 'academic'
-                                ? 'bg-blue-50 text-blue-700 border border-blue-100'
-                                : 'bg-purple-50 text-purple-700 border border-purple-100'
+                                ? 'bg-blue-50 text-blue-800 border border-blue-200'
+                                : 'bg-purple-50 text-purple-800 border border-purple-200'
                             }`}
                           >
                             {t.category === 'academic' ? 'একাডেমিক' : 'FLN দক্ষতা'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-gray-500">
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-700 font-medium">
                           {t.sheetName}
                         </td>
                         <td className="py-3.5 px-4">
@@ -397,7 +398,7 @@ export default function DataEntryConsole() {
                                     ? 'bg-emerald-500'
                                     : t.percent > 0
                                     ? 'bg-amber-500'
-                                    : 'bg-gray-300'
+                                    : 'bg-slate-300'
                                 }`}
                                 style={{ width: `${t.percent}%` }}
                               />
@@ -406,20 +407,20 @@ export default function DataEntryConsole() {
                         </td>
                         <td className="py-3.5 px-4">
                           {t.status === 'completed' && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200/60">
-                              <CheckCircleIcon size={13} className="text-emerald-600" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                              <CheckCircleIcon size={13} className="text-emerald-700" />
                               <span>সম্পন্ন</span>
                             </span>
                           )}
                           {t.status === 'in_progress' && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200/60">
-                              <ClockIcon size={13} className="text-amber-600" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
+                              <ClockIcon size={13} className="text-amber-700" />
                               <span>চলমান</span>
                             </span>
                           )}
                           {t.status === 'not_started' && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-md border border-gray-200">
-                              <AlertCircleIcon size={13} className="text-gray-400" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-300">
+                              <AlertCircleIcon size={13} className="text-slate-600" />
                               <span>শুরু হয়নি</span>
                             </span>
                           )}

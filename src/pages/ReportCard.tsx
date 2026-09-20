@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams, Link } from 'react-router-dom'
 import { db } from '../db/schema'
@@ -167,24 +167,24 @@ function ReportCardView({
       {/* Header Banner - Royal Theme */}
       <div className="text-center relative pb-2 border-b-2 border-gold/40">
         <div className="text-xl sm:text-2xl font-heading font-bold text-bd-green-900 tracking-tight">{school.name}</div>
-        <div className="text-[10px] sm:text-[11px] text-gray-600 font-medium mt-0.5">
+        <div className="text-xs text-slate-700 font-medium mt-0.5">
           {school.village ? `গ্রাম: ${school.village}` : ''}
           {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ''}
           {school.upazila ? `, উপজেলা: ${school.upazila}` : ''}
           {school.district ? `, জেলা: ${school.district}` : ''}
         </div>
-        <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-[10px] font-bold tracking-wider shadow-xs">
+        <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-xs font-bold tracking-wider shadow-xs">
           <span>◆</span>
           <span>{isAnnual ? 'ANNUAL PROGRESS & PROMOTION RECORD' : 'ACADEMIC PROGRESS REPORT'}</span>
           <span>◆</span>
         </div>
-        <div className="mt-1.5 text-[11px] text-gray-700 font-semibold flex items-center justify-center gap-2.5 flex-wrap">
-          <span className={`px-2 py-0.5 rounded border font-bold text-[11px] ${isAnnual ? 'bg-bd-green-900 text-gold border-gold/30' : 'bg-bd-green-50 text-bd-green-900 border-bd-green-200'}`}>
+        <div className="mt-1.5 text-xs text-slate-700 font-semibold flex items-center justify-center gap-2.5 flex-wrap">
+          <span className={`px-2 py-0.5 rounded border font-bold text-xs ${isAnnual ? 'bg-bd-green-900 text-gold border-gold/30' : 'bg-bd-green-50 text-bd-green-900 border-bd-green-200'}`}>
             {examName}
           </span>
-          <span className="text-gray-400">•</span>
+          <span className="text-slate-600">•</span>
           <span>শিক্ষাবর্ষ: <b className="text-bd-green-900">২০২৬</b></span>
-          <span className="text-gray-400">•</span>
+          <span className="text-slate-600">•</span>
           <span>শ্রেণি: <b className="text-bd-green-900">{classConfig.name}</b></span>
         </div>
       </div>
@@ -193,32 +193,32 @@ function ReportCardView({
       <div className="mt-2 flex flex-row items-center justify-between gap-2 border border-bd-green-200 rounded-lg p-1.5 bg-bd-green-50/25">
         <div className="grid grid-cols-3 gap-1.5 text-xs flex-1">
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">শিক্ষার্থীর নাম</span>
+            <span className="text-slate-700 font-semibold block text-xs">শিক্ষার্থীর নাম</span>
             <b className="text-bd-green-950 text-xs font-semibold">{student.name}</b>
           </div>
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">রোল নম্বর</span>
+            <span className="text-slate-700 font-semibold block text-xs">রোল নম্বর</span>
             <b className="text-bd-green-950 text-xs font-semibold">{student.roll}</b>
           </div>
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">মেধাক্রম (Rank)</span>
+            <span className="text-slate-700 font-semibold block text-xs">মেধাক্রম (Rank)</span>
             <b className="text-bd-green-950 text-xs font-semibold">{rank ?? '—'}</b>
           </div>
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">অভিভাবকের নাম</span>
+            <span className="text-slate-700 font-semibold block text-xs">অভিভাবকের নাম</span>
             <b className="text-gray-800 text-xs font-semibold">{student.guardian || '—'}</b>
           </div>
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">গ্রাম / ঠিকানা</span>
+            <span className="text-slate-700 font-semibold block text-xs">গ্রাম / ঠিকানা</span>
             <b className="text-gray-800 text-xs font-semibold">{student.village || '—'}</b>
           </div>
           <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-            <span className="text-gray-500 font-medium block text-[9px]">উপস্থিতির হার</span>
+            <span className="text-slate-700 font-semibold block text-xs">উপস্থিতির হার</span>
             <b className="text-bd-green-950 text-xs font-semibold">{student.attendance != null ? `${student.attendance}%` : '—'}</b>
           </div>
         </div>
         <div className="w-[160px] shrink-0 flex flex-col items-center justify-center p-1 text-center">
-          <span className="text-[10px] text-gray-500 mb-0.5">অ্যাকাডেমিক সম্মাননা:</span>
+          <span className="text-xs text-slate-700 font-semibold mb-0.5">অ্যাকাডেমিক সম্মাননা:</span>
           <AchievementBadge grade={grade} gpa={gpa} />
         </div>
       </div>
@@ -226,25 +226,25 @@ function ReportCardView({
       {/* Annual 3-Term Comparison Box (When in Annual Mode) */}
       {isAnnual && annualSummary && (
         <div className="mt-2 p-2 bg-emerald-50/60 border border-emerald-200 rounded-lg text-xs">
-          <div className="font-bold text-emerald-950 flex items-center gap-1 mb-1.5 text-[11px]">
+          <div className="font-bold text-emerald-950 flex items-center gap-1 mb-1.5 text-xs">
             <ProgressIcon size={12} className="text-emerald-800 shrink-0" />
             <span>৩ প্রান্তিক ফলাফল অগ্রগতি ও ওজনযুক্ত সমন্বয় (Term-wise Weighting):</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5 text-center">
             <div className="bg-white p-1.5 rounded border border-emerald-100">
-              <span className="text-gray-500 block text-[9px]">১ম প্রান্তিক (৩৪%)</span>
+              <span className="text-slate-700 font-semibold block text-xs">১ম প্রান্তিক (৩৪%)</span>
               <b className="text-gray-900 text-xs">{annualSummary.term1Pct != null ? `${annualSummary.term1Pct.toFixed(1)}%` : '—'}</b>
             </div>
             <div className="bg-white p-1.5 rounded border border-emerald-100">
-              <span className="text-gray-500 block text-[9px]">২য় প্রান্তিক (৩৩%)</span>
+              <span className="text-slate-700 font-semibold block text-xs">২য় প্রান্তিক (৩৩%)</span>
               <b className="text-gray-900 text-xs">{annualSummary.term2Pct != null ? `${annualSummary.term2Pct.toFixed(1)}%` : '—'}</b>
             </div>
             <div className="bg-white p-1.5 rounded border border-emerald-100">
-              <span className="text-gray-500 block text-[9px]">৩য় প্রান্তিক (৩৩%)</span>
+              <span className="text-slate-700 font-semibold block text-xs">৩য় প্রান্তিক (৩৩%)</span>
               <b className="text-gray-900 text-xs">{annualSummary.term3Pct != null ? `${annualSummary.term3Pct.toFixed(1)}%` : '—'}</b>
             </div>
             <div className="bg-emerald-700 text-white p-1.5 rounded shadow-xs">
-              <span className="text-emerald-100 block text-[9px]">সমন্বিত বার্ষিক গড়</span>
+              <span className="text-emerald-100 block text-xs font-medium">সমন্বিত বার্ষিক গড়</span>
               <b className="text-white text-xs font-heading">{annualSummary.weightedAvgPct.toFixed(2)}%</b>
             </div>
           </div>
@@ -253,43 +253,43 @@ function ReportCardView({
 
       {/* Scholastic Area Table */}
       <div className="mt-2.5">
-        <div className="text-[11px] font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-1">
+        <div className="text-xs font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-1">
           <span className="text-bd-green-700">■</span>
           <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[11px] sm:text-xs leading-4 min-w-[580px]">
+        <div tabIndex={0} role="region" aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল" className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs leading-4 min-w-[580px]">
             <thead>
               <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
-                <th className="border border-bd-green-700 px-2 py-1 text-left font-semibold">বিষয় (Subject)</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">পূর্ণমান</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">প্রাপ্ত</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">%</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">GPA</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">গ্রেড</th>
-                <th className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-16">স্ট্যাটাস</th>
-                <th className="border border-bd-green-700 px-2 py-1 text-left font-semibold">মন্তব্য</th>
+                <th scope="col" className="border border-bd-green-700 px-2 py-1 text-left font-semibold">বিষয় (Subject)</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">পূর্ণমান</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">প্রাপ্ত</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">%</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">GPA</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">গ্রেড</th>
+                <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-16">স্ট্যাটাস</th>
+                <th scope="col" className="border border-bd-green-700 px-2 py-1 text-left font-semibold">মন্তব্য</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.name} className="hover:bg-bd-green-50/30 transition-colors duration-150">
                   <td className="border border-bd-green-200 px-2 py-1 font-semibold text-gray-800">{r.name}</td>
-                  <td className="border border-bd-green-200 px-1.5 py-1 text-center text-gray-600 font-medium">{r.full}</td>
+                  <td className="border border-bd-green-200 px-1.5 py-1 text-center text-slate-700 font-medium">{r.full}</td>
                   <td className="border border-bd-green-200 px-1.5 py-1 text-center font-bold text-bd-green-900">{r.obtained}</td>
-                  <td className="border border-bd-green-200 px-1.5 py-1 text-center text-gray-700">{r.pct}</td>
+                  <td className="border border-bd-green-200 px-1.5 py-1 text-center text-slate-800">{r.pct}</td>
                   <td className="border border-bd-green-200 px-1.5 py-1 text-center font-semibold text-gray-800">{r.gpa}</td>
                   <td className="border border-bd-green-200 px-1.5 py-1 text-center font-bold text-bd-green-900">{r.grade}</td>
                   <td className="border border-bd-green-200 px-1.5 py-1 text-center">
-                    <span className={`inline-flex items-center px-1.5 py-0 rounded-full text-[10px] font-bold border ${
+                    <span className={`inline-flex items-center px-1.5 py-0 rounded-full text-xs font-bold border ${
                       r.status === 'Pass' ? 'bg-bd-green-100 text-bd-green-800 border-bd-green-300' :
                       r.status === 'Fail' ? 'bg-bd-red-100 text-bd-red-800 border-bd-red-300' :
-                      'bg-gold/15 text-yellow-800 border-gold/30'
+                      'bg-amber-100 text-amber-950 border-amber-300'
                     }`}>
                       {r.status}
                     </span>
                   </td>
-                  <td className="border border-bd-green-200 px-2 py-1 text-gray-700 text-[11px]">{r.remark}</td>
+                  <td className="border border-bd-green-200 px-2 py-1 text-slate-800 text-xs">{r.remark}</td>
                 </tr>
               ))}
             </tbody>
@@ -300,41 +300,41 @@ function ReportCardView({
       {/* Summary Chips */}
       <div className="mt-2 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center text-xs">
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">মোট নম্বর</span>
+          <span className="text-slate-700 font-semibold block text-xs">মোট নম্বর</span>
           <b className="text-bd-green-900 text-xs">{total} / {totalFull}</b>
         </div>
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">গড় শতকরা</span>
+          <span className="text-slate-700 font-semibold block text-xs">গড় শতকরা</span>
           <b className="text-bd-green-900 text-xs">{avg.toFixed(2)}%</b>
         </div>
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">সামগ্রিক GPA</span>
+          <span className="text-slate-700 font-semibold block text-xs">সামগ্রিক GPA</span>
           <b className="text-bd-green-900 text-xs">{gpa.toFixed(2)}</b>
         </div>
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">গ্রেড</span>
+          <span className="text-slate-700 font-semibold block text-xs">গ্রেড</span>
           <b className="text-bd-green-900 text-xs">{grade}</b>
         </div>
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">ফলাফল</span>
+          <span className="text-slate-700 font-semibold block text-xs">ফলাফল</span>
           <b className={`text-xs ${result === 'Pass' ? 'text-bd-green-800' : 'text-bd-red-700'}`}>{result}</b>
         </div>
         <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-          <span className="text-gray-500 block text-[9px]">পদোন্নতি</span>
-          <b className="text-bd-green-900 text-[11px] font-semibold">{promotionLabel(result)}</b>
+          <span className="text-slate-700 font-semibold block text-xs">পদোন্নতি</span>
+          <b className="text-bd-green-900 text-xs font-semibold">{promotionLabel(result)}</b>
         </div>
       </div>
 
       {/* Performance Meter */}
       <div className="mt-1.5">
-        <div className="flex justify-between items-center text-[10px] text-gray-500 font-medium mb-0.5">
+        <div className="flex justify-between items-center text-xs text-slate-700 font-semibold mb-0.5">
           <span className="inline-flex items-center gap-1">
-            <StarIcon size={10} className="text-amber-500 shrink-0" />
-            <span>Performance Meter</span>
+            <StarIcon size={12} className="text-amber-600 shrink-0" />
+            <span>পারফরম্যান্স মিটার (Performance Meter)</span>
           </span>
-          <span>{avg.toFixed(1)}%</span>
+          <span className="font-bold text-bd-green-900">{avg.toFixed(1)}%</span>
         </div>
-        <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
           <div className="h-full bg-gradient-to-r from-bd-green-600 via-gold to-emerald-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(0, avg))}%` }} />
         </div>
       </div>
@@ -343,76 +343,76 @@ function ReportCardView({
       <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
         {/* Co-Scholastic Area */}
         <div className="border border-bd-green-200 rounded-lg p-1.5 bg-white">
-          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-[11px]">
-            <StarIcon size={12} className="w-3 h-3 text-amber-500 shrink-0" />
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs">
+            <StarIcon size={12} className="w-3 h-3 text-amber-600 shrink-0" />
             <span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span>
           </div>
           <div className="mt-1 space-y-0.5">
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>কর্ম ও জীবনমুখী শিক্ষা (Work Education)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">সন্তোষজনক</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">সন্তোষজনক</span>
             </div>
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>চারু ও কারুকলা (Art & Craft)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">সন্তোষজনক</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">সন্তোষজনক</span>
             </div>
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>শারীরিক ও স্বাস্থ্য শিক্ষা (Health & Sports)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">সন্তোষজনক</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">সন্তোষজনক</span>
             </div>
           </div>
         </div>
 
         {/* Discipline Area */}
         <div className="border border-bd-green-200 rounded-lg p-1.5 bg-white">
-          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-[11px]">
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs">
             <CheckIcon size={12} className="w-3 h-3 text-bd-green-700 shrink-0" />
             <span>DISCIPLINE & VALUES / শৃঙ্খলা ও মূল্যবোধ</span>
           </div>
           <div className="mt-1 space-y-0.5">
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>নিয়মানুবর্তিতা (Regularity & Punctuality)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">উত্তম</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">উত্তম</span>
             </div>
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>আন্তরিকতা ও শিষ্টাচার (Sincerity)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">উত্তম</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">উত্তম</span>
             </div>
-            <div className="flex justify-between items-center text-gray-700 text-[10.5px]">
+            <div className="flex justify-between items-center text-slate-800 text-xs">
               <span>আচরণ ও মূল্যবোধ (Behaviour & Values)</span>
-              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-800 font-semibold border border-bd-green-200 text-[9.5px]">চমৎকার</span>
+              <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">চমৎকার</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Grading Scale Legend Table (v9 A4) */}
-      <div className="mt-2 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-[9px] text-gray-600">
-        <div className="font-bold text-gray-700 mb-0.5 flex items-center gap-1 text-[10px]">
+      <div tabIndex={0} role="region" aria-label="অফিসিয়াল গ্রেড স্কেল নির্দেশিকা" className="mt-2 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-xs text-slate-700">
+        <div className="font-bold text-slate-800 mb-0.5 flex items-center gap-1 text-xs">
           <span>◆</span>
           <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-medium">
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">80-100%:</b> A+ (5.00)</div>
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">70-79%:</b> A (4.00)</div>
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">60-69%:</b> A- (3.50)</div>
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">50-59%:</b> B (3.00)</div>
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">40-49%:</b> C (2.00)</div>
-          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-800">33-39%:</b> D (1.00)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">80-100%:</b> A+ (5.00)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">70-79%:</b> A (4.00)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">60-69%:</b> A- (3.50)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">50-59%:</b> B (3.00)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">40-49%:</b> C (2.00)</div>
+          <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">33-39%:</b> D (1.00)</div>
           <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-red-700">0-32%:</b> F (0.00)</div>
         </div>
       </div>
 
       {/* Auto Remark */}
-      <div className="mt-2 text-[11px] sm:text-xs font-medium border-t border-bd-green-100 pt-1 flex items-center justify-between">
+      <div className="mt-2 text-xs font-medium border-t border-bd-green-100 pt-1 flex items-center justify-between">
         <div>শিক্ষকের মূল্যায়ন ও পর্যবেক্ষণ: <b className="text-bd-green-900">{autoRemark}</b></div>
       </div>
 
       {/* Signatures */}
-      <div className="mt-4 flex justify-between text-[11px] text-gray-600 font-medium">
-        <div className="border-t border-gray-400 pt-1 w-1/4 text-center">শ্রেণি শিক্ষক</div>
-        <div className="border-t border-gray-400 pt-1 w-1/4 text-center font-semibold text-gray-800">প্রধান শিক্ষক</div>
-        <div className="border-t border-gray-400 pt-1 w-1/4 text-center">অভিভাবকের স্বাক্ষর</div>
+      <div className="mt-4 flex justify-between text-xs text-slate-700 font-medium">
+        <div className="border-t border-slate-500 pt-1 w-1/4 text-center">শ্রেণি শিক্ষক</div>
+        <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">প্রধান শিক্ষক</div>
+        <div className="border-t border-slate-500 pt-1 w-1/4 text-center">অভিভাবকের স্বাক্ষর</div>
       </div>
     </div>
   )
@@ -439,6 +439,39 @@ export default function ReportCard() {
   const [editableMessage, setEditableMessage] = useState('')
   const [consentChecked, setConsentChecked] = useState(false)
   const [copied, setCopied] = useState(false)
+  const waTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const waModalRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!showWaModal) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowWaModal(false)
+        waTriggerRef.current?.focus()
+      }
+      if (e.key === 'Tab' && waModalRef.current) {
+        const focusable = waModalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    setTimeout(() => {
+      const firstInput = waModalRef.current?.querySelector<HTMLElement>('input, button')
+      firstInput?.focus()
+    }, 50)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showWaModal])
 
   const allClasses = useLiveQuery(() => db.classes.orderBy('id').toArray(), [], [] as ClassConfig[])
   const classConfig = useLiveQuery(
@@ -608,27 +641,27 @@ export default function ReportCard() {
           <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
             <button
               onClick={() => setTerm('term1')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term1' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term1' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-slate-700 hover:text-slate-900 font-medium'}`}
             >
               ১ম প্রান্তিক
             </button>
             <button
               onClick={() => setTerm('term2')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term2' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term2' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-slate-700 hover:text-slate-900 font-medium'}`}
             >
               ২য় প্রান্তিক
             </button>
             <button
               onClick={() => setTerm('term3')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term3' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === 'term3' ? 'bg-white text-bd-green-900 shadow-sm font-bold' : 'text-slate-700 hover:text-slate-900 font-medium'}`}
             >
               ৩য় প্রান্তিক
             </button>
             <button
               onClick={() => setTerm('annual')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === 'annual' ? 'bg-bd-green-800 text-white shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900'}`}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === 'annual' ? 'bg-bd-green-800 text-white shadow-sm font-bold' : 'text-slate-700 hover:text-slate-900 font-medium'}`}
             >
-              <StarIcon size={12} className={term === 'annual' ? 'text-amber-300' : 'text-amber-500'} />
+              <StarIcon size={12} className={term === 'annual' ? 'text-amber-300' : 'text-amber-600'} />
               <span>বার্ষিক সারাংশ</span>
             </button>
           </div>
@@ -668,6 +701,7 @@ export default function ReportCard() {
           <div className="flex flex-wrap items-center gap-3 ml-auto">
             {!batch && selected && (
               <button
+                ref={waTriggerRef}
                 type="button"
                 onClick={() => setShowWaModal(true)}
                 className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-semibold"
@@ -690,7 +724,7 @@ export default function ReportCard() {
           </div>
         </div>
         {batch && (
-          <p className="text-sm text-gray-500 font-medium">
+          <p className="text-sm text-slate-700 font-medium">
             ব্যাচ মোড: এই ক্লাসের {sorted.length} জন শিক্ষার্থীর জন্য একটি করে পৃষ্ঠা তৈরি হবে ({termLabel})।
           </p>
         )}
@@ -699,16 +733,27 @@ export default function ReportCard() {
       {/* WhatsApp Parent Notification Modal — Safe, Validated, Consent-Enforced */}
       {showWaModal && selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm no-print">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150">
+          <div
+            ref={waModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wa-modal-title"
+            className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150"
+          >
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <WhatsAppIcon size={18} className="text-[#25D366]" />
-                <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">অভিভাবক যোগাযোগ (WhatsApp বার্তা)</h3>
+                <h3 id="wa-modal-title" className="font-heading font-bold text-gray-900 text-base sm:text-lg">
+                  অভিভাবক যোগাযোগ (WhatsApp বার্তা)
+                </h3>
               </div>
               <button
-                onClick={() => setShowWaModal(false)}
-                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors"
-                aria-label="Close"
+                onClick={() => {
+                  setShowWaModal(false)
+                  waTriggerRef.current?.focus()
+                }}
+                className="text-slate-600 hover:text-slate-900 p-1 rounded-lg transition-colors"
+                aria-label="বার্তা উইন্ডো বন্ধ করুন"
               >
                 <CloseIcon size={15} />
               </button>
@@ -717,26 +762,28 @@ export default function ReportCard() {
             <div className="mt-4 space-y-3.5">
               {/* Demo Mode Security Warning */}
               {isDemo && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900 text-xs">
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950 text-xs">
                   <div className="font-bold flex items-center gap-1.5 text-amber-950">
                     <span>⚠️ ডেমো মোড সক্রিয়</span>
                   </div>
-                  <p className="mt-1 leading-relaxed">
+                  <p className="mt-1 leading-relaxed text-amber-900">
                     কাল্পনিক শিক্ষার্থী তথ্যের সুরক্ষায় ডেমো অ্যাকাউন্টে সরাসরি WhatsApp-এ বার্তা প্রেরণ সম্পূর্ণ নিষিদ্ধ। আপনি নিচে বার্তাটি কপি করতে পারেন।
                   </p>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="wa-phone-input" className="block text-xs font-semibold text-gray-700 mb-1">
                   অভিভাবকের ফোন নম্বর (WhatsApp):
                 </label>
                 <div className="flex items-center gap-2">
                   <input
+                    id="wa-phone-input"
                     type="tel"
                     value={waPhone}
                     onChange={(e) => setWaPhone(e.target.value)}
                     placeholder="যেমন: 01712345678"
+                    aria-label="অভিভাবকের WhatsApp মোবাইল নম্বর"
                     className="glass-input flex-1 text-sm font-mono"
                   />
                   {selected.phone && (
@@ -749,15 +796,15 @@ export default function ReportCard() {
 
                 {/* Validation and Status Feedback */}
                 {!waPhone.trim() ? (
-                  <p className="text-xs text-amber-700 mt-1 font-medium">
+                  <p className="text-xs text-amber-900 mt-1 font-medium">
                     ⚠️ কোনো ফোন নম্বর দেওয়া হয়নি — নিচে বার্তা কপি করে অফলাইনে পাঠাতে পারেন।
                   </p>
                 ) : !phoneVal.valid ? (
-                  <p className="text-xs text-rose-600 mt-1 font-medium">
+                  <p className="text-xs text-rose-700 mt-1 font-medium">
                     ❌ {phoneVal.error}
                   </p>
                 ) : (
-                  <p className="text-xs text-emerald-700 mt-1 font-medium">
+                  <p className="text-xs text-emerald-800 mt-1 font-medium">
                     ✓ সঠিক বাংলাদেশি মোবাইল নম্বর
                   </p>
                 )}
@@ -766,18 +813,19 @@ export default function ReportCard() {
               {/* Masked Number Confirmation */}
               {phoneVal.valid && (
                 <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
-                  <span className="text-gray-500 font-medium block">প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):</span>
+                  <span className="text-slate-700 font-medium block">প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):</span>
                   <div className="flex items-center gap-2 mt-1">
                     <b className="font-mono text-sm tracking-wider text-emerald-900">{phoneVal.masked}</b>
-                    <span className="text-emerald-700 text-[11px] font-mono">(+{phoneVal.whatsappNumber})</span>
+                    <span className="text-emerald-800 text-xs font-mono">(+{phoneVal.whatsappNumber})</span>
                   </div>
                 </div>
               )}
 
               {/* Recipient Consent Confirmation (Required for real mode) */}
               {!isDemo && (
-                <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+                <label htmlFor="wa-consent-checkbox" className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none bg-gray-50 p-2.5 rounded-xl border border-gray-200">
                   <input
+                    id="wa-consent-checkbox"
                     type="checkbox"
                     checked={consentChecked}
                     onChange={(e) => setConsentChecked(e.target.checked)}
@@ -789,7 +837,7 @@ export default function ReportCard() {
 
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="block text-xs font-semibold text-gray-700">
+                  <label htmlFor="wa-message-preview" className="block text-xs font-semibold text-gray-700">
                     বার্তা প্রিভিউ (সম্পাদনাযোগ্য):
                   </label>
                   <button
@@ -815,9 +863,11 @@ export default function ReportCard() {
                   </button>
                 </div>
                 <textarea
+                  id="wa-message-preview"
                   rows={7}
                   value={editableMessage}
                   onChange={(e) => setEditableMessage(e.target.value)}
+                  aria-label="সম্পাদনাযোগ্য WhatsApp বার্তা প্রিভিউ"
                   className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 leading-relaxed focus:bg-white focus:border-bd-green-500 focus:outline-none"
                 />
               </div>
@@ -825,7 +875,10 @@ export default function ReportCard() {
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
                 <button
                   type="button"
-                  onClick={() => setShowWaModal(false)}
+                  onClick={() => {
+                    setShowWaModal(false)
+                    waTriggerRef.current?.focus()
+                  }}
                   className="btn-secondary text-xs sm:text-sm"
                 >
                   বন্ধ করুন
@@ -835,7 +888,7 @@ export default function ReportCard() {
                   <button
                     type="button"
                     disabled
-                    className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 opacity-50 cursor-not-allowed bg-gray-400 border-transparent text-white"
+                    className="btn-primary text-xs sm:text-sm flex items-center gap-1.5 opacity-60 cursor-not-allowed bg-slate-400 border-transparent text-white"
                     title="ডেমো মোডে বাহ্যিক বার্তা পাঠানো যায় না"
                   >
                     <WhatsAppIcon size={14} />

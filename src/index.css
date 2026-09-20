@@ -74,9 +74,24 @@
    ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid theme('colors.bd-green.600');
-  outline-offset: 2px;
+  outline: 3px solid #047857 !important;
+  outline-offset: 2px !important;
   border-radius: 0.375rem;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #047857 !important;
+  outline-offset: 2px !important;
+}
+
+[role="region"][tabindex="0"]:focus-visible {
+  outline: 2px dashed #047857 !important;
+  outline-offset: -2px !important;
 }
 
 html,

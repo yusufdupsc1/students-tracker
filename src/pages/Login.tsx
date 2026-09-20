@@ -57,57 +57,64 @@ export default function Login() {
   return (
     <div className="min-h-screen flex">
       {/* Left — form */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex items-center justify-between mb-8">
             <AppLogo size={42} theme="dark" subtitle="অফলাইন • লোকাল • PWA" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
-              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-xs font-semibold text-emerald-900">
+              <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse" />
               লোকাল DB
             </span>
           </div>
 
-          <div className="bg-white rounded-[1.5rem] border border-gray-100 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
+          <div className="bg-white rounded-[1.5rem] border border-gray-200 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
             <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">স্বাগতম</h1>
-            <p className="text-sm text-gray-500 mt-2">আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন</p>
+            <p className="text-sm text-slate-700 mt-2">আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন</p>
 
             {error && (
-              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex items-center gap-2.5">
-                <AlertCircleIcon size={16} className="text-red-600 shrink-0" />
-                <span>{error}</span>
+              <div role="alert" className="mt-6 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-sm px-4 py-3 flex items-center gap-2.5">
+                <AlertCircleIcon size={16} className="text-red-700 shrink-0" />
+                <span className="font-medium">{error}</span>
               </div>
             )}
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">ইমেইল</label>
+                <label htmlFor="login-email" className="block text-sm font-semibold text-gray-800 mb-1.5">
+                  ইমেইল
+                </label>
                 <input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                   placeholder="admin@school.edu.bd"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">পাসওয়ার্ড</label>
+                <label htmlFor="login-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
+                  পাসওয়ার্ড
+                </label>
                 <div className="relative">
                   <input
+                    id="login-password"
                     type={showPass ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 pr-12 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                    className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 pr-12 text-sm text-gray-900 placeholder:text-gray-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-500 text-xs font-medium"
+                    aria-label={showPass ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-700 text-xs font-semibold"
                   >
                     {showPass ? 'লুকান' : 'দেখুন'}
                   </button>
@@ -130,15 +137,15 @@ export default function Login() {
             </form>
 
             <div className="mt-6 flex items-center gap-3">
-              <div className="flex-1 h-px bg-gray-100" />
-              <span className="text-xs text-gray-400">বা</span>
-              <div className="flex-1 h-px bg-gray-100" />
+              <div className="flex-1 h-px bg-gray-200" />
+              <span className="text-xs text-gray-700 font-bold">বা</span>
+              <div className="flex-1 h-px bg-gray-200" />
             </div>
 
-            <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-100 p-4">
-              <p className="text-xs font-semibold text-gray-700">ডেমো অ্যাকাউন্ট</p>
-              <p className="text-xs text-gray-500 mt-1">প্রথমবার? এক ক্লিকে ডেমো দিয়ে প্রবেশ করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
-              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-2.5 text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors">
+            <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-200 p-4">
+              <p className="text-xs font-bold text-gray-900">ডেমো অ্যাকাউন্ট</p>
+              <p className="text-xs text-slate-700 mt-1 font-medium">প্রথমবার? এক ক্লিকে ডেমো দিয়ে প্রবেশ করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
+              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-2.5 text-sm font-semibold hover:bg-black disabled:opacity-50 transition-colors">
                 {demoBusy ? (
                   <>
                     <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
@@ -151,25 +158,25 @@ export default function Login() {
                   <span>ডেমো দিয়ে প্রবেশ →</span>
                 )}
               </button>
-              <p className="text-xs text-gray-400 mt-2">এক ক্লিক — পাসওয়ার্ড লাগে না</p>
+              <p className="text-xs text-slate-700 font-medium mt-2">এক ক্লিক — পাসওয়ার্ড লাগে না</p>
             </div>
 
-            <p className="mt-6 text-center text-sm text-gray-600">
+            <p className="mt-6 text-center text-sm text-gray-700">
               অ্যাকাউন্ট নেই?{' '}
               <Link
                 to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ''}`}
-                className="font-semibold text-gray-900 hover:underline"
+                className="font-bold text-gray-950 underline hover:text-bd-green-800"
               >
                 সাইন আপ করুন
               </Link>
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-gray-400">
-            সব ডেটা আপনার ব্রাউজারে — <span className="font-medium text-gray-600">IndexedDB</span> • অফলাইন PWA
+          <p className="mt-6 text-center text-xs text-slate-700 font-medium">
+            সব ডেটা আপনার ব্রাউজারে — <span className="font-bold text-gray-900">IndexedDB</span> • অফলাইন PWA
           </p>
         </div>
-      </div>
+      </main>
 
       {/* Right — branding (hidden on mobile) */}
       <div className="hidden lg:flex flex-1 bg-gray-900 text-white relative overflow-hidden">

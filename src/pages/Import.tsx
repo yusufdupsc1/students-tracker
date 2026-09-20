@@ -84,6 +84,17 @@ export default function Import() {
     void getStorageWarning().then(setStorageWarning)
   }, [])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && pendingExport) {
+        setPendingExport(null)
+        setAckWarning(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [pendingExport])
+
   const classCounts = useMemo(() => {
     const m: Record<number, number> = {}
     for (const s of result?.students ?? []) m[s.classId] = (m[s.classId] ?? 0) + 1
@@ -399,24 +410,24 @@ export default function Import() {
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 text-xs">
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">১</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">১</span>
             <b className="text-emerald-950 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
-            <span className="text-gray-600">প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে রাখুন।</span>
+            <span className="text-slate-700 font-medium">প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে রাখুন।</span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">২</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">২</span>
             <b className="text-emerald-950 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
-            <span className="text-gray-600">ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে রাখুন।</span>
+            <span className="text-slate-700 font-medium">ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে রাখুন।</span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">৩</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">৩</span>
             <b className="text-emerald-950 block text-xs mb-1">নতুন ডিভাইসে রিকভারি</b>
-            <span className="text-gray-600">নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড করলেই সব ডেটা ফিরবে।</span>
+            <span className="text-slate-700 font-medium">নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড করলেই সব ডেটা ফিরবে।</span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-[10px] mb-1.5">৪</span>
+            <span className="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">৪</span>
             <b className="text-amber-950 block text-xs mb-1">ব্রাউজার ক্যাশ রিসেট</b>
-            <span className="text-gray-600">"Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই ব্যাকআপ ডাউনলোড করুন।</span>
+            <span className="text-slate-700 font-medium">"Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই ব্যাকআপ ডাউনলোড করুন।</span>
           </div>
         </div>
       </div>
@@ -435,7 +446,7 @@ export default function Import() {
             <span>ডিফল্ট ও নিরাপদ পদ্ধতি (Recommended)</span>
           </span>
         </div>
-        <p className="text-sm text-gray-600 mb-5 leading-relaxed">
+        <p className="text-sm text-slate-700 font-medium mb-5 leading-relaxed">
           আপনার পাসওয়ার্ড ব্যবহার করে সম্পূর্ণ অফলাইনে সামরিক গ্রেড AES-256-GCM এনক্রিপশন দিয়ে ব্যাকআপ তৈরি ও পুনরুদ্ধার করুন। সঠিক পাসওয়ার্ড ছাড়া এই ফাইল কেউ খুলতে পারবে না।
         </p>
 
@@ -446,7 +457,7 @@ export default function Import() {
               <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
                 এনক্রিপ্টেড ব্যাকআপ ডাউনলোড
               </h3>
-              <p className="text-xs text-gray-500 mb-3">
+              <p className="text-xs text-slate-700 font-medium mb-3">
                 একটি গোপন পাসওয়ার্ড দিন। ব্যাকআপ ফাইলটি সুরক্ষিত অবস্থায় ডাউনলোড হবে।
               </p>
               <input
@@ -455,6 +466,7 @@ export default function Import() {
                 onChange={(e) => setEncExportPassword(e.target.value)}
                 placeholder="একটি শক্তিশালী পাসওয়ার্ড দিন"
                 className="glass-input text-sm w-full font-mono mb-3"
+                aria-label="এনক্রিপ্টেড ব্যাকআপ এক্সপোর্ট পাসওয়ার্ড"
               />
             </div>
             <button
@@ -472,14 +484,15 @@ export default function Import() {
               <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
                 এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার
               </h3>
-              <p className="text-xs text-gray-500 mb-3">
+              <p className="text-xs text-slate-700 font-medium mb-3">
                 পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা পুনরুদ্ধার করুন।
               </p>
               <div className="space-y-2 mb-3">
                 <input
                   type="file"
                   accept=".json,application/json"
-                  className="block w-full text-xs text-gray-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
+                  className="block w-full text-xs text-slate-700 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
+                  aria-label="এনক্রিপ্টেড ব্যাকআপ .json ফাইল নির্বাচন করুন"
                   onChange={(e) => {
                     const f = e.target.files?.[0]
                     setEncFile(f ?? null)
@@ -492,6 +505,7 @@ export default function Import() {
                   onChange={(e) => setEncImportPassword(e.target.value)}
                   placeholder="ব্যাকআপের পাসওয়ার্ড দিন"
                   className="glass-input text-sm w-full font-mono"
+                  aria-label="এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার পাসওয়ার্ড"
                 />
               </div>
             </div>
@@ -532,11 +546,12 @@ export default function Import() {
 
         <label className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-bd-green-300 px-4 py-10 text-center cursor-pointer hover:border-bd-green-500 hover:bg-bd-green-50/30 transition-all duration-200">
           <span className="text-bd-green-700 font-heading font-semibold text-lg">ফাইল নির্বাচন করুন</span>
-          <span className="text-xs text-gray-400 font-medium">{fileName || '.xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন (সর্বোচ্চ ১০ MB)'}</span>
+          <span className="text-xs text-slate-700 font-medium">{fileName || '.xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন (সর্বোচ্চ ১০ MB)'}</span>
           <input
             type="file"
             accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
+            aria-label="ইমপোর্ট করার জন্য স্প্রেডশিট বা ডেটা ফাইল নির্বাচন করুন"
             onChange={(e) => {
               const f = e.target.files?.[0]
               if (f) void onPickFile(f)
@@ -553,25 +568,25 @@ export default function Import() {
             </div>
             <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-gray-500 text-xs block">স্কুল</span>
+                <span className="text-slate-700 text-xs font-medium block">স্কুল</span>
                 <b className="text-gray-900 truncate block">{result.school.name}</b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-gray-500 text-xs block">শিক্ষার্থী</span>
+                <span className="text-slate-700 text-xs font-medium block">শিক্ষার্থী</span>
                 <b className="text-gray-900">{result.students.length} জন</b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-gray-500 text-xs block">ক্লাস সংখ্যা</span>
+                <span className="text-slate-700 text-xs font-medium block">ক্লাস সংখ্যা</span>
                 <b className="text-gray-900">{result.classes.length} টি</b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-gray-500 text-xs block">গ্রেড স্কেল</span>
+                <span className="text-slate-700 text-xs font-medium block">গ্রেড স্কেল</span>
                 <b className="text-gray-900">{result.gradingScale.length} সারি</b>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {result.classes.map((c) => (
-                <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium">
+                <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium text-slate-800">
                   {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} • {c.subjects.length} বিষয়
                 </span>
               ))}
@@ -579,10 +594,10 @@ export default function Import() {
 
             {result.issues.length > 0 && (
               <details className="mt-4">
-                <summary className="text-sm text-gold-dark font-semibold cursor-pointer hover:text-gold transition-colors duration-200">
+                <summary className="text-sm text-amber-900 font-bold cursor-pointer hover:text-amber-950 transition-colors duration-200">
                   {result.issues.length} টি সতর্কতা বা ডুপ্লিকেট নোটিশ (দেখুন)
                 </summary>
-                <ul className="mt-2 list-disc pl-5 text-xs text-gray-600 space-y-1 max-h-40 overflow-y-auto">
+                <ul className="mt-2 list-disc pl-5 text-xs text-slate-700 font-medium space-y-1 max-h-40 overflow-y-auto">
                   {result.issues.map((iss, i) => (
                     <li key={i}>{iss}</li>
                   ))}
@@ -593,7 +608,7 @@ export default function Import() {
             <button onClick={onCommit} disabled={busy} className="btn-primary mt-4 w-full">
               {busy ? 'সংরক্ষণ হচ্ছে…' : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
-            <p className="mt-2 text-xs text-gray-400 text-center">ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা যাবে।</p>
+            <p className="mt-2 text-xs text-slate-700 font-medium text-center">ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা যাবে।</p>
           </div>
         )}
 
@@ -607,31 +622,31 @@ export default function Import() {
       {/* 4. Plaintext / Unencrypted Exports (Privacy Warning Required) */}
       <div className="glass-card p-6 border border-amber-200 bg-amber-50/20">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-amber-600 text-lg">⚠️</span>
+          <span className="text-amber-700 text-lg">⚠️</span>
           <h2 className="text-lg font-heading font-semibold text-amber-950">
             সাধারণ ফাইল এক্সপোর্ট (সংবেদনশীল ডেটা — পাসওয়ার্ডবিহীন)
           </h2>
         </div>
-        <p className="text-xs sm:text-sm text-gray-600 mb-4">
+        <p className="text-xs sm:text-sm text-slate-700 font-medium mb-4">
           এই ফাইলগুলোতে শিক্ষার্থীদের রোল, নাম, উপস্থিতির হার এবং পরীক্ষার নম্বর সাধারণ টেক্সটে (Plaintext) থাকে। শুধুমাত্র প্রিন্ট বা বিশেষ অফিসিয়াল প্রসেসিংয়ের জন্য ব্যবহার করুন।
         </p>
 
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={() => requestPlainExport('csv')}
-            className="rounded-xl border border-blue-300 bg-white text-blue-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-blue-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-blue-300 bg-white text-blue-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 transition-colors shadow-2xs"
           >
             CSV এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport('json')}
-            className="rounded-xl border border-amber-300 bg-white text-amber-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-amber-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-amber-300 bg-white text-amber-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 transition-colors shadow-2xs"
           >
             JSON এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport('backup')}
-            className="rounded-xl border border-gray-300 bg-white text-gray-800 px-4 py-2.5 text-xs sm:text-sm font-medium hover:bg-gray-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-gray-300 bg-white text-slate-800 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition-colors shadow-2xs"
           >
             আন-এনক্রিপ্টেড ব্যাকআপ (.json)
           </button>
@@ -640,15 +655,16 @@ export default function Import() {
         {/* Restore from unencrypted legacy backup */}
         <div className="mt-5 pt-4 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs sm:text-sm font-semibold text-gray-800">আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার</h3>
-            <span className="text-xs text-gray-500">পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন</span>
+            <h3 className="text-xs sm:text-sm font-semibold text-gray-900">আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার</h3>
+            <span className="text-xs text-slate-700 font-medium">পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন</span>
           </div>
-          <label className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs sm:text-sm text-gray-700 cursor-pointer hover:bg-gray-50 transition-all font-medium shadow-2xs">
+          <label className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs sm:text-sm text-slate-800 cursor-pointer hover:bg-gray-50 transition-all font-semibold shadow-2xs">
             ফাইল নির্বাচন করুন
             <input
               type="file"
               accept=".json,application/json"
               className="hidden"
+              aria-label="আন-এনক্রিপ্টেড ব্যাকআপ ফাইল নির্বাচন করুন"
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 if (f && !f.name.toLowerCase().endsWith('.json')) {
@@ -685,7 +701,12 @@ export default function Import() {
         <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
         <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
         <div className="flex flex-wrap gap-3 items-center">
-          <select value={String(addClassId)} onChange={(e) => setAddClassId(Number(e.target.value))} className="glass-input max-w-xs">
+          <select
+            value={String(addClassId)}
+            onChange={(e) => setAddClassId(Number(e.target.value))}
+            className="glass-input max-w-xs"
+            aria-label="শ্রেণি নির্বাচন করুন"
+          >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
               <option key={c} value={c}>
                 {CLASS_NAMES[c]} ({c})
@@ -695,7 +716,7 @@ export default function Import() {
           <button onClick={openAdd} className="btn-primary">
             + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
           </button>
-          <span className="text-xs text-gray-400">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
+          <span className="text-xs text-slate-700 font-medium">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
         </div>
       </div>
 
@@ -705,14 +726,14 @@ export default function Import() {
         <div className="glass-card p-6">
           <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">স্টোরেজ অবস্থা</h2>
           {storage === null ? (
-            <p className="text-sm text-gray-500">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
+            <p className="text-sm text-slate-700 font-medium">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
           ) : (
             <div className="text-sm space-y-2 mt-3">
               <div>
-                স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-gold-dark font-semibold">না</span>}
+                স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-amber-950 font-bold">না</span>}
               </div>
-              {storageWarning && <p className="text-xs text-gold-dark font-medium">{storageWarning}</p>}
-              {storage.quota > 0 && <div className="text-gray-500">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
+              {storageWarning && <p className="text-xs text-amber-950 font-semibold">{storageWarning}</p>}
+              {storage.quota > 0 && <div className="text-slate-700 font-medium">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
             </div>
           )}
         </div>
@@ -720,17 +741,17 @@ export default function Import() {
         {/* Snapshots Undo */}
         <div className="glass-card p-6">
           <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">সাম্প্রতিক স্ন্যাপশট (Undo)</h2>
-          <p className="text-sm text-gray-500 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
+          <p className="text-sm text-slate-700 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
 
           {snapshots.length === 0 ? (
-            <p className="text-sm text-gray-400">কোনো স্ন্যাপশট নেই।</p>
+            <p className="text-sm text-slate-700 font-medium">কোনো স্ন্যাপশট নেই।</p>
           ) : (
             <ul className="divide-y divide-bd-green-100 max-h-56 overflow-y-auto">
               {snapshots.map((s) => (
                 <li key={s.id} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-xs sm:text-sm font-medium text-bd-green-900 truncate">{s.reason}</div>
-                    <div className="text-[11px] text-gray-400">{new Date(s.createdAt).toLocaleString('bn-BD')}</div>
+                    <div className="text-xs text-slate-700 font-medium">{new Date(s.createdAt).toLocaleString('bn-BD')}</div>
                   </div>
                   <button
                     onClick={async () => {
@@ -756,11 +777,16 @@ export default function Import() {
 
       {/* Explicit Plaintext Privacy Warning Modal */}
       {pendingExport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs no-print">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="plain-export-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs no-print"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-2.5 text-amber-700 pb-3 border-b border-gray-100">
               <span className="text-2xl">⚠️</span>
-              <h3 className="font-heading font-bold text-gray-900 text-base sm:text-lg">
+              <h3 id="plain-export-modal-title" className="font-heading font-bold text-gray-900 text-base sm:text-lg">
                 সংবেদনশীল ডেটা এক্সপোর্ট সতর্কতা
               </h3>
             </div>
@@ -769,10 +795,10 @@ export default function Import() {
               <p>
                 আপনি পাসওয়ার্ড সুরক্ষা ছাড়া একটি <b>আন-এনক্রিপ্টেড (Plain) {pendingExport.toUpperCase()}</b> ফাইল ডাউনলোড করতে যাচ্ছেন।
               </p>
-              <div className="rounded-xl bg-amber-50 p-3 border border-amber-200 text-amber-900 text-xs">
+              <div className="rounded-xl bg-amber-50 p-3 border border-amber-200 text-amber-900 text-xs font-medium">
                 <b>ঝুঁকি সতর্কতা:</b> এই ফাইলে শিক্ষার্থীদের নাম, রোল, উপস্থিতির হার, সকল বিষয়ের প্রাপ্ত নম্বর ও ফলাফল সাধারণ লেখায় থাকবে। অরক্ষিত ডিভাইসে এই ফাইল রাখলে শিক্ষার্থীদের ব্যক্তিগত তথ্যের গোপনীয়তা ক্ষুণ্ন হতে পারে।
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-700 font-medium">
                 সুপারিশ: নিরাপদ সংরক্ষণের জন্য অনুগ্রহ করে উপরে থাকা <b>এনক্রিপ্টেড ব্যাকআপ</b> ব্যবহার করুন।
               </p>
 

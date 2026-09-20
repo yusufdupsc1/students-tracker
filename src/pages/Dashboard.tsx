@@ -247,29 +247,29 @@ export default function Dashboard() {
         <div className="rounded-2xl bg-gradient-to-br from-bd-green-900 via-bd-green-800 to-bd-green-900 p-4 sm:p-5 text-white shadow-soft">
           <p className="text-xs font-semibold text-bd-green-200 uppercase tracking-wider">মোট শিক্ষার্থী</p>
           <p className="text-2xl sm:text-3xl font-heading font-bold mt-2">{totalStudents}</p>
-          <p className="text-xs text-bd-green-300 mt-1">{classes?.length} টি সক্রিয় শ্রেণি • ১-৫</p>
+          <p className="text-xs text-emerald-200 mt-1 font-medium">{classes?.length} টি সক্রিয় শ্রেণি • ১-৫</p>
         </div>
         
         <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">পাসের হার</p>
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">পাসের হার</p>
           <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 mt-2">{evaluated ? overallPass.toFixed(1) + '%' : '—'}</p>
           <div className="mt-2.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
             <div className="h-full bg-bd-green-600 rounded-full transition-all duration-500" style={{ width: `${overallPass}%` }} />
           </div>
-          <p className="text-xs text-gray-500 mt-1.5">{passed} জন পাস • {failed} ফেল</p>
+          <p className="text-xs text-slate-700 font-medium mt-1.5">{passed} জন পাস • {failed} ফেল</p>
         </div>
 
         <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">গড় শতকরা</p>
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">গড় শতকরা</p>
           <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 mt-2">{totalStudents ? overallAvg.toFixed(1) + '%' : '—'}</p>
           <div className="mt-2.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
             <div className="h-full bg-gold rounded-full transition-all duration-500" style={{ width: `${overallAvg}%` }} />
           </div>
-          <p className="text-xs text-gray-500 mt-1.5">A+ {aPlus} জন • অসম্পূর্ণ {incomplete}</p>
+          <p className="text-xs text-slate-700 font-medium mt-1.5">A+ {aPlus} জন • অসম্পূর্ণ {incomplete}</p>
         </div>
 
         <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">দ্রুত অ্যাকশন</p>
+          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">দ্রুত অ্যাকশন</p>
           <div className="mt-2.5 space-y-1.5">
             <Link to="/app/report-card" className="flex items-center justify-between text-xs font-semibold text-bd-green-800 hover:text-bd-green-900 p-1.5 rounded-lg bg-bd-green-50/50 hover:bg-bd-green-50 transition-colors">
               <span>ফলাফল কার্ড প্রিন্ট</span>
@@ -287,7 +287,7 @@ export default function Dashboard() {
         <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-12 text-center">
           <EmptyIllustration className="w-40 h-32 mx-auto" />
           <h3 className="font-heading font-semibold text-gray-900 mt-4">এখনও কোনো শিক্ষার্থী নেই</h3>
-          <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">শ্রেণি তালিকা থেকে নতুন শিক্ষার্থী যোগ করুন অথবা Excel ফাইল আপলোড করুন।</p>
+          <p className="text-sm text-slate-700 mt-2 max-w-md mx-auto leading-relaxed">শ্রেণি তালিকা থেকে নতুন শিক্ষার্থী যোগ করুন অথবা Excel ফাইল আপলোড করুন।</p>
           <Link to="/app/roster" className="inline-flex mt-6 px-6 py-2.5 rounded-xl bg-bd-green-800 text-white text-sm font-semibold hover:bg-bd-green-900 transition-all shadow-sm">
             প্রথম শিক্ষার্থী যোগ করুন →
           </Link>
@@ -300,16 +300,22 @@ export default function Dashboard() {
               <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h2 className="font-heading font-bold text-gray-900 text-base">শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স</h2>
-                  <p className="text-xs text-gray-500">সর্বশেষ এক্সেল v9 A4 স্প্রেডশিট স্ট্রাকচার অনুযায়ী বাস্তবায়ন</p>
+                  <p className="text-xs text-slate-700 font-medium">সর্বশেষ এক্সেল v9 A4 স্প্রেডশিট স্ট্রাকচার অনুযায়ী বাস্তবায়ন</p>
                 </div>
                 <span className="text-xs px-2.5 py-1 rounded-full bg-bd-green-50 text-bd-green-800 border border-bd-green-200 font-semibold">
                   {classSummaries.length} টি সক্রিয় শ্রেণি
                 </span>
               </div>
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স টেবিল"
+                className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-emerald-700"
+              >
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <caption className="sr-only">শ্রেণিভিত্তিক ফলাফল এবং পারফরম্যান্স সারাংশ</caption>
                   <thead>
-                    <tr className="bg-gray-50/80 text-gray-600 border-b border-gray-200 text-xs">
+                    <tr className="bg-gray-50/80 text-slate-700 border-b border-gray-200 text-xs">
                       <th className="px-4 py-3 font-semibold">শ্রেণি</th>
                       <th className="px-3 py-3 font-semibold text-center">শিক্ষার্থী</th>
                       <th className="px-3 py-3 font-semibold text-center">বিষয়</th>
@@ -335,16 +341,16 @@ export default function Dashboard() {
                           </div>
                         </td>
                         <td className="px-3 py-3.5 text-center font-medium text-gray-800">{c.count} জন</td>
-                        <td className="px-3 py-3.5 text-center text-gray-600">{c.subjectCount} টি</td>
+                        <td className="px-3 py-3.5 text-center text-slate-700">{c.subjectCount} টি</td>
                         <td className="px-3 py-3.5 text-center font-semibold text-gray-900">{c.count ? `${c.avg.toFixed(1)}%` : '—'}</td>
                         <td className="px-3 py-3.5 text-center font-bold text-bd-green-800">{c.topAvg ? `${c.topAvg.toFixed(1)}%` : '—'}</td>
                         <td className="px-3 py-3.5 text-center">
-                          <span className="px-2 py-0.5 rounded-full bg-gold/15 text-yellow-900 font-bold text-xs">
+                          <span className="px-2 py-0.5 rounded-full bg-gold/15 text-yellow-950 font-bold text-xs">
                             {c.aPlusCount}
                           </span>
                         </td>
                         <td className="px-3 py-3.5 text-center">
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-500'}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? 'bg-red-50 text-red-800' : 'bg-gray-100 text-slate-700'}`}>
                             {c.needsCareCount}
                           </span>
                         </td>
@@ -356,29 +362,29 @@ export default function Dashboard() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-3.5 text-center text-xs text-gray-500">
+                        <td className="px-3 py-3.5 text-center text-xs text-slate-700">
                           {c.passedCount + c.failedCount}/{c.count}
                         </td>
                         <td className="px-3 py-3.5 text-center">
                           <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${
-                            c.status === 'Excellent' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
-                            c.status === 'Good' ? 'bg-blue-50 text-blue-800 border-blue-200' :
-                            c.status === 'Review' ? 'bg-amber-50 text-amber-800 border-amber-200' :
-                            'bg-gray-50 text-gray-500 border-gray-200'
+                            c.status === 'Excellent' ? 'bg-emerald-50 text-emerald-900 border-emerald-300' :
+                            c.status === 'Good' ? 'bg-blue-50 text-blue-900 border-blue-300' :
+                            c.status === 'Review' ? 'bg-amber-50 text-amber-900 border-amber-300' :
+                            'bg-gray-100 text-slate-700 border-gray-200'
                           }`}>
                             {c.status === 'Excellent' ? (
                               <span className="inline-flex items-center gap-1">
-                                <CheckCircleIcon size={12} className="text-emerald-600" />
+                                <CheckCircleIcon size={12} className="text-emerald-700" />
                                 <span>Excellent</span>
                               </span>
                             ) : c.status === 'Good' ? (
                               <span className="inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-700" />
                                 <span>Good</span>
                               </span>
                             ) : c.status === 'Review' ? (
                               <span className="inline-flex items-center gap-1">
-                                <AlertCircleIcon size={12} className="text-amber-600" />
+                                <AlertCircleIcon size={12} className="text-amber-700" />
                                 <span>Review</span>
                               </span>
                             ) : (
@@ -415,13 +421,13 @@ export default function Dashboard() {
             <div className="grid lg:grid-cols-3 gap-4">
               <section className="lg:col-span-2 rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 shadow-soft">
                 <h2 className="font-heading font-bold text-gray-900 mb-1">গড় বনাম পাস — ক্লাসভিত্তিক তুলনা</h2>
-                <p className="text-xs text-gray-500 mb-4">শ্রেণির সামগ্রিক গড় স্কোর ও পাসের হারের তুলনা</p>
+                <p className="text-xs text-slate-700 font-medium mb-4">শ্রেণির সামগ্রিক গড় স্কোর ও পাসের হারের তুলনা</p>
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                      <XAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, 100]} tick={{ fill: '#6b7280', fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis domain={[0, 100]} tick={{ fill: '#475569', fontSize: 12 }} axisLine={false} tickLine={false} />
                       <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #e5e7eb', boxShadow: '0 8px 24px rgba(0,0,0,0.06)' }} />
                       <Legend wrapperStyle={{ fontSize: 12, paddingTop: '12px' }} />
                       <Bar dataKey="গড়" fill="#047857" radius={[6, 6, 0, 0]} />
@@ -433,7 +439,7 @@ export default function Dashboard() {
 
               <section className="rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 shadow-soft">
                 <h2 className="font-heading font-bold text-gray-900 mb-1">গ্রেড বণ্টন অনুপাত</h2>
-                <p className="text-xs text-gray-500 mb-4">বিদ্যালয়ের সকল শিক্ষার্থীর ফলাফল গ্রেড বণ্টন</p>
+                <p className="text-xs text-slate-700 font-medium mb-4">বিদ্যালয়ের সকল শিক্ষার্থীর ফলাফল গ্রেড বণ্টন</p>
                 <div className="h-56">
                   {gradeDist.length ? (
                     <ResponsiveContainer width="100%" height="100%">
@@ -448,21 +454,21 @@ export default function Dashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-full flex items-center justify-center text-sm text-gray-400">ডেটা নেই</div>
+                    <div className="h-full flex items-center justify-center text-sm text-slate-600 font-medium">ডেটা নেই</div>
                   )}
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-emerald-50 p-2.5 border border-emerald-100">
-                    <div className="text-base font-bold text-emerald-800">{passed}</div>
-                    <div className="text-[11px] text-emerald-600 font-medium">পাস</div>
+                  <div className="rounded-xl bg-emerald-50 p-2.5 border border-emerald-200">
+                    <div className="text-base font-bold text-emerald-900">{passed}</div>
+                    <div className="text-xs text-emerald-800 font-semibold">পাস</div>
                   </div>
-                  <div className="rounded-xl bg-red-50 p-2.5 border border-red-100">
-                    <div className="text-base font-bold text-red-800">{failed}</div>
-                    <div className="text-[11px] text-red-600 font-medium">ফেল</div>
+                  <div className="rounded-xl bg-red-50 p-2.5 border border-red-200">
+                    <div className="text-base font-bold text-red-900">{failed}</div>
+                    <div className="text-xs text-red-800 font-semibold">ফেল</div>
                   </div>
-                  <div className="rounded-xl bg-gray-50 p-2.5 border border-gray-200">
-                    <div className="text-base font-bold text-gray-800">{incomplete}</div>
-                    <div className="text-[11px] text-gray-500 font-medium">অসম্পূর্ণ</div>
+                  <div className="rounded-xl bg-gray-50 p-2.5 border border-gray-300">
+                    <div className="text-base font-bold text-slate-900">{incomplete}</div>
+                    <div className="text-xs text-slate-700 font-semibold">অসম্পূর্ণ</div>
                   </div>
                 </div>
               </section>
@@ -475,10 +481,10 @@ export default function Dashboard() {
             <section className="rounded-2xl bg-white border border-gray-200 p-5 shadow-soft">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                 <div className="flex items-center gap-2">
-                  <TrophyIcon size={16} className="text-amber-500" />
+                  <TrophyIcon size={16} className="text-amber-600" />
                   <h3 className="font-heading font-bold text-gray-900 text-sm">শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)</h3>
                 </div>
-                <span className="text-xs text-gray-500 font-medium">সর্বোচ্চ গড় স্কোর</span>
+                <span className="text-xs text-slate-700 font-medium">সর্বোচ্চ গড় স্কোর</span>
               </div>
               <div className="space-y-2.5">
                 {topAchievers.map((item, index) => (
@@ -486,22 +492,22 @@ export default function Dashboard() {
                     <div className="flex items-center gap-3">
                       <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         index === 0 ? 'bg-gold text-gray-900 shadow-sm' :
-                        index === 1 ? 'bg-gray-300 text-gray-800' :
+                        index === 1 ? 'bg-gray-300 text-gray-900' :
                         index === 2 ? 'bg-amber-700 text-white' :
-                        'bg-gray-200 text-gray-700'
+                        'bg-gray-200 text-gray-900'
                       }`}>
                         {index + 1}
                       </span>
                       <div>
                         <div className="font-semibold text-gray-900 text-xs sm:text-sm">{item.student.name}</div>
-                        <div className="text-[11px] text-gray-500 font-medium">
+                        <div className="text-xs text-slate-700 font-medium">
                           শ্রেণি: {item.className} • রোল: {item.student.roll}
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-bd-green-900 text-xs sm:text-sm">{item.avg.toFixed(2)}%</div>
-                      <span className="inline-block px-2 py-0.2 rounded-full bg-bd-green-100 text-bd-green-800 font-bold text-[10px]">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-bd-green-100 text-bd-green-900 font-bold text-xs">
                         {item.grade}
                       </span>
                     </div>
@@ -517,14 +523,14 @@ export default function Dashboard() {
                   <span className="text-bd-green-700 text-base">■</span>
                   <h3 className="font-heading font-bold text-gray-900 text-sm">বিষয়ভিত্তিক পারফরম্যান্স ও দক্ষতা</h3>
                 </div>
-                <span className="text-xs text-gray-500 font-medium">গড় ও পাসের হার</span>
+                <span className="text-xs text-slate-700 font-medium">গড় ও পাসের হার</span>
               </div>
               <div className="space-y-3">
                 {subjectStats.map((subj) => (
                   <div key={subj.name} className="space-y-1">
                     <div className="flex justify-between text-xs font-semibold text-gray-800">
                       <span>{subj.name}</span>
-                      <span className="text-gray-500 font-medium">গড়: <b className="text-bd-green-800">{subj.avgPct.toFixed(1)}%</b> • পাস: <b className="text-gray-900">{subj.passRate.toFixed(0)}%</b></span>
+                      <span className="text-slate-700 font-medium">গড়: <b className="text-bd-green-800">{subj.avgPct.toFixed(1)}%</b> • পাস: <b className="text-gray-900">{subj.passRate.toFixed(0)}%</b></span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Student, TermKey } from '../types'
 import { getStudentTermMarks } from '../lib/calculations'
 import { CloseIcon, CheckIcon, UserPlusIcon } from './Icons'
@@ -100,12 +100,56 @@ export function StudentFormModal({
   const setMark = (name: string, value: string) =>
     setForm({ ...form, marks: { ...form.marks, [name]: value } })
 
+  const modalRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    const previouslyFocused = document.activeElement as HTMLElement | null
+
+    // Focus first interactive element in modal
+    const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )
+    if (focusable && focusable.length > 0) {
+      focusable[0].focus()
     }
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const elements = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null)
+
+        if (elements.length === 0) return
+
+        const first = elements[0]
+        const last = elements[elements.length - 1]
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            last.focus()
+            e.preventDefault()
+          }
+        } else {
+          if (document.activeElement === last) {
+            first.focus()
+            e.preventDefault()
+          }
+        }
+      }
+    }
+
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      previouslyFocused?.focus()
+    }
   }, [onClose])
 
   // Build dynamic class options from classNames prop or fallback 1-12
@@ -119,8 +163,16 @@ export function StudentFormModal({
   const classNameText = classNames?.[form.classId] ?? `শ্রেণি ${form.classId}`
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[92vh] overflow-hidden my-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="student-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
+    >
+      <div
+        ref={modalRef}
+        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[92vh] overflow-hidden my-auto"
+      >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gradient-to-r from-bd-green-50/70 via-white to-white">
           <div className="flex items-center gap-2.5">
@@ -128,17 +180,17 @@ export function StudentFormModal({
               <UserPlusIcon size={16} />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug">
+              <h2 id="student-modal-title" className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug">
                 {form.id ? 'শিক্ষার্থী তথ্য সম্পাদনা' : 'নতুন শিক্ষার্থী নিবন্ধন'}
               </h2>
-              <p className="text-xs text-gray-500 font-medium">
+              <p className="text-xs text-slate-700 font-medium">
                 {classNameText} {form.roll ? `• রোল: ${form.roll}` : ''} {form.name ? `(${form.name})` : ''}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-gray-100 transition-colors"
             aria-label="বন্ধ করুন"
           >
             <CloseIcon size={18} />
@@ -374,13 +426,13 @@ export function StudentFormModal({
                 <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
                 <span>৩. বিষয়ভিত্তিক নম্বর এন্ট্রি</span>
               </div>
-              <span className="text-[11px] text-gray-500 font-medium">
+              <span className="text-xs text-slate-700 font-medium">
                 মোট সক্রিয় বিষয়: {active.length} টি
               </span>
             </div>
 
             {active.length === 0 ? (
-              <p className="text-xs text-gray-400 py-2">
+              <p className="text-xs text-slate-600 py-2">
                 এই ক্লাসে কোনো সক্রিয় বিষয় নেই — সেটিংস থেকে বিষয় কনফিগার করুন।
               </p>
             ) : (
@@ -395,19 +447,23 @@ export function StudentFormModal({
                       className="bg-white border border-gray-200 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
                     >
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-bold text-gray-800">{s.name}</span>
-                        <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                        <label htmlFor={`subject-mark-${s.name}`} className="text-xs font-bold text-gray-800 cursor-pointer">
+                          {s.name}
+                        </label>
+                        <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
                           পূর্ণমান: {s.fullMarks}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
+                          id={`subject-mark-${s.name}`}
                           type="number"
                           min={0}
                           max={s.fullMarks}
                           inputMode="decimal"
                           value={raw}
                           placeholder="প্রাপ্ত নম্বর"
+                          aria-label={`${s.name} প্রাপ্ত নম্বর (পূর্ণমান ${s.fullMarks})`}
                           onChange={(e) => setMark(s.name, e.target.value)}
                           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs"
                         />

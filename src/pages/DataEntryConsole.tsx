@@ -12,8 +12,8 @@ import {
   ArrowRightIcon,
   ProgressIcon,
   SkillGapIcon,
-  RosterIcon,
-  DataEntryIcon
+  DataEntryIcon,
+  TableIcon
 } from '../components/Icons'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
@@ -105,39 +105,51 @@ export default function DataEntryConsole() {
         }
       }
 
-      // FLN MTR Assessment completion
-      const computeMtrTask = (phase: FLNPhase, title: string, sheet: string): EntryTask => {
+      // FLN Diagnostic Rubrics & Assessment completion
+      const computeRubricTask = (phase: FLNPhase, title: string, sheet: string): EntryTask => {
+        const clsFln = (flnPhases ?? []).filter((r) => r.classId === cls.id && r.phase === phase)
         const clsMtr = (mtrRecords ?? []).filter((r) => r.classId === cls.id && (r.phase === phase || (!r.phase && phase === 'baseline')))
+
         let assessed = 0
-        const expectedSkills = clsStudents.length * 3 // 3 skills: bangla, math, english
-        if (expectedSkills === 0) {
+        const totalExpected = clsStudents.length * 3 // 3 subjects: bangla, math, english
+
+        if (totalExpected === 0) {
           return {
-            id: `mtr_${cls.id}_${phase}`,
+            id: `rubric_${cls.id}_${phase}`,
             title,
             category: 'fln',
             phase,
             sheetName: sheet,
             percent: 0,
             status: 'not_started',
-            actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+            actionUrl: `/app/rubrics?classId=${cls.id}&phase=${phase}&subject=bangla`
           }
         }
-        for (const r of clsMtr) {
-          if (r.banglaReading !== 'unassessed') assessed++
-          if (r.mathFourRules !== 'unassessed') assessed++
-          if (r.englishReading !== 'unassessed') assessed++
+
+        if (clsFln.length > 0) {
+          for (const r of clsFln) {
+            const hasScores = Object.values(r.scores || {}).some((v) => v != null)
+            if (hasScores) assessed++
+          }
+        } else {
+          for (const r of clsMtr) {
+            if (r.banglaReading !== 'unassessed') assessed++
+            if (r.mathFourRules !== 'unassessed') assessed++
+            if (r.englishReading !== 'unassessed') assessed++
+          }
         }
-        const pct = Math.round((assessed / expectedSkills) * 100)
+
+        const pct = Math.min(100, Math.round((assessed / totalExpected) * 100))
         const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
         return {
-          id: `mtr_${cls.id}_${phase}`,
+          id: `rubric_${cls.id}_${phase}`,
           title,
           category: 'fln',
           phase,
           sheetName: sheet,
           percent: pct,
           status,
-          actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+          actionUrl: `/app/rubrics?classId=${cls.id}&phase=${phase}&subject=bangla`
         }
       }
 
@@ -145,9 +157,9 @@ export default function DataEntryConsole() {
         computeAcademicTerm('term1', 'একাডেমিক ১ম প্রান্তিক মূল্যায়ন', cls.name),
         computeAcademicTerm('term2', 'একাডেমিক ২য় প্রান্তিক মূল্যায়ন', `২য় ${cls.name}`),
         computeAcademicTerm('term3', 'একাডেমিক ৩য় প্রান্তিক মূল্যায়ন', `৩য় ${cls.name}`),
-        computeMtrTask('baseline', 'FLN ডায়াগনস্টিক: বেইজলাইন মূল্যায়ন', `বাংলা রুব্রিক ${cls.name}`),
-        computeMtrTask('midline', 'FLN ডায়াগনস্টিক: মিডলাইন মূল্যায়ন', `মিড বাংলা রুব্রিক ${cls.name}`),
-        computeMtrTask('endline', 'FLN ডায়াগনস্টিক: এন্ডলাইন মূল্যায়ন', `এন্ড বাংলা রুব্রিক ${cls.name}`)
+        computeRubricTask('baseline', 'FLN ডায়াগনস্টিক: বেইজলাইন মূল্যায়ন (Baseline)', `বাংলা রুব্রিক ${cls.name}`),
+        computeRubricTask('midline', 'FLN ডায়াগনস্টিক: মিডলাইন মূল্যায়ন (Midline)', `মিড বাংলা রুব্রিক ${cls.name}`),
+        computeRubricTask('endline', 'FLN ডায়াগনস্টিক: এন্ডলাইন মূল্যায়ন (Endline)', `এন্ড বাংলা রুব্রিক ${cls.name}`)
       ]
 
       const overallPct = tasks.length ? Math.round(tasks.reduce((acc, t) => acc + t.percent, 0) / tasks.length) : 0
@@ -193,19 +205,26 @@ export default function DataEntryConsole() {
             শ্রেণি অনুযায়ী সব এন্ট্রি টাস্ক একত্রে — একটার পর একটা সহজে সম্পন্ন করুন ও অগ্রগতি ট্র্যাক করুন।
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/app/roster"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+            to="/app/marks-entry"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-800 hover:bg-gray-50 shadow-xs transition-all"
           >
-            <RosterIcon size={16} className="text-gray-500" />
-            <span>ক্লাস রোস্টার</span>
+            <TableIcon size={15} className="text-bd-green-800" />
+            <span>স্প্রেডশিট নম্বর</span>
+          </Link>
+          <Link
+            to="/app/rubrics"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 shadow-xs transition-all"
+          >
+            <SkillGapIcon size={15} className="text-emerald-700" />
+            <span>বেইজলাইন রুব্রিক্স</span>
           </Link>
           <Link
             to="/app/skill-gap"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
           >
-            <SkillGapIcon size={16} className="text-white" />
+            <SkillGapIcon size={15} className="text-white" />
             <span>হিটম্যাপ দেখুন</span>
             <ArrowRightIcon size={14} className="text-white/80" />
           </Link>

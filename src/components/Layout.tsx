@@ -24,6 +24,7 @@ import {
   ImportIcon,
   SettingsIcon,
   CheckIcon,
+  TableIcon,
   AppLogoMark
 } from './Icons'
 
@@ -44,6 +45,8 @@ const PRIMARY_NAV: NavItem[] = [
 ]
 
 const SHEET_NAV: NavItem[] = [
+  { to: '/app/marks-entry', label: 'স্প্রেডশিট নম্বর', icon: TableIcon },
+  { to: '/app/rubrics', label: 'বেইজলাইন রুব্রিক্স', icon: SkillGapIcon },
   { to: '/app/skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', icon: SkillGapIcon },
   { to: '/app/data-entry', label: 'এন্ট্রি ককপিট', icon: DataEntryIcon },
   { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: ProgressIcon },

@@ -384,16 +384,22 @@ export default function FLNCommandCenter() {
         </div>
       </div>
 
-      {/* Baseline Survey — opens real student profile */}
+      {/* Baseline Survey — opens real student profile or rubrics entry */}
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm border border-emerald-100">
               <SearchIcon size={16} />
             </span>
-            বেইজলাইন সার্ভে
+            বেইজলাইন সার্ভে ও রুব্রিক্স মূল্যায়ন
           </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">যেকোনো শ্রেণি · যেকোনো সময়</span>
+          <button
+            type="button"
+            onClick={() => navigate(`/app/rubrics?classId=${surveyClass}&phase=baseline`)}
+            className="text-xs px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 hover:bg-emerald-100 border border-emerald-300 font-semibold transition-all flex items-center gap-1.5"
+          >
+            <span>সম্পূর্ণ রুব্রিক্স এন্ট্রি খুলুন →</span>
+          </button>
         </div>
 
         <div className="grid md:grid-cols-3 gap-3">

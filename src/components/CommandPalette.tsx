@@ -12,7 +12,8 @@ import {
   ProgressIcon,
   QrIcon,
   ImportIcon,
-  SettingsIcon
+  SettingsIcon,
+  TableIcon
 } from './Icons'
 
 type Command = { id: string; label: string; desc: string; action: () => void; icon: ReactNode }
@@ -63,13 +64,15 @@ export function CommandPalette() {
 
   const commands: Command[] = useMemo(() => [
     { id: 'dashboard', label: 'ড্যাশবোর্ড', desc: 'সারসংক্ষেপ ও অ্যানালিটিক্স', icon: <DashboardIcon size={17} />, action: () => navigate('/app') },
+    { id: 'marks-entry', label: 'স্প্রেডশিট নম্বর এন্ট্রি', desc: 'Excel গ্রিডে সরাসরি নম্বর টাইপ ও পেস্ট', icon: <TableIcon size={17} />, action: () => navigate('/app/marks-entry') },
+    { id: 'rubrics', label: 'বেইজলাইন রুব্রিক্স এন্ট্রি', desc: 'EGRA/EGMA ডায়াগনস্টিক সমীক্ষা', icon: <SkillGapIcon size={17} />, action: () => navigate('/app/rubrics') },
     { id: 'roster', label: 'শ্রেণি তালিকা', desc: 'Class Roster ও শিক্ষার্থী যোগ', icon: <RosterIcon size={17} />, action: () => navigate('/app/roster') },
     { id: 'skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', desc: 'মাইক্রো-দক্ষতা ও রিমিডিয়াল', icon: <SkillGapIcon size={17} />, action: () => navigate('/app/skill-gap') },
     { id: 'data-entry', label: 'ডেটা এন্ট্রি কনসোল', desc: 'এন্ট্রি অগ্রগতি ককপিট', icon: <DataEntryIcon size={17} />, action: () => navigate('/app/data-entry') },
     { id: 'report', label: 'ফলাফল কার্ড', desc: 'A4 প্রিন্ট ও WhatsApp নোটিফিকেশন', icon: <ReportCardIcon size={17} />, action: () => navigate('/app/report-card') },
     { id: 'search', label: 'অনুসন্ধান', desc: 'নাম/রোল/গ্রাম ফিল্টার', icon: <SearchIcon size={17} />, action: () => navigate('/app/search') },
     { id: 'mtr', label: 'FLN ও MTR ট্র্যাকিং', desc: 'বেইজলাইন, মিডলাইন ও এন্ডলাইন', icon: <ProgressIcon size={17} />, action: () => navigate('/app/mtr') },
-    { id: 'qr', label: 'QR আইডি কার্ড', desc: 'ডিজিটাল আইডি ও হাজিরা', icon: <QrIcon size={17} />, action: () => navigate('/app/qr-ids') },
+    { id: 'qr', label: 'QR আইডি কার্ড', desc: 'ডিজিタル আইডি ও হাজিরা', icon: <QrIcon size={17} />, action: () => navigate('/app/qr-ids') },
     { id: 'import', label: 'স্মার্ট ইমপোর্ট/এক্সপোর্ট', desc: '.xlsx .csv .json ব্যাকআপ', icon: <ImportIcon size={17} />, action: () => navigate('/app/import') },
     { id: 'settings', label: 'সিস্টেম সেটিংস', desc: 'ক্লাস, বিষয় ও গ্রেডিং স্কেল', icon: <SettingsIcon size={17} />, action: () => navigate('/app/settings') },
   ], [navigate])

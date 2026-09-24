@@ -63,6 +63,8 @@ describe('getAppRouteTitle', () => {
     expect(getAppRouteTitle('/app')).toBe('ড্যাশবোর্ড (FLN ককপিট)')
     expect(getAppRouteTitle('/app/report-card')).toBe('ফলাফল কার্ড')
     expect(getAppRouteTitle('/app/roster')).toBe('শ্রেণি তালিকা')
+    expect(getAppRouteTitle('/app/marks-entry')).toBe('স্প্রেডশিট নম্বর এন্ট্রি')
+    expect(getAppRouteTitle('/app/rubrics')).toBe('বেইজলাইন রুব্রিক্স এন্ট্রি')
     expect(getAppRouteTitle('/app/unknown-subroute')).toBe('স্কুল ম্যানেজমেন্ট')
   })
 })

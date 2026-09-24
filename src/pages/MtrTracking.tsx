@@ -212,7 +212,14 @@ export default function MTRTracking() {
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">Progress ট্র্যাকিং (MTR & FLN)</h1>
           <p className="text-xs text-gray-500 mt-0.5">জাতীয় প্রাথমিক শিক্ষাক্রম ও FLN নির্দেশিকা অনুযায়ী তিন প্রান্তিকের শিখন অগ্রগতি</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/app/rubrics?classId=${classId}&phase=${phase}`}
+            className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100 font-semibold"
+          >
+            <SkillGapIcon size={15} className="text-emerald-700" />
+            <span>রুব্রিক্স সার্ভে এন্ট্রি</span>
+          </Link>
           <Link
             to="/app/skill-gap"
             className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-bd-green-50 text-bd-green-800 border-bd-green-300 hover:bg-bd-green-100 font-semibold"

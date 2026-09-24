@@ -64,6 +64,8 @@ export function getAppRouteTitle(pathname: string): string {
   if (clean === '/app/report-card') return 'ফলাফল কার্ড'
   if (clean === '/app/mtr') return 'FLN ও MTR ট্র্যাকিং'
   if (clean === '/app/data-entry') return 'ডেটা এন্ট্রি ককপিট'
+  if (clean === '/app/marks-entry') return 'স্প্রেডশিট নম্বর এন্ট্রি'
+  if (clean === '/app/rubrics') return 'বেইজলাইন রুব্রিক্স এন্ট্রি'
   if (clean === '/app/skill-gap') return 'স্কিল-গ্যাপ হিটম্যাপ'
   if (clean === '/app/search') return 'শিক্ষার্থী অনুসন্ধান'
   if (clean === '/app/import') return 'ইমপোর্ট ও ব্যাকআপ'

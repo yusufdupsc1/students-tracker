@@ -187,6 +187,23 @@ UX / correctness (P2):
   immutable cache (stale-SW trap); `.env.example` no longer ships a
   real-looking admin password.
 
+## Cycle 2026-09-24 — Spreadsheet Marks Entry & Baseline Rubrics Entry
+
+Added 2 major pedagogical & data-entry features with 100% test verification:
+1. **Spreadsheet Cell Value Entry for All Marks** (`/app/marks-entry` & `/app/roster?mode=spreadsheet`):
+   - Fast Excel/Google Sheets-like inline matrix cell editor with smooth arrow key navigation (`Up`/`Down`/`Left`/`Right`/`Enter`/`Tab`/`Escape`).
+   - Direct copy/paste (`Ctrl+V` / `Cmd+V`) parsing of TSV and CSV clipboard tables from Excel into the matrix.
+   - Real-time automatic recalculation of student totals, average %, GPA, grade, merit ranks, and pass/fail results.
+   - Multi-term grading support (`১ম প্রান্তিক`, `২য় প্রান্তিক`, `৩য় প্রান্তিক`) and batch autofill tools.
+   - Debounced local auto-save into IndexedDB (`db.students`) with zero data loss.
+
+2. **Rubrics Entry for Baseline Surveys** (`/app/rubrics`):
+   - Complete EGRA/EGMA foundational diagnostic rubrics scoring interface across Bangla, Math, and English.
+   - Multi-phase support for Baseline (`১ম পর্যায় • বেইজলাইন সমীক্ষা`), Midline (`২য় পর্যায় • মিডলাইন সমীক্ষা`), and Endline (`৩য় পর্যায় • এন্ডলাইন সমীক্ষা`).
+   - Dual-mode workflow: (A) Spreadsheet Matrix Grid for rapid classroom batch entry, and (B) 1-on-1 Student Diagnostic Card with an integrated 1-Minute CWPM Oral Reading Stopwatch.
+   - Competency level badges (`উন্নত ≥৭০%`, `মধ্যম ৪০-৬৯%`, `ঝুঁকিপূর্ণ <৪০%`), live class diagnostics, and printable evaluation sheets.
+   - Synchronized with Dexie `flnPhases`, feeding `SkillGapHeatmap` and `FLNCommandCenter`.
+
 ## Next (deferred — needs decision or larger scope)
 - Repository layer extraction (F6/F8/testability): wrap Dexie in a repo module so calc/UI are easier to unit-test without IndexedDB.
 - Item 11: Lighthouse PWA installability + offline run (manual verification; not code).

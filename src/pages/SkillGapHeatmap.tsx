@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
-import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon } from '../components/Icons'
+import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon, SkillGapIcon } from '../components/Icons'
 import type { FLNPhaseRecord } from '../types'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
@@ -213,7 +213,14 @@ export default function SkillGapHeatmap() {
             {school?.name || 'বিদ্যালয়'} • প্রতিটি সাব-টাস্কে কত% শিক্ষার্থী ঝুঁকিপূর্ণ (at-risk) অঞ্চলে রয়েছে — সরাসরি রিমিডিয়াল ইন্টারভেনশন গাইড।
           </p>
         </div>
-        <div className="flex items-center gap-2 no-print">
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          <Link
+            to={`/app/rubrics?phase=${phase}&subject=${activeSubject}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 shadow-xs transition-all"
+          >
+            <SkillGapIcon className="w-4 h-4 text-emerald-700" />
+            <span>রুব্রিক্স এন্ট্রি করুন</span>
+          </Link>
           <Link
             to="/app/data-entry"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"

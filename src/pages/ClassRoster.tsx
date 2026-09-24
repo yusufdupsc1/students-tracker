@@ -20,7 +20,8 @@ import { CLASS_NAMES } from '../lib/classes'
 import { SCHOOL_ID } from '../lib/schoolScope'
 import { useToast } from '../components/Toast'
 import { StudentFormModal, emptyForm, studentToForm, type FormState } from '../components/StudentFormModal'
-import { UserPlusIcon, ReportCardIcon, ProgressIcon, ArrowRightIcon } from '../components/Icons'
+import { SpreadsheetMarksGrid } from '../components/SpreadsheetMarksGrid'
+import { UserPlusIcon, ReportCardIcon, ProgressIcon, ArrowRightIcon, TableIcon, RosterIcon } from '../components/Icons'
 
 const RESULT_STYLE: Record<'Pass' | 'Fail' | 'Incomplete', string> = {
   Pass: 'bg-bd-green-100 text-bd-green-800 border-bd-green-300',
@@ -52,13 +53,17 @@ export default function ClassRoster() {
     const rawTerm = params.get('term')
     return (rawTerm === 'term1' || rawTerm === 'term2' || rawTerm === 'term3' || rawTerm === 'annual') ? rawTerm : 'term1'
   })
+  const [viewMode, setViewMode] = useState<'standard' | 'spreadsheet'>(() => {
+    const rawMode = params.get('mode')
+    return rawMode === 'spreadsheet' ? 'spreadsheet' : 'standard'
+  })
   const [modal, setModal] = useState<FormState | null>(null)
   const [error, setError] = useState('')
   const { show } = useToast()
 
   useEffect(() => {
-    setParams({ classId: String(classId), term }, { replace: true })
-  }, [classId, term, setParams])
+    setParams({ classId: String(classId), term, mode: viewMode }, { replace: true })
+  }, [classId, term, viewMode, setParams])
 
   useEffect(() => {
     const nextClass = Number(params.get('classId') || params.get('class'))
@@ -318,29 +323,62 @@ export default function ClassRoster() {
         ))}
       </div>
 
-      {/* Term Switcher Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 mb-4 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 w-fit">
-        {[
-          { k: 'term1', label: '১ম প্রান্তিক' },
-          { k: 'term2', label: '২য় প্রান্তিক' },
-          { k: 'term3', label: '৩য় প্রান্তিক' },
-          { k: 'annual', label: 'বার্ষিক সমন্বিত সারাংশ', isAnnual: true }
-        ].map((t) => (
-          <button
-            key={t.k}
-            onClick={() => setTerm(t.k as any)}
-            className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              term === t.k
-                ? 'bg-bd-green-800 text-white shadow-xs'
-                : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
-            {t.isAnnual && (
-              <ProgressIcon size={13} className={term === t.k ? 'text-emerald-300' : 'text-emerald-700'} />
-            )}
-            <span>{t.label}</span>
-          </button>
-        ))}
+      {/* Term & View Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        {/* Term Switcher Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 w-fit">
+          {[
+            { k: 'term1', label: '১ম প্রান্তিক' },
+            { k: 'term2', label: '২য় প্রান্তিক' },
+            { k: 'term3', label: '৩য় প্রান্তিক' },
+            { k: 'annual', label: 'বার্ষিক সমন্বিত সারাংশ', isAnnual: true }
+          ].map((t) => (
+            <button
+              key={t.k}
+              onClick={() => setTerm(t.k as any)}
+              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                term === t.k
+                  ? 'bg-bd-green-800 text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              {t.isAnnual && (
+                <ProgressIcon size={13} className={term === t.k ? 'text-emerald-300' : 'text-emerald-700'} />
+              )}
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* View Mode Switcher (Standard Table vs Spreadsheet Grid) */}
+        {term !== 'annual' && (
+          <div className="inline-flex rounded-xl bg-gray-100/90 p-1 border border-gray-200 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setViewMode('standard')}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${
+                viewMode === 'standard'
+                  ? 'bg-white text-bd-green-950 font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <RosterIcon size={13} />
+              <span>স্ট্যান্ডার্ড তালিকা</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('spreadsheet')}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${
+                viewMode === 'spreadsheet'
+                  ? 'bg-white text-bd-green-950 font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <TableIcon size={13} />
+              <span>স্প্রেডশিট গ্রিড এন্ট্রি</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -371,6 +409,14 @@ export default function ClassRoster() {
             <span>প্রথম শিক্ষার্থী যোগ করুন</span>
           </button>
         </div>
+      ) : term !== 'annual' && viewMode === 'spreadsheet' ? (
+        <SpreadsheetMarksGrid
+          classConfig={classConfig}
+          students={students ?? []}
+          scale={scaleRows}
+          term={term as TermKey}
+          onTermChange={(nextTerm) => setTerm(nextTerm)}
+        />
       ) : term === 'annual' ? (
         /* Annual Consolidated Summary Table (Sheet বার্ষিক প্রথম) */
         <div tabIndex={0} role="region" aria-label="বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ টেবিল" className="overflow-x-auto rounded-xl border border-bd-green-200 bg-white/90 shadow-soft">

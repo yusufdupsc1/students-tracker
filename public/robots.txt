@@ -1,0 +1,8 @@
+# Robots.txt for Bejkhonda School Student Tracker (Private Staff App)
+User-agent: *
+Disallow: /app/
+Disallow: /login
+Disallow: /signup
+Allow: /$
+Allow: /favicon.svg
+Allow: /icons/

@@ -1,0 +1,90 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs
+dist/
+dist-ssr/
+storybook-static/
+build/
+out/
+*.tsbuildinfo
+
+# Development
+.vite/
+.vercel/
+.netlify/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+.envrc
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Tooling artifacts
+.audit/
+.cache/
+.temp/
+tmp/
+logs/
+*.log
+
+# Audit reports
+audit/
+audit-results/
+
+# Package managers
+pnpm-lock.yaml
+yarn.lock
+
+# Real school data — NEVER commit (minors' PII). Root spreadsheets are the
+# seed script's source files; backups/encrypted exports are equally sensitive.
+# Synthetic fixtures belong under tests/ (subdirectories are not ignored).
+/*.xlsx
+/*.xls
+*.enc.json
+
+# Misc
+*.tgz
+*.tar.gz
+*.zip
+*.rar
+*.7z
+*.iso
+*.dmg
+*.exe
+*.msi
+.vercel
+.env*.local
+.env*
+!.env.example

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <!-- Deep Sovereign Bangladesh Bottle Green Field -->
+    <linearGradient id="bdField" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#007A59"/>
+      <stop offset="52%" stop-color="#006247"/>
+      <stop offset="100%" stop-color="#013D2C"/>
+    </linearGradient>
+
+    <!-- Subtle Top Specular Sheen -->
+    <linearGradient id="bdSheen" x1="32" y1="2" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Authentic Bangladesh Crimson Rising Sun -->
+    <radialGradient id="bdSun" cx="32" cy="23" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4053"/>
+      <stop offset="62%" stop-color="#E62235"/>
+      <stop offset="100%" stop-color="#C41426"/>
+    </radialGradient>
+
+    <!-- Refined Institutional Gold Rim -->
+    <linearGradient id="bdGold" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE38A"/>
+      <stop offset="48%" stop-color="#E8B931"/>
+      <stop offset="100%" stop-color="#B98718"/>
+    </linearGradient>
+
+    <!-- Crisp Ivory Book Pages -->
+    <linearGradient id="bdBookL" x1="13" y1="36" x2="32" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4F4ED"/>
+    </linearGradient>
+    <linearGradient id="bdBookR" x1="51" y1="36" x2="32" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6FCF9"/>
+      <stop offset="100%" stop-color="#D2ECE0"/>
+    </linearGradient>
+
+    <!-- Shapla Pure White Petal Gradient -->
+    <linearGradient id="bdShapla" x1="32" y1="12" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6F5EE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Modern Institutional Squircle Base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bdField)"/>
+
+  <!-- Subtle Top Glass Sheen -->
+  <rect x="2" y="2" width="60" height="28" rx="16" fill="url(#bdSheen)"/>
+
+  <!-- Precision Gold Heritage Outer Hairline & Inner Seal -->
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#bdGold)" stroke-width="1.6"/>
+  <rect x="5.4" y="5.4" width="53.2" height="53.2" rx="12.6" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="0.75"/>
+
+  <!-- Bangladesh Crimson Rising Sun Disc -->
+  <circle cx="32" cy="26.5" r="12.8" fill="url(#bdSun)"/>
+
+  <!-- Subtle Vector Shadow Beneath Book for Tactile Depth -->
+  <path
+    d="M14 40.6C20 38.5 26.2 39.4 32 43.2C37.8 39.4 44 38.5 50 40.6V49.6C44 47.6 37.8 48.5 32 52.2C26.2 48.5 20 47.6 14 49.6V40.6Z"
+    fill="#01241A"
+    fill-opacity="0.45"
+  />
+
+  <!-- Geometric Architectural Shapla (National Water Lily) Blooming Over Sun -->
+  <g>
+    <!-- Left Outer Petal -->
+    <path
+      d="M29.8 34.8C22.4 33.9 17.8 31.1 16.2 26.6C21.5 27.3 26.1 30.3 29.8 34.8Z"
+      fill="#DFF3EA"
+    />
+    <!-- Right Outer Petal -->
+    <path
+      d="M34.2 34.8C41.6 33.9 46.2 31.1 47.8 26.6C42.5 27.3 37.9 30.3 34.2 34.8Z"
+      fill="#DFF3EA"
+    />
+    <!-- Left Inner Petal -->
+    <path
+      d="M31.0 34.0C25.0 30.2 21.7 25.0 21.5 19.4C26.3 21.6 29.6 26.7 31.0 34.0Z"
+      fill="#FFFFFF"
+      fill-opacity="0.96"
+    />
+    <!-- Right Inner Petal -->
+    <path
+      d="M33.0 34.0C39.0 30.2 42.3 25.0 42.5 19.4C37.7 21.6 34.4 26.7 33.0 34.0Z"
+      fill="#FFFFFF"
+      fill-opacity="0.96"
+    />
+    <!-- Center Crown Petal -->
+    <path
+      d="M32 13.0C35.4 18.6 36.0 25.6 32 33.8C28.0 25.6 28.6 18.6 32 13.0Z"
+      fill="url(#bdShapla)"
+    />
+  </g>
+
+  <!-- Minimalist Open Primary Textbook Foundation -->
+  <g>
+    <!-- Left Page -->
+    <path
+      d="M13.5 38.0C19.8 35.8 26.2 36.8 32 40.8V50.2C26.2 46.4 19.8 45.6 13.5 47.5V38.0Z"
+      fill="url(#bdBookL)"
+    />
+    <!-- Right Page -->
+    <path
+      d="M50.5 38.0C44.2 35.8 37.8 36.8 32 40.8V50.2C37.8 46.4 44.2 45.6 50.5 47.5V38.0Z"
+      fill="url(#bdBookR)"
+    />
+    <!-- Subtle Page Accent Lines -->
+    <path
+      d="M17.5 41.2C21.5 40.3 25.3 40.8 28.6 42.4M17.5 44.2C21.5 43.3 25.3 43.8 28.6 45.4"
+      stroke="#006247"
+      stroke-opacity="0.22"
+      stroke-width="1.05"
+      stroke-linecap="round"
+    />
+    <path
+      d="M46.5 41.2C42.5 40.3 38.7 40.8 35.4 42.4M46.5 44.2C42.5 43.3 38.7 43.8 35.4 45.4"
+      stroke="#006247"
+      stroke-opacity="0.22"
+      stroke-width="1.05"
+      stroke-linecap="round"
+    />
+    <!-- Book Spine Hairline -->
+    <path
+      d="M32 40.8V50.2"
+      stroke="#00573E"
+      stroke-opacity="0.4"
+      stroke-width="1.3"
+      stroke-linecap="round"
+    />
+    <!-- Golden Heritage Accent Arc Underneath Book -->
+    <path
+      d="M16.5 51.4C22.2 49.5 27.4 50.2 32 53.2C36.6 50.2 41.8 49.5 47.5 51.4"
+      stroke="url(#bdGold)"
+      stroke-width="2.1"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

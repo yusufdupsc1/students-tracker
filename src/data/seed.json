@@ -1,0 +1,1449 @@
+{
+  "school": {
+    "id": "school",
+    "name": "আদর্শ সরকারি প্রাথমিক বিদ্যালয় (ডেমো)",
+    "village": "নমুনাপাড়া",
+    "postOffice": "সবুজপুর",
+    "upazila": "উদয়পুর",
+    "district": "সোনালীগড়",
+    "academicYear": "2026",
+    "session": "2026",
+    "termWeights": {
+      "term1": 34,
+      "term2": 33,
+      "term3": 33
+    },
+    "atRiskCutoff": 40,
+    "onTrackCutoff": 70
+  },
+  "gradingScale": [
+    {
+      "schoolId": "school",
+      "minPercent": 0,
+      "gpa": 0,
+      "grade": "F",
+      "remark": "উন্নতির জন্য বিশেষ যত্ন প্রয়োজন"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 33,
+      "gpa": 1,
+      "grade": "D",
+      "remark": "আরও অনুশীলন প্রয়োজন"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 40,
+      "gpa": 2,
+      "grade": "C",
+      "remark": "সন্তোষজনক"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 50,
+      "gpa": 3,
+      "grade": "B",
+      "remark": "ভালো"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 60,
+      "gpa": 3.5,
+      "grade": "A-",
+      "remark": "খুব ভালো"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 70,
+      "gpa": 4,
+      "grade": "A",
+      "remark": "চমৎকার"
+    },
+    {
+      "schoolId": "school",
+      "minPercent": 80,
+      "gpa": 5,
+      "grade": "A+",
+      "remark": "অসাধারণ"
+    }
+  ],
+  "classes": [
+    {
+      "schoolId": "school",
+      "id": 1,
+      "name": "প্রথম",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "বাংলা",
+          "fullMarks": 50
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "fullMarks": 50
+        },
+        {
+          "id": "math",
+          "name": "গণিত",
+          "fullMarks": 50
+        }
+      ]
+    },
+    {
+      "schoolId": "school",
+      "id": 2,
+      "name": "দ্বিতীয়",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "বাংলা",
+          "fullMarks": 50
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "fullMarks": 50
+        },
+        {
+          "id": "math",
+          "name": "গণিত",
+          "fullMarks": 50
+        }
+      ]
+    },
+    {
+      "schoolId": "school",
+      "id": 3,
+      "name": "তৃতীয়",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "বাংলা",
+          "fullMarks": 50
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "fullMarks": 50
+        },
+        {
+          "id": "math",
+          "name": "গণিত",
+          "fullMarks": 50
+        },
+        {
+          "id": "science",
+          "name": "প্রাথমিক বিজ্ঞান",
+          "fullMarks": 70
+        },
+        {
+          "id": "bgs",
+          "name": "বাংলাদেশ ও বিশ্বপরিচয়",
+          "fullMarks": 70
+        },
+        {
+          "id": "religion",
+          "name": "ধর্ম",
+          "fullMarks": 70
+        }
+      ]
+    },
+    {
+      "schoolId": "school",
+      "id": 4,
+      "name": "চতুর্থ",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "বাংলা",
+          "fullMarks": 50
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "fullMarks": 50
+        },
+        {
+          "id": "math",
+          "name": "গণিত",
+          "fullMarks": 50
+        },
+        {
+          "id": "science",
+          "name": "প্রাথমিক বিজ্ঞান",
+          "fullMarks": 70
+        },
+        {
+          "id": "bgs",
+          "name": "বাংলাদেশ ও বিশ্বপরিচয়",
+          "fullMarks": 70
+        },
+        {
+          "id": "religion",
+          "name": "ধর্ম",
+          "fullMarks": 70
+        }
+      ]
+    },
+    {
+      "schoolId": "school",
+      "id": 5,
+      "name": "পঞ্চম",
+      "subjects": [
+        {
+          "id": "bangla",
+          "name": "বাংলা",
+          "fullMarks": 50
+        },
+        {
+          "id": "english",
+          "name": "English",
+          "fullMarks": 50
+        },
+        {
+          "id": "math",
+          "name": "গণিত",
+          "fullMarks": 50
+        },
+        {
+          "id": "science",
+          "name": "প্রাথমিক বিজ্ঞান",
+          "fullMarks": 70
+        },
+        {
+          "id": "bgs",
+          "name": "বাংলাদেশ ও বিশ্বপরিচয়",
+          "fullMarks": 70
+        },
+        {
+          "id": "religion",
+          "name": "ধর্ম",
+          "fullMarks": 70
+        }
+      ]
+    }
+  ],
+  "students": [
+    {
+      "schoolId": "school",
+      "id": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "name": "অরণ্য চৌধুরী",
+      "guardian": "কামরুল চৌধুরী",
+      "village": "উদয়পুর",
+      "attendance": 94,
+      "marks": {
+        "বাংলা": 44,
+        "English": 42,
+        "গণিত": 46
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 44,
+          "English": 42,
+          "গণিত": 46
+        },
+        "term2": {
+          "বাংলা": 45,
+          "English": 43,
+          "গণিত": 47
+        },
+        "term3": {
+          "বাংলা": 46,
+          "English": 44,
+          "গণিত": 48
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "name": "তানিশা রহমান",
+      "guardian": "সোহেল রহমান",
+      "village": "শান্তিনগর",
+      "attendance": 88,
+      "marks": {
+        "বাংলা": 36,
+        "English": 32,
+        "গণিত": 38
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 36,
+          "English": 32,
+          "গণিত": 38
+        },
+        "term2": {
+          "বাংলা": 38,
+          "English": 35,
+          "গণিত": 40
+        },
+        "term3": {
+          "বাংলা": 40,
+          "English": 37,
+          "গণিত": 41
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "1_3",
+      "classId": 1,
+      "roll": 3,
+      "name": "নাফিস করিম",
+      "guardian": "বদরুল করিম",
+      "village": "পদ্মাপাড়",
+      "attendance": 79,
+      "marks": {
+        "বাংলা": 28,
+        "English": 25,
+        "গণিত": null
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 28,
+          "English": 25,
+          "গণিত": null
+        },
+        "term2": {
+          "বাংলা": 31,
+          "English": 29,
+          "গণিত": 30
+        },
+        "term3": {
+          "বাংলা": null,
+          "English": null,
+          "গণিত": null
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "name": "প্রভা সরকার",
+      "guardian": "দিলীপ সরকার",
+      "village": "সবুজবাগ",
+      "attendance": 96,
+      "marks": {
+        "বাংলা": 47,
+        "English": 45,
+        "গণিত": 48
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 47,
+          "English": 45,
+          "গণিত": 48
+        },
+        "term2": {
+          "বাংলা": 46,
+          "English": 44,
+          "গণিত": 49
+        },
+        "term3": {
+          "বাংলা": 48,
+          "English": 46,
+          "গণিত": 49
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "2_2",
+      "classId": 2,
+      "roll": 2,
+      "name": "সামির আহমেদ",
+      "guardian": "হাবিব আহমেদ",
+      "village": "চাঁদনীগ্রাম",
+      "attendance": 85,
+      "marks": {
+        "বাংলা": 30,
+        "English": 34,
+        "গণিত": 32
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 30,
+          "English": 34,
+          "গণিত": 32
+        },
+        "term2": {
+          "বাংলা": 33,
+          "English": 36,
+          "গণিত": 35
+        },
+        "term3": {
+          "বাংলা": 35,
+          "English": 38,
+          "গণিত": 37
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "2_3",
+      "classId": 2,
+      "roll": 3,
+      "name": "লাবিবা হাসান",
+      "guardian": "জাহিদ হাসান",
+      "village": "উদয়পুর",
+      "attendance": 91,
+      "marks": {
+        "বাংলা": 41,
+        "English": 39,
+        "গণিত": 43
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 41,
+          "English": 39,
+          "গণিত": 43
+        },
+        "term2": {
+          "বাংলা": 42,
+          "English": 40,
+          "গণিত": 44
+        },
+        "term3": {
+          "বাংলা": 43,
+          "English": 41,
+          "গণিত": 45
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "name": "ইরফান হক",
+      "guardian": "রফিকুল হক",
+      "village": "শান্তিনগর",
+      "attendance": 93,
+      "marks": {
+        "বাংলা": 60,
+        "English": 58,
+        "গণিত": 62,
+        "প্রাথমিক বিজ্ঞান": 59,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 61,
+        "ধর্ম": 64
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 60,
+          "English": 58,
+          "গণিত": 62,
+          "প্রাথমিক বিজ্ঞান": 59,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 61,
+          "ধর্ম": 64
+        },
+        "term2": {
+          "বাংলা": 62,
+          "English": 60,
+          "গণিত": 63,
+          "প্রাথমিক বিজ্ঞান": 61,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 62,
+          "ধর্ম": 65
+        },
+        "term3": {
+          "বাংলা": 64,
+          "English": 61,
+          "গণিত": 65,
+          "প্রাথমিক বিজ্ঞান": 62,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 63,
+          "ধর্ম": 66
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "3_2",
+      "classId": 3,
+      "roll": 2,
+      "name": "মালিহা খান",
+      "guardian": "আতিকুর খান",
+      "village": "পদ্মাপাড়",
+      "attendance": 87,
+      "marks": {
+        "বাংলা": 48,
+        "English": 45,
+        "গণিত": 50,
+        "প্রাথমিক বিজ্ঞান": 47,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 49,
+        "ধর্ম": 52
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 48,
+          "English": 45,
+          "গণিত": 50,
+          "প্রাথমিক বিজ্ঞান": 47,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 49,
+          "ধর্ম": 52
+        },
+        "term2": {
+          "বাংলা": 50,
+          "English": 47,
+          "গণিত": 52,
+          "প্রাথমিক বিজ্ঞান": 49,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 51,
+          "ধর্ম": 54
+        },
+        "term3": {
+          "বাংলা": 52,
+          "English": 49,
+          "গণিত": 53,
+          "প্রাথমিক বিজ্ঞান": 51,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 52,
+          "ধর্ম": 55
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "name": "ফারহান সাদিক",
+      "guardian": "মনিরুল সাদিক",
+      "village": "সবুজবাগ",
+      "attendance": 90,
+      "marks": {
+        "বাংলা": 54,
+        "English": 51,
+        "গণিত": 56,
+        "প্রাথমিক বিজ্ঞান": 53,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 55,
+        "ধর্ম": 57
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 54,
+          "English": 51,
+          "গণিত": 56,
+          "প্রাথমিক বিজ্ঞান": 53,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 55,
+          "ধর্ম": 57
+        },
+        "term2": {
+          "বাংলা": 56,
+          "English": 53,
+          "গণিত": 58,
+          "প্রাথমিক বিজ্ঞান": 55,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 56,
+          "ধর্ম": 59
+        },
+        "term3": {
+          "বাংলা": 57,
+          "English": 54,
+          "গণিত": 59,
+          "প্রাথমিক বিজ্ঞান": 56,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 58,
+          "ধর্ম": 60
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "4_1",
+      "classId": 4,
+      "roll": 1,
+      "name": "তাসনিম নূর",
+      "guardian": "সাইফুল নূর",
+      "village": "চাঁদনীগ্রাম",
+      "attendance": 95,
+      "marks": {
+        "বাংলা": 63,
+        "English": 61,
+        "গণিত": 65,
+        "প্রাথমিক বিজ্ঞান": 62,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 64,
+        "ধর্ম": 66
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 63,
+          "English": 61,
+          "গণিত": 65,
+          "প্রাথমিক বিজ্ঞান": 62,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 64,
+          "ধর্ম": 66
+        },
+        "term2": {
+          "বাংলা": 65,
+          "English": 63,
+          "গণিত": 66,
+          "প্রাথমিক বিজ্ঞান": 64,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 65,
+          "ধর্ম": 67
+        },
+        "term3": {
+          "বাংলা": 66,
+          "English": 64,
+          "গণিত": 67,
+          "প্রাথমিক বিজ্ঞান": 65,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 66,
+          "ধর্ম": 68
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "4_2",
+      "classId": 4,
+      "roll": 2,
+      "name": "রায়হান কবীর",
+      "guardian": "ইকবাল কবীর",
+      "village": "উদয়পুর",
+      "attendance": 82,
+      "marks": {
+        "বাংলা": 42,
+        "English": 38,
+        "গণিত": 45,
+        "প্রাথমিক বিজ্ঞান": 41,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 44,
+        "ধর্ম": 46
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 42,
+          "English": 38,
+          "গণিত": 45,
+          "প্রাথমিক বিজ্ঞান": 41,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 44,
+          "ধর্ম": 46
+        },
+        "term2": {
+          "বাংলা": 45,
+          "English": 41,
+          "গণিত": 47,
+          "প্রাথমিক বিজ্ঞান": 44,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 46,
+          "ধর্ম": 48
+        },
+        "term3": {
+          "বাংলা": 47,
+          "English": 43,
+          "গণিত": 49,
+          "প্রাথমিক বিজ্ঞান": 46,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 48,
+          "ধর্ম": 50
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "4_3",
+      "classId": 4,
+      "roll": 3,
+      "name": "মেহজাবীন আক্তার",
+      "guardian": "আবুল কালাম",
+      "village": "শান্তিনগর",
+      "attendance": 89,
+      "marks": {
+        "বাংলা": 55,
+        "English": 52,
+        "গণিত": 54,
+        "প্রাথমিক বিজ্ঞান": 53,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 56,
+        "ধর্ম": 58
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 55,
+          "English": 52,
+          "গণিত": 54,
+          "প্রাথমিক বিজ্ঞান": 53,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 56,
+          "ধর্ম": 58
+        },
+        "term2": {
+          "বাংলা": 57,
+          "English": 54,
+          "গণিত": 56,
+          "প্রাথমিক বিজ্ঞান": 55,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 57,
+          "ধর্ম": 59
+        },
+        "term3": {
+          "বাংলা": 58,
+          "English": 55,
+          "গণিত": 57,
+          "প্রাথমিক বিজ্ঞান": 56,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 58,
+          "ধর্ম": 60
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "5_1",
+      "classId": 5,
+      "roll": 1,
+      "name": "জারিফ ইসলাম",
+      "guardian": "আশরাফুল ইসলাম",
+      "village": "পদ্মাপাড়",
+      "attendance": 97,
+      "marks": {
+        "বাংলা": 65,
+        "English": 64,
+        "গণিত": 67,
+        "প্রাথমিক বিজ্ঞান": 63,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 66,
+        "ধর্ম": 68
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 65,
+          "English": 64,
+          "গণিত": 67,
+          "প্রাথমিক বিজ্ঞান": 63,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 66,
+          "ধর্ম": 68
+        },
+        "term2": {
+          "বাংলা": 66,
+          "English": 65,
+          "গণিত": 68,
+          "প্রাথমিক বিজ্ঞান": 64,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 67,
+          "ধর্ম": 69
+        },
+        "term3": {
+          "বাংলা": 67,
+          "English": 66,
+          "গণিত": 69,
+          "প্রাথমিক বিজ্ঞান": 65,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 68,
+          "ধর্ম": 69
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "5_2",
+      "classId": 5,
+      "roll": 2,
+      "name": "নওশীন আনজুম",
+      "guardian": "মাহমুদুর রহমান",
+      "village": "সবুজবাগ",
+      "attendance": 91,
+      "marks": {
+        "বাংলা": 56,
+        "English": 54,
+        "গণিত": 58,
+        "প্রাথমিক বিজ্ঞান": 55,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 57,
+        "ধর্ম": 59
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 56,
+          "English": 54,
+          "গণিত": 58,
+          "প্রাথমিক বিজ্ঞান": 55,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 57,
+          "ধর্ম": 59
+        },
+        "term2": {
+          "বাংলা": 58,
+          "English": 56,
+          "গণিত": 59,
+          "প্রাথমিক বিজ্ঞান": 57,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 58,
+          "ধর্ম": 61
+        },
+        "term3": {
+          "বাংলা": 59,
+          "English": 57,
+          "গণিত": 60,
+          "প্রাথমিক বিজ্ঞান": 58,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 59,
+          "ধর্ম": 62
+        }
+      }
+    },
+    {
+      "schoolId": "school",
+      "id": "5_3",
+      "classId": 5,
+      "roll": 3,
+      "name": "সাজিদ হোসেন",
+      "guardian": "নজরুল হোসেন",
+      "village": "চাঁদনীগ্রাম",
+      "attendance": 84,
+      "marks": {
+        "বাংলা": 44,
+        "English": 40,
+        "গণিত": 46,
+        "প্রাথমিক বিজ্ঞান": 43,
+        "বাংলাদেশ ও বিশ্বপরিচয়": 45,
+        "ধর্ম": 48
+      },
+      "termMarks": {
+        "term1": {
+          "বাংলা": 44,
+          "English": 40,
+          "গণিত": 46,
+          "প্রাথমিক বিজ্ঞান": 43,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 45,
+          "ধর্ম": 48
+        },
+        "term2": {
+          "বাংলা": 47,
+          "English": 43,
+          "গণিত": 49,
+          "প্রাথমিক বিজ্ঞান": 46,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 47,
+          "ধর্ম": 50
+        },
+        "term3": {
+          "বাংলা": 49,
+          "English": 45,
+          "গণিত": 51,
+          "প্রাথমিক বিজ্ঞান": 48,
+          "বাংলাদেশ ও বিশ্বপরিচয়": 49,
+          "ধর্ম": 52
+        }
+      }
+    }
+  ],
+  "flnPhases": [
+    {
+      "id": "1_1_baseline_bangla",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 22,
+        "bn_2": 7,
+        "bn_3": 6,
+        "bn_4": 8,
+        "bn_5": 3,
+        "bn_6": 1,
+        "bn_7": 3,
+        "bn_8": 7,
+        "bn_9": 3,
+        "bn_10": 4
+      }
+    },
+    {
+      "id": "1_1_baseline_math",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 7,
+        "math_3": 3,
+        "math_4": 11,
+        "math_5": 10,
+        "math_6": 6,
+        "math_7": 3,
+        "math_8": 7,
+        "math_9": 6,
+        "math_10": 4
+      }
+    },
+    {
+      "id": "1_1_baseline_english",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 36,
+        "eng_2": 6,
+        "eng_3": 5,
+        "eng_4": 8,
+        "eng_5": 3,
+        "eng_6": 1,
+        "eng_7": 3,
+        "eng_8": 10,
+        "eng_9": 6,
+        "eng_10": 3
+      }
+    },
+    {
+      "id": "1_1_midline_bangla",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 27,
+        "bn_2": 9,
+        "bn_3": 8,
+        "bn_4": 8,
+        "bn_5": 4,
+        "bn_6": 1,
+        "bn_7": 4,
+        "bn_8": 9,
+        "bn_9": 4,
+        "bn_10": 5
+      }
+    },
+    {
+      "id": "1_1_midline_math",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 9,
+        "math_3": 4,
+        "math_4": 13,
+        "math_5": 13,
+        "math_6": 7,
+        "math_7": 4,
+        "math_8": 9,
+        "math_9": 8,
+        "math_10": 5
+      }
+    },
+    {
+      "id": "1_1_midline_english",
+      "schoolId": "school",
+      "studentId": "1_1",
+      "classId": 1,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 45,
+        "eng_2": 8,
+        "eng_3": 8,
+        "eng_4": 8,
+        "eng_5": 4,
+        "eng_6": 1,
+        "eng_7": 4,
+        "eng_8": 10,
+        "eng_9": 8,
+        "eng_10": 4
+      }
+    },
+    {
+      "id": "1_2_baseline_bangla",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "baseline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 22,
+        "bn_2": 7,
+        "bn_3": 6,
+        "bn_4": 8,
+        "bn_5": 3,
+        "bn_6": 1,
+        "bn_7": 3,
+        "bn_8": 7,
+        "bn_9": 3,
+        "bn_10": 4
+      }
+    },
+    {
+      "id": "1_2_baseline_math",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "baseline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 7,
+        "math_3": 3,
+        "math_4": 11,
+        "math_5": 10,
+        "math_6": 6,
+        "math_7": 3,
+        "math_8": 7,
+        "math_9": 6,
+        "math_10": 4
+      }
+    },
+    {
+      "id": "1_2_baseline_english",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "baseline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 36,
+        "eng_2": 6,
+        "eng_3": 5,
+        "eng_4": 8,
+        "eng_5": 3,
+        "eng_6": 1,
+        "eng_7": 3,
+        "eng_8": 10,
+        "eng_9": 6,
+        "eng_10": 3
+      }
+    },
+    {
+      "id": "1_2_midline_bangla",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "midline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 27,
+        "bn_2": 9,
+        "bn_3": 8,
+        "bn_4": 8,
+        "bn_5": 4,
+        "bn_6": 1,
+        "bn_7": 4,
+        "bn_8": 9,
+        "bn_9": 4,
+        "bn_10": 5
+      }
+    },
+    {
+      "id": "1_2_midline_math",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "midline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 9,
+        "math_3": 4,
+        "math_4": 13,
+        "math_5": 13,
+        "math_6": 7,
+        "math_7": 4,
+        "math_8": 9,
+        "math_9": 8,
+        "math_10": 5
+      }
+    },
+    {
+      "id": "1_2_midline_english",
+      "schoolId": "school",
+      "studentId": "1_2",
+      "classId": 1,
+      "roll": 2,
+      "phase": "midline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 45,
+        "eng_2": 8,
+        "eng_3": 8,
+        "eng_4": 8,
+        "eng_5": 4,
+        "eng_6": 1,
+        "eng_7": 4,
+        "eng_8": 10,
+        "eng_9": 8,
+        "eng_10": 4
+      }
+    },
+    {
+      "id": "2_1_baseline_bangla",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 22,
+        "bn_2": 7,
+        "bn_3": 6,
+        "bn_4": 8,
+        "bn_5": 3,
+        "bn_6": 1,
+        "bn_7": 3,
+        "bn_8": 7,
+        "bn_9": 3,
+        "bn_10": 4
+      }
+    },
+    {
+      "id": "2_1_baseline_math",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 7,
+        "math_3": 3,
+        "math_4": 11,
+        "math_5": 10,
+        "math_6": 6,
+        "math_7": 3,
+        "math_8": 7,
+        "math_9": 6,
+        "math_10": 4
+      }
+    },
+    {
+      "id": "2_1_baseline_english",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 36,
+        "eng_2": 6,
+        "eng_3": 5,
+        "eng_4": 8,
+        "eng_5": 3,
+        "eng_6": 1,
+        "eng_7": 3,
+        "eng_8": 10,
+        "eng_9": 6,
+        "eng_10": 3
+      }
+    },
+    {
+      "id": "2_1_midline_bangla",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 27,
+        "bn_2": 9,
+        "bn_3": 8,
+        "bn_4": 8,
+        "bn_5": 4,
+        "bn_6": 1,
+        "bn_7": 4,
+        "bn_8": 9,
+        "bn_9": 4,
+        "bn_10": 5
+      }
+    },
+    {
+      "id": "2_1_midline_math",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 9,
+        "math_3": 4,
+        "math_4": 13,
+        "math_5": 13,
+        "math_6": 7,
+        "math_7": 4,
+        "math_8": 9,
+        "math_9": 8,
+        "math_10": 5
+      }
+    },
+    {
+      "id": "2_1_midline_english",
+      "schoolId": "school",
+      "studentId": "2_1",
+      "classId": 2,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 45,
+        "eng_2": 8,
+        "eng_3": 8,
+        "eng_4": 8,
+        "eng_5": 4,
+        "eng_6": 1,
+        "eng_7": 4,
+        "eng_8": 10,
+        "eng_9": 8,
+        "eng_10": 4
+      }
+    },
+    {
+      "id": "3_1_baseline_bangla",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 22,
+        "bn_2": 7,
+        "bn_3": 6,
+        "bn_4": 8,
+        "bn_5": 3,
+        "bn_6": 1,
+        "bn_7": 3,
+        "bn_8": 7,
+        "bn_9": 3,
+        "bn_10": 4
+      }
+    },
+    {
+      "id": "3_1_baseline_math",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 7,
+        "math_3": 3,
+        "math_4": 11,
+        "math_5": 10,
+        "math_6": 6,
+        "math_7": 3,
+        "math_8": 7,
+        "math_9": 6,
+        "math_10": 4
+      }
+    },
+    {
+      "id": "3_1_baseline_english",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "baseline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 36,
+        "eng_2": 6,
+        "eng_3": 5,
+        "eng_4": 8,
+        "eng_5": 3,
+        "eng_6": 1,
+        "eng_7": 3,
+        "eng_8": 10,
+        "eng_9": 6,
+        "eng_10": 3
+      }
+    },
+    {
+      "id": "3_1_midline_bangla",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 27,
+        "bn_2": 9,
+        "bn_3": 8,
+        "bn_4": 8,
+        "bn_5": 4,
+        "bn_6": 1,
+        "bn_7": 4,
+        "bn_8": 9,
+        "bn_9": 4,
+        "bn_10": 5
+      }
+    },
+    {
+      "id": "3_1_midline_math",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 9,
+        "math_3": 4,
+        "math_4": 13,
+        "math_5": 13,
+        "math_6": 7,
+        "math_7": 4,
+        "math_8": 9,
+        "math_9": 8,
+        "math_10": 5
+      }
+    },
+    {
+      "id": "3_1_midline_english",
+      "schoolId": "school",
+      "studentId": "3_1",
+      "classId": 3,
+      "roll": 1,
+      "phase": "midline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 45,
+        "eng_2": 8,
+        "eng_3": 8,
+        "eng_4": 8,
+        "eng_5": 4,
+        "eng_6": 1,
+        "eng_7": 4,
+        "eng_8": 10,
+        "eng_9": 8,
+        "eng_10": 4
+      }
+    },
+    {
+      "id": "3_5_baseline_bangla",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "baseline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 22,
+        "bn_2": 7,
+        "bn_3": 6,
+        "bn_4": 8,
+        "bn_5": 3,
+        "bn_6": 1,
+        "bn_7": 3,
+        "bn_8": 7,
+        "bn_9": 3,
+        "bn_10": 4
+      }
+    },
+    {
+      "id": "3_5_baseline_math",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "baseline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 7,
+        "math_3": 3,
+        "math_4": 11,
+        "math_5": 10,
+        "math_6": 6,
+        "math_7": 3,
+        "math_8": 7,
+        "math_9": 6,
+        "math_10": 4
+      }
+    },
+    {
+      "id": "3_5_baseline_english",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "baseline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 36,
+        "eng_2": 6,
+        "eng_3": 5,
+        "eng_4": 8,
+        "eng_5": 3,
+        "eng_6": 1,
+        "eng_7": 3,
+        "eng_8": 10,
+        "eng_9": 6,
+        "eng_10": 3
+      }
+    },
+    {
+      "id": "3_5_midline_bangla",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "midline",
+      "subject": "bangla",
+      "scores": {
+        "bn_1": 27,
+        "bn_2": 9,
+        "bn_3": 8,
+        "bn_4": 8,
+        "bn_5": 4,
+        "bn_6": 1,
+        "bn_7": 4,
+        "bn_8": 9,
+        "bn_9": 4,
+        "bn_10": 5
+      }
+    },
+    {
+      "id": "3_5_midline_math",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "midline",
+      "subject": "math",
+      "scores": {
+        "math_1": 10,
+        "math_2": 9,
+        "math_3": 4,
+        "math_4": 13,
+        "math_5": 13,
+        "math_6": 7,
+        "math_7": 4,
+        "math_8": 9,
+        "math_9": 8,
+        "math_10": 5
+      }
+    },
+    {
+      "id": "3_5_midline_english",
+      "schoolId": "school",
+      "studentId": "3_5",
+      "classId": 3,
+      "roll": 5,
+      "phase": "midline",
+      "subject": "english",
+      "scores": {
+        "eng_1": 45,
+        "eng_2": 8,
+        "eng_3": 8,
+        "eng_4": 8,
+        "eng_5": 4,
+        "eng_6": 1,
+        "eng_7": 4,
+        "eng_8": 10,
+        "eng_9": 8,
+        "eng_10": 4
+      }
+    }
+  ]
+}

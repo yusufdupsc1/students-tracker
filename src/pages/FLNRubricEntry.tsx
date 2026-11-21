@@ -18,34 +18,43 @@ interface SubTaskDef {
   maxScore: number
 }
 
-const SUBTASKS_BANGLA: SubTaskDef[] = [
+export const SUBTASKS_BANGLA: SubTaskDef[] = [
   { key: 'বর্ণ-ধ্বনি শনাক্তকরণ', label: 'বর্ণ-ধ্বনি শনাক্তকরণ', maxScore: 100 },
   { key: 'পরিচিত শব্দ পঠন', label: 'পরিচিত শব্দ পঠন', maxScore: 10 },
-  { key: 'নন-ওয়ার্ড/ডিকোডিং', label: 'নন-ওয়ার্ড ডিকোডিং', maxScore: 10 },
+  { key: 'নন-ওয়ার্ড ডিকোডিং', label: 'নন-ওয়ার্ড ডিকোডিং', maxScore: 10 },
   { key: 'মৌখিক সাবলীলতা (cwpm)', label: 'মৌখিক সাবলীলতা (cwpm)', maxScore: 60 },
   { key: 'পঠন-বোধগম্যতা', label: 'পঠন-বোধগম্যতা', maxScore: 5 },
   { key: 'শ্রবণ-বোধগম্যতা (0/1)', label: 'শ্রবণ-বোধগম্যতা', maxScore: 1 },
-  { key: 'শব্দভান্ডার', label: 'শব্দভান্ডার', maxScore: 5 }
+  { key: 'শব্দভান্ডার', label: 'শব্দভান্ডার', maxScore: 5 },
+  { key: 'তুক লিখন', label: 'তুক লিখন (Copy Writing)', maxScore: 10 },
+  { key: 'বাক্য গঠন', label: 'বাক্য গঠন', maxScore: 5 },
+  { key: 'কবিতা পাঠ', label: 'কবিতা পাঠ', maxScore: 5 }
 ]
 
-const SUBTASKS_MATH: SubTaskDef[] = [
+export const SUBTASKS_MATH: SubTaskDef[] = [
   { key: 'সংখ্যা শনাক্তকরণ', label: 'সংখ্যা শনাক্তকরণ', maxScore: 20 },
   { key: 'সংখ্যার তুলনা', label: 'সংখ্যার তুলনা', maxScore: 10 },
-  { key: 'অনুপস্থিত সংখ্যা/প্যাটার্ন', label: 'অনুপস্থিত প্যাটার্ন', maxScore: 5 },
-  { key: 'যোগ', label: 'যোগ দক্ষতা', maxScore: 15 },
-  { key: 'বিয়োগ', label: 'বিয়োগ দক্ষতা', maxScore: 15 },
+  { key: 'অনুপস্থিত সংখ্যা/প্যাটার্ন', label: 'অনুপস্থিত সংখ্যা/প্যাটার্ন', maxScore: 5 },
+  { key: 'যোগ দক্ষতা', label: 'যোগ দক্ষতা', maxScore: 15 },
+  { key: 'বিয়োগ দক্ষতা', label: 'বিয়োগ দক্ষতা', maxScore: 15 },
   { key: 'স্থানীয় মান', label: 'স্থানীয় মান', maxScore: 8 },
-  { key: 'শব্দ সমস্যা', label: 'শব্দ সমস্যা/সমাধান', maxScore: 5 }
+  { key: 'শব্দ সমস্যা', label: 'শব্দ সমস্যা/সমাধান', maxScore: 5 },
+  { key: 'গুণন দক্ষতা', label: 'গুণন দক্ষতা', maxScore: 10 },
+  { key: 'ভাগ দক্ষতা', label: 'ভাগ দক্ষতা', maxScore: 10 },
+  { key: 'জ্যামিতি আকার শনাক্তকরণ', label: 'জ্যামিতি আকার শনাক্তকরণ', maxScore: 5 }
 ]
 
-const SUBTASKS_ENGLISH: SubTaskDef[] = [
+export const SUBTASKS_ENGLISH: SubTaskDef[] = [
   { key: 'Letter Knowledge', label: 'Letter Knowledge', maxScore: 52 },
   { key: 'Familiar Word Reading', label: 'Familiar Words', maxScore: 10 },
   { key: 'Nonword Reading', label: 'Nonword Reading', maxScore: 10 },
   { key: 'Oral Reading Fluency (cwpm)', label: 'Oral Fluency (cwpm)', maxScore: 50 },
   { key: 'Reading Comprehension', label: 'Reading Comprehension', maxScore: 5 },
   { key: 'Listening Comprehension (0/1)', label: 'Listening Comp', maxScore: 1 },
-  { key: 'Vocabulary', label: 'Vocabulary', maxScore: 5 }
+  { key: 'Vocabulary', label: 'Vocabulary', maxScore: 5 },
+  { key: 'Letter Sound Knowledge', label: 'Letter Sound Knowledge', maxScore: 26 },
+  { key: 'Spelling', label: 'Spelling', maxScore: 10 },
+  { key: 'Sentence Reading', label: 'Sentence Reading', maxScore: 5 }
 ]
 
 const CLASS_NAMES = [

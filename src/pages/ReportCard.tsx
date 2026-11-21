@@ -17,7 +17,7 @@ import {
 } from '../lib/calculations'
 import { useAuth } from '../contexts/AuthContext'
 import { validateBdPhone } from '../lib/phone'
-import type { Student, ClassConfig, GradingScaleRow, School, TermKey } from '../types'
+import type { Student, ClassConfig, GradingScaleRow, School, TermKey, FLNPhaseRecord } from '../types'
 import {
   TrophyIcon,
   AwardIcon,
@@ -27,8 +27,10 @@ import {
   CopyIcon,
   ProgressIcon,
   StarIcon,
-  CloseIcon
+  CloseIcon,
+  SparklesIcon
 } from '../components/Icons'
+import { SUBTASKS_BANGLA, SUBTASKS_MATH, SUBTASKS_ENGLISH } from './FLNRubricEntry'
 
 function subjectRow(
   name: string,
@@ -107,7 +109,8 @@ function ReportCardView({
   scale,
   school,
   rank,
-  term = 'term1'
+  term = 'term1',
+  flnRecords
 }: {
   student: Student
   classConfig: ClassConfig
@@ -115,6 +118,7 @@ function ReportCardView({
   school: School
   rank?: number
   term?: 'term1' | 'term2' | 'term3' | 'annual'
+  flnRecords: FLNPhaseRecord[]
 }) {
   const active = getActiveSubjects(classConfig)
   const isAnnual = term === 'annual'
@@ -385,6 +389,80 @@ function ReportCardView({
         </div>
       </div>
 
+      {/* FLN Rubric Skills Section */}
+      <div className="mt-2 border border-bd-green-200 rounded-lg p-1.5 bg-white">
+        <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs">
+          <SparklesIcon size={12} className="w-3 h-3 text-amber-600 shrink-0" />
+          <span>FLN RUBRIC SKILLS / ফাউন্ডেশনাল লার্সিং রুব্রিক দক্ষতা</span>
+        </div>
+        <div className="mt-1 overflow-x-auto">
+          <table className="w-full text-center border-collapse text-xs">
+            <thead className="bg-bd-green-50 border-b border-bd-green-200">
+              <tr>
+                <th className="px-1 py-1 text-left font-semibold text-slate-700">বিষয় / Subject</th>
+                <th className="px-1 py-1 font-semibold text-slate-700">পর্যায় / Phase</th>
+                <th className="px-1 py-1 font-semibold text-slate-700">দক্ষতা / Skill</th>
+                <th className="px-1 py-1 font-semibold text-slate-700">প্রাপ্ত / Obtained</th>
+                <th className="px-1 py-1 font-semibold text-slate-700">পূর্ণমান / Max</th>
+                <th className="px-1 py-1 font-semibold text-slate-700">প września / %</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {[
+                { subject: 'bangla', label: 'বাংলা' },
+                { subject: 'math', label: 'গণিত' },
+                { subject: 'english', label: 'ইংরেজি' }
+              ].flatMap((subj) =>
+                ['baseline', 'midline', 'endline'].flatMap((phase) => {
+                  const rec = flnRecords.find(
+                    (r) => r.studentId === student.id && r.subject === subj.subject && r.phase === phase
+                  )
+                  const scores = rec?.scores ?? {}
+                  const subjSubtasks =
+                    subj.subject === 'bangla' ? SUBTASKS_BANGLA : subj.subject === 'math' ? SUBTASKS_MATH : SUBTASKS_ENGLISH
+                  return subjSubtasks.map((st) => {
+                    const val = scores[st.key]
+                    const pct = val != null ? ((val / st.maxScore) * 100).toFixed(0) : '—'
+                    const isAtRisk = val != null && (val / st.maxScore) * 100 < 40
+                    return (
+                      <tr key={`${subj.subject}-${phase}-${st.key}`} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-1 py-1 text-left text-xs font-medium text-gray-800">
+                          {subj.label}
+                        </td>
+                        <td className="px-1 py-1 text-xs text-slate-600">
+                          {phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'}
+                        </td>
+                        <td className="px-1 py-1 text-left text-xs text-gray-700">{st.label}</td>
+                        <td className="px-1 py-1 text-xs font-bold">
+                          {val == null ? '—' : val}
+                        </td>
+                        <td className="px-1 py-1 text-xs text-slate-500">{st.maxScore}</td>
+                        <td className="px-1 py-1 text-xs">
+                          <span
+                            className={`font-semibold ${
+                              val == null
+                                ? 'text-gray-400'
+                                : isAtRisk
+                                ? 'text-rose-700 font-bold'
+                                : 'text-bd-green-700 font-bold'
+                            }`}
+                          >
+                            {val == null ? '—' : `${pct}%`}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-[10px] text-gray-500 text-center">
+          লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত tříক্ষণ প্রয়োজন) • সবুজ → কাটঅফ উপরে
+        </p>
+      </div>
+
       {/* Grading Scale Legend Table (v9 A4) */}
       <div tabIndex={0} role="region" aria-label="অফিসিয়াল গ্রেড স্কেল নির্দেশিকা" className="mt-2 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-xs text-slate-700">
         <div className="font-bold text-slate-800 mb-0.5 flex items-center gap-1 text-xs">
@@ -485,6 +563,10 @@ export default function ReportCard() {
     [schoolId]
   )
   const school = useLiveQuery(() => db.school.get('school'))
+  const flnRecords = useLiveQuery(
+    () => schoolId ? db.flnPhases.where('schoolId').equals(schoolId).toArray() : db.flnPhases.toArray(),
+    [schoolId]
+  )
 
   const sorted = useMemo(
     () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
@@ -902,6 +984,7 @@ export default function ReportCard() {
             school={school as School}
             rank={ranks[s.id]}
             term={term}
+            flnRecords={flnRecords ?? []}
           />
         ))}
         {visible.length === 0 && (

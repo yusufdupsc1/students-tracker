@@ -81,7 +81,12 @@ export default function Landing() {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           {/* Top bar */}
           <nav className="flex items-center justify-between py-6">
-            <AppLogo size={42} theme="light" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AppLogo size={42} theme="light" />
+              <span className="font-heading font-bold tracking-tight text-white text-[18px] sm:text-[20px] leading-none">
+                Students Management System
+              </span>
+            </div>
             <div className="hidden sm:flex items-center gap-2">
               <Link to="/login" className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors">
                 লগইন
@@ -251,7 +256,7 @@ export default function Landing() {
       {/* Footer — minimal, professional */}
       <footer className="border-t border-gray-100 py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} বেজখণ্ড স্কুল ট্র্যাকার — ওপেন সোর্স • MIT • অফলাইন PWA</p>
+          <p>© {new Date().getFullYear()} Students Management System — ওপেন সোর্স • MIT • অফলাইন PWA</p>
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-2">
               <span className="w-2 h-2 bg-emerald-500 rounded-full" />

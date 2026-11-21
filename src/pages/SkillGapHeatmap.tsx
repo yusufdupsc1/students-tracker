@@ -1,9 +1,9 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
-import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon, DataEntryIcon } from '../components/Icons'
+import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon } from '../components/Icons'
 import type { FLNPhaseRecord } from '../types'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
@@ -60,14 +60,16 @@ const CLASS_NAMES = [
 export default function SkillGapHeatmap() {
   const { profile } = useAuth()
   const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-  const [activeSubject, setActiveSubject] = useState<SubjectTab>('bangla')
-  const [phase, setPhase] = useState<'baseline' | 'midline' | 'endline'>('baseline')
-  const [cutoff, setCutoff] = useState<number>(40) // Default 40% cutoff from Settings!B66
-  const [entryMode, setEntryMode] = useState<boolean>(false)
-  const [selectedClassId, setSelectedClassId] = useState<number | null>(null)
-  const [edits, setEdits] = useState<Record<string, Record<string, number>>>({})
-  const [saving, setSaving] = useState<boolean>(false)
-  const [saved, setSaved] = useState<boolean>(false)
+  const [searchParams] = useSearchParams()
+  const [activeSubject, setActiveSubject] = useState<SubjectTab>(() => {
+    const v = searchParams.get('subject')
+    return v === 'bangla' || v === 'math' || v === 'english' ? v : 'bangla'
+  })
+  const [phase, setPhase] = useState<'baseline' | 'midline' | 'endline'>(() => {
+    const v = searchParams.get('phase')
+    return v === 'baseline' || v === 'midline' || v === 'endline' ? v : 'baseline'
+  })
+  const [cutoff, setCutoff] = useState<number>(40)
 
   const school = useLiveQuery(() => db.school.get('school'))
   const students = useLiveQuery(
@@ -89,7 +91,7 @@ export default function SkillGapHeatmap() {
     return SUBTASKS_ENGLISH
   }, [activeSubject])
 
-  // Compute at-risk % per class per subtask
+  // Compute at-risk % per class per subtask from saved FLN rubric records
   const heatmapData = useMemo(() => {
     if (!students) return []
 
@@ -100,10 +102,10 @@ export default function SkillGapHeatmap() {
       const recordsForClass = (flnRecords ?? []).filter(
         (r) => r.classId === cls.id && r.subject === activeSubject && r.phase === phase
       )
-      const recordMap = new Map<number, FLNPhaseRecord>()
-      recordsForClass.forEach((r) => recordMap.set(r.roll, r))
+      const recordMap = new Map<string, FLNPhaseRecord>()
+      recordsForClass.forEach((r) => recordMap.set(`${r.studentId}`, r))
 
-      // Fallback: if no FLN granular record yet, derive baseline at-risk from MTR & Term 1 marks
+      // Fallback: derive baseline at-risk from MTR & Term 1 marks when no FLN record
       const mtrSkillKey = activeSubject === 'bangla' ? 'banglaReading' : activeSubject === 'math' ? 'mathFourRules' : 'englishReading'
       const clsMtr = (mtrRecords ?? []).filter((r) => r.classId === cls.id)
       const mtrMap = new Map<number, string>()
@@ -117,8 +119,8 @@ export default function SkillGapHeatmap() {
         let evaluated = 0
 
         for (const s of clsStudents) {
-          const rec = recordMap.get(s.roll)
-          if (rec && rec.scores[st.key] != null) {
+          const rec = recordMap.get(s.id)
+          if (rec && rec.scores && rec.scores[st.key] != null) {
             evaluated++
             const score = rec.scores[st.key]!
             const pct = (score / st.maxScore) * 100
@@ -155,55 +157,6 @@ export default function SkillGapHeatmap() {
       }
     })
   }, [students, flnRecords, mtrRecords, activeSubject, phase, cutoff, subtasks])
-
-  // Pre-populate edits from saved FLN rubric records for the selected class/subject/phase
-  useEffect(() => {
-    const next: Record<string, Record<string, number>> = {}
-    if (selectedClassId && students && flnRecords) {
-      const clsStudents = students.filter((s) => s.classId === selectedClassId)
-      for (const s of clsStudents) {
-        const id = `${selectedClassId}_${s.roll}_${phase}_${activeSubject}`
-        const rec = (flnRecords ?? []).find((r) => r.id === id)
-        if (rec && rec.scores) {
-          next[s.id] = {}
-          for (const [k, v] of Object.entries(rec.scores)) {
-            if (v != null) next[s.id]![k] = v
-          }
-        }
-      }
-    }
-    setEdits(next)
-  }, [selectedClassId, students, flnRecords, activeSubject, phase])
-
-  async function saveAllScores() {
-    if (!selectedClassId || !students || !schoolId) return
-    setSaving(true)
-    const clsStudents = students.filter((s) => s.classId === selectedClassId)
-    for (const s of clsStudents) {
-      const studentEdits = edits[s.id]
-      if (!studentEdits || Object.keys(studentEdits).length === 0) continue
-      const id = `${selectedClassId}_${s.roll}_${phase}_${activeSubject}`
-      const existing = (flnRecords ?? []).find((r) => r.id === id)
-      const scores: Record<string, number | null> = { ...(existing?.scores ?? {}) }
-      for (const [k, v] of Object.entries(studentEdits)) {
-        scores[k] = v
-      }
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId: selectedClassId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      })
-    }
-    setSaving(false)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
-  }
 
   // School aggregate averages
   const schoolAggregates = useMemo(() => {
@@ -251,6 +204,9 @@ export default function SkillGapHeatmap() {
     return 'bg-emerald-100 text-emerald-800 font-medium'
   }
 
+  const subjectLabel = activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'
+  const phaseLabel = phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'
+
   return (
     <div className="skill-gap-print-page space-y-4 print:space-y-2">
       {/* Header */}
@@ -267,13 +223,13 @@ export default function SkillGapHeatmap() {
             {school?.name || 'বিদ্যালয়'} • প্রতিটি সাব-টাস্কে কত% শিক্ষার্থী ঝুঁকিপূর্ণ (at-risk) অঞ্চলে রয়েছে — সরাসরি রিমিডিয়াল ইন্টারভেনশন গাইড।
           </p>
         </div>
-        <div className="flex items-center gap-2 no-print">
+        <div className="flex items-center gap-2">
           <Link
             to="/app/data-entry"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
           >
             <ArrowLeftIcon className="w-4 h-4 text-gray-500" />
-            <span>ডেটা এন্ট্রি কনসোল</span>
+            <span>এন্ট্রি ককপিটে যান</span>
           </Link>
           <button
             onClick={() => window.print()}
@@ -282,29 +238,8 @@ export default function SkillGapHeatmap() {
             <PrinterIcon className="w-4 h-4" />
             <span>হিটম্যাপ প্রিন্ট করুন</span>
           </button>
-          <button
-            onClick={() => setEntryMode(!entryMode)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-xl shadow-sm transition-all border ${
-              entryMode
-                ? 'bg-bd-green-900 text-white border-bd-green-900 hover:bg-bd-green-800 animate-pulse'
-                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <DataEntryIcon className="w-4 h-4" />
-            <span>{entryMode ? 'হিটম্যাপে ফিরে যান' : 'নম্বর এন্ট্রি করুন'}</span>
-          </button>
         </div>
       </div>
-
-      {/* Entry Mode Active Banner */}
-      {entryMode && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-bd-green-50 border border-bd-green-200 rounded-xl mb-4 no-print animate-pulse">
-          <DataEntryIcon className="w-5 h-5 text-bd-green-700" />
-          <span className="text-sm font-bold text-bd-green-800">
-            নম্বর এন্ট্রি মোড সক্রিয় — শ্রেণি নির্বাচন করে শিক্ষার্থীদের রুব্রিক নম্বর লিখুন
-          </span>
-        </div>
-      )}
 
       {/* Print-Only Official Header Banner */}
       <div className="hidden print:block border-b border-gray-300 pb-1.5 mb-1.5">
@@ -318,9 +253,9 @@ export default function SkillGapHeatmap() {
           </div>
         </div>
         <div className="flex items-center gap-2.5 text-[10.5px] text-gray-600 mt-0.5">
-          <span>বিষয়: <b className="text-gray-900">{activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'}</b></span>
+          <span>বিষয়: <b className="text-gray-900">{subjectLabel}</b></span>
           <span>•</span>
-          <span>পর্যায়: <b className="text-gray-900">{phase === 'baseline' ? '১ম (বেইজলাইন)' : phase === 'midline' ? '২য় (মিডলাইন)' : '৩য় (এন্ডলাইন)'}</b></span>
+          <span>পর্যায়: <b className="text-gray-900">{phaseLabel}</b></span>
           <span>•</span>
           <span>কাটঅফ: <b className="text-gray-900">&lt; {toBn(cutoff)}%</b></span>
           <span>•</span>
@@ -533,160 +468,27 @@ export default function SkillGapHeatmap() {
         </div>
       </div>
 
-      {/* Rubric Data Entry Section */}
-      {entryMode && (
-        <div className="glass-card border-2 border-bd-green-300 bg-bd-green-50/60 rounded-2xl p-5 sm:p-6 shadow-lg shadow-bd-green-200/50 print:hidden">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-sm sm:text-base font-heading font-bold text-bd-green-900">
-                রুব্রিক নম্বর এন্ট্রি — {activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'}
-              </h2>
-              <p className="text-xs text-gray-600 mt-0.5">
-                শ্রেণি,{phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'} পর্যায়ের mỗi শিক্ষার্থীর সাব-টাস্কwise নম্বর লিখুন। কাটঅফ: <b>{cutoff}%</b>
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedClassId ?? ''}
-                onChange={(e) => setSelectedClassId(e.target.value ? Number(e.target.value) : null)}
-                className="glass-input px-3.5 py-2.5 rounded-xl text-sm font-medium border-bd-green-400 bg-white"
-                aria-label="শ্রেণি বাছুন"
-              >
-                <option value="">শ্রেণি বেছে নিন</option>
-                {CLASS_NAMES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.id})
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={saveAllScores}
-                disabled={saving || !selectedClassId || Object.keys(edits).length === 0}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                  saving || !selectedClassId || Object.keys(edits).length === 0
-                    ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
-                    : 'bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15'
-                }`}
-              >
-                {saving ? 'সংরক্ষণ হচ্ছে…' : selectedClassId ? 'সব নম্বর সংরক্ষণ করুন' : ''}
-              </button>
-              {saved && (
-                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                  <CheckCircleIcon size={12} /> সংরক্ষিত
-                </span>
-              )}
-            </div>
-          </div>
-
-          {selectedClassId && students ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-center border-collapse text-sm border border-gray-200 rounded-xl overflow-hidden">
-                <thead className="bg-bd-green-800 text-white">
-                  <tr>
-                    <th className="py-2.5 px-3 text-left font-semibold">শিক্ষার্থী (রোল)</th>
-                    {subtasks.map((st) => (
-                      <th key={st.key} className="py-2.5 px-2 font-semibold print:text-[9px]">
-                        <div className="text-[11px]">{st.label}</div>
-                        <div className="text-[10px] opacity-80 mt-0.5">↻{st.maxScore}</div>
-                      </th>
-                    ))}
-                    <th className="py-2.5 px-2 font-semibold">মোট</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {students
-                    .filter((s) => s.classId === selectedClassId)
-                    .sort((a, b) => (a.roll || 0) - (b.roll || 0))
-                    .map((s) => {
-                      const studentEdits = edits[s.id] ?? {}
-                      const subtaskRows = subtasks.map((st) => {
-                        const val = studentEdits[st.key] ?? ''
-                        return (
-                          <td key={st.key} className="py-2 px-2">
-                            <input
-                              type="number"
-                              min={0}
-                              max={st.maxScore}
-                              step={1}
-                              value={val}
-                              onChange={(e) => {
-                                const v = Number(e.target.value)
-                                setEdits((prev) => {
-                                  const byStudent = { ...(prev[s.id] ?? {}) }
-                                  if (e.target.value === '') {
-                                    delete byStudent[st.key]
-                                  } else {
-                                    byStudent[st.key] = Math.min(Math.max(v, 0), st.maxScore)
-                                  }
-                                  return { ...prev, [s.id]: byStudent }
-                                })
-                              }}
-                              className="w-full px-1.5 py-1 text-xs text-center rounded border border-gray-300 focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none"
-                              aria-label={`${s.name} — ${st.label}`}
-                            />
-                          </td>
-                        )
-                      })
-                      const total = Object.values(studentEdits).reduce((a, b) => a + b, 0)
-                      return (
-                        <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="py-2 px-3 text-left font-medium text-gray-900">
-                            <div>{s.name}</div>
-                            <div className="text-[11px] text-gray-500">রোল {s.roll}</div>
-                          </td>
-                          {subtaskRows}
-                          <td className="py-2 px-2 font-bold text-bd-green-800 bg-gray-50">{total}</td>
-                        </tr>
-                      )
-                    })}
-                </tbody>
-              </table>
-              {students.filter((s) => s.classId === selectedClassId).length === 0 && (
-                <div className="mt-6 flex flex-col items-center justify-center text-center">
-                  <AlertCircleIcon className="w-8 h-8 text-amber-500 mb-2" />
-                  <p className="text-sm font-medium text-gray-600 mb-2">
-                    এই শ্রেণিতে কোনো শিক্ষার্থী নেই।
-                  </p>
-                  <Link
-                    to="/app/data-entry"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-bd-green-700 bg-bd-green-100 rounded-lg border border-bd-green-200 hover:bg-bd-green-200 transition-all"
-                  >
-                    <ArrowLeftIcon className="w-3 h-3" />
-                    ডেটা এন্ট্রি কনসোলে যোগ করুন
-                  </Link>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="mt-8 flex flex-col items-center justify-center text-center">
-              <DataEntryIcon className="w-12 h-12 text-gray-300 mb-2" />
-              <p className="text-sm font-medium text-gray-600 mb-2">
-                উপরে একটি শ্রেণি নির্বাচন করুন যাতে শিক্ষার্থীদের নম্বর এন্ট্রি করতে পারেন।
-              </p>
-              <Link
-                to="/app/data-entry"
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-bd-green-700 bg-bd-green-100 rounded-lg border border-bd-green-200 hover:bg-bd-green-200 transition-all"
-              >
-                <ArrowLeftIcon className="w-3 h-3" />
-                ডেটা এন্ট্রি কনসোলে যান
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* No Students Guidance */}
-      {!students || students.length === 0 && !entryMode && (
-        <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-4 no-print">
+      {/* Entry Guidance - direct users to cockpit */}
+      {!students || students.length === 0 ? (
+        <div className="no-print flex items-center gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-4">
           <AlertCircleIcon className="w-4 h-4 text-amber-600" />
-          <span className="text-sm text-amber-700">
-            ডাটাবেসে কোনো শিক্ষার্থী নেই। এন্ট্রি শুরু করার আগে <Link to="/app/data-entry" className="text-amber-600 underline">ডেটা এন্ট্রি কনসোলে শিক্ষার্থী যোগ করুন</Link>।
-          </span>
+          <div>
+            <p className="text-sm font-medium text-amber-700 mb-1">
+              ডাটাবেসে কোনো শিক্ষার্থী নেই। প্রথমে শিক্ষার্থী যোগ করুন, তারপর নম্বর এন্ট্রি করুন।
+            </p>
+            <Link
+              to="/app/data-entry"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-amber-600 bg-amber-100 rounded-lg border border-amber-200 hover:bg-amber-200 transition-all"
+            >
+              <ArrowLeftIcon className="w-3 h-3" />
+              ডেটা এন্ট্রি ককপিটে যান
+            </Link>
+          </div>
         </div>
-      )}
+      ) : null}
 
       <div className="mt-2 text-xs text-gray-400 text-center print:hidden">
-        ডেটা লোকাল IndexedDB-তে সংরক্ষিত — হিটম্যাপ ও রিপোর্ট কার্ডে সঙ্গে সঙ্গে প্রতিফলিত হবে।
+        নম্বর এন্ট্রি করতে <Link to="/app/data-entry" className="text-bd-green-700 underline">এন্ট্রি ককপিটে যান</Link> — সংরক্ষিত রুব্রিক নম্বর স্কিল-গ্যাপ হিটম্যাপ ও রিপোর্ট কার্ডে সঙ্গে সঙ্গে প্রতিফলিত হবে।
       </div>
     </div>
   )

@@ -5,6 +5,8 @@ import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
 import { getActiveSubjects } from '../lib/calculations'
 import type { ClassConfig, TermKey, FLNPhase } from '../types'
+
+type SubjectTab = 'bangla' | 'math' | 'english'
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -19,6 +21,42 @@ import {
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
 function toBn(n: number | string): string {
   return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+}
+
+const SUBTASKS_BANGLA: { key: string; label: string; maxScore: number }[] = [
+  { key: 'বর্ণ-ধ্বনি শনাক্তকরণ', label: 'বর্ণ-ধ্বনি শনাক্তকরণ', maxScore: 100 },
+  { key: 'পরিচিত শব্দ পঠন', label: 'পরিচিত শব্দ পঠন', maxScore: 10 },
+  { key: 'নন-ওয়ার্ড/ডিকোডিং', label: 'নন-ওয়ার্ড ডিকোডিং', maxScore: 10 },
+  { key: 'মৌখিক সাবলীলতা (cwpm)', label: 'মৌখিক সাবলীলতা (cwpm)', maxScore: 60 },
+  { key: 'পঠন-বোধগম্যতা', label: 'পঠন-বোধগম্যতা', maxScore: 5 },
+  { key: 'শ্রবণ-বোধগম্যতা (0/1)', label: 'শ্রবণ-বোধগম্যতা', maxScore: 1 },
+  { key: 'শব্দভান্ডার', label: 'শব্দভান্ডার', maxScore: 5 }
+]
+
+const SUBTASKS_MATH: { key: string; label: string; maxScore: number }[] = [
+  { key: 'সংখ্যা শনাক্তকরণ', label: 'সংখ্যা শনাক্তকরণ', maxScore: 20 },
+  { key: 'সংখ্যার তুলনা', label: 'সংখ্যার তুলনা', maxScore: 10 },
+  { key: 'অনুপস্থিত সংখ্যা/প্যাটার্ন', label: 'অনুপস্থিত প্যাটার্ন', maxScore: 5 },
+  { key: 'যোগ', label: 'যোগ দক্ষতা', maxScore: 15 },
+  { key: 'বিয়োগ', label: 'বিয়োগ দক্ষতা', maxScore: 15 },
+  { key: 'স্থানীয় মান', label: 'স্থানীয় মান', maxScore: 8 },
+  { key: 'শব্দ সমস্যা', label: 'শব্দ সমস্যা/সমাধান', maxScore: 5 }
+]
+
+const SUBTASKS_ENGLISH: { key: string; label: string; maxScore: number }[] = [
+  { key: 'Letter Knowledge', label: 'Letter Knowledge', maxScore: 52 },
+  { key: 'Familiar Word Reading', label: 'Familiar Words', maxScore: 10 },
+  { key: 'Nonword Reading', label: 'Nonword Reading', maxScore: 10 },
+  { key: 'Oral Reading Fluency (cwpm)', label: 'Oral Fluency (cwpm)', maxScore: 50 },
+  { key: 'Reading Comprehension', label: 'Reading Comprehension', maxScore: 5 },
+  { key: 'Listening Comprehension (0/1)', label: 'Listening Comp', maxScore: 1 },
+  { key: 'Vocabulary', label: 'Vocabulary', maxScore: 5 }
+]
+
+function subtasksFor(subject: SubjectTab) {
+  if (subject === 'bangla') return SUBTASKS_BANGLA
+  if (subject === 'math') return SUBTASKS_MATH
+  return SUBTASKS_ENGLISH
 }
 
 interface EntryTask {
@@ -105,39 +143,41 @@ export default function DataEntryConsole() {
         }
       }
 
-      // FLN MTR Assessment completion
-      const computeMtrTask = (phase: FLNPhase, title: string, sheet: string): EntryTask => {
-        const clsMtr = (mtrRecords ?? []).filter((r) => r.classId === cls.id && (r.phase === phase || (!r.phase && phase === 'baseline')))
+      // FLN Rubric Assessment completion - links to dedicated rubric entry page
+      const computeFlntask = (phase: FLNPhase, title: string, subject: SubjectTab, sheet: string): EntryTask => {
+        const clsFlN = (flnPhases ?? []).filter((r) => r.classId === cls.id && r.subject === subject && (r.phase === phase || (!r.phase && phase === 'baseline')))
         let assessed = 0
-        const expectedSkills = clsStudents.length * 3 // 3 skills: bangla, math, english
+        const subtaskCount = subtasksFor(subject).length
+        const expectedSkills = clsStudents.length * subtaskCount
         if (expectedSkills === 0) {
           return {
-            id: `mtr_${cls.id}_${phase}`,
+            id: `fln_${cls.id}_${phase}_${subject}`,
             title,
             category: 'fln',
             phase,
             sheetName: sheet,
             percent: 0,
             status: 'not_started',
-            actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+            actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`
           }
         }
-        for (const r of clsMtr) {
-          if (r.banglaReading !== 'unassessed') assessed++
-          if (r.mathFourRules !== 'unassessed') assessed++
-          if (r.englishReading !== 'unassessed') assessed++
+        for (const r of clsFlN) {
+          const scores = r.scores ?? {}
+          for (const st of subtasksFor(subject)) {
+            if (scores[st.key] != null) assessed++
+          }
         }
         const pct = Math.round((assessed / expectedSkills) * 100)
         const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
         return {
-          id: `mtr_${cls.id}_${phase}`,
+          id: `fln_${cls.id}_${phase}_${subject}`,
           title,
           category: 'fln',
           phase,
           sheetName: sheet,
           percent: pct,
           status,
-          actionUrl: `/app/mtr?classId=${cls.id}&phase=${phase}`
+          actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`
         }
       }
 
@@ -145,9 +185,15 @@ export default function DataEntryConsole() {
         computeAcademicTerm('term1', 'একাডেমিক ১ম প্রান্তিক মূল্যায়ন', cls.name),
         computeAcademicTerm('term2', 'একাডেমিক ২য় প্রান্তিক মূল্যায়ন', `২য় ${cls.name}`),
         computeAcademicTerm('term3', 'একাডেমিক ৩য় প্রান্তিক মূল্যায়ন', `৩য় ${cls.name}`),
-        computeMtrTask('baseline', 'FLN ডায়াগনস্টিক: বেইজলাইন মূল্যায়ন', `বাংলা রুব্রিক ${cls.name}`),
-        computeMtrTask('midline', 'FLN ডায়াগনস্টিক: মিডলাইন মূল্যায়ন', `মিড বাংলা রুব্রিক ${cls.name}`),
-        computeMtrTask('endline', 'FLN ডায়াগনস্টিক: এন্ডলাইন মূল্যায়ন', `এন্ড বাংলা রুব্রিক ${cls.name}`)
+        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক বেইজলাইন ${cls.name}`),
+        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক মিডলাইন ${cls.name}`),
+        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক এন্ডলাইন ${cls.name}`),
+        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — গণিত', 'math', `গণিত রুব্রিক বেইজলাইন ${cls.name}`),
+        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — গণিত', 'math', `গণিত রুব্রিক মিডলাইন ${cls.name}`),
+        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — গণিত', 'math', `গণিত রুব্রিক এন্ডলাইন ${cls.name}`),
+        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক বেইজলাইন ${cls.name}`),
+        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক মিডলাইন ${cls.name}`),
+        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক এন্ডলাইন ${cls.name}`)
       ]
 
       const overallPct = tasks.length ? Math.round(tasks.reduce((acc, t) => acc + t.percent, 0) / tasks.length) : 0

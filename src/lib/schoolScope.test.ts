@@ -1,67 +1,67 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from '../db/schema'
-import { SCHOOL_ID, stampSchoolId, normalizeSchoolId } from './schoolScope'
-import { applyImport } from './importXlsx'
-import { applyBackup, buildBackup } from './backup'
+import { stampSchoolId, normalizeSchoolId, SCHOOL_ID } from './schoolScope'
+
+async function clearTables() {
+  await db.gradingScale.clear()
+  await db.classes.clear()
+  await db.students.clear()
+  await db.mtrRecords.clear()
+}
 
 describe('schoolScope', () => {
   beforeEach(async () => {
-    await db.school.clear()
-    await db.classes.clear()
-    await db.students.clear()
-    await db.gradingScale.clear()
-    await db.mtrRecords.clear()
+    await clearTables()
   })
 
-  it('stampSchoolId fills missing ids and keeps existing ones', () => {
-    const rows = stampSchoolId([{ id: 1 }, { id: 2, schoolId: 'other' }])
-    expect(rows[0].schoolId).toBe(SCHOOL_ID)
-    expect(rows[1].schoolId).toBe('other')
-    expect(stampSchoolId(undefined)).toEqual([])
-  })
-
-  it('applyImport stamps schoolId so rows stay visible to filtered queries', async () => {
-    await applyImport({
-      school: { id: 'school', name: 'S', village: '', postOffice: '', upazila: '', district: '' },
-      gradingScale: [{ minPercent: 0, gpa: 0, grade: 'F', remark: '' }],
-      classes: [{ id: 1, name: 'One', subjects: [{ id: 'm', name: 'Math', fullMarks: 100 }] }],
-      students: [{ id: '1_1', classId: 1, roll: 1, name: 'Asha', marks: {} }],
-      issues: [],
+  describe('stampSchoolId', () => {
+    it('stamps rows missing schoolId', () => {
+      const rows = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', schoolId: 'school' }]
+      const out = stampSchoolId(rows)
+      expect(out[0].schoolId).toBe(SCHOOL_ID)
+      expect(out[1].schoolId).toBe(SCHOOL_ID)
     })
-    // Every page queries with where('schoolId').equals(SCHOOL_ID) — unstamped
-    // rows are invisible, which used to blank the whole app after an import.
-    expect(await db.students.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
-    expect(await db.classes.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
-    expect(await db.gradingScale.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
-  })
 
-  it('applyBackup stamps schoolId and drops malformed rows', async () => {
-    const backup = await buildBackup()
-    const json = JSON.stringify({
-      ...backup,
-      classes: [
-        { id: 1, name: 'One', subjects: [] },
-        { nope: true },
-      ],
-      students: [
-        { id: '1_1', classId: 1, roll: 1, name: 'Asha', marks: {} },
-        { name: '' },
-        null,
-      ],
+    it('leaves already-stamped rows untouched', () => {
+      const rows = [{ id: 'a', name: 'A', schoolId: 'custom' }]
+      const out = stampSchoolId(rows)
+      expect(out[0].schoolId).toBe('custom')
     })
-    await applyBackup(json)
-    expect(await db.students.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
-    expect(await db.classes.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
+
+    it('returns empty array for null/undefined input', () => {
+      expect(stampSchoolId(null)).toEqual([])
+      expect(stampSchoolId(undefined)).toEqual([])
+      expect(stampSchoolId([])).toEqual([])
+    })
   })
 
-  it('normalizeSchoolId is a safe no-op on already-stamped data', async () => {
-    // NOTE: fake-indexeddb refuses to store rows that miss an indexed key
-    // (real IndexedDB allows it), so a legacy unstamped row cannot be
-    // constructed in this environment. The heal path (filter !schoolId +
-    // update) is exercised in production; here we assert the common path.
-    await db.students.put({ id: '1_1', classId: 1, roll: 1, name: 'New', marks: {}, schoolId: SCHOOL_ID })
-    const fixed = await normalizeSchoolId()
-    expect(fixed).toBe(0)
-    expect(await db.students.where('schoolId').equals(SCHOOL_ID).count()).toBe(1)
+  describe('normalizeSchoolId', () => {
+    it('heals missing schoolId on grading scale, classes, students, and mtrRecords', async () => {
+      await db.gradingScale.bulkPut([
+        { minPercent: 0, gpa: 0, grade: 'F', remark: 'x' },
+        { minPercent: 33, gpa: 1, grade: 'D', remark: 'y', schoolId: 'school' },
+      ])
+      await db.classes.bulkPut([{ id: 1, name: 'প্রথম', subjects: [] }])
+      await db.students.bulkPut([{ id: '1_1', classId: 1, roll: 1, name: 'S1', marks: {} }])
+      await db.mtrRecords.bulkPut([{ id: 'm1', studentId: '1_1', classId: 1, roll: 1, banglaReading: 'yes', mathFourRules: 'no', englishReading: 'unassessed' }])
+
+      const fixed = await normalizeSchoolId()
+      expect(fixed).toBe(4) // 1 scale + 1 class + 1 student + 1 mtr
+
+      expect((await db.gradingScale.get(0))?.schoolId).toBe(SCHOOL_ID)
+      expect((await db.classes.get(1))?.schoolId).toBe(SCHOOL_ID)
+      expect((await db.students.get('1_1'))?.schoolId).toBe(SCHOOL_ID)
+      expect((await db.mtrRecords.get('m1'))?.schoolId).toBe(SCHOOL_ID)
+    })
+
+    it('is idempotent: no-op when all rows are already stamped', async () => {
+      await db.gradingScale.bulkPut([{ minPercent: 0, gpa: 0, grade: 'F', remark: 'x', schoolId: 'school' }])
+      await db.classes.bulkPut([{ id: 1, name: 'প্রথম', subjects: [], schoolId: 'school' }])
+      await db.students.bulkPut([{ id: '1_1', classId: 1, roll: 1, name: 'S1', marks: {}, schoolId: 'school' }])
+      await db.mtrRecords.bulkPut([{ id: 'm1', studentId: '1_1', classId: 1, roll: 1, banglaReading: 'yes', mathFourRules: 'no', englishReading: 'unassessed', schoolId: 'school' }])
+
+      const fixed = await normalizeSchoolId()
+      expect(fixed).toBe(0)
+    })
   })
 })

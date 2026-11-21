@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   getActiveSubjects,
+  getStudentTermMarks,
   calculateTotal,
   calculateAverage,
   lookupGpaAndGrade,
@@ -270,4 +271,87 @@ describe('generateWhatsAppMessage', () => {
     expect(msg).toContain('১তম')
   })
 })
+
+describe('getStudentTermMarks', () => {
+  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
+  const base: Student = { schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: { বাংলা: 10, English: 20 } }
+
+  it('term2/term3 take precedence over legacy marks', () => {
+    const s: Student = { ...base, termMarks: { term2: { বাংলা: 40, English: 40 } } }
+    expect(getStudentTermMarks(s, 'term2')).toEqual({ বাংলা: 40, English: 40 })
+    expect(getStudentTermMarks(s, 'term3')).toEqual({})
+  })
+
+  it('falls back to legacy marks for term1 when no termMarks', () => {
+    expect(getStudentTermMarks(base)).toEqual({ বাংলা: 10, English: 20 })
+    expect(getStudentTermMarks(base, 'term1')).toEqual({ বাংলা: 10, English: 20 })
+  })
+
+  it('returns empty object when nothing defined', () => {
+    expect(getStudentTermMarks({ ...base, marks: {}, termMarks: {} }, 'term2')).toEqual({})
+  })
+})
+
+describe('calculateAnnualSummary edge cases', () => {
+  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
+
+  it('all terms incomplete => Incomplete, termsCompleted 0', () => {
+    const s: Student = {
+      schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: {},
+      termMarks: {
+        term1: { বাংলা: null, English: null },
+        term2: { বাংলা: null, English: null },
+        term3: { বাংলা: null, English: null },
+      },
+    }
+    const summary = calculateAnnualSummary(s, cc, SCALE)
+    expect(summary.result).toBe('Incomplete')
+    expect(summary.termsCompleted).toBe(0)
+    expect(summary.weightedAvgPct).toBe(0)
+  })
+
+  it('mixed complete/incomplete terms => weighted avg over completed terms only', () => {
+    const s: Student = {
+      schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: {},
+      termMarks: {
+        term1: { বাংলা: 40, English: 40 }, // 80%
+        term2: { বাংলা: null, English: null },
+        term3: { বাংলা: 50, English: 50 }, // 100%
+      },
+    }
+    const summary = calculateAnnualSummary(s, cc, SCALE)
+    expect(summary.termsCompleted).toBe(2)
+    expect(summary.weightedAvgPct).toBeCloseTo((80 * 34 + 100 * 33) / 67, 1)
+    expect(summary.result).toBe('Pass')
+  })
+})
+
+describe('calculateAnnualMeritRank attendance tie-break', () => {
+  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
+  const make = (roll: number, pct: number, attendance: number): Student => ({
+    schoolId: 'test', id: `1_${roll}`, classId: 1, roll, name: `S${roll}`, marks: {},
+    termMarks: { term1: { বাংলা: pct / 2, English: pct / 2 } },
+    attendance,
+  })
+
+  it('ranks by weighted avg, ties broken by attendance descending', () => {
+    const s1 = make(1, 80, 90)
+    const s2 = make(2, 80, 100) // same avg, higher attendance -> rank 1
+    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE)
+    expect(ranks['1_2']).toBe(1)
+    expect(ranks['1_1']).toBe(2)
+  })
+})
+
+describe('generateAutoRemarks branches', () => {
+  it('covers A+ / A / B / C-D / F branches', () => {
+    expect(generateAutoRemarks({ grade: 'A+', gpa: 5 })).toContain('মেধা')
+    expect(generateAutoRemarks({ grade: 'A', gpa: 4.5, weakestSubject: 'বাংলা' })).toContain('বাংলা')
+    expect(generateAutoRemarks({ grade: 'B', gpa: 3.5 })).toContain('ভালো')
+    expect(generateAutoRemarks({ grade: 'C', gpa: 2, weakestSubject: 'গণিত' })).toContain('গণিত')
+    expect(generateAutoRemarks({ grade: 'D', gpa: 1 })).toContain('পাস')
+    expect(generateAutoRemarks({ grade: 'F', gpa: 0, weakestSubject: 'English' })).toContain('English')
+  })
+})
+
 

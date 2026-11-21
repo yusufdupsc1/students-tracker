@@ -13,8 +13,11 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
+    "lint:eslint": "eslint src --ext .ts,.tsx",
+    "lint:prettier": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "verify": "npm run typecheck && npm run test && npm run build",
     "qc": "npm run lint && npm run test && npm run build && npm run e2e",
     "gate": "npm run typecheck && npm run test && npm run build && npx playwright test tests/e2e/release-gate.spec.ts tests/e2e/accessibility.spec.ts",
@@ -53,7 +56,15 @@
     "vite": "^5.4.8",
     "vite-plugin-pwa": "^0.20.5",
     "vitest": "^2.1.2",
-    "wait-on": "^8.0.3"
+    "wait-on": "^8.0.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@eslint/js": "^9.15.0",
+    "eslint": "^9.15.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3",
+    "typescript-eslint": "^8.15.0"
   },
   "repository": {
     "type": "git",

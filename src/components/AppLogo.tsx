@@ -173,13 +173,13 @@ export function AppLogo({
     >
       <AppLogoMark size={size} />
       <div className="min-w-0">
-        <h1
+        <div
           className={`font-heading font-bold leading-tight tracking-tight truncate ${
             size >= 44 ? 'text-lg sm:text-xl' : 'text-base'
           } ${isLightText ? 'text-white' : 'text-gray-900'}`}
         >
           {title}
-        </h1>
+        </div>
         {showSubtitle && (
           <p
             className={`text-xs truncate font-medium ${

@@ -1,0 +1,88 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import ReportCard from './ReportCard'
+import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { db } from '../db/schema'
+import * as localAuth from '../lib/localAuth'
+
+function TestWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <MemoryRouter initialEntries={['/app/report-card?classId=1&roll=1']}>
+      <AuthProvider>{children}</AuthProvider>
+    </MemoryRouter>
+  )
+}
+
+vi.mock('../lib/localAuth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/localAuth')>()
+  return {
+    ...actual,
+    loadProfileLocal: vi.fn(),
+    getStoredSession: vi.fn(),
+  }
+})
+
+const loadProfileMock = vi.mocked(localAuth.loadProfileLocal)
+
+async function seedDemo() {
+  await db.school.put({
+    id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '',
+  })
+  await db.classes.bulkPut([
+    { schoolId: 'school', id: 1, name: 'প্রথম', subjects: [{ id: 'bn', name: 'বাংলা', fullMarks: 50 }, { id: 'en', name: 'English', fullMarks: 50 }] },
+  ])
+  await db.gradingScale.bulkPut([
+    { schoolId: 'school', minPercent: 0, gpa: 0, grade: 'F', remark: 'x' },
+    { schoolId: 'school', minPercent: 40, gpa: 2, grade: 'C', remark: 'সন্তোষজনক' },
+    { schoolId: 'school', minPercent: 80, gpa: 5, grade: 'A+', remark: 'অসাধারণ' },
+  ])
+  await db.students.bulkPut([
+    { schoolId: 'school', id: '1_1', classId: 1, roll: 1, name: 'শিক্ষার্থী এক', marks: { বাংলা: 40, English: 40 }, attendance: 90 },
+  ])
+}
+
+describe('ReportCard page', () => {
+  beforeEach(async () => {
+    vi.resetAllMocks()
+    localStorage.clear()
+    await db.school.clear()
+    await db.classes.clear()
+    await db.students.clear()
+    await db.gradingScale.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('renders report card without NaN for a seeded student', async () => {
+    loadProfileMock.mockResolvedValue({
+      id: 'demo', email: 'demo@bejkhonda.edu.bd', full_name: 'Demo', role: 'admin', school_id: 'school',
+      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' }, created_at: 't', updated_at: 't',
+    } as any)
+    await seedDemo()
+    render(<TestWrapper><ReportCard /></TestWrapper>)
+    await waitFor(() => expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument())
+    const body = document.body.innerText
+    expect(body).not.toContain('NaN')
+    expect(screen.getByText(/ডেমো — কাল্পনিক তথ্য/)).toBeInTheDocument()
+  })
+
+  it('blocks WhatsApp send in demo mode (button disabled)', async () => {
+    loadProfileMock.mockResolvedValue({
+      id: 'demo', email: 'demo@bejkhonda.edu.bd', full_name: 'Demo', role: 'admin', school_id: 'school',
+      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' }, created_at: 't', updated_at: 't'},
+    } as any)
+    await seedDemo()
+    render(<TestWrapper><ReportCard /></TestWrapper>)
+    await waitFor(() => expect(screen.getByText(/অভিভাবক বার্তা/)).toBeInTheDocument())
+    const waBtn = screen.getByRole('button', { name: /অভিভাবক বার্তা \(WhatsApp\)/ })
+    fireEvent.click(waBtn)
+    await waitFor(() => {
+      const disabledBtn = screen.getByRole('button', { name: /ডেমো মোডে পাঠানো নিষিদ্ধ/ })
+      expect(disabledBtn).toBeDisabled()
+    })
+  })
+})

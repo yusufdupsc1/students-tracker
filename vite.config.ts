@@ -69,5 +69,17 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{js,ts}'],
     setupFiles: ['src/test/setup.ts'],
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      reportsDirectory: './coverage',
+      include: ['src/lib/**', 'src/contexts/**'],
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 70,
+        statements: 80,
+      },
+    },
   }
 })

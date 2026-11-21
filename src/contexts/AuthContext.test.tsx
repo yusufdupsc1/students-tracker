@@ -5,14 +5,13 @@ import { AuthProvider, useAuth } from './AuthContext'
 import * as localAuth from '../lib/localAuth'
 
 function TestConsumer() {
-  const { user, profile, loading, signIn, signInDemo, signUp, signOut } = useAuth()
+  const { user, profile, loading, signIn, signUp, signOut } = useAuth()
   return (
     <div>
       <div data-testid="user">{user?.email ?? 'none'}</div>
       <div data-testid="profile">{profile?.full_name ?? 'none'}</div>
       <div data-testid="loading">{String(loading)}</div>
       <button data-testid="signin" onClick={() => signIn('a@b.c', 'p')}>signin</button>
-      <button data-testid="signdemo" onClick={signInDemo}>signdemo</button>
       <button data-testid="signup" onClick={() => signUp('a@b.c', 'p', 'N', 'S')}>signup</button>
       <button data-testid="signout" onClick={signOut}>signout</button>
     </div>
@@ -32,7 +31,6 @@ vi.mock('../lib/localAuth', async (importOriginal) => {
   return {
     ...actual,
     signInLocal: vi.fn(),
-    signInDemoLocal: vi.fn(),
     signUpLocal: vi.fn(),
     loadProfileLocal: vi.fn(),
     getStoredSession: vi.fn(),
@@ -81,16 +79,6 @@ describe('AuthContext', () => {
     render(<TestWrapper><TestConsumer /></TestWrapper>)
     fireEvent.click(screen.getByTestId('signin'))
     expect(vi.mocked(localAuth.signInLocal)).toHaveBeenCalledWith('a@b.c', 'p')
-  })
-
-  it('signInDemo can be called twice (idempotent entry point)', async () => {
-    vi.mocked(localAuth.getStoredSession).mockReturnValue(null)
-    vi.mocked(localAuth.signInDemoLocal)
-      .mockResolvedValue({ user: { id: 'u1', email: 'demo@bejkhonda.edu.bd' }, profile: {} as any })
-    render(<TestWrapper><TestConsumer /></TestWrapper>)
-    fireEvent.click(screen.getByTestId('signdemo'))
-    fireEvent.click(screen.getByTestId('signdemo'))
-    expect(vi.mocked(localAuth.signInDemoLocal)).toHaveBeenCalledTimes(2)
   })
 
   it('signOut calls signOutLocal', async () => {

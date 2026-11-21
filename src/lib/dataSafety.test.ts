@@ -6,7 +6,6 @@ import { importJsonFile, MAX_IMPORT_SIZE_BYTES } from './importJson'
 import { importCsvFile } from './importCsv'
 import { captureSnapshot, restoreSnapshot } from '../db/snapshots'
 import { db } from '../db/schema'
-import { DEMO_EMAIL } from './localAuth'
 import type { Student } from '../types'
 
 describe('Data Safety & Privacy Workflows', () => {
@@ -76,29 +75,6 @@ describe('Data Safety & Privacy Workflows', () => {
       const url = buildWhatsAppLink('8801712345678', 'ফলাফল: জিপিএ ৫.০০')
       expect(url).toContain('https://wa.me/8801712345678?text=')
       expect(url).toContain(encodeURIComponent('ফলাফল: জিপিএ ৫.০০'))
-    })
-  })
-
-  describe('2. Demo Mode Message Guardrails & Fallback', () => {
-    it('blocks WhatsApp transmission in demo mode', () => {
-      // Simulates the guard check in ReportCard.tsx
-      const isDemoUser = (email?: string) => email === DEMO_EMAIL
-      expect(isDemoUser(DEMO_EMAIL)).toBe(true)
-      expect(isDemoUser('teacher@school.edu.bd')).toBe(false)
-
-      const canSendMessage = (isDemo: boolean, isPhoneValid: boolean, isConfirmed: boolean, hasConsent: boolean) => {
-        if (isDemo) return false
-        return isPhoneValid && isConfirmed && hasConsent
-      }
-
-      // Demo mode must NEVER allow sending, even if phone, confirmation, and consent are given
-      expect(canSendMessage(true, true, true, true)).toBe(false)
-
-      // In real mode, sending requires all 3 criteria
-      expect(canSendMessage(false, true, true, true)).toBe(true)
-      expect(canSendMessage(false, false, true, true)).toBe(false) // invalid phone
-      expect(canSendMessage(false, true, false, true)).toBe(false) // not confirmed
-      expect(canSendMessage(false, true, true, false)).toBe(false) // no consent
     })
   })
 

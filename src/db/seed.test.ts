@@ -23,7 +23,7 @@ describe('seedDatabase', () => {
     const seeded = await seedDatabase()
     expect(seeded).toBe(true)
     expect(await db.classes.count()).toBe(12)
-    expect(await db.students.count()).toBe(106)
+    expect(await db.students.count()).toBe(0)
     expect(await db.gradingScale.count()).toBe(7)
   }, 15000)
 
@@ -50,7 +50,7 @@ describe('seedDatabase', () => {
     const seeded = await seedDatabase()
     expect(seeded).toBe(true)
     expect(await db.classes.count()).toBe(12)
-    expect(await db.students.count()).toBe(106)
+    expect(await db.students.count()).toBe(0)
     // The teacher's school name must survive the heal, not be reset to default.
     expect((await db.school.get('school'))?.name).toBe('My Real School')
   }, 15000)
@@ -58,6 +58,6 @@ describe('seedDatabase', () => {
   it('does not reseed a healthy database', async () => {
     expect(await seedDatabase()).toBe(true)
     expect(await seedDatabase()).toBe(false)
-    expect(await db.students.count()).toBe(106)
+    expect(await db.students.count()).toBe(0)
   }, 15000)
 })

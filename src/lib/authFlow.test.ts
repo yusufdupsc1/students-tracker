@@ -3,7 +3,6 @@ import { db } from '../db/schema'
 import {
   signUpLocal,
   signInLocal,
-  signInDemoLocal,
   hashPassword,
   clearStoredSession,
   findUserByEmail,
@@ -38,15 +37,6 @@ describe('auth flow (signup -> signin roundtrip)', () => {
     clearStoredSession()
     const { user } = await signInLocal('TEACHER@example.edu.bd', 'secret123')
     expect(user.email).toBe('teacher@example.edu.bd')
-  })
-
-  it('demo login creates the account on first use and is idempotent', async () => {
-    const first = await signInDemoLocal()
-    expect(first.user.email).toBe('demo@bejkhonda.edu.bd')
-    expect(first.profile.school).toBeDefined()
-    clearStoredSession()
-    const second = await signInDemoLocal()
-    expect(second.user.id).toBe(first.user.id)
   })
 
   it('upgrades legacy unsalted hashes on login', async () => {

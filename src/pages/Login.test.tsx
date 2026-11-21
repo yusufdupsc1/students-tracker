@@ -18,7 +18,6 @@ vi.mock('../lib/localAuth', async (importOriginal) => {
   return {
     ...actual,
     signInLocal: vi.fn(),
-    signInDemoLocal: vi.fn(),
     signUpLocal: vi.fn(),
     loadProfileLocal: vi.fn(),
     getStoredSession: vi.fn(),
@@ -28,7 +27,6 @@ vi.mock('../lib/localAuth', async (importOriginal) => {
 })
 
 const signInMock = vi.mocked(localAuth.signInLocal)
-const signInDemoMock = vi.mocked(localAuth.signInDemoLocal)
 
 describe('Login page', () => {
   beforeEach(() => {
@@ -46,7 +44,6 @@ describe('Login page', () => {
     expect(screen.getByLabelText(/ইমেইল/)).toBeInTheDocument()
     expect(screen.getByLabelText(/পাসওয়ার্ড/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /লগইন/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /ডেমো দিয়ে প্রবেশ/ })).toBeInTheDocument()
   })
 
   it('shows Bengali error on empty submit and does not call signIn', async () => {
@@ -69,17 +66,6 @@ describe('Login page', () => {
     fireEvent.click(screen.getByRole('button', { name: /লগইন/ }))
     await new Promise((r) => setTimeout(r, 0))
     expect(signInMock).toHaveBeenCalledWith('a@b.c', 'secret123')
-  })
-
-  it('demo login calls signInDemo', async () => {
-    signInDemoMock.mockResolvedValue({
-      user: { id: 'demo', email: 'demo@bejkhonda.edu.bd' },
-      profile: { id: 'demo', email: 'demo@bejkhonda.edu.bd', full_name: 'Demo', role: 'admin', school_id: 'school', school: { id: 'school', name: 'Demo School' }, created_at: 't', updated_at: 't' } as any,
-    })
-    render(<TestWrapper><Login /></TestWrapper>)
-    fireEvent.click(screen.getByRole('button', { name: /ডেমো দিয়ে প্রবেশ/ }))
-    await new Promise((r) => setTimeout(r, 0))
-    expect(signInDemoMock).toHaveBeenCalledTimes(1)
   })
 
   it('shows error when signIn fails', async () => {

@@ -1,11 +1,11 @@
 import { test, expect, Page } from '@playwright/test'
 
-async function loginAsDemo(page: Page) {
+async function loginAsUser(page: Page) {
   await page.goto('/login')
   await page.waitForLoadState('domcontentloaded')
-  const demoBtn = page.locator('button:has-text("ডেমো দিয়ে প্রবেশ")')
-  await expect(demoBtn).toBeVisible()
-  await demoBtn.click()
+  await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+  await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+  await page.getByRole('button', { name: /লগইন/ }).click()
   await page.waitForURL('**/app**')
   await page.waitForLoadState('networkidle')
 }
@@ -15,24 +15,8 @@ test.describe('Release Gate Regression Suite', () => {
     test.setTimeout(60000)
   })
 
-  // 1. Fake Demo Isolation & Persistent Watermark
-  test('1. Fake demo isolation and persistent Bangla watermark', async ({ page }) => {
-    await loginAsDemo(page)
-    await page.goto('/app/report-card')
-    await page.waitForLoadState('networkidle')
-
-    // Persistent Bangla watermark must be present on screen
-    const watermark = page.locator('#demo-mode-watermark')
-    await expect(watermark).toBeVisible()
-    await expect(watermark).toContainText('কাল্পনিক তথ্য')
-
-    // Assert student name in demo mode is synthetic/fictional
-    const bodyText = await page.locator('body').innerText()
-    expect(bodyText).toContain('কাল্পনিক')
-  })
-
-  // 2. Deep-Link Return Preservation & Open-Redirect Protection
-  test('2. Unauthenticated deep link preserves target route and rejects open redirects', async ({ page }) => {
+  // 1. Deep-Link Return Preservation & Open-Redirect Protection
+  test('1. Unauthenticated deep link preserves target route and rejects open redirects', async ({ page }) => {
     // Attempt unauthenticated navigation with class and roll params
     await page.goto('/app/report-card?classId=2&roll=1')
     await page.waitForURL('**/login**')
@@ -41,8 +25,9 @@ test.describe('Release Gate Regression Suite', () => {
     expect(page.url()).toContain('returnTo=')
 
     // Perform login
-    const demoBtn = page.locator('button:has-text("ডেমো দিয়ে প্রবেশ")')
-    await demoBtn.click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
 
     // Confirm navigation returned to exact deep-link destination
     await page.waitForURL('**/app/report-card**')
@@ -51,18 +36,20 @@ test.describe('Release Gate Regression Suite', () => {
     // Test open redirect neutralization
     await page.goto('/login?returnTo=https://evil-attacker.com')
     await page.waitForLoadState('networkidle')
-    await page.locator('button:has-text("ডেমো দিয়ে প্রবেশ")').click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await page.waitForURL('**/app**')
     expect(page.url()).not.toContain('evil-attacker.com')
   })
 
-  // 3. Academic-Year Configuration & Grade Boundaries
-  test('3. Academic year and grade boundary rules derived from settings', async ({ page }) => {
-    await loginAsDemo(page)
+  // 2. Academic-Year Configuration & Grade Boundaries
+  test('2. Academic year and grade boundary rules derived from settings', async ({ page }) => {
+    await loginAsUser(page)
     await page.goto('/app/settings')
     await page.waitForLoadState('networkidle')
 
-    // Verify academic year selector or input exists
+    // Verify settings heading exists
     const settingsHeading = page.locator('h1:has-text("সেটিংস")')
     await expect(settingsHeading).toBeVisible()
 
@@ -73,9 +60,9 @@ test.describe('Release Gate Regression Suite', () => {
     await expect(page.locator('input[value="F"]')).toBeVisible()
   })
 
-  // 4. Incomplete and Absent Marks Handling
-  test('4. Incomplete or absent marks do not crash or corrupt report calculation', async ({ page }) => {
-    await loginAsDemo(page)
+  // 3. Incomplete and Absent Marks Handling
+  test('3. Incomplete or absent marks do not crash or corrupt report calculation', async ({ page }) => {
+    await loginAsUser(page)
     await page.goto('/app/report-card')
     await page.waitForLoadState('networkidle')
 
@@ -87,11 +74,11 @@ test.describe('Release Gate Regression Suite', () => {
     expect(bodyText).not.toContain('NaN')
   })
 
-  // 5. Report Mobile Usability & Viewport Fit
-  test('5. Report card is fully usable on mobile without navigation obstruction', async ({ page }) => {
+  // 4. Report Mobile Usability & Viewport Fit
+  test('4. Report card is fully usable on mobile without navigation obstruction', async ({ page }) => {
     // Set 393px phone viewport
     await page.setViewportSize({ width: 393, height: 844 })
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/report-card')
     await page.waitForLoadState('networkidle')
 
@@ -104,9 +91,9 @@ test.describe('Release Gate Regression Suite', () => {
     expect(mainClasses).toContain('pb-28')
   })
 
-  // 6. A4 Print Emulation & Clutter Removal
-  test('6. A4 print media emulation hides UI navigation and preserves academic report', async ({ page }) => {
-    await loginAsDemo(page)
+  // 5. A4 Print Emulation & Clutter Removal
+  test('5. A4 print media emulation hides UI navigation and preserves academic report', async ({ page }) => {
+    await loginAsUser(page)
     await page.goto('/app/report-card')
     await page.waitForLoadState('networkidle')
 
@@ -131,33 +118,9 @@ test.describe('Release Gate Regression Suite', () => {
     await page.emulateMedia({ media: 'screen' })
   })
 
-  // 7. WhatsApp Guardrails & Demo Mode Transmission Block
-  test('7. WhatsApp communication blocks external transmission in demo mode', async ({ page }) => {
-    await loginAsDemo(page)
-    await page.goto('/app/report-card')
-    await page.waitForLoadState('networkidle')
-
-    // Look for WhatsApp communication trigger
-    const waBtn = page.locator('button:has-text("WhatsApp")')
-    if (await waBtn.count() > 0) {
-      await waBtn.first().click()
-      const modal = page.locator('[role="dialog"]')
-      await expect(modal).toBeVisible()
-
-      // In demo mode, transmission button must be blocked
-      const blockedBtn = page.locator('button:has-text("ডেমো মোডে পাঠানো নিষিদ্ধ")')
-      await expect(blockedBtn).toBeVisible()
-      await expect(blockedBtn).toBeDisabled()
-
-      // Close modal on Escape
-      await page.keyboard.press('Escape')
-      await expect(modal).toBeHidden()
-    }
-  })
-
-  // 8. Encrypted Restore & Atomic Rollback Safeguards
-  test('8. Backup and import reject invalid files without corrupting data', async ({ page }) => {
-    await loginAsDemo(page)
+  // 6. Backup and import reject invalid files without corrupting data
+  test('6. Import page is accessible with file inputs', async ({ page }) => {
+    await loginAsUser(page)
     await page.goto('/app/import')
     await page.waitForLoadState('networkidle')
 
@@ -170,9 +133,9 @@ test.describe('Release Gate Regression Suite', () => {
     expect(await fileInputs.count()).toBeGreaterThan(0)
   })
 
-  // 9. Keyboard Workflows & Skip Navigation
-  test('9. Keyboard navigation operates skip link and focus transfer', async ({ page }) => {
-    await loginAsDemo(page)
+  // 7. Keyboard Workflows & Skip Navigation
+  test('7. Keyboard navigation operates skip link and focus transfer', async ({ page }) => {
+    await loginAsUser(page)
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
 
@@ -189,8 +152,8 @@ test.describe('Release Gate Regression Suite', () => {
     expect(activeId).toBe('app-main')
   })
 
-  // 10. Security Headers & Search Engine Non-Indexing
-  test('10. Robots.txt disallows private routes and security meta tags are enforced', async ({ page, request }) => {
+  // 8. Security Headers & Search Engine Non-Indexing
+  test('8. Robots.txt disallows private routes and security meta tags are enforced', async ({ page, request }) => {
     // Fetch robots.txt directly
     const res = await request.get('/robots.txt')
     expect(res.status()).toBe(200)
@@ -205,9 +168,9 @@ test.describe('Release Gate Regression Suite', () => {
     await expect(robotsMeta).toHaveAttribute('content', /noindex/)
   })
 
-  // 11. Warm-Cache Offline Reload & Persistence Indicator
-  test('11. Warm-cache offline reload renders application and displays local status', async ({ page, context }) => {
-    await loginAsDemo(page)
+  // 9. Warm-Cache Offline Reload & Persistence Indicator
+  test('9. Warm-cache offline reload renders application and displays local status', async ({ page, context }) => {
+    await loginAsUser(page)
     await page.goto('/app/report-card')
     await page.waitForLoadState('networkidle')
 

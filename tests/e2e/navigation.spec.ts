@@ -1,5 +1,16 @@
 import { test, expect } from '@playwright/test'
 
+async function loginAsUser(page: any, email = 'teacher@school.edu.bd', password = 'secret123') {
+  // Sign up first if needed, then log in
+  await page.goto('/signup')
+  await page.getByLabel('ইমেইল').fill(email)
+  await page.getByLabel('পাসওয়ার্ড').fill(password)
+  await page.getByLabel('পূরণ নাম').fill('শিক্ষক')
+  await page.getByLabel('स्कूलের নাম').fill('বেজখণ্ড স্কুল')
+  await page.getByRole('button', { name: /সাইন আপ করুন/ }).click()
+  await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+}
+
 test.describe('Navigation, Deep Links & Security', () => {
   test('direct Report Card URL preserves query params through Login and returns to exact report', async ({ page }) => {
     // 1. Visit protected deep link with class=3, roll=5, term=term2 while unauthenticated
@@ -11,11 +22,11 @@ test.describe('Navigation, Deep Links & Security', () => {
     const returnTo = decodeURIComponent(url.searchParams.get('returnTo') || '')
     expect(returnTo).toContain('/app/report-card?class=3&roll=5&term=term2')
 
-    // 3. Perform demo sign in
+    // 3. Sign in
     await expect(page.getByRole('heading', { name: 'স্বাগতম' })).toBeVisible()
-    const demoButton = page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' })
-    await expect(demoButton).toBeVisible()
-    await demoButton.click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 4. Expect browser to return to the exact requested report card URL
     await expect(page).toHaveURL(/\/app\/report-card/, { timeout: 15000 })
@@ -35,8 +46,10 @@ test.describe('Navigation, Deep Links & Security', () => {
     await page.goto('/app/report-card?classId=1&studentId=1_1&term=annual')
     await expect(page).toHaveURL(/\/login\?returnTo=/)
 
-    // 2. Sign in via demo
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    // 2. Sign in
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 3. Settle on report card with classId=1, term=annual
     await expect(page).toHaveURL(/\/app\/report-card/, { timeout: 15000 })
@@ -50,29 +63,36 @@ test.describe('Navigation, Deep Links & Security', () => {
   test('rejects external open redirect injection attempts', async ({ page }) => {
     // 1. Attempt https: open redirect injection
     await page.goto('/login?returnTo=https://evil.com/phish')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('evil.com')
 
     // 2. Attempt protocol-relative open redirect injection (//)
     await page.goto('/login?returnTo=//attacker.com/steal')
-    // If already logged in, navigate straight to /login to test sanitization
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=//attacker.com/steal')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('attacker.com')
 
     // 3. Attempt javascript: URI injection
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=javascript:alert(document.domain)')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
   })
 
   test('student search links directly to exact student report card', async ({ page }) => {
     await page.goto('/login')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
     // Navigate to Search
@@ -99,7 +119,9 @@ test.describe('Navigation, Deep Links & Security', () => {
     // Set mobile viewport
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/login')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
     // Mobile bottom nav must be visible
@@ -133,7 +155,9 @@ test.describe('Navigation, Deep Links & Security', () => {
 
   test('unknown routes display useful 404 recovery screen without dead ends', async ({ page }) => {
     await page.goto('/login')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
     // Navigate to unknown internal route
@@ -159,7 +183,9 @@ test.describe('Navigation, Deep Links & Security', () => {
     page.on('pageerror', (err) => consoleErrors.push(String(err)))
 
     await page.goto('/login')
-    await page.getByRole('button', { name: 'ডেমো দিয়ে প্রবেশ' }).click()
+    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
     const routes = [

@@ -119,12 +119,6 @@ export default function Landing() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </Link>
-              <Link 
-                to="/login" 
-                className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur text-white px-8 py-4 text-base font-medium hover:bg-white/15 transition-colors"
-              >
-                ডেমো দেখুন
-              </Link>
             </div>
 
             <p className="mt-6 text-sm text-white/60">কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি</p>

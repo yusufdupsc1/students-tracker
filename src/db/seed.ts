@@ -1,5 +1,4 @@
 import { db } from './schema'
-import { seedRealData } from './seedReal'
 import type { School, GradingScaleRow, ClassConfig, SubjectSlot } from '../types'
 
 export const DEFAULT_GRADING_SCALE: GradingScaleRow[] = [
@@ -79,37 +78,29 @@ export const DEFAULT_CLASSES: ClassConfig[] = [
 
 export const DEFAULT_SCHOOL: School = {
   id: 'school',
-  name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়',
-  village: 'বেজখণ্ড',
-  postOffice: 'মাত্রাই',
-  upazila: 'কালাই',
-  district: 'জয়পুরহাট',
+  name: '',
+  village: '',
+  postOffice: '',
+  upazila: '',
+  district: '',
   academicYear: '2026',
   session: '2026'
 }
 
 /**
  * Seed the database only on first load (when it is empty).
- * Prefers the baked-in REAL spreadsheet data; falls back to defaults if it is
- * missing. Returns true if data was seeded, false if data already existed.
+ * Seeds class structure and grading scale only — no demo student data.
+ * The school name is left blank until the admin signs up and sets it.
  */
 export async function seedDatabase(): Promise<boolean> {
   const existing = await db.classes.count()
   if (existing >= 12) {
-    // Ensure 6-12 exist for older DBs that only had 1-5
     await ensureClassesUpTo12()
     return false
   }
 
-  // HEAL: a healthy DB always carries 12 classes (see ensureClassesUpTo12, run
-  // on every boot). A smaller non-zero count proves corruption by the pre-v5
-  // schema, where schoolId was the primary key and every table collapsed to a
-  // single row. Wipe the collapsed debris and reseed from scratch — but keep
-  // the teacher's school row (single row by design; never corrupted) and leave
-  // users/snapshots untouched (their keys were always correct).
   let preserveSchool: School | undefined
   if (existing > 0) {
-    console.warn(`[Seed] Collapsed database detected (${existing} class rows) — clearing and reseeding`)
     preserveSchool = await db.school.get('school')
     await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, db.flnPhases, async () => {
       await db.gradingScale.clear()
@@ -120,29 +111,21 @@ export async function seedDatabase(): Promise<boolean> {
     })
   }
 
-  try {
-    if (await seedRealData()) {
-      // Real seed only had 1-5 — add 6-12 on top
-      await ensureClassesUpTo12()
-      if (preserveSchool) await db.school.put(preserveSchool)
-      return true
-    }
-  } catch {
-    // Fall through to defaults if the baked seed is unavailable.
-  }
-
   await db.transaction(
     'rw',
     db.school,
     db.gradingScale,
     db.classes,
     async () => {
-      await db.school.put(DEFAULT_SCHOOL)
+      if (preserveSchool) {
+        await db.school.put(preserveSchool)
+      } else {
+        await db.school.put(DEFAULT_SCHOOL)
+      }
       await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE)
       await db.classes.bulkPut(DEFAULT_CLASSES)
     }
   )
-  if (preserveSchool) await db.school.put(preserveSchool)
   return true
 }
 
@@ -155,6 +138,5 @@ export async function ensureClassesUpTo12(): Promise<void> {
   const missing = DEFAULT_CLASSES.filter((c) => !existingIds.has(c.id))
   if (missing.length > 0) {
     await db.classes.bulkPut(missing)
-    console.log(`[Seed] Added missing classes: ${missing.map((c) => c.name).join(', ')}`)
   }
 }

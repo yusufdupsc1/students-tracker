@@ -11,7 +11,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const { signIn, signInDemo } = useAuth()
+  const { signIn } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const location = useLocation()
@@ -36,22 +36,6 @@ export default function Login() {
       navigate(destination, { replace: true })
     }
     setBusy(false)
-  }
-
-  // One-click demo: creates the demo account on first use, then logs in.
-  const [demoBusy, setDemoBusy] = useState(false)
-  async function loginDemo() {
-    setError('')
-    setDemoBusy(true)
-    try {
-      const { error } = await signInDemo()
-      if (error) throw error
-      navigate(destination, { replace: true })
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'ডেমো লগইন ব্যর্থ হয়েছে')
-    } finally {
-      setDemoBusy(false)
-    }
   }
 
   return (
@@ -121,7 +105,7 @@ export default function Login() {
                 </div>
               </div>
 
-              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-gray-900/10">
+              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3.5 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10">
                 {busy ? (
                   <>
                     <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
@@ -140,25 +124,6 @@ export default function Login() {
               <div className="flex-1 h-px bg-gray-200" />
               <span className="text-xs text-gray-700 font-bold">বা</span>
               <div className="flex-1 h-px bg-gray-200" />
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-gray-50 border border-gray-200 p-4">
-              <p className="text-xs font-bold text-gray-900">ডেমো অ্যাকাউন্ট</p>
-              <p className="text-xs text-slate-700 mt-1 font-medium">প্রথমবার? এক ক্লিকে ডেমো দিয়ে প্রবেশ করুন — কোনো ইমেইল ভেরিফিকেশন লাগে না</p>
-              <button onClick={loginDemo} disabled={demoBusy} className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-2.5 text-sm font-semibold hover:bg-black disabled:opacity-50 transition-colors">
-                {demoBusy ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                    </svg>
-                    <span>প্রবেশ হচ্ছে…</span>
-                  </>
-                ) : (
-                  <span>ডেমো দিয়ে প্রবেশ →</span>
-                )}
-              </button>
-              <p className="text-xs text-slate-700 font-medium mt-2">এক ক্লিক — পাসওয়ার্ড লাগে না</p>
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-700">

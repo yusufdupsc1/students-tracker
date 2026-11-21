@@ -320,42 +320,6 @@ export async function signOutLocal() {
   clearStoredSession()
 }
 
-export const DEMO_EMAIL = 'demo@bejkhonda.edu.bd'
-
-/**
- * One-click demo login: creates the demo account on first use (with the
- * seeded school data visible), then signs in — no password involved.
- *
- * Deliberately passwordless: the demo account carries a random, unguessable,
- * rotated-on-every-entry password that nobody knows, and demo entry always
- * goes through this function, never through the password form. There is no
- * hardcoded demo credential anywhere in the codebase.
- */
-export async function signInDemoLocal(): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
-  const existing = await findUserByEmail(DEMO_EMAIL)
-  if (!existing) {
-    const { profile } = await signUpLocal(
-      DEMO_EMAIL,
-      generateId(),
-      'ডেমো শিক্ষক',
-      'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
-    )
-    return { user: { id: profile.id, email: profile.email }, profile }
-  }
-  // Rotate to a fresh random password so no previously known demo password
-  // (e.g. from older app versions) can ever be reused via the login form.
-  await saveUserToStore({
-    ...existing,
-    passwordHash: await hashPassword(generateId(), DEMO_EMAIL),
-    updatedAt: nowISO(),
-  })
-  const profile = await loadProfileLocal(existing.id)
-  if (!profile) throw new Error('ডেমো প্রোফাইল পাওয়া যায়নি')
-  const authUser: LocalAuthUser = { id: existing.id, email: existing.email }
-  setStoredSession(authUser)
-  return { user: authUser, profile }
-}
-
 // Optional helper to list all local users (for debug)
 export async function listLocalUsers(): Promise<LocalUser[]> {
   try {

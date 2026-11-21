@@ -9,7 +9,6 @@ import { APP_VERSION } from '../lib/factoryReset'
 import { CommandPalette } from './CommandPalette'
 import { getAppRouteTitle, TERM_LABELS } from '../lib/navigation'
 import { CLASS_NAMES } from '../lib/classes'
-import { DEMO_EMAIL } from '../lib/localAuth'
 
 import {
   DashboardIcon,
@@ -266,17 +265,6 @@ export default function Layout() {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc]">
-        {profile?.email === DEMO_EMAIL && (
-          <div
-            id="demo-mode-watermark"
-            role="status"
-            className="bg-amber-500 text-amber-950 px-4 py-1.5 text-center text-xs font-bold tracking-wide border-b border-amber-600 shadow-sm flex items-center justify-center gap-2"
-          >
-            <span className="w-2 h-2 rounded-full bg-amber-950 animate-pulse no-print" />
-            <span>ডেমো — কাল্পনিক তথ্য (DEMO MODE — FICTIONAL DATA)</span>
-          </div>
-        )}
-
         {/* Mobile top bar — enhanced */}
         <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print">
           <div className="flex items-center gap-2.5 min-w-0">

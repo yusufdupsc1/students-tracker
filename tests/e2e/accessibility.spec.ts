@@ -27,11 +27,12 @@ async function logViolations(route: string, page: Page) {
   return { all: results.violations, serious: seriousOrCritical }
 }
 
-async function loginAsDemo(page: Page) {
+async function loginAsUser(page: Page) {
   await page.goto('/login')
   await page.waitForLoadState('domcontentloaded')
-  const demoBtn = page.locator('button:has-text("ডেমো দিয়ে প্রবেশ")')
-  await demoBtn.click()
+  await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+  await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+  await page.getByRole('button', { name: /লগইন/ }).click()
   await page.waitForURL('**/app')
   await page.waitForLoadState('networkidle')
 }
@@ -49,13 +50,13 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   })
 
   test('2. Dashboard Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     const { serious } = await logViolations('/app', page)
     expect(serious).toEqual([])
   })
 
   test('3. Class Roster Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/roster')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/roster', page)
@@ -63,7 +64,7 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   })
 
   test('4. Report Card Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/report-card?classId=1&roll=1')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/report-card', page)
@@ -71,7 +72,7 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   })
 
   test('5. Marks Entry Console Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/marks-entry')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/marks-entry', page)
@@ -79,7 +80,7 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   })
 
   test('6. Import & Backup Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/import')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/import', page)
@@ -87,7 +88,7 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
   })
 
   test('7. Settings Route A11y Audit', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/settings')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/settings', page)
@@ -97,7 +98,7 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
 
 test.describe('Keyboard Workflows and Focus Management', () => {
   test('Skip Link transfers focus directly to main content landmark', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
 
@@ -117,7 +118,7 @@ test.describe('Keyboard Workflows and Focus Management', () => {
   })
 
   test('Student Modal traps focus, closes on Escape, and restores focus', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/roster')
     await page.waitForLoadState('networkidle')
 
@@ -145,7 +146,7 @@ test.describe('Keyboard Workflows and Focus Management', () => {
   })
 
   test('WhatsApp Modal on Report Card supports keyboard trap, Escape and focus restoration', async ({ page }) => {
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/report-card?classId=1&roll=1')
     await page.waitForLoadState('networkidle')
 
@@ -177,7 +178,7 @@ test.describe('200% Zoom and Viewport Scaling Verification', () => {
   test('Report Card and controls remain accessible under 200% zoom simulation', async ({ page }) => {
     // 200% zoom on a standard 1280x800 desktop effectively yields a 640x400 CSS viewport
     await page.setViewportSize({ width: 640, height: 480 })
-    await loginAsDemo(page)
+    await loginAsUser(page)
     await page.goto('/app/report-card?classId=1&roll=1')
     await page.waitForLoadState('networkidle')
 

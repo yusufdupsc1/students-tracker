@@ -25,7 +25,7 @@ vi.mock('../lib/localAuth', async (importOriginal) => {
 
 const loadProfileMock = vi.mocked(localAuth.loadProfileLocal)
 
-async function seedDemo() {
+async function seedTestData() {
   await db.school.put({
     id: 'school',
     name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়',
@@ -71,43 +71,42 @@ describe('ReportCard page', () => {
 
   it('renders report card without NaN for a seeded student', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'demo',
-      email: 'demo@bejkhonda.edu.bd',
-      full_name: 'Demo',
+      id: 'u1',
+      email: 'teacher@school.edu.bd',
+      full_name: 'শিক্ষক',
       role: 'admin',
       school_id: 'school',
       school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' },
       created_at: 't',
       updated_at: 't',
     } as any)
-    await seedDemo()
+    await seedTestData()
     render(<TestWrapper><ReportCard /></TestWrapper>)
     await waitFor(() => expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument())
     await waitFor(() => expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument())
     const body = document.body.innerText
     expect(body).not.toContain('NaN')
-    expect(screen.getByText(/ডেমো — কাল্পনিক তথ্য/)).toBeInTheDocument()
   })
 
-  it('blocks WhatsApp send in demo mode (button disabled)', async () => {
+  it('sends WhatsApp message when valid phone and consent given', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'demo',
-      email: 'demo@bejkhonda.edu.bd',
-      full_name: 'Demo',
+      id: 'u1',
+      email: 'teacher@school.edu.bd',
+      full_name: 'শিক্ষক',
       role: 'admin',
       school_id: 'school',
       school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' },
       created_at: 't',
       updated_at: 't',
     } as any)
-    await seedDemo()
+    await seedTestData()
     render(<TestWrapper><ReportCard /></TestWrapper>)
     await waitFor(() => expect(screen.getByText(/অভিভাবক বার্তা/)).toBeInTheDocument())
     const waBtn = screen.getByRole('button', { name: /অভিভাবক বার্তা \(WhatsApp\)/ })
     fireEvent.click(waBtn)
     await waitFor(() => {
-      const disabledBtn = screen.getByRole('button', { name: /ডেমো মোডে পাঠানো নিষিদ্ধ/ })
-      expect(disabledBtn).toBeDisabled()
+      const sendBtn = screen.getByRole('button', { name: /WhatsApp এ পাঠান/ })
+      expect(sendBtn).not.toBeDisabled()
     })
   })
 })

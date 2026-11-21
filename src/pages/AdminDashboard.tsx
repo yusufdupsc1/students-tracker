@@ -1,0 +1,324 @@
+import { useState, useEffect, useMemo } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { db } from '../db/schema'
+import { TrashIcon, SlidersIcon, CheckCircleIcon } from '../components/Icons'
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'অ্যাডমিন',
+  teacher: 'শিক্ষক',
+  viewer: 'দর্শক',
+}
+
+const ROLE_BADGE_COLORS: Record<string, string> = {
+  admin: 'bg-rose-50 text-rose-700 border-rose-100',
+  teacher: 'bg-amber-50 text-amber-700 border-amber-100',
+  viewer: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+}
+
+export default function AdminDashboard() {
+  const { profile, user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  const adminEmail = searchParams.get('adminEmail') || 'admin@bejkhonda.edu.bd'
+  const adminPassword = '19191919'
+
+  const users = useLiveQuery(() => db.users.toArray(), [])
+  const school = useLiveQuery(() => db.school.get('school'))
+  const students = useLiveQuery(() => db.students.toArray(), [])
+  const classes = useLiveQuery(() => db.classes.toArray(), [])
+
+  const [editingUser, setEditingUser] = useState<string | null>(null)
+  const [newRole, setNewRole] = useState<'admin' | 'teacher' | 'viewer'>('teacher')
+  const [deletingUser, setDeletingUser] = useState<string | null>(null)
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const currentUserId = user?.id
+
+  const isAdmin = profile?.role === 'admin'
+
+  // Redirect non-admin users away
+  useEffect(() => {
+    if (isAdmin === false) {
+      navigate('/app', { replace: true })
+    }
+  }, [isAdmin, navigate])
+
+  useEffect(() => {
+    if (message) {
+      const t = setTimeout(() => setMessage(null), 4000)
+      return () => clearTimeout(t)
+    }
+  }, [message])
+
+  const handleSaveRole = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingUser) return
+    try {
+      await db.users.update(editingUser, { role: newRole, updatedAt: new Date().toISOString() })
+      setMessage({ type: 'success', text: 'ভূমিকা পরিবর্তন সফল হয়েছে।' })
+      setEditingUser(null)
+    } catch {
+      setMessage({ type: 'error', text: 'ভূমিকা পরিবর্তন করতে ব্যর্থ হয়েছে।' })
+    }
+  }
+
+  const handleDeleteUser = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!deletingUser) return
+    try {
+      await db.users.delete(deletingUser)
+      setMessage({ type: 'success', text: 'ব্যবহারকারী অপসারণ সফল হয়েছে।' })
+      setDeletingUser(null)
+    } catch {
+      setMessage({ type: 'error', text: 'ব্যবহারকারী অপসারণ করতে ব্যর্থ হয়েছে।' })
+    }
+  }
+
+  const roleOptions: { value: 'admin' | 'teacher' | 'viewer'; label: string }[] = [
+    { value: 'admin', label: 'অ্যাডমিন (পুরো অ্যাক্সেস)' },
+    { value: 'teacher', label: 'শিক্ষক (শিক্ষক অ্যাক্সেস)' },
+    { value: 'viewer', label: 'দর্শক (শুধু দেখার অ্যাক্সেস)' },
+  ]
+
+  const userStats = useMemo(() => {
+    if (!users) return { total: 0, admins: 0, teachers: 0, viewers: 0 }
+    return {
+      total: users.length,
+      admins: users.filter((u) => u.role === 'admin').length,
+      teachers: users.filter((u) => u.role === 'teacher').length,
+      viewers: users.filter((u) => u.role === 'viewer').length,
+    }
+  }, [users])
+
+  const adminCount = userStats.admins
+
+  if (!isAdmin) {
+    return null
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-heading font-bold text-gray-900 tracking-tight">অ্যাডমিন ড্যাশবোর্ড</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            ব্যবহারকারী ব্যবস্থাপনা, অনুমতি নিয়ন্ত্রণ ও সিস্টিম নিরাপত্তা
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => signOut()}
+            className="px-4 py-2 rounded-xl bg-rose-800 text-white text-sm font-semibold hover:bg-rose-900 transition-colors"
+          >
+            লগআউট
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Credentials Card */}
+      <div className="glass-card border border-bd-green-200 bg-bd-green-50/40 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="font-heading font-bold text-bd-green-900 text-sm sm:text-base">ডিফল্ট অ্যাডমিন অ্যাকাউন্ট</h2>
+            <p className="text-xs text-bd-green-700 mt-0.5">সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ব্যবহার করে পাসওয়ার্ড পরিবর্তন করুন</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-white p-3 rounded-xl border border-gray-100">
+            <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">ইমেইল</div>
+            <div className="text-sm font-mono font-bold text-gray-900">{adminEmail}</div>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-gray-100">
+            <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">পাসওয়ার্ড</div>
+            <div className="text-sm font-mono font-bold text-gray-900">{adminPassword}</div>
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 mt-3">
+          অ্যাডমিন অ্যাকাউন্টটি ডাটাবেসে সেভ করা আছে। প্রথম লগইনের পর পাসওয়ার্ড পরিবর্তন করতে পারেন।
+        </p>
+      </div>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[userStats.total, userStats.admins, userStats.teachers, userStats.viewers].map((value, i) => {
+          const labels = ['মোট ব্যবহারকারী', 'অ্যাডমিন', 'শিক্ষক', 'দর্শক']
+          const colors = ['bg-gray-50 text-gray-900', 'bg-rose-50 text-rose-700', 'bg-amber-50 text-amber-700', 'bg-emerald-50 text-emerald-700']
+          return (
+            <div key={i} className={`glass-card p-4 rounded-2xl border border-gray-100 ${colors[i]}`}>
+              <div className="text-2xl font-heading font-bold">{value}</div>
+              <div className="text-xs text-gray-600 mt-1">{labels[i]}</div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* User Management */}
+      <div className="glass-card rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="font-heading font-bold text-gray-900 text-sm sm:text-base">ব্যবহারকারী ব্যবস্থাপনা</h2>
+          <p className="text-xs text-gray-500">সমস্ত নিবন্ধিত ব্যবহারকারী য acceder করতে পারেন</p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-100">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">ইমেইল</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">নাম</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">ভূমিকা</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">যোগ দান</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center">অ্যাকশন</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {users?.map((u) => {
+                const isCurrentUser = u.id === currentUserId
+                const roleColor = ROLE_BADGE_COLORS[u.role] || 'bg-gray-100 text-gray-700'
+                return (
+                  <tr key={u.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-3 text-sm text-gray-900 font-medium">{u.email}</td>
+                    <td className="px-6 py-3 text-sm text-gray-700">{u.fullName}</td>
+                    <td className="px-6 py-3">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roleColor}`}>
+                        {ROLE_LABELS[u.role]}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3 text-sm text-gray-500">
+                      {new Date(u.createdAt).toLocaleDateString('bn-BD', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </td>
+                    <td className="px-6 py-3 text-center">
+                      {editingUser === u.id ? (
+                        <form onSubmit={handleSaveRole} className="flex items-center gap-2">
+                          <select
+                            value={newRole}
+                            onChange={(e) => setNewRole(e.target.value as any)}
+                            className="text-xs rounded border border-gray-300 bg-white px-2 py-1"
+                          >
+                            {roleOptions.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="submit"
+                            className="px-2 py-1.5 rounded text-xs font-bold text-white bg-bd-green-800 hover:bg-bd-green-900"
+                          >
+                            সংরক্ষণ
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingUser(null)}
+                            className="px-2 py-1.5 rounded text-xs text-gray-500 hover:bg-gray-100"
+                          >
+                            বাতিল
+                          </button>
+                        </form>
+                      ) : isCurrentUser ? (
+                        <span className="text-xs text-emerald-700 font-semibold">
+                          <CheckCircleIcon size={12} /> আপনি
+                        </span>
+                      ) : (
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => {
+                              setEditingUser(u.id)
+                              setNewRole(u.role)
+                            }}
+                            className="p-1.5 rounded hover:bg-gray-100 text-gray-600"
+                            title="ভূমিকা পরিবর্তন করুন"
+                          >
+                            <SlidersIcon size={14} />
+                          </button>
+                          {u.role !== 'admin' || adminCount > 1 ? (
+                            <button
+                              onClick={() => setDeletingUser(u.id)}
+                              className="p-1.5 rounded hover:bg-rose-50 text-rose-600"
+                              title="ব্যবহারকারী অপসারণ করুন"
+                            >
+                              <TrashIcon size={14} />
+                            </button>
+                          ) : (
+                            <button disabled className="p-1.5 rounded bg-gray-100 text-gray-400" title="শেষ অ্যাডমিন অপসারণ করা যাবে না">
+                              <TrashIcon size={14} className="text-gray-400" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {deletingUser === u.id && (
+                        <form onSubmit={handleDeleteUser} className="mt-2 flex items-center gap-2">
+                          <span className="text-xs text-rose-700 font-medium">নিশ্চিত হন?</span>
+                          <button
+                            type="submit"
+                            className="px-2 py-1 rounded text-xs font-bold text-white bg-rose-800 hover:bg-rose-900"
+                          >
+                            হ্যাঁ, ডিলিট করুন
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingUser(null)}
+                            className="px-2 py-1 rounded text-xs text-gray-500 hover:bg-gray-100"
+                          >
+                            বাতিল
+                          </button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+              {(users?.length ?? 0) === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
+                    ব্যবহারকারী পাওয়া যায়নি।
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* System Info */}
+      <div className="glass-card p-4 rounded-2xl border border-gray-100 bg-gray-50">
+        <h3 className="font-heading font-bold text-gray-900 text-sm mb-3">সিস্টিম তথ্য</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div>
+            <div className="text-gray-500 uppercase tracking-wider">স্কুল</div>
+            <div className="text-gray-900 font-medium">{school?.name || 'নাম রাখা হয়নি'}</div>
+          </div>
+          <div>
+            <div className="text-gray-500 uppercase tracking-wider">کلাসের সংখ্যা</div>
+            <div className="text-gray-900 font-medium">{classes?.length ?? 0}</div>
+          </div>
+          <div>
+            <div className="text-gray-500 uppercase tracking-wider">শিক্ষার্থীর সংখ্যা</div>
+            <div className="text-gray-900 font-medium">{students?.length ?? 0}</div>
+          </div>
+        </div>
+      </div>
+
+      {message && (
+        <div
+          className={`rounded-xl p-3 border ${
+            message.type === 'success'
+              ? 'bg-emerald-50 border-emerald-100 text-emerald-700'
+              : 'bg-rose-50 border-rose-100 text-rose-700'
+          }`}
+          role="alert"
+        >
+          <span className="font-semibold">{message.type === 'success' ? 'সফল!' : 'ভুল!'}</span>{' '}
+          {message.text}
+        </div>
+      )}
+    </div>
+  )
+}

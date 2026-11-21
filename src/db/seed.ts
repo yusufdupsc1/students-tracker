@@ -1,4 +1,5 @@
 import { db } from './schema'
+import { hashPassword } from '../lib/localAuth'
 import type { School, GradingScaleRow, ClassConfig, SubjectSlot } from '../types'
 
 export const DEFAULT_GRADING_SCALE: GradingScaleRow[] = [
@@ -96,26 +97,31 @@ export async function seedDatabase(): Promise<boolean> {
   const existing = await db.classes.count()
   if (existing >= 12) {
     await ensureClassesUpTo12()
+    await ensureAdminUser()
     return false
   }
 
   let preserveSchool: School | undefined
   if (existing > 0) {
     preserveSchool = await db.school.get('school')
-    await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, db.flnPhases, async () => {
+    await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, db.users, async () => {
       await db.gradingScale.clear()
       await db.classes.clear()
       await db.students.clear()
       await db.mtrRecords.clear()
-      await db.flnPhases.clear()
+      await db.users.clear()
     })
   }
+
+  // Hash admin password outside the transaction (Web Crypto is async)
+  const adminPasswordHash = await hashPassword('19191919')
 
   await db.transaction(
     'rw',
     db.school,
     db.gradingScale,
     db.classes,
+    db.users,
     async () => {
       if (preserveSchool) {
         await db.school.put(preserveSchool)
@@ -124,6 +130,21 @@ export async function seedDatabase(): Promise<boolean> {
       }
       await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE)
       await db.classes.bulkPut(DEFAULT_CLASSES)
+
+      // Create default admin user if none exists
+      const existingAdmin = await db.users.where('email').equals('admin@bejkhonda.edu.bd').first()
+      if (!existingAdmin) {
+        await db.users.put({
+          id: 'admin-001',
+          email: 'admin@bejkhonda.edu.bd',
+          fullName: 'সিস্টিম অ্যাডমিন',
+          passwordHash: adminPasswordHash,
+          role: 'admin',
+          schoolId: 'school',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        })
+      }
     }
   )
   return true
@@ -138,5 +159,29 @@ export async function ensureClassesUpTo12(): Promise<void> {
   const missing = DEFAULT_CLASSES.filter((c) => !existingIds.has(c.id))
   if (missing.length > 0) {
     await db.classes.bulkPut(missing)
+  }
+}
+
+/**
+ * Ensure the default admin user exists on every boot (for existing installations).
+ */
+export async function ensureAdminUser(): Promise<void> {
+  try {
+    const existingAdmin = await db.users.where('email').equals('admin@bejkhonda.edu.bd').first()
+    if (!existingAdmin) {
+      const adminPasswordHash = await hashPassword('19191919')
+      await db.users.put({
+        id: 'admin-001',
+        email: 'admin@bejkhonda.edu.bd',
+        fullName: 'সিস্টিম অ্যাডমিন',
+        passwordHash: adminPasswordHash,
+        role: 'admin',
+        schoolId: 'school',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      })
+    }
+  } catch {
+    // non-fatal: admin creation is best-effort
   }
 }

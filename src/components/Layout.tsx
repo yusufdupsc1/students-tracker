@@ -23,6 +23,7 @@ import {
   ImportIcon,
   SettingsIcon,
   CheckIcon,
+  ShieldCheckIcon,
   AppLogoMark
 } from './Icons'
 
@@ -42,13 +43,17 @@ const PRIMARY_NAV: NavItem[] = [
   { to: '#more', label: 'আরও', icon: MoreIcon }
 ]
 
-const SHEET_NAV: NavItem[] = [
+const BASE_SHEET_NAV: NavItem[] = [
   { to: '/app/skill-gap', label: 'স্কিল-গ্যাপ হিটম্যাপ', icon: SkillGapIcon },
   { to: '/app/data-entry', label: 'এন্ট্রি ককপিট', icon: DataEntryIcon },
   { to: '/app/mtr', label: 'Progress ট্র্যাকিং', icon: ProgressIcon },
   { to: '/app/qr-ids', label: 'QR আইডি', icon: QrIcon },
   { to: '/app/import', label: 'ইমপোর্ট ও ব্যাকআপ', icon: ImportIcon },
-  { to: '/app/settings', label: 'সেটিংস', icon: SettingsIcon }
+  { to: '/app/settings', label: 'সেটিংস', icon: SettingsIcon },
+]
+
+const ADMIN_SHEET_NAV: NavItem[] = [
+  { to: '/app/admin', label: 'অ্যাডমিন ড্যাশবোর্ড', icon: ShieldCheckIcon },
 ]
 
 function linkClass({ isActive }: { isActive: boolean }) {
@@ -204,7 +209,10 @@ export default function Layout() {
           ))}
           <div className="my-3 border-t border-white/10" />
           <p className="px-3 pb-1 text-xs font-semibold tracking-widest text-emerald-200 uppercase">টুলস</p>
-          {SHEET_NAV.map((item) => (
+          {[
+            ...BASE_SHEET_NAV,
+            ...(profile?.role === 'admin' ? ADMIN_SHEET_NAV : []),
+          ].map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -428,7 +436,10 @@ export default function Layout() {
               <span className="text-xs text-slate-700 font-mono font-medium">ESC দিয়ে বন্ধ</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {SHEET_NAV.map((item) => (
+              {[
+                ...BASE_SHEET_NAV,
+                ...(profile?.role === 'admin' ? ADMIN_SHEET_NAV : []),
+              ].map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}

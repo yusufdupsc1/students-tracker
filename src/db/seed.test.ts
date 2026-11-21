@@ -9,6 +9,7 @@ async function clearDomain() {
   await db.students.clear()
   await db.mtrRecords.clear()
   await db.flnPhases.clear()
+  await db.users.clear()
 }
 
 describe('seedDatabase', () => {
@@ -25,6 +26,8 @@ describe('seedDatabase', () => {
     expect(await db.classes.count()).toBe(12)
     expect(await db.students.count()).toBe(0)
     expect(await db.gradingScale.count()).toBe(7)
+    expect(await db.users.count()).toBe(1)
+    expect((await db.users.where('email').equals('admin@bejkhonda.edu.bd').first())?.role).toBe('admin')
   }, 15000)
 
   it('heals a collapsed pre-v5 database and preserves the school name', async () => {

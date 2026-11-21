@@ -1,4 +1,4 @@
-import React from 'react'
+import React from 'react';
 
 export interface AppLogoMarkProps extends React.SVGProps<SVGSVGElement> {
   size?: number
@@ -158,7 +158,7 @@ export interface AppLogoProps {
 export function AppLogo({
   size = 38,
   theme = 'light',
-  title = 'বেজখণ্ড ট্র্যাকার',
+  title = 'Students Management System',
   subtitle = 'ডিজিটাল রেজাল্ট ও FLN সিস্টেম',
   showSubtitle = true,
   className = '',

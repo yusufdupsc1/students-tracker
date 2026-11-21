@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Settings from './Settings'
-import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { AuthProvider } from '../contexts/AuthContext'
 import { db } from '../db/schema'
 import * as localAuth from '../lib/localAuth'
 
@@ -37,8 +37,14 @@ describe('Settings page', () => {
 
   it('renders settings heading and grading scale section', () => {
     loadProfileMock.mockResolvedValue({
-      id: 'u1', email: 'a@b.c', full_name: 'Teacher', role: 'admin', school_id: 'school',
-      school: { id: 'school', name: 'Test School' }, created_at: 't', updated_at: 't',
+      id: 'u1',
+      email: 'a@b.c',
+      full_name: 'Teacher',
+      role: 'admin',
+      school_id: 'school',
+      school: { id: 'school', name: 'Test School' },
+      created_at: 't',
+      updated_at: 't',
     } as any)
     render(<TestWrapper><Settings /></TestWrapper>)
     expect(screen.getByRole('heading', { name: 'সেটিংস' })).toBeInTheDocument()
@@ -47,8 +53,14 @@ describe('Settings page', () => {
 
   it('shows validation message when grading scale is empty', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'u1', email: 'a@b.c', full_name: 'Teacher', role: 'admin', school_id: 'school',
-      school: { id: 'school', name: 'Test School' }, created_at: 't', updated_at: 't'},
+      id: 'u1',
+      email: 'a@b.c',
+      full_name: 'Teacher',
+      role: 'admin',
+      school_id: 'school',
+      school: { id: 'school', name: 'Test School' },
+      created_at: 't',
+      updated_at: 't',
     } as any)
     await db.gradingScale.clear()
     render(<TestWrapper><Settings /></TestWrapper>)
@@ -59,8 +71,14 @@ describe('Settings page', () => {
 
   it('persists a valid grading scale row via db transaction', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'u1', email: 'a@b.c', full_name: 'Teacher', role: 'admin', school_id: 'school',
-      school: { id: 'school', name: 'Test School' }, created_at: 't', updated_at: 't'},
+      id: 'u1',
+      email: 'a@b.c',
+      full_name: 'Teacher',
+      role: 'admin',
+      school_id: 'school',
+      school: { id: 'school', name: 'Test School' },
+      created_at: 't',
+      updated_at: 't',
     } as any)
     await db.gradingScale.bulkPut([
       { schoolId: 'school', minPercent: 0, gpa: 0, grade: 'F', remark: 'x' },

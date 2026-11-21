@@ -34,7 +34,7 @@ export function validateBdPhone(rawPhone: string | undefined | null): PhoneValid
   }
 
   // Strip whitespace, hyphens, parentheses
-  let cleaned = rawPhone.replace(/[\s\-\(\)]/g, '')
+  let cleaned = rawPhone.replace(/[\s()-]/g, '')
 
   // Handle +88 or 88 prefix
   if (cleaned.startsWith('+88')) {

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ReportCard from './ReportCard'
-import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { AuthProvider } from '../contexts/AuthContext'
 import { db } from '../db/schema'
 import * as localAuth from '../lib/localAuth'
 
@@ -27,10 +27,23 @@ const loadProfileMock = vi.mocked(localAuth.loadProfileLocal)
 
 async function seedDemo() {
   await db.school.put({
-    id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '',
+    id: 'school',
+    name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়',
+    village: '',
+    postOffice: '',
+    upazila: '',
+    district: '',
   })
   await db.classes.bulkPut([
-    { schoolId: 'school', id: 1, name: 'প্রথম', subjects: [{ id: 'bn', name: 'বাংলা', fullMarks: 50 }, { id: 'en', name: 'English', fullMarks: 50 }] },
+    {
+      schoolId: 'school',
+      id: 1,
+      name: 'প্রথম',
+      subjects: [
+        { id: 'bn', name: 'বাংলা', fullMarks: 50 },
+        { id: 'en', name: 'English', fullMarks: 50 },
+      ],
+    },
   ])
   await db.gradingScale.bulkPut([
     { schoolId: 'school', minPercent: 0, gpa: 0, grade: 'F', remark: 'x' },
@@ -58,8 +71,14 @@ describe('ReportCard page', () => {
 
   it('renders report card without NaN for a seeded student', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'demo', email: 'demo@bejkhonda.edu.bd', full_name: 'Demo', role: 'admin', school_id: 'school',
-      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' }, created_at: 't', updated_at: 't',
+      id: 'demo',
+      email: 'demo@bejkhonda.edu.bd',
+      full_name: 'Demo',
+      role: 'admin',
+      school_id: 'school',
+      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' },
+      created_at: 't',
+      updated_at: 't',
     } as any)
     await seedDemo()
     render(<TestWrapper><ReportCard /></TestWrapper>)
@@ -72,8 +91,14 @@ describe('ReportCard page', () => {
 
   it('blocks WhatsApp send in demo mode (button disabled)', async () => {
     loadProfileMock.mockResolvedValue({
-      id: 'demo', email: 'demo@bejkhonda.edu.bd', full_name: 'Demo', role: 'admin', school_id: 'school',
-      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' }, created_at: 't', updated_at: 't'},
+      id: 'demo',
+      email: 'demo@bejkhonda.edu.bd',
+      full_name: 'Demo',
+      role: 'admin',
+      school_id: 'school',
+      school: { id: 'school', name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়' },
+      created_at: 't',
+      updated_at: 't',
     } as any)
     await seedDemo()
     render(<TestWrapper><ReportCard /></TestWrapper>)

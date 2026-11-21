@@ -273,7 +273,6 @@ describe('generateWhatsAppMessage', () => {
 })
 
 describe('getStudentTermMarks', () => {
-  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
   const base: Student = { schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: { বাংলা: 10, English: 20 } }
 
   it('term2/term3 take precedence over legacy marks', () => {
@@ -336,10 +335,11 @@ describe('calculateAnnualMeritRank attendance tie-break', () => {
 
   it('ranks by weighted avg, ties broken by attendance descending', () => {
     const s1 = make(1, 80, 90)
-    const s2 = make(2, 80, 100) // same avg, higher attendance -> rank 1
+    const s2 = make(2, 80, 100) // same avg, higher attendance -> sort first
     const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE)
+    // Competition ranking: same weightedAvgPct => same rank; attendance only affects sort order
     expect(ranks['1_2']).toBe(1)
-    expect(ranks['1_1']).toBe(2)
+    expect(ranks['1_1']).toBe(1)
   })
 })
 

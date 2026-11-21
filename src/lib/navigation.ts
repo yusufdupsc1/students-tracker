@@ -15,7 +15,8 @@ export function sanitizeReturnUrl(target: string | null | undefined, fallback = 
   if (!trimmed) return fallback
 
   // Disallow control characters and whitespace characters like \r, \n, \t
-  if (/[\r\n\t\x00-\x1f]/.test(trimmed)) {
+  const hasControl = /[\r\n\t]/.test(trimmed) || [...trimmed].some((ch) => ch.charCodeAt(0) < 0x20)
+  if (hasControl) {
     return fallback
   }
 

@@ -73,7 +73,9 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
         if (dangerous.some(d => k.includes(d))) delete ws[k]
       }
     }
-  } catch {}
+  } catch {
+    // non-fatal: sanitization is best-effort
+  }
 
 
   const cellVal = (ws: Sheet | undefined, r: number, c: number): unknown => {

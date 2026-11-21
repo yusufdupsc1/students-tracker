@@ -148,7 +148,9 @@ export async function signUpLocal(
   let school: School | undefined
   try {
     school = await db.school.get(schoolId)
-  } catch {}
+  } catch {
+    // non-fatal: school lookup is best-effort
+  }
   if (school) {
     // Update school name to the newly signed-up school's name
     school = { ...school, name: trimmedSchool }
@@ -244,7 +246,9 @@ export async function signInLocal(email: string, password: string): Promise<{ us
         const parsed = JSON.parse(raw)
         if (parsed.id === stored.schoolId) school = parsed
       }
-    } catch {}
+    } catch {
+    // non-fatal: school lookup is best-effort
+  }
   }
   if (!school) {
     school = { id: stored.schoolId, name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '' }
@@ -284,14 +288,18 @@ export async function loadProfileLocal(userId: string): Promise<LocalProfile | n
   let school: School | undefined
   try {
     school = await db.school.get(user.schoolId)
-  } catch {}
+  } catch {
+    // non-fatal: school lookup is best-effort
+  }
   if (!school) {
     const raw = localStorage.getItem('bejkhonda-school-fallback')
     if (raw) {
       try {
         const parsed = JSON.parse(raw)
         if (parsed.id === user.schoolId) school = parsed
-      } catch {}
+      } catch {
+    // non-fatal: school lookup is best-effort
+  }
     }
   }
   if (!school) school = { id: user.schoolId, name: 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়', village: '', postOffice: '', upazila: '', district: '' }

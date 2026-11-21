@@ -38,7 +38,9 @@ export function recordLastBackupTime(): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString())
     }
-  } catch {}
+  } catch {
+    // non-fatal: backup timestamp is best-effort
+  }
 }
 
 export function getLastBackupTime(): string | null {
@@ -46,7 +48,9 @@ export function getLastBackupTime(): string | null {
     if (typeof localStorage !== 'undefined') {
       return localStorage.getItem(LAST_BACKUP_STORAGE_KEY)
     }
-  } catch {}
+  } catch {
+    // non-fatal: backup timestamp is best-effort
+  }
   return null
 }
 

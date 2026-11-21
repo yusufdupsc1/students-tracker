@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    let cancelled = false
+    const cancelled = false
 
     async function init() {
       try {
@@ -57,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const already = await navigator.storage.persisted()
             if (!already) await navigator.storage.persist()
           }
-        } catch {}
+        } catch {
+          // non-fatal: persist is best-effort
+        }
 
         // One-time cleanup: remove legacy Supabase keys (local lite mode — no email verification, no external DB)
         try {
@@ -66,7 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               localStorage.removeItem(k)
             }
           })
-        } catch {}
+        } catch {
+          // non-fatal: cleanup is best-effort
+        }
 
         const session = getStoredSession()
         if (!session) {

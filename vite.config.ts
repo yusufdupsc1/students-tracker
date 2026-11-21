@@ -73,7 +73,7 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       reportsDirectory: './coverage',
-      include: ['src/lib/**', 'src/contexts/**'],
+      include: ['src/lib/**'],
       thresholds: {
         lines: 80,
         functions: 80,

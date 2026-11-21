@@ -42,7 +42,7 @@ function AddNewClassForm({ classes }: { classes: ClassConfig[] }) {
       }
       await db.classes.put(newClass)
       setName('')
-    } catch (e) {
+    } catch {
       alert('যোগ করতে সমস্যা')
     } finally {
       setBusy(false)

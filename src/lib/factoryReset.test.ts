@@ -3,7 +3,6 @@ import { db } from '../db/schema'
 import { APP_VERSION, allyFactoryResetIfNeeded } from './factoryReset'
 
 const versionKey = 'bejkhonda-app-version'
-const studentsBefore: Array<{ id: string; classId: number; roll: number; name: string; marks: Record<string, number>; schoolId: string }> = []
 
 async function clearApp() {
   await db.school.clear()
@@ -46,6 +45,13 @@ describe('factoryReset', () => {
   it('allyFactoryResetIfNeeded on version change preserves user data and calls normalizeSchoolId', async () => {
     await db.students.bulkPut([{ id: '1_1', classId: 1, roll: 1, name: 'S1', marks: {}, schoolId: 'school' }])
     localStorage.setItem(versionKey, '0.0.0')
+
+    // Mock serviceWorker for jsdom (doesn't exist by default)
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { getRegistrations: vi.fn().mockResolvedValue([]) },
+      writable: true,
+      configurable: true,
+    })
 
     const deleteSpy = vi.spyOn(db, 'delete').mockResolvedValue(undefined)
     const swRegistrations = vi.spyOn(navigator.serviceWorker, 'getRegistrations').mockResolvedValue([])

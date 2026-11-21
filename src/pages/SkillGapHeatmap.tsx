@@ -1,9 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { useAuth } from '../contexts/AuthContext'
-import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon } from '../components/Icons'
+import { ArrowLeftIcon, PrinterIcon, SlidersIcon, AlertCircleIcon, CheckCircleIcon, ClockIcon, SparklesIcon, DataEntryIcon } from '../components/Icons'
 import type { FLNPhaseRecord } from '../types'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
@@ -63,6 +63,11 @@ export default function SkillGapHeatmap() {
   const [activeSubject, setActiveSubject] = useState<SubjectTab>('bangla')
   const [phase, setPhase] = useState<'baseline' | 'midline' | 'endline'>('baseline')
   const [cutoff, setCutoff] = useState<number>(40) // Default 40% cutoff from Settings!B66
+  const [entryMode, setEntryMode] = useState<boolean>(false)
+  const [selectedClassId, setSelectedClassId] = useState<number | null>(null)
+  const [edits, setEdits] = useState<Record<string, Record<string, number>>>({})
+  const [saving, setSaving] = useState<boolean>(false)
+  const [saved, setSaved] = useState<boolean>(false)
 
   const school = useLiveQuery(() => db.school.get('school'))
   const students = useLiveQuery(
@@ -151,6 +156,55 @@ export default function SkillGapHeatmap() {
     })
   }, [students, flnRecords, mtrRecords, activeSubject, phase, cutoff, subtasks])
 
+  // Pre-populate edits from saved FLN rubric records for the selected class/subject/phase
+  useEffect(() => {
+    const next: Record<string, Record<string, number>> = {}
+    if (selectedClassId && students && flnRecords) {
+      const clsStudents = students.filter((s) => s.classId === selectedClassId)
+      for (const s of clsStudents) {
+        const id = `${selectedClassId}_${s.roll}_${phase}_${activeSubject}`
+        const rec = (flnRecords ?? []).find((r) => r.id === id)
+        if (rec && rec.scores) {
+          next[s.id] = {}
+          for (const [k, v] of Object.entries(rec.scores)) {
+            if (v != null) next[s.id]![k] = v
+          }
+        }
+      }
+    }
+    setEdits(next)
+  }, [selectedClassId, students, flnRecords, activeSubject, phase])
+
+  async function saveAllScores() {
+    if (!selectedClassId || !students || !schoolId) return
+    setSaving(true)
+    const clsStudents = students.filter((s) => s.classId === selectedClassId)
+    for (const s of clsStudents) {
+      const studentEdits = edits[s.id]
+      if (!studentEdits || Object.keys(studentEdits).length === 0) continue
+      const id = `${selectedClassId}_${s.roll}_${phase}_${activeSubject}`
+      const existing = (flnRecords ?? []).find((r) => r.id === id)
+      const scores: Record<string, number | null> = { ...(existing?.scores ?? {}) }
+      for (const [k, v] of Object.entries(studentEdits)) {
+        scores[k] = v
+      }
+      await db.flnPhases.put({
+        id,
+        schoolId,
+        studentId: s.id,
+        classId: selectedClassId,
+        roll: s.roll,
+        phase,
+        subject: activeSubject,
+        scores,
+        updatedAt: new Date().toISOString(),
+      })
+    }
+    setSaving(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
   // School aggregate averages
   const schoolAggregates = useMemo(() => {
     if (heatmapData.length === 0) return { tasks: {}, overallRiskPct: 0 }
@@ -227,6 +281,13 @@ export default function SkillGapHeatmap() {
           >
             <PrinterIcon className="w-4 h-4" />
             <span>হিটম্যাপ প্রিন্ট করুন</span>
+          </button>
+          <button
+            onClick={() => setEntryMode(!entryMode)}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl ${entryMode ? 'bg-bd-green-900 text-white hover:bg-black' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all'}`}
+          >
+            <DataEntryIcon className="w-4 h-4" />
+            <span>{entryMode ? 'হিটম্যাপে ফিরে যান' : 'নম্বর এন্ট্রি করুন'}</span>
           </button>
         </div>
       </div>
@@ -456,6 +517,130 @@ export default function SkillGapHeatmap() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Rubric Data Entry Section */}
+      {entryMode && (
+        <div className="glass-card border border-bd-green-200 bg-bd-green-50/40 rounded-2xl p-4 sm:p-6 shadow-sm print:hidden">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm sm:text-base font-heading font-bold text-bd-green-900">
+                রুব্রিক নম্বর এন্ট্রি — {activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'}
+              </h2>
+              <p className="text-xs text-gray-600 mt-0.5">
+                শ্রেণি,{phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'} পর্যায়ের لكل শিক্ষার্থীর সাব-টাস্কwise নম্বর লিখুন। কাটঅফ: <b>{cutoff}%</b>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedClassId ?? ''}
+                onChange={(e) => setSelectedClassId(e.target.value ? Number(e.target.value) : null)}
+                className="glass-input px-3 py-2 rounded-xl text-sm font-medium border-bd-green-300"
+                aria-label="শ্রেণি বাছুন"
+              >
+                <option value="">শ্রেণি বেছে নিন</option>
+                {CLASS_NAMES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.id})
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={saveAllScores}
+                disabled={saving || !selectedClassId || Object.keys(edits).length === 0}
+                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  saving || !selectedClassId || Object.keys(edits).length === 0
+                    ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500'
+                    : 'bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15'
+                }`}
+              >
+                {saving ? 'সংরক্ষণ হচ্ছে…' : selectedClassId ? 'সব নম্বর সংরক্ষণ করুন' : ''}
+              </button>
+              {saved && (
+                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                  <CheckCircleIcon size={12} /> সংরক্ষিত
+                </span>
+              )}
+            </div>
+          </div>
+
+          {selectedClassId && students ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-center border-collapse text-sm border border-gray-200 rounded-xl overflow-hidden">
+                <thead className="bg-bd-green-800 text-white">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left font-semibold">শিক্ষার্থী (রোল)</th>
+                    {subtasks.map((st) => (
+                      <th key={st.key} className="py-2.5 px-2 font-semibold print:text-[9px]">
+                        <div className="text-[11px]">{st.label}</div>
+                        <div className="text-[10px] opacity-80 mt-0.5">↻{st.maxScore}</div>
+                      </th>
+                    ))}
+                    <th className="py-2.5 px-2 font-semibold">মোট</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {students
+                    .filter((s) => s.classId === selectedClassId)
+                    .sort((a, b) => (a.roll || 0) - (b.roll || 0))
+                    .map((s) => {
+                      const studentEdits = edits[s.id] ?? {}
+                      const subtaskRows = subtasks.map((st) => {
+                        const val = studentEdits[st.key] ?? ''
+                        return (
+                          <td key={st.key} className="py-2 px-2">
+                            <input
+                              type="number"
+                              min={0}
+                              max={st.maxScore}
+                              step={1}
+                              value={val}
+                              onChange={(e) => {
+                                const v = Number(e.target.value)
+                                setEdits((prev) => {
+                                  const byStudent = { ...(prev[s.id] ?? {}) }
+                                  if (e.target.value === '') {
+                                    delete byStudent[st.key]
+                                  } else {
+                                    byStudent[st.key] = Math.min(Math.max(v, 0), st.maxScore)
+                                  }
+                                  return { ...prev, [s.id]: byStudent }
+                                })
+                              }}
+                              className="w-full px-1.5 py-1 text-xs text-center rounded border border-gray-300 focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none"
+                              aria-label={`${s.name} — ${st.label}`}
+                            />
+                          </td>
+                        )
+                      })
+                      const total = Object.values(studentEdits).reduce((a, b) => a + b, 0)
+                      return (
+                        <tr key={s.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="py-2 px-3 text-left font-medium text-gray-900">
+                            <div>{s.name}</div>
+                            <div className="text-[11px] text-gray-500">রোল {s.roll}</div>
+                          </td>
+                          {subtaskRows}
+                          <td className="py-2 px-2 font-bold text-bd-green-800 bg-gray-50">{total}</td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+              {students.filter((s) => s.classId === selectedClassId).length === 0 && (
+                <p className="mt-4 text-sm text-gray-500 text-center">এই শ্রেণিতে কোনো শিক্ষার্থী নেই।</p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-6 text-center text-sm text-gray-500">
+              উপরে একটি শ্রেণি নির্বাচন করুন যাতে শিক্ষার্থীদের নম্বর এন্ট্রি করতে পারেন।
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="mt-2 text-xs text-gray-400 text-center print:hidden">
+        ডেটা লোকাল IndexedDB-তে সংরক্ষিত — হিটম্যাপ ও রিপোর্ট কার্ডে সঙ্গে সঙ্গে প্রতিফলিত হবে।
       </div>
     </div>
   )

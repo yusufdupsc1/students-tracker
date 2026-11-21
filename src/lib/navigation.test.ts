@@ -25,7 +25,7 @@ describe('sanitizeReturnUrl', () => {
     expect(sanitizeReturnUrl('///evil.com')).toBe('/app')
   })
 
-  it('rejects backslash obfuscation (/\ or \)', () => {
+  it('rejects backslash obfuscation', () => {
     expect(sanitizeReturnUrl('/\\evil.com')).toBe('/app')
     expect(sanitizeReturnUrl('\\evil.com')).toBe('/app')
     expect(sanitizeReturnUrl('/app\\something')).toBe('/app')

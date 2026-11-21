@@ -43,14 +43,18 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
         const names = await caches.keys()
         await Promise.all(names.map((n) => caches.delete(n)))
         console.log('[Upgrade] CacheStorage cleared ✓')
-      } catch {}
+      } catch {
+    // non-fatal: best-effort
+  }
     }
 
     if ('serviceWorker' in navigator) {
       try {
         const regs = await navigator.serviceWorker.getRegistrations()
         await Promise.all(regs.map((r) => r.update().catch(() => undefined)))
-      } catch {}
+      } catch {
+    // non-fatal: best-effort
+  }
     }
 
     try {
@@ -66,7 +70,9 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
     console.error('[Upgrade] Failed', e)
     try {
       localStorage.setItem(APP_VERSION_KEY, APP_VERSION)
-    } catch {}
+    } catch {
+    // non-fatal: best-effort
+  }
     return false
   }
 }
@@ -89,7 +95,9 @@ export async function manualFactoryReset(): Promise<void> {
   // 2. Delete IndexedDB
   try {
     db.close()
-  } catch {}
+  } catch {
+    // non-fatal: best-effort
+  }
   try {
     await db.delete()
   } catch (e) {
@@ -97,20 +105,26 @@ export async function manualFactoryReset(): Promise<void> {
   }
   try {
     indexedDB.deleteDatabase('bejkhonda-school')
-  } catch {}
+  } catch {
+    // non-fatal: best-effort
+  }
 
   // 3. Clear Cache Storage + unregister service workers
   if ('caches' in window) {
     try {
       const names = await caches.keys()
       await Promise.all(names.map((n) => caches.delete(n)))
-    } catch {}
+    } catch {
+    // non-fatal: best-effort
+  }
   }
   if ('serviceWorker' in navigator) {
     try {
       const regs = await navigator.serviceWorker.getRegistrations()
       await Promise.all(regs.map((r) => r.unregister()))
-    } catch {}
+    } catch {
+    // non-fatal: best-effort
+  }
   }
 
   // 4. Full reload into a clean state (re-seeds on boot, lands on signup)

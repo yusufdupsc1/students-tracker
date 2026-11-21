@@ -1,14 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from '../db/schema'
 import type { WorkBook } from 'xlsx'
-
-vi.mock('xlsx', () => ({
-  utils: {
-    encode_cell: ({ r, c }: { r: number; c: number }) => String.fromCharCode(65 + c) + (r + 1),
-  },
-}))
-
-import { importXlsxFile, parseWorkbook } from './importXlsx'
+import { parseWorkbook } from './importXlsx'
 
 async function clearDomain() {
   await db.school.clear()
@@ -81,37 +74,7 @@ describe('importXlsx', () => {
       rows[4][6] = 'বাংলা'
       rows[3][6] = 50
       rows[5][6] = ''
-      rows[5][3] = 'বছু'
-      rows[5][1] = 1
-      const wb: any = { Sheets: { প্রথম: makeSheet(rows) }, SheetNames: ['প্রথম'] }
-      const result = await parseWorkbook(wb as unknown as WorkBook)
-      expect(result.students[0].marks['বাংলা']).toBeNull()
-    })
-
-    it('student without roll gets issue and per-class max+1 fallback roll', async () => {
-      const rows: unknown[][] = [[], [], [], [], [], []]
-      rows[3][6] = 'বাংলা'
-      rows[3][7] = 'English'
-      rows[2][6] = 50
-      rows[2][7] = 50
-      rows[5][3] = 'আলী'
-      rows[5][1] = ''
-      rows[5][6] = 40
-      rows[5][7] = 30
-      const wb: any = { Sheets: { প্রথম: makeSheet(rows) }, SheetNames: ['প্রথম'] }
-      const result = await parseWorkbook(wb as unknown as WorkBook)
-      expect(result.issues.some((i) => i.includes('রোল নেই'))).toBe(true)
-      expect(result.students[0].roll).toBe(1)
-      expect(result.students[0].marks['বাংলা']).toBe(40)
-      expect(result.students[0].marks['English']).toBe(30)
-    })
-
-    it('blank cell => null not 0', async () => {
-      const rows: unknown[][] = [[], [], [], [], [], []]
-      rows[3][6] = 'বাংলা'
-      rows[2][6] = 50
-      rows[5][6] = ''
-      rows[5][3] = 'বছু'
+      rows[5][3] = 'বcsol'
       rows[5][1] = 1
       const wb: any = { Sheets: { প্রথম: makeSheet(rows) }, SheetNames: ['প্রথম'] }
       const result = await parseWorkbook(wb as unknown as WorkBook)

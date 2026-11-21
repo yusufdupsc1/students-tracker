@@ -284,13 +284,27 @@ export default function SkillGapHeatmap() {
           </button>
           <button
             onClick={() => setEntryMode(!entryMode)}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl ${entryMode ? 'bg-bd-green-900 text-white hover:bg-black' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-xs transition-all'}`}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-xl shadow-sm transition-all border ${
+              entryMode
+                ? 'bg-bd-green-900 text-white border-bd-green-900 hover:bg-bd-green-800 animate-pulse'
+                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+            }`}
           >
             <DataEntryIcon className="w-4 h-4" />
             <span>{entryMode ? 'হিটম্যাপে ফিরে যান' : 'নম্বর এন্ট্রি করুন'}</span>
           </button>
         </div>
       </div>
+
+      {/* Entry Mode Active Banner */}
+      {entryMode && (
+        <div className="flex items-center gap-2 px-4 py-2 bg-bd-green-50 border border-bd-green-200 rounded-xl mb-4 no-print animate-pulse">
+          <DataEntryIcon className="w-5 h-5 text-bd-green-700" />
+          <span className="text-sm font-bold text-bd-green-800">
+            নম্বর এন্ট্রি মোড সক্রিয় — শ্রেণি নির্বাচন করে শিক্ষার্থীদের রুব্রিক নম্বর লিখুন
+          </span>
+        </div>
+      )}
 
       {/* Print-Only Official Header Banner */}
       <div className="hidden print:block border-b border-gray-300 pb-1.5 mb-1.5">
@@ -521,21 +535,21 @@ export default function SkillGapHeatmap() {
 
       {/* Rubric Data Entry Section */}
       {entryMode && (
-        <div className="glass-card border border-bd-green-200 bg-bd-green-50/40 rounded-2xl p-4 sm:p-6 shadow-sm print:hidden">
+        <div className="glass-card border-2 border-bd-green-300 bg-bd-green-50/60 rounded-2xl p-5 sm:p-6 shadow-lg shadow-bd-green-200/50 print:hidden">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm sm:text-base font-heading font-bold text-bd-green-900">
                 রুব্রিক নম্বর এন্ট্রি — {activeSubject === 'bangla' ? 'বাংলা' : activeSubject === 'math' ? 'গণিত' : 'ইংরেজি'}
               </h2>
               <p className="text-xs text-gray-600 mt-0.5">
-                শ্রেণি,{phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'} পর্যায়ের لكل শিক্ষার্থীর সাব-টাস্কwise নম্বর লিখুন। কাটঅফ: <b>{cutoff}%</b>
+                শ্রেণি,{phase === 'baseline' ? 'বেইজলাইন' : phase === 'midline' ? 'মিডলাইন' : 'এন্ডলাইন'} পর্যায়ের mỗi শিক্ষার্থীর সাব-টাস্কwise নম্বর লিখুন। কাটঅফ: <b>{cutoff}%</b>
               </p>
             </div>
             <div className="flex items-center gap-2">
               <select
                 value={selectedClassId ?? ''}
                 onChange={(e) => setSelectedClassId(e.target.value ? Number(e.target.value) : null)}
-                className="glass-input px-3 py-2 rounded-xl text-sm font-medium border-bd-green-300"
+                className="glass-input px-3.5 py-2.5 rounded-xl text-sm font-medium border-bd-green-400 bg-white"
                 aria-label="শ্রেণি বাছুন"
               >
                 <option value="">শ্রেণি বেছে নিন</option>
@@ -628,14 +642,46 @@ export default function SkillGapHeatmap() {
                 </tbody>
               </table>
               {students.filter((s) => s.classId === selectedClassId).length === 0 && (
-                <p className="mt-4 text-sm text-gray-500 text-center">এই শ্রেণিতে কোনো শিক্ষার্থী নেই।</p>
+                <div className="mt-6 flex flex-col items-center justify-center text-center">
+                  <AlertCircleIcon className="w-8 h-8 text-amber-500 mb-2" />
+                  <p className="text-sm font-medium text-gray-600 mb-2">
+                    এই শ্রেণিতে কোনো শিক্ষার্থী নেই।
+                  </p>
+                  <Link
+                    to="/app/data-entry"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-bd-green-700 bg-bd-green-100 rounded-lg border border-bd-green-200 hover:bg-bd-green-200 transition-all"
+                  >
+                    <ArrowLeftIcon className="w-3 h-3" />
+                    ডেটা এন্ট্রি কনসোলে যোগ করুন
+                  </Link>
+                </div>
               )}
             </div>
           ) : (
-            <div className="mt-6 text-center text-sm text-gray-500">
-              উপরে একটি শ্রেণি নির্বাচন করুন যাতে শিক্ষার্থীদের নম্বর এন্ট্রি করতে পারেন।
+            <div className="mt-8 flex flex-col items-center justify-center text-center">
+              <DataEntryIcon className="w-12 h-12 text-gray-300 mb-2" />
+              <p className="text-sm font-medium text-gray-600 mb-2">
+                উপরে একটি শ্রেণি নির্বাচন করুন যাতে শিক্ষার্থীদের নম্বর এন্ট্রি করতে পারেন।
+              </p>
+              <Link
+                to="/app/data-entry"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-bd-green-700 bg-bd-green-100 rounded-lg border border-bd-green-200 hover:bg-bd-green-200 transition-all"
+              >
+                <ArrowLeftIcon className="w-3 h-3" />
+                ডেটা এন্ট্রি কনসোলে যান
+              </Link>
             </div>
           )}
+        </div>
+      )}
+
+      {/* No Students Guidance */}
+      {!students || students.length === 0 && !entryMode && (
+        <div className="flex items-center gap-2 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-4 no-print">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600" />
+          <span className="text-sm text-amber-700">
+            ডাটাবেসে কোনো শিক্ষার্থী নেই। এন্ট্রি শুরু করার আগে <Link to="/app/data-entry" className="text-amber-600 underline">ডেটা এন্ট্রি কনসোলে শিক্ষার্থী যোগ করুন</Link>।
+          </span>
         </div>
       )}
 

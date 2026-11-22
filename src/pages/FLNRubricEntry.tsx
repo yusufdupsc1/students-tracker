@@ -3,12 +3,19 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../components/Toast";
 import {
   DataEntryIcon,
   PrinterIcon,
   CheckCircleIcon,
   ArrowLeftIcon,
   AlertCircleIcon,
+  CopyIcon,
+  FilterIcon,
+  UndoIcon,
+  SaveIcon,
+  ClockIcon,
+  XCircleIcon,
 } from "../components/Icons";
 import {
   getFLSkills,
@@ -17,11 +24,17 @@ import {
   SUBJECT_LABELS,
   type FLNPhase,
 } from "../lib/flnSkills";
-
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
-}
+import { toBn } from "../lib/numerals";
+import {
+  handleKeyboardNavigation,
+  parseCellInput,
+  validateCellValue,
+  CellCoordinate,
+  SpreadsheetDimensions,
+  createCellId,
+  setupBeforeUnloadWarning,
+} from "../lib/spreadsheet";
+import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 
 type SubjectTab = "bangla" | "math" | "english";
 
@@ -33,8 +46,21 @@ const PHASES: { id: FLNPhase; label: string }[] = [
   { id: "endline", label: "এন্ডলাইন" },
 ];
 
+interface CellEdit {
+  value: string;
+  isDirty: boolean;
+  validation: ReturnType<typeof validateCellValue>;
+}
+
+interface RowSaveStatus {
+  state: "idle" | "saving" | "saved" | "dirty" | "error";
+  lastSavedAt?: Date;
+  errorMessage?: string;
+}
+
 export default function FLNRubricEntry() {
   const { profile } = useAuth();
+  const { show } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [searchParams] = useSearchParams();
 
@@ -47,14 +73,24 @@ export default function FLNRubricEntry() {
   );
   const [activeSubject, setActiveSubject] = useState<SubjectTab>(urlSubject);
   const [phase, setPhase] = useState<FLNPhase>(urlPhase);
-  const [edits, setEdits] = useState<Record<string, Record<string, number>>>(
-    {},
-  );
+
+  const [cellEdits, setCellEdits] = useState<
+    Record<string, Record<string, CellEdit>>
+  >({});
+  const [rowSaveStatus, setRowSaveStatus] = useState<
+    Record<string, RowSaveStatus>
+  >({});
   const [saving, setSaving] = useState<boolean>(false);
   const [saved, setSaved] = useState<boolean>(false);
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
 
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
+  const focusedCell = useRef<CellCoordinate | null>(null);
+  const inputRefs = useRef<
+    Record<string, HTMLInputElement>
+  >({});
 
   const school = useLiveQuery(() => db.school.get("school"));
   const classes = useLiveQuery(
@@ -88,9 +124,32 @@ export default function FLNRubricEntry() {
       .sort((a, b) => (a.roll || 0) - (b.roll || 0));
   }, [students, classId]);
 
-  // Pre-populate edits from saved FLN records
+  const filteredStudents = useMemo(() => {
+    if (!showIncompleteOnly) return clsStudents;
+    return clsStudents.filter((s) => {
+      const studentEdits = cellEdits[s.id] ?? {};
+      const savedRecord = flnRecords?.find(
+        (r) => r.id === `${classId}_${s.roll}_${phase}_${activeSubject}`,
+      );
+      const savedScores = savedRecord?.scores ?? {};
+      return subtasks.some((st) => {
+        const editVal = studentEdits[st.key]?.value;
+        const savedVal = savedScores[st.key];
+        return editVal === undefined && savedVal == null;
+      });
+    });
+  }, [clsStudents, cellEdits, flnRecords, classId, phase, activeSubject, subtasks, showIncompleteOnly]);
+
+  const dims: SpreadsheetDimensions = useMemo(
+    () => ({
+      rowCount: filteredStudents.length,
+      colCount: subtasks.length,
+    }),
+    [filteredStudents.length, subtasks.length],
+  );
+
   useEffect(() => {
-    const next: Record<string, Record<string, number>> = {};
+    const next: Record<string, Record<string, CellEdit>> = {};
     if (classId != null && students && flnRecords) {
       for (const s of clsStudents) {
         const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
@@ -98,15 +157,21 @@ export default function FLNRubricEntry() {
         if (rec && rec.scores) {
           next[s.id] = {};
           for (const [k, v] of Object.entries(rec.scores)) {
-            if (v != null) next[s.id]![k] = v;
+            if (v != null) {
+              next[s.id]![k] = {
+                value: String(v),
+                isDirty: false,
+                validation: { isValid: true, severity: "info" },
+              };
+            }
           }
         }
       }
     }
-    setEdits(next);
+    setCellEdits(next);
+    setRowSaveStatus({});
   }, [classId, clsStudents, students, flnRecords, activeSubject, phase]);
 
-  // Sync URL params when state changes
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
     if (classId != null) params.set("classId", String(classId));
@@ -115,35 +180,55 @@ export default function FLNRubricEntry() {
     void history.replaceState(null, "", `?${params.toString()}`);
   }, [classId, activeSubject, phase, searchParams]);
 
-  // Debounced autosave: writes every score change to IndexedDB automatically
   const autosave = useCallback(async () => {
     if (!classId || !schoolId || !isMounted.current) return;
     setSaving(true);
     try {
       const puts: Array<Promise<unknown>> = [];
       for (const s of clsStudents) {
-        const studentEdits = edits[s.id];
+        const studentEdits = cellEdits[s.id];
         if (!studentEdits || Object.keys(studentEdits).length === 0) continue;
         const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
         const existing = (flnRecords ?? []).find((r) => r.id === id);
         const scores: Record<string, number | null> = {
           ...(existing?.scores ?? {}),
         };
-        for (const [k, v] of Object.entries(studentEdits)) {
-          scores[k] = v;
+        let hasChanges = false;
+        for (const [k, edit] of Object.entries(studentEdits)) {
+          const parsed = parseCellInput(edit.value);
+          scores[k] = parsed;
+          hasChanges = true;
         }
+        if (!hasChanges) continue;
+        setRowSaveStatus((prev) => ({
+          ...prev,
+          [s.id]: { state: "saving" },
+        }));
         puts.push(
-          db.flnPhases.put({
-            id,
-            schoolId,
-            studentId: s.id,
-            classId,
-            roll: s.roll,
-            phase,
-            subject: activeSubject,
-            scores,
-            updatedAt: new Date().toISOString(),
-          }),
+          db.flnPhases
+            .put({
+              id,
+              schoolId,
+              studentId: s.id,
+              classId,
+              roll: s.roll,
+              phase,
+              subject: activeSubject,
+              scores,
+              updatedAt: new Date().toISOString(),
+            })
+            .then(() => {
+              setRowSaveStatus((prev) => ({
+                ...prev,
+                [s.id]: { state: "saved", lastSavedAt: new Date() },
+              }));
+            })
+            .catch((err) => {
+              setRowSaveStatus((prev) => ({
+                ...prev,
+                [s.id]: { state: "error", errorMessage: err.message },
+              }));
+            }),
         );
       }
       await Promise.all(puts);
@@ -152,13 +237,12 @@ export default function FLNRubricEntry() {
     } finally {
       setSaving(false);
     }
-  }, [classId, schoolId, clsStudents, edits, flnRecords, phase, activeSubject]);
+  }, [classId, schoolId, clsStudents, cellEdits, flnRecords, phase, activeSubject]);
 
-  // Trigger autosave whenever edits change (debounced)
   useEffect(() => {
     if (!isMounted.current) return;
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    const hasAnyEdit = Object.values(edits).some(
+    const hasAnyEdit = Object.values(cellEdits).some(
       (e) => Object.keys(e).length > 0,
     );
     if (!hasAnyEdit) return;
@@ -168,7 +252,7 @@ export default function FLNRubricEntry() {
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     };
-  }, [edits, autosave]);
+  }, [cellEdits, autosave]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -177,6 +261,14 @@ export default function FLNRubricEntry() {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    const anyDirty = Object.values(cellEdits).some((row) =>
+      Object.values(row).some((cell) => cell.isDirty),
+    );
+    const cleanup = setupBeforeUnloadWarning(anyDirty);
+    return cleanup;
+  }, [cellEdits]);
 
   async function saveAllScores() {
     if (!classId || !schoolId) return;
@@ -187,19 +279,185 @@ export default function FLNRubricEntry() {
     await autosave();
   }
 
-  const allEntered = clsStudents.every((s) => {
-    const studentEdits = edits[s.id];
+  function handleCellChange(
+    studentId: string,
+    skillKey: string,
+    rawValue: string,
+    maxScore: number,
+  ) {
+    const validation = validateCellValue(rawValue, {
+      min: 0,
+      max: maxScore,
+      allowEmpty: true,
+    });
+
+    setCellEdits((prev) => {
+      const row = { ...(prev[studentId] ?? {}) };
+      if (rawValue === "") {
+        delete row[skillKey];
+      } else {
+        row[skillKey] = {
+          value: rawValue,
+          isDirty: true,
+          validation,
+        };
+      }
+      return { ...prev, [studentId]: row };
+    });
+
+    setRowSaveStatus((prev) => ({
+      ...prev,
+      [studentId]: { state: "dirty" },
+    }));
+  }
+
+  function handleKeyDown(
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    colIndex: number,
+  ) {
+    const current: CellCoordinate = { rowIndex, colIndex };
+    const handled = handleKeyboardNavigation(
+      e,
+      current,
+      dims,
+      (coord) => {
+        focusedCell.current = coord;
+        const student = filteredStudents[coord.rowIndex];
+        const skill = subtasks[coord.colIndex];
+        if (student && skill) {
+          const cellId = createCellId(coord.rowIndex, coord.colIndex, "fln");
+          setTimeout(() => {
+            inputRefs.current[cellId]?.focus();
+          }, 0);
+        }
+      },
+      () => {},
+    );
+    if (handled) {
+      e.preventDefault();
+    }
+  }
+
+  async function copyFromPreviousTerm() {
+    if (!classId || !schoolId || !clsStudents.length) return;
+    const phaseOrder: FLNPhase[] = ["baseline", "midline", "endline"];
+    const currentIndex = phaseOrder.indexOf(phase);
+    if (currentIndex === 0) {
+      show("বেইজলাইনের আগের কোনো পর্যায় নেই", "info");
+      return;
+    }
+    const prevPhase = phaseOrder[currentIndex - 1];
+    await captureSnapshot(`FLN ${phase} এর আগে ${prevPhase} থেকে কপি`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    if (snap) setLastSnapshotId(snap.id!);
+
+    for (const s of clsStudents) {
+      const prevId = `${classId}_${s.roll}_${prevPhase}_${activeSubject}`;
+      const prevRec = flnRecords?.find((r) => r.id === prevId);
+      if (!prevRec?.scores) continue;
+
+      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
+      const existing = flnRecords?.find((r) => r.id === id);
+      const scores: Record<string, number | null> = {
+        ...(existing?.scores ?? {}),
+        ...prevRec.scores,
+      };
+
+      await db.flnPhases.put({
+        id,
+        schoolId,
+        studentId: s.id,
+        classId,
+        roll: s.roll,
+        phase,
+        subject: activeSubject,
+        scores,
+        updatedAt: new Date().toISOString(),
+      });
+
+      setCellEdits((prev) => {
+        const row = { ...(prev[s.id] ?? {}) };
+        for (const [k, v] of Object.entries(prevRec.scores)) {
+          if (v != null) {
+            row[k] = {
+              value: String(v),
+              isDirty: true,
+              validation: { isValid: true, severity: "info" },
+            };
+          }
+        }
+        return { ...prev, [s.id]: row };
+      });
+
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [s.id]: { state: "saved", lastSavedAt: new Date() },
+      }));
+    }
+    show(`${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`, "success");
+  }
+
+  async function fillAbsentAsBlank() {
+    if (!classId || !schoolId || !clsStudents.length) return;
+    await captureSnapshot("FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত");
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    if (snap) setLastSnapshotId(snap.id!);
+
+    for (const s of clsStudents) {
+      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
+      const existing = flnRecords?.find((r) => r.id === id);
+      if (!existing) continue;
+
+      await db.flnPhases.put({
+        ...existing,
+        scores: {},
+        updatedAt: new Date().toISOString(),
+      });
+
+      setCellEdits((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+    }
+    show("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", "success");
+  }
+
+  async function handleUndo() {
+    if (!lastSnapshotId) return;
+    try {
+      await restoreSnapshot(lastSnapshotId);
+      show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+      setLastSnapshotId(null);
+    } catch {
+      show("বাতিল করতে সমস্যা হয়েছে", "error");
+    }
+  }
+
+  const allEntered = filteredStudents.every((s) => {
+    const studentEdits = cellEdits[s.id];
     if (!studentEdits) return false;
     return subtasks.every((st) => studentEdits[st.key] != null);
   });
 
-  const enteredCount = clsStudents.reduce((acc, s) => {
-    const studentEdits = edits[s.id];
+  const enteredCount = filteredStudents.reduce((acc, s) => {
+    const studentEdits = cellEdits[s.id];
     if (!studentEdits) return acc;
     return acc + subtasks.filter((st) => studentEdits[st.key] != null).length;
   }, 0);
 
-  const totalExpected = clsStudents.length * subtasks.length;
+  const totalExpected = filteredStudents.length * subtasks.length;
+
+  const anyDirty = Object.values(cellEdits).some((row) =>
+    Object.values(row).some((cell) => cell.isDirty),
+  );
 
   if (!school) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
@@ -283,8 +541,7 @@ export default function FLNRubricEntry() {
           <div className="text-2xl font-heading font-bold text-blue-900 mt-1">
             {totalExpected > 0
               ? toBn(Math.round((enteredCount / totalExpected) * 100))
-              : "0"}
-            %
+              : "0"}%
           </div>
           <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
             <div
@@ -294,6 +551,54 @@ export default function FLNRubricEntry() {
               }}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Bulk Actions Toolbar */}
+      <div className="glass-card p-3 border border-gray-200/80 bg-white rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            onClick={copyFromPreviousTerm}
+            disabled={phase === "baseline" || !clsStudents.length}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            <CopyIcon size={14} />
+            <span>গত পর্যায় থেকে কপি</span>
+          </button>
+          <button
+            onClick={fillAbsentAsBlank}
+            disabled={!clsStudents.length}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            <XCircleIcon size={14} />
+            <span>অনুপস্থিত = খালি</span>
+          </button>
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 text-gray-800 border border-gray-200 hover:bg-gray-100 cursor-pointer transition-all">
+            <FilterIcon size={14} />
+            <input
+              type="checkbox"
+              checked={showIncompleteOnly}
+              onChange={(e) => setShowIncompleteOnly(e.target.checked)}
+              className="w-4 h-4 accent-bd-green-600"
+            />
+            <span>অসম্পূর্ণ শিক্ষার্থী</span>
+          </label>
+        </div>
+        <div className="flex items-center gap-2">
+          {lastSnapshotId && (
+            <button
+              onClick={handleUndo}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-all"
+            >
+              <UndoIcon size={14} />
+              <span>বাতিল করুন</span>
+            </button>
+          )}
+          {anyDirty && (
+            <span className="text-xs font-medium text-amber-700 flex items-center gap-1">
+              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
+            </span>
+          )}
         </div>
       </div>
 
@@ -373,32 +678,54 @@ export default function FLNRubricEntry() {
             এন্ট্রি করতে পারবেন।
           </p>
         </div>
-      ) : clsStudents.length === 0 ? (
+      ) : filteredStudents.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <AlertCircleIcon className="w-12 h-12 text-amber-500 mb-4" />
-          <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
-            এই শ্রেণিতে কোনো শিক্ষার্থী নেই
-          </h2>
-          <p className="text-gray-500 max-w-md">
-            প্রথমে{" "}
-            <Link to="/app/data-entry" className="text-amber-600 underline">
-              ডেটা এন্ট্রি ককপিটে
-            </Link>{" "}
-            গিয়ে শিক্ষার্থী যোগ করুন, তারিখে ফিরে এসে নম্বর এন্ট্রি করুন।
-          </p>
+          {showIncompleteOnly ? (
+            <>
+              <CheckCircleIcon className="w-12 h-12 text-emerald-500 mb-4" />
+              <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+                সব শিক্ষার্থীর নম্বর পূর্ণ
+              </h2>
+              <p className="text-gray-500 max-w-md">
+                এই ফিল্টারের অধীনে কোনো অসম্পূর্ণ শিক্ষার্থী নেই।
+              </p>
+            </>
+          ) : (
+            <>
+              <AlertCircleIcon className="w-12 h-12 text-amber-500 mb-4" />
+              <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+                এই শ্রেণিতে কোনো শিক্ষার্থী নেই
+              </h2>
+              <p className="text-gray-500 max-w-md">
+                প্রথমে{" "}
+                <Link to="/app/data-entry" className="text-amber-600 underline">
+                  ডেটা এন্ট্রি ককপিটে
+                </Link>{" "}
+                গিয়ে শিক্ষার্থী যোগ করুন, তারিখে ফিরে এসে নম্বর এন্ট্রি করুন।
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-center border-collapse text-sm border border-gray-200 rounded-xl overflow-hidden">
+          <table
+            className="w-full text-center border-collapse text-sm border border-gray-200 rounded-xl overflow-hidden"
+            role="grid"
+            aria-label={`${subjectLabel} ${phaseLabel} রুব্রিক নম্বর এন্ট্রি টেবিল`}
+          >
             <thead className="bg-bd-green-800 text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 text-left font-semibold min-w-[120px]">
+                <th
+                  className="py-3 px-3 text-left font-semibold min-w-[120px]"
+                  scope="col"
+                >
                   শিক্ষার্থী (রোল)
                 </th>
                 {subtasks.map((st) => (
                   <th
                     key={st.key}
                     className="py-3 px-2 font-semibold min-w-[90px]"
+                    scope="col"
                   >
                     <div className="text-[10px]">{st.label}</div>
                     <div className="text-[9px] opacity-80 mt-0.5">
@@ -406,58 +733,119 @@ export default function FLNRubricEntry() {
                     </div>
                   </th>
                 ))}
-                <th className="py-3 px-2 font-semibold">মোট</th>
+                <th className="py-3 px-2 font-semibold" scope="col">
+                  মোট
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {clsStudents.map((s) => {
-                const studentEdits = edits[s.id] ?? {};
-                const subtaskRows = subtasks.map((st) => {
-                  const val = studentEdits[st.key] ?? "";
+              {filteredStudents.map((s, rowIndex) => {
+                const studentEdits = cellEdits[s.id] ?? {};
+                const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
+                const subtaskRows = subtasks.map((st, colIndex) => {
+                  const edit = studentEdits[st.key];
+                  const val = edit?.value ?? "";
+                  const validation = edit?.validation ?? { isValid: true, severity: "info" };
+                  const cellId = createCellId(rowIndex, colIndex, "fln");
                   return (
                     <td key={st.key} className="py-2 px-1">
                       <input
-                        type="number"
-                        min={0}
-                        max={st.maxScore}
-                        step={1}
-                        value={val}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setEdits((prev) => {
-                            const byStudent = { ...(prev[s.id] ?? {}) };
-                            if (e.target.value === "") {
-                              delete byStudent[st.key];
-                            } else {
-                              byStudent[st.key] = Math.min(
-                                Math.max(v, 0),
-                                st.maxScore,
-                              );
-                            }
-                            return { ...prev, [s.id]: byStudent };
-                          });
+                        ref={(el) => {
+                          if (el) inputRefs.current[cellId] = el;
                         }}
-                        className="w-full px-1.5 py-1 text-xs text-center rounded border border-gray-300 focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none"
+                        type="text"
+                        inputMode="numeric"
+                        value={val}
+                        onChange={(e) =>
+                          handleCellChange(s.id, st.key, e.target.value, st.maxScore)
+                        }
+                        onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+                        onFocus={() => {
+                          focusedCell.current = { rowIndex, colIndex };
+                        }}
+                        className={`w-full px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
+                          validation.severity === "error"
+                            ? "border-rose-400 bg-rose-50 text-rose-900"
+                            : validation.severity === "warning"
+                            ? "border-amber-400 bg-amber-50 text-amber-900"
+                            : "border-gray-300 bg-white text-gray-900"
+                        }`}
                         aria-label={`${s.name} — ${st.label}`}
+                        aria-invalid={validation.severity === "error"}
+                        maxLength={3}
                       />
+                      {validation.severity !== "info" && (
+                        <div
+                          className={`text-[9px] mt-0.5 ${
+                            validation.severity === "error"
+                              ? "text-rose-600"
+                              : "text-amber-600"
+                          }`}
+                          role="alert"
+                        >
+                          {validation.message}
+                        </div>
+                      )}
                     </td>
                   );
                 });
                 const total = Object.values(studentEdits).reduce(
-                  (a, b) => a + b,
+                  (a, b) => a + (parseCellInput(b.value) ?? 0),
                   0,
                 );
                 return (
-                  <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="py-2 px-3 text-left font-medium text-gray-900">
+                  <tr
+                    key={s.id}
+                    className={`hover:bg-gray-50 transition-colors ${
+                      rowStatus.state === "error" ? "bg-rose-50" : ""
+                    }`}
+                  >
+                    <td className="py-2 px-3 text-left font-medium text-gray-900 relative">
                       <div>{s.name}</div>
                       <div className="text-[11px] text-gray-500">
                         রোল {s.roll}
                       </div>
+                      {rowStatus.state !== "idle" && (
+                        <div
+                          className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[10px] font-medium ${
+                            rowStatus.state === "saving"
+                              ? "text-blue-600"
+                              : rowStatus.state === "saved"
+                              ? "text-emerald-600"
+                              : rowStatus.state === "dirty"
+                              ? "text-amber-600"
+                              : "text-rose-600"
+                          }`}
+                          aria-live="polite"
+                        >
+                          {rowStatus.state === "saving" && (
+                            <>
+                              <span className="animate-spin">⟳</span>
+                              সংরক্ষণ হচ্ছে…
+                            </>
+                          )}
+                          {rowStatus.state === "saved" && (
+                            <>
+                              <CheckCircleIcon size={10} />
+                              সংরক্ষিত
+                            </>
+                          )}
+                          {rowStatus.state === "dirty" && (
+                            <>
+                              <ClockIcon size={10} /> অপেক্ষমান
+                            </>
+                          )}
+                          {rowStatus.state === "error" && (
+                            <>
+                              <XCircleIcon size={10} /> ত্রুটি
+                            </>
+                          )}
+                        </div>
+                      )}
                     </td>
                     {subtaskRows}
                     <td className="py-2 px-2 font-bold text-bd-green-800 bg-gray-50">
-                      {total}
+                      {total || "—"}
                     </td>
                   </tr>
                 );
@@ -468,7 +856,7 @@ export default function FLNRubricEntry() {
       )}
 
       {/* Save Bar */}
-      {classId != null && clsStudents.length > 0 && (
+      {classId != null && filteredStudents.length > 0 && (
         <div className="no-print flex items-center justify-between gap-3 px-4 py-3 bg-bd-green-50 border border-bd-green-200 rounded-xl">
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <span>
@@ -489,12 +877,13 @@ export default function FLNRubricEntry() {
             <button
               onClick={saveAllScores}
               disabled={saving || enteredCount === 0}
-              className={`px-5 py-2 rounded-xl text-sm font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm font-bold transition-all ${
                 saving || enteredCount === 0
                   ? "opacity-50 cursor-not-allowed bg-gray-200 text-gray-500"
                   : "bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15"
               }`}
             >
+              <SaveIcon size={14} />
               {saving ? "সংরক্ষণ হচ্ছে…" : "এখন সংরক্ষণ করুন"}
             </button>
           </div>
@@ -502,9 +891,9 @@ export default function FLNRubricEntry() {
       )}
 
       <div className="mt-4 text-xs text-gray-400 text-center print:hidden">
-        প্রতিটি নম্বর পরিবর্তনের {DEBOUNCE_MS / 1000} সেকেন্ডের মধ্যে IndexedDB-তে
-        স্বয়ংক্রিয় সংরক্ষিত হয়। রিপোর্ট কার্ড ও স্কিল-গ্যাপ হিটম্যাপে সঙ্গে সঙ্গে প্রতিফলিত
-        হবে।
+        এন্টার: নিচের সারি • ট্যাব: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি
+        সংখ্যা উভয়ই গ্রহণযোগ্য • প্রতিটি পরিবর্তন {DEBOUNCE_MS / 1000} সেকেন্ডে
+        স্বয়ংক্রিয় সংরক্ষিত
       </div>
     </div>
   );

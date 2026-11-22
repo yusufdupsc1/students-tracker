@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
@@ -6,8 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { getActiveSubjects } from "../lib/calculations";
 import { getFLSkills, type FLNSubject, type FLNPhase } from "../lib/flnSkills";
 import type { ClassConfig, TermKey } from "../types";
-
-type SubjectTab = "bangla" | "math" | "english";
+import { toBn } from "../lib/numerals";
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -17,12 +16,11 @@ import {
   SkillGapIcon,
   RosterIcon,
   DataEntryIcon,
+  FilterIcon,
+  KeyboardIcon,
 } from "../components/Icons";
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
-}
+type SubjectTab = "bangla" | "math" | "english";
 
 function subtasksFor(subject: SubjectTab) {
   return getFLSkills(subject as FLNSubject);
@@ -38,6 +36,7 @@ interface EntryTask {
   percent: number;
   status: "completed" | "in_progress" | "not_started";
   actionUrl: string;
+  incompleteCount: number;
 }
 
 export default function DataEntryConsole() {
@@ -45,8 +44,10 @@ export default function DataEntryConsole() {
   const navigate = useNavigate();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [filter, setFilter] = useState<
-    "all" | "in_progress" | "not_started" | "completed"
+    "all" | "in_progress" | "not_started" | "completed" | "incomplete"
   >("all");
+  const [focusedTaskIndex, setFocusedTaskIndex] = useState<{ classIdx: number; taskIdx: number } | null>(null);
+  const taskRowsRef = useRef<Record<string, HTMLTableRowElement>>({});
 
   const students = useLiveQuery(
     () =>
@@ -99,9 +100,11 @@ export default function DataEntryConsole() {
             percent: 0,
             status: "not_started",
             actionUrl: `/app/roster?classId=${cls.id}&term=${term}`,
+            incompleteCount: clsStudents.length * activeSubjs.length,
           };
         }
         let enteredCount = 0;
+        let incompleteCount = 0;
         for (const s of clsStudents) {
           const marks =
             term === "term1"
@@ -112,6 +115,7 @@ export default function DataEntryConsole() {
 
           for (const sb of activeSubjs) {
             if (marks[sb.name] != null) enteredCount++;
+            else incompleteCount++;
           }
         }
         const pct = Math.round((enteredCount / totalExpectedMarks) * 100);
@@ -126,10 +130,10 @@ export default function DataEntryConsole() {
           percent: pct,
           status,
           actionUrl: `/app/roster?classId=${cls.id}&term=${term}`,
+          incompleteCount,
         };
       };
 
-      // FLN Rubric Assessment completion - links to dedicated rubric entry page
       const computeFlntask = (
         phase: FLNPhase,
         title: string,
@@ -155,6 +159,7 @@ export default function DataEntryConsole() {
             percent: 0,
             status: "not_started",
             actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`,
+            incompleteCount: expectedSkills,
           };
         }
         for (const r of clsFlN) {
@@ -175,6 +180,7 @@ export default function DataEntryConsole() {
           percent: pct,
           status,
           actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`,
+          incompleteCount: expectedSkills - assessed,
         };
       };
 
@@ -276,6 +282,124 @@ export default function DataEntryConsole() {
     const schoolAvgPct = total > 0 ? Math.round(sumPct / total) : 0;
     return { total, completed, inProgress, notStarted, schoolAvgPct };
   }, [classTasks]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const allTasks: { classIdx: number; taskIdx: number; task: EntryTask }[] = [];
+      classTasks.forEach((ct, classIdx) => {
+        const filteredTasks = ct.tasks.filter((t) => {
+          if (filter === "all") return true;
+          if (filter === "incomplete") return t.incompleteCount > 0;
+          return t.status === filter;
+        });
+        filteredTasks.forEach((task, taskIdx) => {
+          allTasks.push({ classIdx, taskIdx, task });
+        });
+      });
+
+      if (allTasks.length === 0) return;
+
+      let currentIdx = 0;
+      if (focusedTaskIndex) {
+        const found = allTasks.findIndex(
+          (t) =>
+            t.classIdx === focusedTaskIndex.classIdx &&
+            t.taskIdx === focusedTaskIndex.taskIdx,
+        );
+        if (found >= 0) currentIdx = found;
+      }
+
+      let nextIdx = currentIdx;
+      switch (e.key) {
+        case "ArrowDown":
+          e.preventDefault();
+          nextIdx = Math.min(currentIdx + 1, allTasks.length - 1);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          nextIdx = Math.max(currentIdx - 1, 0);
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          if (focusedTaskIndex) {
+            const currentClass = classTasks[focusedTaskIndex.classIdx];
+            const filteredTasks = currentClass.tasks.filter((t) => {
+              if (filter === "all") return true;
+              if (filter === "incomplete") return t.incompleteCount > 0;
+              return t.status === filter;
+            });
+            if (focusedTaskIndex.taskIdx < filteredTasks.length - 1) {
+              nextIdx = allTasks.findIndex(
+                (t) =>
+                  t.classIdx === focusedTaskIndex.classIdx &&
+                  t.taskIdx === focusedTaskIndex.taskIdx + 1,
+              );
+            }
+          }
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          if (focusedTaskIndex && focusedTaskIndex.taskIdx > 0) {
+            nextIdx = allTasks.findIndex(
+              (t) =>
+                t.classIdx === focusedTaskIndex.classIdx &&
+                t.taskIdx === focusedTaskIndex.taskIdx - 1,
+            );
+          }
+          break;
+        case "Enter":
+        case " ":
+          e.preventDefault();
+          if (focusedTaskIndex) {
+            const currentClass = classTasks[focusedTaskIndex.classIdx];
+            const filteredTasks = currentClass.tasks.filter((t) => {
+              if (filter === "all") return true;
+              if (filter === "incomplete") return t.incompleteCount > 0;
+              return t.status === filter;
+            });
+            const task = filteredTasks[focusedTaskIndex.taskIdx];
+            if (task) navigate(task.actionUrl);
+          }
+          break;
+        case "Escape":
+          setFocusedTaskIndex(null);
+          break;
+        default:
+          return;
+      }
+
+      if (nextIdx !== currentIdx && allTasks[nextIdx]) {
+        setFocusedTaskIndex({
+          classIdx: allTasks[nextIdx].classIdx,
+          taskIdx: allTasks[nextIdx].taskIdx,
+        });
+      }
+    },
+    [classTasks, filter, focusedTaskIndex, navigate],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(e as unknown as React.KeyboardEvent);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleKeyDown]);
+
+  const registerTaskRow = useCallback(
+    (classIdx: number, taskIdx: number) => (el: HTMLTableRowElement | null) => {
+      if (el) {
+        const key = `${classIdx}-${taskIdx}`;
+        taskRowsRef.current[key] = el;
+        if (
+          focusedTaskIndex &&
+          focusedTaskIndex.classIdx === classIdx &&
+          focusedTaskIndex.taskIdx === taskIdx
+        ) {
+          el.focus();
+        }
+      }
+    },
+    [focusedTaskIndex],
+  );
 
   return (
     <div className="space-y-6">
@@ -380,76 +504,88 @@ export default function DataEntryConsole() {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
-        <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-2">
-          ফিল্টার:
-        </span>
-        <button
-          onClick={() => setFilter("all")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === "all"
-              ? "bg-bd-green-800 text-white shadow-sm"
-              : "text-slate-700 hover:bg-gray-100"
-          }`}
-        >
-          সকল টাস্ক
-        </button>
-        <button
-          onClick={() => setFilter("in_progress")}
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === "in_progress"
-              ? "bg-bd-green-800 text-white shadow-sm"
-              : "text-slate-700 hover:bg-gray-100"
-          }`}
-        >
-          <ClockIcon
-            size={13}
-            className={
-              filter === "in_progress" ? "text-white" : "text-amber-600"
-            }
-          />
-          <span>চলমান</span>
-        </button>
-        <button
-          onClick={() => setFilter("completed")}
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === "completed"
-              ? "bg-bd-green-800 text-white shadow-sm"
-              : "text-slate-700 hover:bg-gray-100"
-          }`}
-        >
-          <CheckCircleIcon
-            size={13}
-            className={
-              filter === "completed" ? "text-white" : "text-emerald-600"
-            }
-          />
-          <span>সম্পন্ন</span>
-        </button>
-        <button
-          onClick={() => setFilter("not_started")}
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === "not_started"
-              ? "bg-bd-green-800 text-white shadow-sm"
-              : "text-slate-700 hover:bg-gray-100"
-          }`}
-        >
-          <AlertCircleIcon
-            size={13}
-            className={
-              filter === "not_started" ? "text-white" : "text-slate-600"
-            }
-          />
-          <span>শুরু হয়নি</span>
-        </button>
+      {/* Filter Tabs with Keyboard Hint */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 pb-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            ফিল্টার:
+          </span>
+          <button
+            onClick={() => setFilter("all")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === "all"
+                ? "bg-bd-green-800 text-white shadow-sm"
+                : "text-slate-700 hover:bg-gray-100"
+            }`}
+          >
+            সকল টাস্ক
+          </button>
+          <button
+            onClick={() => setFilter("in_progress")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === "in_progress"
+                ? "bg-bd-green-800 text-white shadow-sm"
+                : "text-slate-700 hover:bg-gray-100"
+            }`}
+          >
+            <ClockIcon
+              size={13}
+              className={filter === "in_progress" ? "text-white" : "text-amber-600"}
+            />
+            <span>চলমান</span>
+          </button>
+          <button
+            onClick={() => setFilter("completed")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === "completed"
+                ? "bg-bd-green-800 text-white shadow-sm"
+                : "text-slate-700 hover:bg-gray-100"
+            }`}
+          >
+            <CheckCircleIcon
+              size={13}
+              className={filter === "completed" ? "text-white" : "text-emerald-600"}
+            />
+            <span>সম্পন্ন</span>
+          </button>
+          <button
+            onClick={() => setFilter("not_started")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === "not_started"
+                ? "bg-bd-green-800 text-white shadow-sm"
+                : "text-slate-700 hover:bg-gray-100"
+            }`}
+          >
+            <AlertCircleIcon
+              size={13}
+              className={filter === "not_started" ? "text-white" : "text-slate-600"}
+            />
+            <span>শুরু হয়নি</span>
+          </button>
+          <button
+            onClick={() => setFilter("incomplete")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              filter === "incomplete"
+                ? "bg-rose-800 text-white shadow-sm"
+                : "text-slate-700 hover:bg-gray-100 border border-rose-200"
+            }`}
+          >
+            <FilterIcon size={13} className={filter === "incomplete" ? "text-white" : "text-rose-600"} />
+            <span>অসম্পূর্ণ (বাকি)</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-gray-500">
+          <KeyboardIcon size={13} />
+          <span>↑↓ নেভিগেশন • Enter খোলুন • Esc বাতিল</span>
+        </div>
       </div>
 
       {/* Class Task Sections */}
       <div className="space-y-6">
-        {classTasks.map(({ cls, tasks, overallPct }) => {
+        {classTasks.map(({ cls, tasks, overallPct }, classIdx) => {
           const filteredTasks = tasks.filter((t) => {
             if (filter === "all") return true;
+            if (filter === "incomplete") return t.incompleteCount > 0;
             return t.status === filter;
           });
 
@@ -473,8 +609,7 @@ export default function DataEntryConsole() {
                     <p className="text-xs text-slate-700 font-medium">
                       মোট শিক্ষার্থী:{" "}
                       {toBn(
-                        students?.filter((s) => s.classId === cls.id).length ??
-                          0,
+                        students?.filter((s) => s.classId === cls.id).length ?? 0,
                       )}{" "}
                       জন
                     </p>
@@ -510,6 +645,7 @@ export default function DataEntryConsole() {
                 role="region"
                 aria-label={`শ্রেণি ${cls.name} এর ডেটা এন্ট্রি টাস্ক টেবিল`}
                 className="overflow-x-auto"
+                onKeyDown={handleKeyDown}
               >
                 <table className="w-full text-left border-collapse text-sm">
                   <caption className="sr-only">
@@ -522,92 +658,119 @@ export default function DataEntryConsole() {
                       <th className="py-3 px-4">এক্সেল রেফারেন্স</th>
                       <th className="py-3 px-4">অগ্রগতি %</th>
                       <th className="py-3 px-4">স্ট্যাটাস</th>
+                      <th className="py-3 px-4">বাকি</th>
                       <th className="py-3 px-5 text-right">পদক্ষেপ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {filteredTasks.map((t) => (
-                      <tr
-                        key={t.id}
-                        className="hover:bg-gray-50/60 transition-colors"
-                      >
-                        <td className="py-3.5 px-5">
-                          <span className="font-medium text-gray-900">
-                            {t.title}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
-                              t.category === "academic"
-                                ? "bg-blue-50 text-blue-800 border border-blue-200"
-                                : "bg-purple-50 text-purple-800 border border-purple-200"
-                            }`}
-                          >
-                            {t.category === "academic"
-                              ? "একাডেমিক"
-                              : "FLN দক্ষতা"}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-slate-700 font-medium">
-                          {t.sheetName}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-xs text-gray-800 min-w-[36px]">
-                              {toBn(t.percent)}%
+                    {filteredTasks.map((t, taskIdx) => {
+                      const isFocused =
+                        focusedTaskIndex?.classIdx === classIdx &&
+                        focusedTaskIndex?.taskIdx === taskIdx;
+                      return (
+                        <tr
+                          key={t.id}
+                          ref={registerTaskRow(classIdx, taskIdx)}
+                          tabIndex={0}
+                          className={`hover:bg-gray-50/60 transition-colors ${
+                            isFocused
+                              ? "ring-2 ring-bd-green-500 bg-bd-green-50"
+                              : ""
+                          }`}
+                          onClick={() =>
+                            setFocusedTaskIndex({ classIdx, taskIdx })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              navigate(t.actionUrl);
+                            }
+                          }}
+                        >
+                          <td className="py-3.5 px-5">
+                            <span className="font-medium text-gray-900">
+                              {t.title}
                             </span>
-                            <div className="w-20 bg-gray-100 rounded-full h-1.5 overflow-hidden">
-                              <div
-                                className={`h-1.5 rounded-full ${
-                                  t.percent >= 100
-                                    ? "bg-emerald-500"
-                                    : t.percent > 0
-                                      ? "bg-amber-500"
-                                      : "bg-slate-300"
-                                }`}
-                                style={{ width: `${t.percent}%` }}
-                              />
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
+                                t.category === "academic"
+                                  ? "bg-blue-50 text-blue-800 border border-blue-200"
+                                  : "bg-purple-50 text-purple-800 border border-purple-200"
+                              }`}
+                            >
+                              {t.category === "academic"
+                                ? "একাডেমিক"
+                                : "FLN দক্ষতা"}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-xs text-slate-700 font-medium">
+                            {t.sheetName}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-xs text-gray-800 min-w-[36px]">
+                                {toBn(t.percent)}%
+                              </span>
+                              <div className="w-20 bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                                <div
+                                  className={`h-1.5 rounded-full ${
+                                    t.percent >= 100
+                                      ? "bg-emerald-500"
+                                      : t.percent > 0
+                                        ? "bg-amber-500"
+                                        : "bg-slate-300"
+                                  }`}
+                                  style={{ width: `${t.percent}%` }}
+                                />
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {t.status === "completed" && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
-                              <CheckCircleIcon
-                                size={13}
-                                className="text-emerald-700"
-                              />
-                              <span>সম্পন্ন</span>
-                            </span>
-                          )}
-                          {t.status === "in_progress" && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
-                              <ClockIcon size={13} className="text-amber-700" />
-                              <span>চলমান</span>
-                            </span>
-                          )}
-                          {t.status === "not_started" && (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-300">
-                              <AlertCircleIcon
-                                size={13}
-                                className="text-slate-600"
-                              />
-                              <span>শুরু হয়নি</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-5 text-right">
-                          <button
-                            onClick={() => navigate(t.actionUrl)}
-                            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-bd-green-50 text-bd-green-800 hover:bg-bd-green-800 hover:text-white border border-bd-green-200/80 transition-all shadow-xs"
-                          >
-                            <span>এন্ট্রি করুন</span>
-                            <ArrowRightIcon size={12} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {t.status === "completed" && (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                                <CheckCircleIcon
+                                  size={13}
+                                  className="text-emerald-700"
+                                />
+                                <span>সম্পন্ন</span>
+                              </span>
+                            )}
+                            {t.status === "in_progress" && (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
+                                <ClockIcon size={13} className="text-amber-700" />
+                                <span>চলমান</span>
+                              </span>
+                            )}
+                            {t.status === "not_started" && (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-300">
+                                <AlertCircleIcon
+                                  size={13}
+                                  className="text-slate-600"
+                                />
+                                <span>শুরু হয়নি</span>
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-sm text-gray-700">
+                            {toBn(t.incompleteCount)}
+                          </td>
+                          <td className="py-3.5 px-5 text-right">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(t.actionUrl);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-bd-green-50 text-bd-green-800 hover:bg-bd-green-800 hover:text-white border border-bd-green-200/80 transition-all shadow-xs"
+                            >
+                              <span>এন্ট্রি করুন</span>
+                              <ArrowRightIcon size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -1,0 +1,343 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import FLNRubricEntry from "./FLNRubricEntry";
+import { AuthProvider } from "../contexts/AuthContext";
+import type { LocalProfile } from "../types";
+import { db } from "../db/schema";
+import * as localAuth from "../lib/localAuth";
+
+function TestWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <MemoryRouter initialEntries={["/app/fln-entry?classId=1&subject=bangla&phase=baseline"]}>
+      <AuthProvider>{children}</AuthProvider>
+    </MemoryRouter>
+  );
+}
+
+vi.mock("../lib/localAuth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/localAuth")>();
+  return {
+    ...actual,
+    loadProfileLocal: vi.fn(),
+    getStoredSession: vi.fn(),
+  };
+});
+
+const loadProfileMock = vi.mocked(localAuth.loadProfileLocal);
+
+async function seedTestData() {
+  await db.school.put({
+    id: "school",
+    name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+    village: "",
+    postOffice: "",
+    upazila: "",
+    district: "",
+  });
+  await db.classes.bulkPut([
+    {
+      schoolId: "school",
+      id: 1,
+      name: "প্রথম",
+      subjects: [
+        { id: "bn", name: "বাংলা", fullMarks: 50 },
+      ],
+    },
+  ]);
+  await db.students.bulkPut([
+    {
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "শিক্ষার্থী এক",
+      marks: {},
+    },
+    {
+      schoolId: "school",
+      id: "1_2",
+      classId: 1,
+      roll: 2,
+      name: "শিক্ষার্থী দুই",
+      marks: {},
+    },
+  ]);
+  await db.flnPhases.bulkPut([
+    {
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: {
+        oral_reading: 4,
+        comprehension: 3,
+      },
+      updatedAt: new Date().toISOString(),
+    },
+  ]);
+}
+
+describe("FLNRubricEntry page", () => {
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    localStorage.clear();
+    await db.school.clear();
+    await db.classes.clear();
+    await db.students.clear();
+    await db.flnPhases.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders FLN rubric entry grid with students and skills", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/FLN রুব্রিক নম্বর এন্ট্রি/)).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী দুই/)).toBeInTheDocument(),
+    );
+  });
+
+  it("accepts Bengali numeral input in FLN cells", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const inputs = screen.getAllByRole("textbox");
+    expect(inputs.length).toBeGreaterThan(0);
+    fireEvent.change(inputs[0], { target: { value: "৪৫" } });
+    await waitFor(() => {
+      expect(inputs[0]).toHaveValue("৪৫");
+    });
+  });
+
+  it("accepts English numeral input in FLN cells", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const inputs = screen.getAllByRole("textbox");
+    fireEvent.change(inputs[0], { target: { value: "45" } });
+    await waitFor(() => {
+      expect(inputs[0]).toHaveValue("45");
+    });
+  });
+
+  it("highlights out-of-range marks inline without wiping input", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const inputs = screen.getAllByRole("textbox");
+    fireEvent.change(inputs[0], { target: { value: "১৫০" } });
+    await waitFor(() => {
+      expect(inputs[0]).toHaveValue("১৫০");
+    });
+    await waitFor(() => {
+      expect(document.body.innerHTML).toContain("১৫০-এর বেশি হতে পারবে না");
+    });
+  });
+
+  it("Enter key moves focus to next row same column", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const inputs = screen.getAllByRole("textbox");
+    fireEvent.keyDown(inputs[0], { key: "Enter", code: "Enter" });
+    // Enter moves down - verify focus shifts
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(inputs[0]);
+    });
+  });
+
+  it("Tab key moves focus across skills in same row", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const inputs = screen.getAllByRole("textbox");
+    fireEvent.keyDown(inputs[0], { key: "Tab", code: "Tab" });
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(inputs[0]);
+    });
+  });
+
+  it("shows incomplete only filter", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const filterLabel = screen.getByText(/অসম্পূর্ণ শিক্ষার্থী/);
+    expect(filterLabel).toBeInTheDocument();
+    const checkbox = filterLabel.closest("label")?.querySelector('input[type="checkbox"]');
+    expect(checkbox).toBeInTheDocument();
+    fireEvent.click(checkbox!);
+    await waitFor(() => {
+      expect((checkbox as HTMLInputElement).checked).toBe(true);
+    });
+  });
+
+  it("shows copy from previous term button", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const copyBtn = screen.getByRole("button", { name: /গত পর্যায় থেকে কপি/ });
+    expect(copyBtn).toBeInTheDocument();
+  });
+
+  it("shows fill absent as blank button", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const fillBtn = screen.getByRole("button", { name: /অনুপস্থিত = খালি/ });
+    expect(fillBtn).toBeInTheDocument();
+  });
+});

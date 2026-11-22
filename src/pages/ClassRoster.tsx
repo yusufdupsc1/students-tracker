@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import {
@@ -30,7 +30,26 @@ import {
   ReportCardIcon,
   ProgressIcon,
   ArrowRightIcon,
+  CopyIcon,
+  FilterIcon,
+  UndoIcon,
+  SaveIcon,
+  ClockIcon,
+  XCircleIcon,
+  EditIcon,
+  KeyboardIcon,
 } from "../components/Icons";
+import { parseLocalizedNumber } from "../lib/numerals";
+import {
+  handleKeyboardNavigation,
+  parseCellInput,
+  validateCellValue,
+  CellCoordinate,
+  SpreadsheetDimensions,
+  createCellId,
+  setupBeforeUnloadWarning,
+} from "../lib/spreadsheet";
+import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "bg-bd-green-100 text-bd-green-800 border-bd-green-300",
@@ -60,8 +79,21 @@ function ResultBadge({ result }: { result: "Pass" | "Fail" | "Incomplete" }) {
   );
 }
 
+interface CellEdit {
+  value: string;
+  isDirty: boolean;
+  validation: ReturnType<typeof validateCellValue>;
+}
+
+interface RowSaveStatus {
+  state: "idle" | "saving" | "saved" | "dirty" | "error";
+  lastSavedAt?: Date;
+  errorMessage?: string;
+}
+
 export default function ClassRoster() {
   const { profile } = useAuth();
+  const { show } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
   const [classId, setClassId] = useState(
@@ -78,7 +110,14 @@ export default function ClassRoster() {
   });
   const [modal, setModal] = useState<FormState | null>(null);
   const [error, setError] = useState("");
-  const { show } = useToast();
+  const [editMode, setEditMode] = useState(false);
+  const [cellEdits, setCellEdits] = useState<Record<string, Record<string, CellEdit>>>({});
+  const [rowSaveStatus, setRowSaveStatus] = useState<Record<string, RowSaveStatus>>({});
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
+
+  const focusedCell = useRef<CellCoordinate | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement>>({});
 
   useEffect(() => {
     setParams({ classId: String(classId), term }, { replace: true });
@@ -118,7 +157,6 @@ export default function ClassRoster() {
         : db.classes.get(classId),
     [schoolId, classId],
   );
-  // For modal: if user changes class inside modal, show that class's subjects
   const modalClassId = modal?.classId ?? classId;
   const modalClassConfig = useLiveQuery(
     () =>
@@ -161,7 +199,14 @@ export default function ClassRoster() {
     [students],
   );
 
-  // Guard against stale ?classId= deep links (deleted class / bad bookmark).
+  const filteredStudents = useMemo(() => {
+    if (!showIncompleteOnly || term === "annual") return sorted;
+    return sorted.filter((s) => {
+      const studentMarks = getStudentTermMarks(s, term as TermKey);
+      return active.some((sub) => studentMarks[sub.name] == null);
+    });
+  }, [sorted, showIncompleteOnly, term, active]);
+
   useEffect(() => {
     if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
       setClassId(allClasses[0].id);
@@ -187,6 +232,25 @@ export default function ClassRoster() {
   const threshold = scale && scale.length ? passThreshold(scale) : 33;
   const scaleRows: GradingScaleRow[] = scale ?? [];
 
+  const dims: SpreadsheetDimensions = useMemo(
+    () => ({
+      rowCount: filteredStudents.length,
+      colCount: active.length,
+    }),
+    [filteredStudents.length, active.length],
+  );
+
+  const anyDirty = useMemo(() => {
+    return Object.values(cellEdits).some((row) =>
+      Object.values(row).some((cell) => cell.isDirty),
+    );
+  }, [cellEdits]);
+
+  useEffect(() => {
+    const cleanup = setupBeforeUnloadWarning(anyDirty);
+    return cleanup;
+  }, [anyDirty]);
+
   function openAdd() {
     setError("");
     setModal(emptyForm(classId, active));
@@ -200,7 +264,6 @@ export default function ClassRoster() {
   async function handleSave() {
     if (!modal) return;
     const targetClassId = modal.classId;
-    // Need to get active subjects for target class (might be different than current tab if user changed dropdown)
     const targetConfig = await db.classes.get(targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
@@ -230,29 +293,26 @@ export default function ClassRoster() {
       if (raw === "") {
         marks[s.name] = null;
       } else {
-        const n = Number(raw);
-        if (!Number.isFinite(n)) {
+        const parsed = parseLocalizedNumber(raw);
+        if (Number.isNaN(parsed)) {
           setError(`${s.name}: নম্বর সঠিক নয়`);
           return;
         }
-        if (n < 0) {
+        if (parsed < 0) {
           setError(`${s.name}: নম্বর ০-এর কম হতে পারবে না`);
           return;
         }
-        if (n > s.fullMarks) {
+        if (parsed > s.fullMarks) {
           setError(
             `${s.name}: নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`,
           );
           return;
         }
-        marks[s.name] = n;
+        marks[s.name] = parsed;
       }
     }
 
     const id = `${targetClassId}_${rollNum}`;
-    // Explicit duplicate-roll guard: the id is derived from class+roll, so a
-    // blind `put` would SILENTLY OVERWRITE another student instead of raising
-    // ConstraintError. Never rely on the unique index alone here.
     const clash = await db.students.get(id);
     if (clash && clash.id !== modal.id) {
       setError(
@@ -296,7 +356,6 @@ export default function ClassRoster() {
       await db.transaction("rw", db.students, db.mtrRecords, async () => {
         if (modal.id && modal.id !== id) {
           await db.students.delete(modal.id);
-          // Roll/class changed → move the MTR record to the new id
           const oldMtr = await db.mtrRecords
             .where("studentId")
             .equals(modal.id)
@@ -336,6 +395,9 @@ export default function ClassRoster() {
 
   async function handleDelete(s: Student) {
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
+    await captureSnapshot(`শিক্ষার্থী মুছে ফেলার আগে: ${s.name} (রোল ${s.roll})`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    if (snap) setLastSnapshotId(snap.id!);
     await db.transaction("rw", db.students, db.mtrRecords, async () => {
       await db.students.delete(s.id);
       await db.mtrRecords.where("studentId").equals(s.id).delete();
@@ -358,6 +420,242 @@ export default function ClassRoster() {
         {mark}
       </span>
     );
+  }
+
+  function handleCellChange(
+    studentId: string,
+    subjectName: string,
+    rawValue: string,
+    fullMarks: number,
+  ) {
+    const validation = validateCellValue(rawValue, {
+      min: 0,
+      max: fullMarks,
+      allowEmpty: true,
+    });
+
+    setCellEdits((prev) => {
+      const row = { ...(prev[studentId] ?? {}) };
+      if (rawValue === "") {
+        delete row[subjectName];
+      } else {
+        row[subjectName] = {
+          value: rawValue,
+          isDirty: true,
+          validation,
+        };
+      }
+      return { ...prev, [studentId]: row };
+    });
+
+    setRowSaveStatus((prev) => ({
+      ...prev,
+      [studentId]: { state: "dirty" },
+    }));
+  }
+
+  async function saveRowEdits(studentId: string) {
+    const student = filteredStudents.find((s) => s.id === studentId);
+    if (!student || !classConfig) return;
+
+    const rowEdits = cellEdits[studentId];
+    if (!rowEdits || Object.keys(rowEdits).length === 0) return;
+
+    setRowSaveStatus((prev) => ({
+      ...prev,
+      [studentId]: { state: "saving" },
+    }));
+
+    const currentTerm: TermKey = term === "annual" ? "term1" : term;
+    const existing = await db.students.get(student.id);
+    const existingTermMarks = existing?.termMarks ?? {
+      term1: existing?.marks ?? {},
+      term2: {},
+      term3: {},
+    };
+    const currentMarks = { ...(existingTermMarks[currentTerm] ?? {}) };
+
+    for (const [subName, edit] of Object.entries(rowEdits)) {
+      const parsed = parseCellInput(edit.value);
+      currentMarks[subName] = parsed;
+    }
+
+    const updatedTermMarks = {
+      ...existingTermMarks,
+      [currentTerm]: currentMarks,
+    };
+
+    const updatedStudent: Student = {
+      ...student,
+      marks: currentTerm === "term1" ? currentMarks : student.marks,
+      termMarks: updatedTermMarks,
+    };
+
+    try {
+      await db.students.put(updatedStudent);
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [studentId]: { state: "saved", lastSavedAt: new Date() },
+      }));
+      setCellEdits((prev) => {
+        const next = { ...prev };
+        if (next[studentId]) {
+          const cleanedRow: Record<string, CellEdit> = {};
+          for (const [k, v] of Object.entries(next[studentId])) {
+            cleanedRow[k] = { ...v, isDirty: false };
+          }
+          next[studentId] = cleanedRow;
+        }
+        return next;
+      });
+    } catch (err) {
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [studentId]: { state: "error", errorMessage: (err as Error).message },
+      }));
+    }
+  }
+
+  function handleKeyDown(
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    colIndex: number,
+  ) {
+    const current: CellCoordinate = { rowIndex, colIndex };
+    const handled = handleKeyboardNavigation(
+      e,
+      current,
+      dims,
+      (coord) => {
+        focusedCell.current = coord;
+        const student = filteredStudents[coord.rowIndex];
+        const subject = active[coord.colIndex];
+        if (student && subject) {
+          const cellId = createCellId(coord.rowIndex, coord.colIndex, "roster");
+          setTimeout(() => {
+            inputRefs.current[cellId]?.focus();
+          }, 0);
+        }
+      },
+      () => {
+        if (focusedCell.current) {
+          const student = filteredStudents[focusedCell.current.rowIndex];
+          const subject = active[focusedCell.current.colIndex];
+          if (student && subject) {
+            saveRowEdits(student.id);
+          }
+        }
+      },
+    );
+    if (handled) {
+      e.preventDefault();
+    }
+  }
+
+  async function copyFromPreviousTerm() {
+    if (!classConfig || term === "term1" || term === "annual" || !filteredStudents.length) return;
+    const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
+    await captureSnapshot(`${term} এর আগে ${prevTerm} থেকে নম্বর কপি`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    if (snap) setLastSnapshotId(snap.id!);
+
+    for (const s of filteredStudents) {
+      const prevMarks = s.termMarks?.[prevTerm];
+      if (!prevMarks) continue;
+
+      const existing = await db.students.get(s.id);
+      const existingTermMarks = existing?.termMarks ?? {
+        term1: existing?.marks ?? {},
+        term2: {},
+        term3: {},
+      };
+      const updatedTermMarks = {
+        ...existingTermMarks,
+        [term]: prevMarks,
+      };
+
+      await db.students.put({
+        ...s,
+        termMarks: updatedTermMarks,
+      });
+
+      setCellEdits((prevEdits) => {
+        const next = { ...prevEdits };
+        next[s.id] = {};
+        for (const [subName, mark] of Object.entries(prevMarks)) {
+          if (mark != null) {
+            next[s.id]![subName] = {
+              value: String(mark),
+              isDirty: true,
+              validation: { isValid: true, severity: "info" },
+            };
+          }
+        }
+        return next;
+      });
+
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [s.id]: { state: "saved", lastSavedAt: new Date() },
+      }));
+    }
+    show(`${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`, "success");
+  }
+
+  async function fillAbsentAsBlank() {
+    if (!classConfig || term === "annual" || !filteredStudents.length) return;
+    await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    if (snap) setLastSnapshotId(snap.id!);
+
+    for (const s of filteredStudents) {
+      const existing = await db.students.get(s.id);
+      const existingTermMarks = existing?.termMarks ?? {
+        term1: existing?.marks ?? {},
+        term2: {},
+        term3: {},
+      };
+      const currentMarks = existingTermMarks[term as TermKey] ?? {};
+
+      for (const sub of active) {
+        if (currentMarks[sub.name] == null) continue;
+        currentMarks[sub.name] = null;
+      }
+
+      const updatedTermMarks = {
+        ...existingTermMarks,
+        [term]: currentMarks,
+      };
+
+      await db.students.put({
+        ...s,
+        termMarks: updatedTermMarks,
+      });
+
+      setCellEdits((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+    }
+    show("অনুপস্থিত/খালি নম্বর সংরক্ষিত", "success");
+  }
+
+  async function handleUndo() {
+    if (!lastSnapshotId) return;
+    try {
+      await restoreSnapshot(lastSnapshotId);
+      show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+      setLastSnapshotId(null);
+    } catch {
+      show("বাতিল করতে সমস্যা হয়েছে", "error");
+    }
   }
 
   if (!classConfig || !scale || scale.length === 0) {
@@ -387,7 +685,7 @@ export default function ClassRoster() {
         </div>
       </div>
 
-      {/* Class tabs — dynamic (1-12 + custom) */}
+      {/* Class tabs */}
       <div className="flex flex-wrap gap-2 mb-3">
         {(allClasses.length ? allClasses : []).map((cls) => (
           <button
@@ -396,6 +694,9 @@ export default function ClassRoster() {
               setClassId(cls.id);
               setModal(null);
               setError("");
+              setEditMode(false);
+              setCellEdits({});
+              setRowSaveStatus({});
             }}
             className={`px-3 py-2 rounded-lg text-sm border transition-all ${
               classId === cls.id ? "tab-active" : "tab-inactive"
@@ -411,7 +712,12 @@ export default function ClassRoster() {
         {TERM_TABS.map((t) => (
           <button
             key={t.k}
-            onClick={() => setTerm(t.k)}
+            onClick={() => {
+              setTerm(t.k);
+              setEditMode(false);
+              setCellEdits({});
+              setRowSaveStatus({});
+            }}
             className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               term === t.k
                 ? "bg-bd-green-800 text-white shadow-xs"
@@ -421,9 +727,7 @@ export default function ClassRoster() {
             {t.isAnnual && (
               <ProgressIcon
                 size={13}
-                className={
-                  term === t.k ? "text-emerald-300" : "text-emerald-700"
-                }
+                className={term === t.k ? "text-emerald-300" : "text-emerald-700"}
               />
             )}
             <span>{t.label}</span>
@@ -431,25 +735,85 @@ export default function ClassRoster() {
         ))}
       </div>
 
-      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-700 font-medium">
-          মোট শিক্ষার্থী: {sorted.length} | পাসের সীমা: {threshold}% |{" "}
-          <span className="text-bd-green-700 font-bold">
-            {term === "annual"
-              ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
-              : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক নম্বর তালিকা`}
-          </span>
-        </p>
-        <button
-          onClick={openAdd}
-          className="btn-primary inline-flex items-center gap-1.5"
-        >
-          <UserPlusIcon size={15} />
-          <span>নতুন শিক্ষার্থী</span>
-        </button>
+      {/* Toolbar */}
+      <div className="no-print mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-slate-700 font-medium">
+            মোট শিক্ষার্থী: {filteredStudents.length} | পাসের সীমা: {threshold}% |{" "}
+            <span className="text-bd-green-700 font-bold">
+              {term === "annual"
+                ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
+                : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক`}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={openAdd}
+            className="btn-primary inline-flex items-center gap-1.5"
+          >
+            <UserPlusIcon size={15} />
+            <span>নতুন শিক্ষার্থী</span>
+          </button>
+          {term !== "annual" && (
+            <>
+              <button
+                onClick={() => setEditMode(!editMode)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  editMode
+                    ? "bg-bd-green-800 text-white shadow-md"
+                    : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                }`}
+              >
+                <EditIcon size={14} />
+                <span>{editMode ? "দেখা মোড" : "সম্পাদনা মোড"}</span>
+              </button>
+              <button
+                onClick={copyFromPreviousTerm}
+                disabled={term === "term1" || !filteredStudents.length}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                <CopyIcon size={14} />
+                <span>গত প্রান্তিক থেকে কপি</span>
+              </button>
+              <button
+                onClick={fillAbsentAsBlank}
+                disabled={!filteredStudents.length}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                <XCircleIcon size={14} />
+                <span>অনুপস্থিত = খালি</span>
+              </button>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 text-gray-800 border border-gray-200 hover:bg-gray-100 cursor-pointer transition-all">
+                <FilterIcon size={14} />
+                <input
+                  type="checkbox"
+                  checked={showIncompleteOnly}
+                  onChange={(e) => setShowIncompleteOnly(e.target.checked)}
+                  className="w-4 h-4 accent-bd-green-600"
+                />
+                <span>অসম্পূর্ণ শিক্ষার্থী</span>
+              </label>
+            </>
+          )}
+          {lastSnapshotId && (
+            <button
+              onClick={handleUndo}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-all"
+            >
+              <UndoIcon size={14} />
+              <span>বাতিল করুন</span>
+            </button>
+          )}
+          {anyDirty && (
+            <span className="text-xs font-medium text-amber-700 flex items-center gap-1">
+              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
+            </span>
+          )}
+        </div>
       </div>
 
-      {sorted.length === 0 ? (
+      {filteredStudents.length === 0 ? (
         <div className="glass-card-subtle p-8 text-center border-dashed">
           <p className="text-slate-800 font-medium">
             এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।
@@ -466,7 +830,7 @@ export default function ClassRoster() {
           </button>
         </div>
       ) : term === "annual" ? (
-        /* Annual Consolidated Summary Table (Sheet বার্ষিক প্রথম) */
+        /* Annual Consolidated Summary Table */
         <div
           tabIndex={0}
           role="region"
@@ -493,7 +857,7 @@ export default function ClassRoster() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {sorted.map((s) => {
+              {filteredStudents.map((s) => {
                 const ann = calculateAnnualSummary(
                   s,
                   classConfig as ClassConfig,
@@ -557,7 +921,7 @@ export default function ClassRoster() {
         </div>
       ) : (
         <>
-          {/* Desktop table */}
+          {/* Desktop table with inline editing */}
           <div
             tabIndex={0}
             role="region"
@@ -569,7 +933,7 @@ export default function ClassRoster() {
                 শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল
               </caption>
               <thead>
-                <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
+                <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white sticky top-0 z-10">
                   <th className="px-3 py-2 text-left">রোল</th>
                   <th className="px-3 py-2 text-left">নাম</th>
                   <th className="px-3 py-2 text-center">মেধা</th>
@@ -586,12 +950,15 @@ export default function ClassRoster() {
                   <th className="px-3 py-2 text-center">GPA</th>
                   <th className="px-3 py-2 text-center">গ্রেড</th>
                   <th className="px-3 py-2 text-center">ফলাফল</th>
+                  <th className="no-print px-3 py-2">স্ট্যাটাস</th>
                   <th className="no-print px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((s) => {
+                {filteredStudents.map((s, rowIndex) => {
                   const studentMarks = getStudentTermMarks(s, term as TermKey);
+                  const studentEdits = cellEdits[s.id] ?? {};
+                  const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
                   const total = calculateTotal(
                     s,
                     classConfig as ClassConfig,
@@ -609,21 +976,74 @@ export default function ClassRoster() {
                     scaleRows,
                     term as TermKey,
                   );
+
                   return (
                     <tr
                       key={s.id}
-                      className="border-t border-bd-green-100 hover:bg-bd-green-50/40 transition-colors duration-150"
+                      className={`border-t border-bd-green-100 hover:bg-bd-green-50/40 transition-colors duration-150 ${
+                        rowStatus.state === "error" ? "bg-rose-50" : ""
+                      }`}
                     >
                       <td className="px-3 py-2 font-medium">{s.roll}</td>
                       <td className="px-3 py-2">{s.name}</td>
                       <td className="px-3 py-2 text-center">
                         {ranks[s.id] ?? "—"}
                       </td>
-                      {active.map((sub) => (
-                        <td key={sub.name} className="px-3 py-2 text-center">
-                          {subjectCell(sub, studentMarks[sub.name] ?? null)}
-                        </td>
-                      ))}
+                      {active.map((sub, colIndex) => {
+                        const edit = studentEdits[sub.name];
+                        const rawValue = edit?.value ?? "";
+                        const validation = edit?.validation ?? { isValid: true, severity: "info" };
+                        const displayValue = rawValue !== "" ? rawValue : (studentMarks[sub.name] ?? "");
+                        const cellId = createCellId(rowIndex, colIndex, "roster");
+                        return (
+                          <td key={sub.name} className="px-3 py-2 text-center relative">
+                            {editMode ? (
+                              <input
+                                ref={(el) => {
+                                  if (el) inputRefs.current[cellId] = el;
+                                }}
+                                type="text"
+                                inputMode="numeric"
+                                value={displayValue}
+                                onChange={(e) =>
+                                  handleCellChange(s.id, sub.name, e.target.value, sub.fullMarks)
+                                }
+                                onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+                                onBlur={() => saveRowEdits(s.id)}
+                                onFocus={() => {
+                                  focusedCell.current = { rowIndex, colIndex };
+                                }}
+                                className={`w-[70px] mx-auto px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
+                                  validation.severity === "error"
+                                    ? "border-rose-400 bg-rose-50 text-rose-900"
+                                    : validation.severity === "warning"
+                                    ? "border-amber-400 bg-amber-50 text-amber-900"
+                                    : rawValue !== "" && edit?.isDirty
+                                    ? "border-bd-green-400 bg-bd-green-50 text-bd-green-900"
+                                    : "border-gray-300 bg-white text-gray-900"
+                                }`}
+                                aria-label={`${s.name} — ${sub.name}`}
+                                aria-invalid={validation.severity === "error"}
+                                maxLength={3}
+                              />
+                            ) : (
+                              subjectCell(sub, studentMarks[sub.name] ?? null)
+                            )}
+                            {validation.severity !== "info" && editMode && (
+                              <div
+                                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[9px] whitespace-nowrap ${
+                                  validation.severity === "error"
+                                    ? "text-rose-600"
+                                    : "text-amber-600"
+                                }`}
+                                role="alert"
+                              >
+                                {validation.message}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="px-3 py-2 text-center font-semibold">
                         {total}
                       </td>
@@ -638,6 +1058,45 @@ export default function ClassRoster() {
                       </td>
                       <td className="px-3 py-2 text-center">
                         <ResultBadge result={result} />
+                      </td>
+                      <td className="no-print px-3 py-2 text-center">
+                        {rowStatus.state !== "idle" && (
+                          <div
+                            className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                              rowStatus.state === "saving"
+                                ? "text-blue-600"
+                                : rowStatus.state === "saved"
+                                ? "text-emerald-600"
+                                : rowStatus.state === "dirty"
+                                ? "text-amber-600"
+                                : "text-rose-600"
+                            }`}
+                            aria-live="polite"
+                          >
+                            {rowStatus.state === "saving" && (
+                              <>
+                                <span className="animate-spin">⟳</span>
+                                সংরক্ষণ হচ্ছে…
+                              </>
+                            )}
+                            {rowStatus.state === "saved" && (
+                              <>
+                                <SaveIcon size={10} />
+                                সংরক্ষিত
+                              </>
+                            )}
+                            {rowStatus.state === "dirty" && (
+                              <>
+                                <ClockIcon size={10} /> অপেক্ষমান
+                              </>
+                            )}
+                            {rowStatus.state === "error" && (
+                              <>
+                                <XCircleIcon size={10} /> ত্রুটি
+                              </>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="no-print px-3 py-2 text-right whitespace-nowrap">
                         <button
@@ -662,7 +1121,7 @@ export default function ClassRoster() {
 
           {/* Mobile cards */}
           <div className="md:hidden space-y-3">
-            {sorted.map((s) => {
+            {filteredStudents.map((s) => {
               const studentMarks = getStudentTermMarks(s, term as TermKey);
               const total = calculateTotal(
                 s,
@@ -721,8 +1180,8 @@ export default function ClassRoster() {
                               m == null
                                 ? "text-slate-500"
                                 : low
-                                  ? "text-rose-700"
-                                  : "text-gray-900"
+                                ? "text-rose-700"
+                                : "text-gray-900"
                             }`}
                           >
                             {m == null ? "—" : m}
@@ -772,6 +1231,14 @@ export default function ClassRoster() {
             })}
           </div>
         </>
+      )}
+
+      {/* Keyboard shortcuts hint */}
+      {editMode && term !== "annual" && (
+        <div className="mt-3 no-print flex items-center justify-center gap-4 text-xs text-gray-500 bg-gray-50 p-2 rounded-xl border border-gray-200">
+          <KeyboardIcon size={13} />
+          <span>Enter: নিচের সারি • Tab: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি সংখ্যা উভয়ই • Esc: বাতিল</span>
+        </div>
       )}
 
       {modal && (

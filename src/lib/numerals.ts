@@ -40,7 +40,10 @@ export function parseLocalizedNumber(input: string): number {
     .replace(/[۰-۹]/g, (d) => EXT_ARABIC_TO_EN_MAP.get(d)!);
   const trimmed = normalized.trim();
   if (trimmed === "") return NaN;
-  const n = Number(trimmed);
+  // Extract the first numeric token from the string (handles mixed text like " roll ১২ ")
+  const match = trimmed.match(/-?\d+\.?\d*/);
+  if (!match) return NaN;
+  const n = Number(match[0]);
   return Number.isFinite(n) ? n : NaN;
 }
 

@@ -1,4 +1,4 @@
-/* Print stylesheet for students-tracker — exactly 2 A4 pages, high readability */
+/* Print stylesheet for students-tracker — exactly 2 A4 pages per report card, high readability */
 
 @media print {
 
@@ -38,7 +38,6 @@ body,
   font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
-  /* Larger, more readable base font-size for print — scales with page width */
   font-size: clamp(13px, 1.5vw + 5px, 17px) !important;
   line-height: 1.6 !important;
   font-weight: 600 !important;
@@ -56,7 +55,7 @@ svg {
 }
 
 /* ============================================================================
-   TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages
+   TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages per student
    ============================================================================ */
 
 /* Outer wrapper — exactly one sheet per page, full page width */
@@ -81,7 +80,6 @@ svg {
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  /* Larger, more readable font-size for report page */
   font-size: clamp(12px, 1.3vw + 4px, 15px) !important;
   line-height: 1.6 !important;
   font-weight: 600 !important;
@@ -244,9 +242,7 @@ svg {
 }
 
 /* Badges — larger, heavier, prominent */
-.report-page .inline-flex.items-center.gap-1,
-.report-page .inline-flex.items-center.gap-1.5,
-.report-page .inline-flex.items-center.gap-2 {
+.report-page .inline-flex.items-center {
   font-size: clamp(10px, 1vw + 3px, 12px) !important;
   font-weight: 800 !important;
   padding: 1mm 2mm !important;
@@ -270,7 +266,7 @@ svg {
 
 /* Auto remark & footer text */
 .report-page .text-xs,
-.report-page .text-[10px] {
+.report-page .text-10px {
   font-size: clamp(10px, 1vw + 2px, 12px) !important;
   line-height: 1.45 !important;
   font-weight: 600 !important;
@@ -311,20 +307,18 @@ svg {
 }
 
 /* Student info grid — larger gaps to fill space */
-.report-page .grid.grid-cols-3,
-.report-page .grid.grid-cols-4,
-.report-page .grid.grid-cols-2 {
+.report-page .grid {
   gap: 2mm !important;
 }
 
 /* Achievement badge area — more prominent */
-.report-page .w-\[160px\] {
+.report-page .w-160px {
   min-width: 160px !important;
 }
 
 /* WhatsApp and action buttons hidden in print */
 .report-page .no-print,
-.report-page .print\:hidden {
+.report-page .print-hidden {
   display: none !important;
 }
 
@@ -355,12 +349,18 @@ svg {
 }
 
 /* QR IDs print layout */
-.qr-card,
-.qr-id-card {
+.qr-id-card,
+.page-qr-card {
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
+.print-only-sheet {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Official print wrapper — page break after each */
 .official-print {
   page-break-after: always;
   break-after: page;
@@ -370,6 +370,16 @@ svg {
 .official-print:last-child {
   page-break-after: auto;
   break-after: auto;
+}
+
+/* Batch report cards: each .report-card-two-page gets exactly 2 pages */
+.batch-report-card {
+  page-break-before: always !important;
+  break-before: page !important;
+}
+.batch-report-card:first-child {
+  page-break-before: auto !important;
+  break-before: auto !important;
 }
 
 }

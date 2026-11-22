@@ -38,6 +38,7 @@ import {
   StarIcon,
   CloseIcon,
   SparklesIcon,
+  AlertCircleIcon,
 } from "../components/Icons";
 
 function subjectRow(
@@ -77,6 +78,48 @@ function promotionLabel(result: string) {
   if (result === "Pass") return "উত্তীর্ণ (Promoted)";
   if (result === "Fail") return "অনুত্তীর্ণ (Not Promoted)";
   return "মুলতুবি (Pending)";
+}
+
+/** Pre-flight check: returns students missing marks or FLN data for the batch. */
+function incompleteStudents(
+  students: Student[],
+  classConfig: ClassConfig,
+  term: "term1" | "term2" | "term3" | "annual",
+  flnRecords: FLNPhaseRecord[],
+): { id: string; name: string; roll: number; missing: string[] }[] {
+  const active = getActiveSubjects(classConfig);
+  const result: { id: string; name: string; roll: number; missing: string[] }[] =
+    [];
+  for (const s of students) {
+    const missing: string[] = [];
+    const termMarks = getStudentTermMarks(s, term === "annual" ? "term1" : term);
+    for (const sub of active) {
+      if (termMarks[sub.name] == null) missing.push(sub.name);
+    }
+    // Check FLN: each subject should have baseline/midline/endline scores
+    for (const subject of ["bangla", "math", "english"] as const) {
+      const skills = getFLSkills(subject);
+      let hasAnyFlN = false;
+      for (const phase of ["baseline", "midline", "endline"] as const) {
+        const rec = flnRecords.find(
+          (r) =>
+            r.studentId === s.id &&
+            r.subject === subject &&
+            r.phase === phase,
+        );
+        if (rec && rec.scores) {
+          for (const skill of skills) {
+            if (rec.scores[skill.key] != null) hasAnyFlN = true;
+          }
+        }
+      }
+      if (!hasAnyFlN) missing.push(`${subject} FLN`);
+    }
+    if (missing.length > 0) {
+      result.push({ id: s.id, name: s.name, roll: s.roll, missing });
+    }
+  }
+  return result;
 }
 
 function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
@@ -277,8 +320,15 @@ function ReportCardView({
     <div className="report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none print:max-w-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
       <div className="report-page page-front p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
-        {/* Header Banner */}
+        {/* School Header: logo, name, EIIN, location, academic year */}
         <div className="text-center relative pb-2 border-b-2 border-gold/40">
+          {school.logoUrl && (
+            <img
+              src={school.logoUrl}
+              alt={`সchool crest: ${school.name}`}
+              className="mx-auto h-10 sm:h-12 w-auto object-contain mb-1 print:h-12 print:w-auto"
+            />
+          )}
           <div className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
             {school.name}
           </div>
@@ -287,6 +337,20 @@ function ReportCardView({
             {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ""}
             {school.upazila ? `, উপজেলা: ${school.upazila}` : ""}
             {school.district ? `, জেলা: ${school.district}` : ""}
+          </div>
+          {school.eiin && (
+            <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              EIIN: <b className="text-bd-green-900">{school.eiin}</b>
+            </div>
+          )}
+          <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
+            শিক্ষাবর্ষ:{" "}
+            <b className="text-bd-green-900">
+              {school.academicYear || "২০২৬"}
+            </b>
+            &nbsp;•&nbsp;
+            মেয়াদ:{" "}
+            <b className="text-bd-green-900">{school.session || "২০২৬-২০২৭"}</b>
           </div>
           <div className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
             <span>◆</span>
@@ -302,10 +366,6 @@ function ReportCardView({
               className={`px-2 py-0.5 rounded border font-bold text-xs ${isAnnual ? "bg-bd-green-900 text-gold border-gold/30" : "bg-bd-green-50 text-bd-green-900 border-bd-green-200"}`}
             >
               {examName}
-            </span>
-            <span className="text-slate-600">•</span>
-            <span>
-              শিক্ষাবর্ষ: <b className="text-bd-green-900">২০২৬</b>
             </span>
             <span className="text-slate-600">•</span>
             <span>
@@ -758,10 +818,16 @@ function ReportCardView({
         {/* Signatures */}
         <div className="mt-3 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
-            শ্রেণি শিক্ষক
+            শ্রেণি শিক্ষক<br />
+            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+              {school.classTeacherName || "________________"}
+            </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
-            প্রধান শিক্ষক
+            প্রধান শিক্ষক<br />
+            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+              {school.headTeacherName || "________________"}
+            </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
             অভিভাবকের স্বাক্ষর
@@ -917,10 +983,16 @@ function ReportCardView({
         {/* Signatures on back page too */}
         <div className="mt-5 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
-            শ্রেণি শিক্ষক
+            শ্রেণি শিক্ষক<br />
+            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+              {school.classTeacherName || "________________"}
+            </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
-            প্রধান শিক্ষক
+            প্রধান শিক্ষক<br />
+            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+              {school.headTeacherName || "________________"}
+            </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
             অভিভাবকের স্বাক্ষর
@@ -960,6 +1032,9 @@ export default function ReportCard() {
   const [copied, setCopied] = useState(false);
   const waTriggerRef = useRef<HTMLButtonElement | null>(null);
   const waModalRef = useRef<HTMLDivElement | null>(null);
+  const [preflightIncomplete, setPreflightIncomplete] = useState<
+    { id: string; name: string; roll: number; missing: string[] }[] | null
+  >(null);
 
   useEffect(() => {
     if (!showWaModal) return;
@@ -1153,6 +1228,21 @@ export default function ReportCard() {
     if (waMessage) setEditableMessage(waMessage);
   }, [waMessage]);
 
+  const handlePrint = () => {
+    if (!classConfig || !school || !students || !scale) return;
+    const incomplete = incompleteStudents(
+      sorted,
+      classConfig,
+      term,
+      flnRecords ?? [],
+    );
+    if (incomplete.length > 0) {
+      setPreflightIncomplete(incomplete);
+      return;
+    }
+    window.print();
+  };
+
   if (!classConfig || !scale || scale.length === 0 || !school || !students) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
   }
@@ -1256,7 +1346,7 @@ export default function ReportCard() {
             </label>
             <button
               className="btn-primary inline-flex items-center gap-1.5"
-              onClick={() => window.print()}
+              onClick={handlePrint}
             >
               <PrinterIcon size={15} />
               <span>প্রিন্ট করুন (২ পৃষ্ঠা)</span>
@@ -1443,6 +1533,64 @@ export default function ReportCard() {
                   <span>WhatsApp-এ খুলুন</span>
                 </a>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-flight warning dialog */}
+      {preflightIncomplete && preflightIncomplete.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm no-print">
+          <div
+            className="bg-rose-50 border border-rose-200 rounded-2xl shadow-xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-start gap-3 mb-4">
+              <AlertCircleIcon size={24} className="text-rose-600 shrink-0" />
+              <div>
+                <h3 className="font-heading font-bold text-rose-900 text-lg mb-1">
+                  প쇄-পূর্ব সতর্কতা (Pre-flight Check)
+                </h3>
+                <p className="text-sm text-slate-700">
+                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা अधูरा আছে — প্রিন্ট করা যাবে না যতক্ষণ পর্যন্ত পূরণ না করেন:
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2 mb-4 max-h-64 overflow-y-auto">
+              {preflightIncomplete.map((s) => (
+                <div
+                  key={s.id}
+                  className="bg-white p-3 rounded-lg border border-rose-100"
+                >
+                  <div className="flex justify-between items-start mb-1">
+                    <span className="font-semibold text-slate-800">
+                      রোল {s.roll} — {s.name}
+                    </span>
+                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                      সতর্কতা
+                    </span>
+                  </div>
+                  <div className="text-sm text-slate-600">
+                    অনুপস্থিত: {s.missing.join(", ")}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setPreflightIncomplete(null)}
+                className="btn-secondary text-sm font-medium"
+              >
+                বাতিল
+              </button>
+              <button
+                onClick={() => {
+                  setPreflightIncomplete(null);
+                  window.print();
+                }}
+                className="btn-primary text-sm font-medium"
+              >
+                নতুবাও প্রিন্ট করুন
+              </button>
             </div>
           </div>
         </div>

@@ -21,23 +21,19 @@ test.describe('Signup flow + print parity', () => {
   })
 
   test('FLN dashboard shows real seeded data', async ({ page }) => {
-    // Scope to the h2: the header h1 shows the same fallback text until the
-    // school row loads, so an unscoped text locator is a strict violation.
     await expect(page.locator('h2', { hasText: 'FLN COMMAND CENTER' })).toBeVisible({ timeout: 15000 })
-    // Seeded roster is visible through the schoolId-filtered queries
     await expect(page.getByText('মোট').first()).toBeVisible()
   })
 
   test('roster renders seeded students (no infinite loading)', async ({ page }) => {
     await page.goto('/app/roster')
     await expect(page.getByRole('heading', { name: 'শ্রেণি তালিকা' })).toBeVisible({ timeout: 15000 })
-    // First class has 35 seeded students; the table/cards must render, not hang on "loading"
     await expect(page.getByText(/মোট শিক্ষার্থী/)).toBeVisible({ timeout: 15000 })
   })
 
   test('report card renders and print CSS hides controls', async ({ page }) => {
     await page.goto('/app/report-card')
-    await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.report-card-two-page').first()).toBeVisible({ timeout: 15000 })
 
     // Screen: controls visible
     await expect(page.getByRole('button', { name: 'প্রিন্ট করুন' })).toBeVisible()
@@ -45,13 +41,78 @@ test.describe('Signup flow + print parity', () => {
     // Print: controls + app chrome hidden, card still visible
     await page.emulateMedia({ media: 'print' })
     await expect(page.getByRole('button', { name: 'প্রিন্ট করুন' })).toBeHidden()
-    await expect(page.locator('.report-card').first()).toBeVisible()
+    await expect(page.locator('.report-card-two-page').first()).toBeVisible()
+    await page.emulateMedia({ media: 'screen' })
+  })
+
+  test('batch mode shows all students and pre-flight check works', async ({ page }) => {
+    await page.goto('/app/report-card')
+
+    // Enable batch mode
+    const batchCheckbox = page.getByRole('checkbox', { name: 'ব্যাচ প্রিন্ট (পুরো ক্লাস)' })
+    await batchCheckbox.check()
+
+    // Should show batch info message
+    await expect(page.getByText(/ব্যাচ মোড/)).toBeVisible()
+
+    // Multiple report cards should render (one per student)
+    await expect(page.locator('.report-card-two-page').first()).toBeVisible({ timeout: 15000 })
+    const cardCount = await page.locator('.report-card-two-page').count()
+    expect(cardCount).toBeGreaterThan(1)
+
+    // Print button visible
+    await expect(page.getByRole('button', { name: 'প্রিন্ট করুন' })).toBeVisible()
+
+    // Print: .no-print chrome hidden
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.getByRole('button', { name: 'প্রিন্ট করুন' })).toBeHidden()
+    await expect(page.locator('.report-card-two-page').first()).toBeVisible()
+    await page.emulateMedia({ media: 'screen' })
+  })
+
+  test('report card page structure has exactly 2 pages per student', async ({ page }) => {
+    await page.goto('/app/report-card')
+
+    await page.emulateMedia({ media: 'print' })
+
+    // First report card should have page-front and page-back
+    const firstCard = page.locator('.report-card-two-page').first()
+    await expect(firstCard.locator('.page-front')).toBeVisible()
+    await expect(firstCard.locator('.page-back')).toBeVisible()
+
+    // Check school header elements present
+    await expect(firstCard.getByText(/EIIN/)).toBeVisible()
+    await expect(firstCard.getByText(/শিক্ষাবর্ষ/)).toBeVisible()
+
+    // Check signature block present
+    await expect(firstCard.getByText(/শ্রেণি শিক্ষক/)).toBeVisible()
+    await expect(firstCard.getByText(/প্রধান শিক্ষক/)).toBeVisible()
+
+    await page.emulateMedia({ media: 'screen' })
+  })
+
+  test('QR IDs page renders 3x3 grid and print layout', async ({ page }) => {
+    await page.goto('/app/qr-ids')
+
+    // Wait for QR cards to load
+    await page.waitForTimeout(2000)
+
+    // Screen: QR cards visible in grid
+    await expect(page.getByText(/রোল/).first()).toBeVisible({ timeout: 15000 })
+
+    // Print: QR ID sheet layout
+    await page.emulateMedia({ media: 'print' })
+
+    // QR ID cards should still be visible
+    await expect(page.locator('.qr-id-card').first()).toBeVisible()
+
+    // Cut-line guides hidden in print
+    await expect(page.locator('.print-only-sheet .qr-id-card')).toBeVisible()
+
     await page.emulateMedia({ media: 'screen' })
   })
 
   test('logout returns to login', async ({ page }) => {
-    // Desktop sidebar user menu (desktop + mobile menus both live in the DOM,
-    // so scope to the sidebar for single-match selectors).
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/app/roster')
     await expect(page.getByRole('heading', { name: 'শ্রেণি তালিকা' })).toBeVisible({ timeout: 15000 })

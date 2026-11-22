@@ -56,13 +56,15 @@ export interface School {
   principalName?: string;
   eiin?: string; // EIIN for secondary
   establishedYear?: string;
-  logoUrl?: string;
+  logoUrl?: string; // compressed DataURL for school crest/logo (strict size cap)
   examTerms?: string[]; // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
   sections?: string[]; // e.g. ["ক", "খ"]
   groups?: string[]; // e.g. ["Science", "Arts", "Commerce"] (form parity only, inactive for 1-5)
   termWeights?: { term1: number; term2: number; term3: number };
   atRiskCutoff?: number; // default 40
   onTrackCutoff?: number; // default 70
+  classTeacherName?: string; // ক্লাস শিক্ষকের নাম (for print signature)
+  headTeacherName?: string; // প্রধান শিক্ষকের নাম (for print signature)
 }
 
 export type TermKey = "term1" | "term2" | "term3";

@@ -20,13 +20,13 @@ export interface ClassConfig {
   schoolId?: string;
   /** 1..5 */
   id: number;
-  /** Bengali class name, e.g. প্রথম / ষষ্ঠ / Custom */
+  /** Bengali class name, e.g. প্রথম / অপরিচিত / Custom */
   name: string;
   /** Up to 12 subject slots. A slot is active only if fullMarks > 0. */
   subjects: SubjectSlot[];
   /** Optional section/group info */
   sections?: string[]; // e.g. ["ক", "খ", "গ"]
-  // group?: string // Science/Arts/Commerce for 9-12 (removed - only 1-5)
+  // group?: string // Science/Arts/Commerce — removed (primary school 1-5 only)
 }
 
 export interface School {

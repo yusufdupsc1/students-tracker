@@ -166,7 +166,7 @@ UX / correctness (P2):
 - ReportCard + Roster fall back to the first class on stale/invalid
   `?classId=` instead of hanging on "loading"; FLN action feed deep-links
   `roster?classId=`.
-- Search class pills were capped at 8 (classes 9-12 unreachable) — all shown.
+- Search class pills now show all primary classes (1-5).
 - Dashboard dead time-range buttons replaced with a live-data badge.
 - CommandPalette: implemented the advertised ↑↓/Enter/Esc navigation,
   clickable student results, and fixed `/` hijacking textareas.

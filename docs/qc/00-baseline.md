@@ -143,14 +143,14 @@ flnPhases: 'id, schoolId, classId, studentId, phase, subject'
 
 ## 5. Demo Seed Data Pipeline
 
-1. **Spreadsheet Source:** Root directory spreadsheet `Result_Card_Bejkhonda_v9_A4.xlsx`.
-2. **Extraction Engine:** `scripts/seed-from-xlsx.mjs` executes automatically during `predev` and `prebuild`. It parses class sheets (`প্রথম` through `দ্বাদশ`), extracts student marks, attendance, and addresses, and generates:
+1. **Spreadsheet Source:** Root directory spreadsheet `BGPS_Result_System.xlsx`.
+2. **Extraction Engine:** `scripts/seed-from-xlsx.mjs` executes automatically during `predev` and `prebuild`. It parses class sheets (`প্রথম` through `পঞ্চম`), extracts student marks, attendance, and addresses, and generates:
    - `src/data/seed.json`: Canonical JSON snapshot.
    - `src/db/seedReal.ts`: Bundled TypeScript constant exporting `REAL_SCHOOL`, `REAL_CLASSES`, `REAL_STUDENTS`, `REAL_MTR_RECORDS`, and `REAL_FLN_RECORDS`.
-3. **Runtime Seeder:** `src/db/seed.ts` loads 106 students across classes 1–5, provisions classes 6–12, configures grading scales, and sets up the demo administrator.
+3. **Runtime Seeder:** `src/db/seed.ts` loads students across classes 1–5, configures grading scales, and sets up the demo administrator.
 
 > [!CAUTION]
-> **PII Protection Rule:** The spreadsheet `Result_Card_Bejkhonda_v9_A4.xlsx` contains real student information. To protect student privacy, zero student PII is copied into documentation or baseline captures. The automated capture script strictly masks all student names and guardian details in DOM screenshots.
+> **PII Protection Rule:** The spreadsheet `BGPS_Result_System.xlsx` contains real student information. To protect student privacy, zero student PII is copied into documentation or baseline captures. The automated capture script strictly masks all student names and guardian details in DOM screenshots.
 
 ---
 

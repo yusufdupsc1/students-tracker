@@ -37,19 +37,13 @@ if (!XLSX_PATH) {
 }
 
 // One sheet per class + a 'Settings' sheet. Coordinates are 0-indexed (A1 = {r:0,c:0}).
+// Bejkhonda School is a primary school — classes 1 to 5 only.
 const CLASS_SHEETS = [
   ['প্রথম', 1],
   ['দ্বিতীয়', 2],
   ['তৃতীয়', 3],
   ['চতুর্থ', 4],
-  ['পঞ্চম', 5],
-  ['ষষ্ঠ', 6],
-  ['সপ্তম', 7],
-  ['অষ্টম', 8],
-  ['নবম', 9],
-  ['দশম', 10],
-  ['একাদশ', 11],
-  ['দ্বাদশ', 12]
+  ['পঞ্চম', 5]
 ]
 
 const C = {
@@ -155,8 +149,7 @@ function readClassesAndStudents(wb) {
   for (const [sheetName, classId] of CLASS_SHEETS) {
     const ws = wb.Sheets[sheetName]
     if (!ws) {
-      // Only warn for core 1-5 sheets; 6-12 are optional until school provides them
-      if (classId <= 5) console.warn(`sheet "${sheetName}" not found`)
+      console.warn(`sheet "${sheetName}" not found`)
       continue
     }
     // Subject labels at row 5 (index 4), full marks at row 4 (index 3).

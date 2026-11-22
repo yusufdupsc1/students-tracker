@@ -36,7 +36,7 @@ import { CheckIcon } from "../components/Icons";
 
 export default function Import() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
 
   // Unified file import (xlsx / csv / json)
   const [result, setResult] = useState<ImportResult | null>(null);

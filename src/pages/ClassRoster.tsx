@@ -43,6 +43,13 @@ const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Incomplete: "অসম্পূর্ণ",
 };
 
+const TERM_TABS: { k: TermKey | "annual"; label: string; isAnnual?: boolean }[] = [
+  { k: "term1", label: "১ম প্রান্তিক" },
+  { k: "term2", label: "২য় প্রান্তিক" },
+  { k: "term3", label: "৩য় প্রান্তিক" },
+  { k: "annual", label: "বার্ষিক সমন্বিত সারাংশ", isAnnual: true },
+];
+
 function ResultBadge({ result }: { result: "Pass" | "Fail" | "Incomplete" }) {
   return (
     <span
@@ -55,7 +62,7 @@ function ResultBadge({ result }: { result: "Pass" | "Fail" | "Incomplete" }) {
 
 export default function ClassRoster() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
   const [classId, setClassId] = useState(
     () => Number(params.get("classId") || params.get("class")) || 1,
@@ -93,7 +100,7 @@ export default function ClassRoster() {
     ) {
       setTerm(nextTerm);
     }
-  }, [params]);
+  }, [params, classId, term]);
 
   const allClasses = useLiveQuery(
     () => db.classes.orderBy("id").toArray(),
@@ -401,15 +408,10 @@ export default function ClassRoster() {
 
       {/* Term Switcher Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 mb-4 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 w-fit">
-        {[
-          { k: "term1", label: "১ম প্রান্তিক" },
-          { k: "term2", label: "২য় প্রান্তিক" },
-          { k: "term3", label: "৩য় প্রান্তিক" },
-          { k: "annual", label: "বার্ষিক সমন্বিত সারাংশ", isAnnual: true },
-        ].map((t) => (
+        {TERM_TABS.map((t) => (
           <button
             key={t.k}
-            onClick={() => setTerm(t.k as any)}
+            onClick={() => setTerm(t.k)}
             className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               term === t.k
                 ? "bg-bd-green-800 text-white shadow-xs"

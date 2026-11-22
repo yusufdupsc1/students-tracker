@@ -43,7 +43,7 @@ interface EntryTask {
 export default function DataEntryConsole() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [filter, setFilter] = useState<
     "all" | "in_progress" | "not_started" | "completed"
   >("all");
@@ -60,13 +60,6 @@ export default function DataEntryConsole() {
       schoolId
         ? db.classes.where("schoolId").equals(schoolId).toArray()
         : db.classes.toArray(),
-    [schoolId],
-  );
-  const mtrRecords = useLiveQuery(
-    () =>
-      schoolId
-        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
-        : db.mtrRecords.toArray(),
     [schoolId],
   );
   const flnPhases = useLiveQuery(
@@ -262,7 +255,7 @@ export default function DataEntryConsole() {
     }
 
     return result;
-  }, [classes, students, mtrRecords, flnPhases]);
+  }, [classes, students, flnPhases]);
 
   const stats = useMemo(() => {
     let total = 0;

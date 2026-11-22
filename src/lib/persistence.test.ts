@@ -22,7 +22,7 @@ describe("persistence", () => {
   describe("requestPersistentStorage", () => {
     it("returns false when persist not available", async () => {
       Object.defineProperty(globalThis, "navigator", {
-        value: {} as any,
+        value: ({} as unknown) as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -37,7 +37,7 @@ describe("persistence", () => {
             persist: vi.fn(),
             persisted: vi.fn().mockResolvedValue(true),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -53,7 +53,7 @@ describe("persistence", () => {
             persist: persistMock,
             persisted: vi.fn().mockResolvedValue(false),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -66,7 +66,7 @@ describe("persistence", () => {
   describe("storageStatus", () => {
     it("returns null when estimate not available", async () => {
       Object.defineProperty(globalThis, "navigator", {
-        value: {} as any,
+        value: ({} as unknown) as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -81,7 +81,7 @@ describe("persistence", () => {
             estimate: vi.fn().mockResolvedValue({ usage: 500, quota: 1000 }),
             persisted: vi.fn().mockResolvedValue(true),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -101,7 +101,7 @@ describe("persistence", () => {
             estimate: vi.fn().mockResolvedValue({ usage: 0, quota: 0 }),
             persisted: vi.fn().mockResolvedValue(false),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -119,11 +119,11 @@ describe("persistence", () => {
     });
 
     it("returns false when indexedDB not available", async () => {
-      const originalIDB = (globalThis as any).indexedDB;
-      (globalThis as any).indexedDB = undefined;
+      const originalIDB = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+      (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
       // Need to mock window as well for check
       Object.defineProperty(globalThis, "window", {
-        value: {} as any,
+        value: ({} as unknown) as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -132,7 +132,7 @@ describe("persistence", () => {
       // It will check 'indexedDB' in window, which we set to undefined, but globalThis still has it
       // Just ensure it returns an object
       expect(result).toHaveProperty("available");
-      (globalThis as any).indexedDB = originalIDB;
+      (globalThis as { indexedDB?: IDBFactory }).indexedDB = originalIDB;
     });
   });
 
@@ -144,7 +144,7 @@ describe("persistence", () => {
             estimate: vi.fn().mockResolvedValue({ usage: 950, quota: 1000 }),
             persisted: vi.fn().mockResolvedValue(true),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -159,7 +159,7 @@ describe("persistence", () => {
             estimate: vi.fn().mockResolvedValue({ usage: 100, quota: 1000 }),
             persisted: vi.fn().mockResolvedValue(true),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -174,7 +174,7 @@ describe("persistence", () => {
             estimate: vi.fn().mockResolvedValue({ usage: 100, quota: 1000 }),
             persisted: vi.fn().mockResolvedValue(false),
           },
-        } as any,
+        } as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });

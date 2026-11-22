@@ -74,7 +74,7 @@ const RECENT_KEY = "bejkhonda-recent-searches";
 
 export default function StudentSearch() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [query, setQuery] = useState("");
   const [filterClass, setFilterClass] = useState<number | "all">("all");
   const [recent, setRecent] = useState<string[]>(() => {
@@ -141,7 +141,7 @@ export default function StudentSearch() {
         String(s.roll).includes(q) ||
         normalize(s.guardian ?? "").includes(q) ||
         normalize(s.village ?? "").includes(q) ||
-        normalize((s as any).phone ?? "").includes(q),
+        normalize(s.phone ?? "").includes(q),
     );
   }, [students, q, filterClass]);
 

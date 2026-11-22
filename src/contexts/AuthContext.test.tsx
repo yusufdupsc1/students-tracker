@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import * as localAuth from "../lib/localAuth";
+import type { LocalProfile } from "../types";
 
 function TestConsumer() {
   const { user, profile, loading, signIn, signUp, signOut } = useAuth();
@@ -84,7 +85,7 @@ describe("AuthContext", () => {
       school: { id: "school", name: "School" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     render(
       <TestWrapper>
         <TestConsumer />
@@ -109,7 +110,7 @@ describe("AuthContext", () => {
         school: { id: "school", name: "S" },
         created_at: "t",
         updated_at: "t",
-      } as any,
+      } as LocalProfile,
     });
     render(
       <TestWrapper>

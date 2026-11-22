@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { db } from "../db/schema";
-import type { WorkBook } from "xlsx";
+import type { WorkBook, Sheet } from "xlsx";
 import { parseWorkbook } from "./importXlsx";
 
 async function clearDomain() {
@@ -11,8 +11,8 @@ async function clearDomain() {
   await db.mtrRecords.clear();
 }
 
-const makeSheet = (rows: unknown[][]): any => {
-  const ws: any = {};
+const makeSheet = (rows: unknown[][]): Sheet => {
+  const ws: Sheet = {};
   let maxCols = 0;
   rows.forEach((row, r) => {
     maxCols = Math.max(maxCols, row.length);
@@ -32,7 +32,7 @@ describe("importXlsx", () => {
 
   describe("parseWorkbook", () => {
     it("missing Settings sheet adds an issue but still returns structure", async () => {
-      const wb: any = { Sheets: { প্রথম: makeSheet([]) }, SheetNames: ["প্রথম"] };
+      const wb: WorkBook = { Sheets: { প্রথম: makeSheet([]) }, SheetNames: ["প্রথম"] };
       const result = await parseWorkbook(wb as unknown as WorkBook);
       expect(result.issues.some((i) => i.includes("Settings"))).toBe(true);
       expect(Array.isArray(result.classes)).toBe(true);
@@ -45,7 +45,7 @@ describe("importXlsx", () => {
       rows[4][7] = "";
       rows[3][6] = 50;
       rows[3][7] = 50;
-      const wb: any = {
+      const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };
@@ -64,7 +64,7 @@ describe("importXlsx", () => {
       rows[5][1] = "";
       rows[5][6] = 40;
       rows[5][7] = 30;
-      const wb: any = {
+      const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };
@@ -82,7 +82,7 @@ describe("importXlsx", () => {
       rows[5][6] = "";
       rows[5][3] = "বcsol";
       rows[5][1] = 1;
-      const wb: any = {
+      const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };

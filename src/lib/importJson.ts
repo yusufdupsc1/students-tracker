@@ -1,5 +1,6 @@
 import { db } from "../db/schema";
 import type { ImportResult } from "./importXlsx";
+import type { Backup } from "./backup";
 import type { School, GradingScaleRow, ClassConfig, Student } from "../types";
 import {
   DEFAULT_CLASSES,
@@ -7,23 +8,30 @@ import {
   DEFAULT_SCHOOL,
 } from "../db/seed";
 
-function isImportResult(obj: any): boolean {
+type ImportLike = {
+  school?: unknown;
+  students?: unknown;
+  classes?: unknown;
+  gradingScale?: unknown;
+};
+
+function isImportResult(obj: unknown): obj is ImportResult {
   return (
-    obj &&
+    obj !== null &&
     typeof obj === "object" &&
-    Array.isArray(obj.students) &&
-    Array.isArray(obj.classes) &&
-    obj.school
+    Array.isArray((obj as ImportLike).students) &&
+    Array.isArray((obj as ImportLike).classes) &&
+    (obj as ImportLike).school !== undefined
   );
 }
 
-function isBackup(obj: any): boolean {
+function isBackup(obj: unknown): obj is Backup {
   return (
-    obj &&
+    obj !== null &&
     typeof obj === "object" &&
-    Array.isArray(obj.students) &&
-    Array.isArray(obj.classes) &&
-    Array.isArray(obj.gradingScale)
+    Array.isArray((obj as ImportLike).students) &&
+    Array.isArray((obj as ImportLike).classes) &&
+    Array.isArray((obj as ImportLike).gradingScale)
   );
 }
 
@@ -34,7 +42,7 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     throw new Error("ফাইলটি অনেক বড় (১০ MB-এর বেশি)");
   }
   const text = await file.text();
-  let parsed: any;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(text, (key, value) => {
       if (key === "__proto__" || key === "constructor" || key === "prototype") {
@@ -107,11 +115,10 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
 
   // Case 2: Simple array of students
   if (Array.isArray(parsed)) {
-    const arr = parsed as any[];
     const students: Student[] = [];
     const seen = new Set<string>();
-    for (let i = 0; i < arr.length; i++) {
-      const s = arr[i];
+    for (let i = 0; i < parsed.length; i++) {
+      const s = parsed[i];
       if (!s?.name || typeof s.name !== "string" || !s.name.trim()) {
         issues.push(`সারি ${i + 1}: নাম নেই — বাদ`);
         continue;
@@ -156,15 +163,19 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
   }
 
   // Case 3: Object with students field
-  if (parsed && typeof parsed === "object" && Array.isArray(parsed.students)) {
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { students: unknown }).students)
+  ) {
     return importJsonFile(
       new File(
         [
           JSON.stringify({
-            ...parsed,
-            classes: parsed.classes ?? existingClasses,
-            school: parsed.school ?? existingSchool,
-            gradingScale: parsed.gradingScale ?? existingScale,
+            ...(parsed as { classes?: unknown; school?: unknown; gradingScale?: unknown }),
+            classes: (parsed as { classes?: unknown }).classes ?? existingClasses,
+            school: (parsed as { school?: unknown }).school ?? existingSchool,
+            gradingScale: (parsed as { gradingScale?: unknown }).gradingScale ?? existingScale,
           }),
         ],
         "temp.json",

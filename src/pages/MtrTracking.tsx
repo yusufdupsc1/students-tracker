@@ -5,7 +5,7 @@ import { db } from "../db/schema";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import type { Student, MTRRecord, MTRSkillStatus, School } from "../types";
+import type { Student, MTRRecord, MTRSkillStatus, School, ClassConfig } from "../types";
 import {
   SkillGapIcon,
   DataEntryIcon,
@@ -23,6 +23,12 @@ const SKILLS: { key: SkillKey; label: string }[] = [
 // Government MTR official form: one row per (class, subject) pair.
 const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
   { classId: 5, skill: "englishReading", label: "৫ম শ্রেণি (ইংরেজি)" },
+];
+
+const FLN_PHASES: { p: "baseline" | "midline" | "endline"; label: string }[] = [
+  { p: "baseline", label: "১ম / Baseline" },
+  { p: "midline", label: "২য় / Midline" },
+  { p: "endline", label: "৩য় / Endline" },
 ];
 
 function defaultRecord(
@@ -95,7 +101,7 @@ function TriState({
 
 export default function MTRTracking() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [tab, setTab] = useState<"entry" | "summary" | "official">("entry");
   const [classId, setClassId] = useState(1);
   const [phase, setPhase] = useState<"baseline" | "midline" | "endline">(
@@ -104,7 +110,7 @@ export default function MTRTracking() {
   const allClasses = useLiveQuery(
     () => db.classes.orderBy("id").toArray(),
     [],
-    [] as any[],
+    [] as ClassConfig[],
   );
   const [savedAt, setSavedAt] = useState(0);
   const [printing, setPrinting] = useState(false);
@@ -307,15 +313,11 @@ export default function MTRTracking() {
 
         {/* FLN Phase Pills */}
         <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
-          {[
-            { p: "baseline", label: "১ম / Baseline" },
-            { p: "midline", label: "২য় / Midline" },
-            { p: "endline", label: "৩য় / Endline" },
-          ].map((item) => (
+          {FLN_PHASES.map((item) => (
             <button
               key={item.p}
               type="button"
-              onClick={() => setPhase(item.p as any)}
+              onClick={() => setPhase(item.p)}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all ${
                 phase === item.p
                   ? "bg-white text-bd-green-900 shadow-sm font-bold"

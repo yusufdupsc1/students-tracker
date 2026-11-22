@@ -27,9 +27,15 @@ type SubjectTab = "bangla" | "math" | "english";
 
 const DEBOUNCE_MS = 800;
 
+const PHASES: { id: FLNPhase; label: string }[] = [
+  { id: "baseline", label: "বেইজলাইন" },
+  { id: "midline", label: "মিডলাইন" },
+  { id: "endline", label: "এন্ডলাইন" },
+];
+
 export default function FLNRubricEntry() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [searchParams] = useSearchParams();
 
   const urlClassId = searchParams.get("classId");
@@ -98,7 +104,7 @@ export default function FLNRubricEntry() {
       }
     }
     setEdits(next);
-  }, [classId, students, flnRecords, activeSubject, phase]);
+  }, [classId, clsStudents, students, flnRecords, activeSubject, phase]);
 
   // Sync URL params when state changes
   useEffect(() => {
@@ -319,14 +325,10 @@ export default function FLNRubricEntry() {
           <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
             পর্যায়:
           </span>
-          {[
-            { id: "baseline", label: "বেইজলাইন" },
-            { id: "midline", label: "মিডলাইন" },
-            { id: "endline", label: "এন্ডলাইন" },
-          ].map((p) => (
+          {PHASES.map((p) => (
             <button
               key={p.id}
-              onClick={() => setPhase(p.id as FLNPhase)}
+              onClick={() => setPhase(p.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 phase === p.id
                   ? "bg-bd-green-800 text-white shadow-sm"

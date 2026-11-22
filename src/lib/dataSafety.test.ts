@@ -127,11 +127,11 @@ describe("Data Safety & Privacy Workflows", () => {
     });
 
     it("rejects corrupted encrypted backup file structure", async () => {
-      await expect(decryptBackup({} as any, "pass")).rejects.toThrow(
+      await expect(decryptBackup({} as EncryptedBackup, "pass")).rejects.toThrow(
         "ব্যাকআপ ফাইলের গঠন সঠিক নয় (Invalid encrypted backup format)",
       );
       await expect(
-        decryptBackup({ iv: "x", salt: "", ciphertext: "z" } as any, "pass"),
+        decryptBackup({ iv: "x", salt: "", ciphertext: "z" } as EncryptedBackup, "pass"),
       ).rejects.toThrow(
         "ব্যাকআপ ফাইলের গঠন সঠিক নয় (Invalid encrypted backup format)",
       );

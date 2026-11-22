@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
+import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";
 
@@ -99,7 +100,7 @@ describe("ReportCard page", () => {
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     await seedTestData();
     render(
       <TestWrapper>
@@ -126,7 +127,7 @@ describe("ReportCard page", () => {
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     await seedTestData();
     render(
       <TestWrapper>

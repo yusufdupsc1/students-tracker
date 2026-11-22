@@ -7,7 +7,7 @@
  */
 
 import { db, type LocalUser } from "../db/schema";
-import type { School } from "../types";
+import type { LocalProfile, School } from "../types";
 
 const SESSION_KEY = "bejkhonda-session";
 const USERS_KEY_FALLBACK = "bejkhonda-users-fallback"; // used only if IndexedDB blocked
@@ -17,16 +17,8 @@ export interface LocalAuthUser {
   email: string;
 }
 
-export interface LocalProfile {
-  id: string;
-  email: string;
-  full_name: string;
-  role: "admin" | "teacher" | "viewer";
-  school_id: string;
-  school: School;
-  created_at: string;
-  updated_at: string;
-}
+// Re-export LocalProfile from types for backwards-compatible imports
+export type { LocalProfile };
 
 // ---------- crypto helpers ----------
 function toHex(buffer: ArrayBuffer): string {

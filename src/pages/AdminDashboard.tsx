@@ -262,7 +262,7 @@ export default function AdminDashboard() {
                         >
                           <select
                             value={newRole}
-                            onChange={(e) => setNewRole(e.target.value as any)}
+                            onChange={(e) => setNewRole(e.target.value as "admin" | "teacher" | "viewer")}
                             className="text-xs rounded border border-gray-300 bg-white px-2 py-1"
                           >
                             {roleOptions.map((o) => (

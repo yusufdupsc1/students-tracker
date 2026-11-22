@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { importJsonFile } from "./importJson";
 import { db } from "../db/schema";
 
-function jsonFile(obj: any, name = "test.json"): File {
+function jsonFile(obj: unknown, name = "test.json"): File {
   return new File([JSON.stringify(obj)], name, { type: "application/json" });
 }
 

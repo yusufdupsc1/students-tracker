@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { importCsvFile, exportCsv } from "./importCsv";
 import { db } from "../db/schema";
+import type { Student } from "../types";
 
 // Helper to create a File from string
 function csvFile(content: string, name = "test.csv"): File {
@@ -78,7 +79,7 @@ describe("exportCsv", () => {
       name: "Test",
       marks: { বাংলা: 40, English: 35 },
       schoolId: "school",
-    } as any);
+    } as Student);
     const csv = await exportCsv();
     expect(csv).toContain("Class");
     expect(csv).toContain("Roll");

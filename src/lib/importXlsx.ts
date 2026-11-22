@@ -76,7 +76,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
   try {
     const dangerous = ["__proto__", "constructor", "prototype"];
     for (const sheetName of Object.keys(wb.Sheets)) {
-      const ws: any = (wb.Sheets as any)[sheetName];
+      const ws = wb.Sheets[sheetName];
       if (!ws) continue;
       for (const k of Object.keys(ws)) {
         if (dangerous.some((d) => k.includes(d))) delete ws[k];

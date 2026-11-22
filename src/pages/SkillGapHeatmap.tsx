@@ -28,9 +28,21 @@ const CLASS_NAMES = [
   { id: 5, name: "পঞ্চম" },
 ];
 
+const HEATMAP_SUBJECTS: { id: SubjectTab; label: string }[] = [
+  { id: "bangla", label: "বাংলা রুব্রিক" },
+  { id: "math", label: "গণিত রুব্রিক" },
+  { id: "english", label: "ইংরেজি রুব্রিক" },
+];
+
+const HEATMAP_PHASES: { id: "baseline" | "midline" | "endline"; label: string }[] = [
+  { id: "baseline", label: "১ম / বেইজলাইন" },
+  { id: "midline", label: "২য় / মিডলাইন" },
+  { id: "endline", label: "৩য় / এন্ডলাইন" },
+];
+
 export default function SkillGapHeatmap() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [searchParams] = useSearchParams();
   const [activeSubject, setActiveSubject] = useState<SubjectTab>(() => {
     const v = searchParams.get("subject");
@@ -301,14 +313,10 @@ export default function SkillGapHeatmap() {
       <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         {/* Subject tabs */}
         <div className="flex items-center gap-1 p-1 bg-gray-100/90 rounded-xl">
-          {[
-            { id: "bangla", label: "বাংলা রুব্রিক" },
-            { id: "math", label: "গণিত রুব্রিক" },
-            { id: "english", label: "ইংরেজি রুব্রিক" },
-          ].map((tab) => (
+          {HEATMAP_SUBJECTS.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveSubject(tab.id as SubjectTab)}
+              onClick={() => setActiveSubject(tab.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSubject === tab.id
                   ? "bg-white text-bd-green-900 shadow-xs"
@@ -324,14 +332,10 @@ export default function SkillGapHeatmap() {
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-gray-500">পর্যায়:</span>
           <div className="inline-flex rounded-xl border border-gray-200 overflow-hidden bg-white text-xs">
-            {[
-              { id: "baseline", label: "১ম / বেইজলাইন" },
-              { id: "midline", label: "২য় / মিডলাইন" },
-              { id: "endline", label: "৩য় / এন্ডলাইন" },
-            ].map((p) => (
+            {HEATMAP_PHASES.map((p) => (
               <button
                 key={p.id}
-                onClick={() => setPhase(p.id as any)}
+                onClick={() => setPhase(p.id)}
                 className={`px-3 py-1.5 font-medium transition-all ${
                   phase === p.id
                     ? "bg-bd-green-800 text-white font-semibold"

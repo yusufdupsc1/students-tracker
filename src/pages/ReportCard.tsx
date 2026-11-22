@@ -933,7 +933,7 @@ function ReportCardView({
 
 export default function ReportCard() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id || SCHOOL_ID;
+  const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [params, setParams] = useSearchParams();
   const rawClass = Number(params.get("classId") || params.get("class")) || 1;
   const rawStudent = params.get("studentId") || params.get("student") || "";
@@ -1086,13 +1086,13 @@ export default function ReportCard() {
         nextTerm === "term3" ||
         nextTerm === "annual")
     ) {
-      if (nextTerm !== term) setTerm(nextTerm as any);
+      if (nextTerm !== term) setTerm(nextTerm);
     }
     const nextStudent = params.get("studentId") || params.get("student");
     if (nextStudent && nextStudent !== studentId) setStudentId(nextStudent);
     const nextRoll = params.get("roll");
     if (nextRoll !== roll) setRoll(nextRoll);
-  }, [params]);
+  }, [params, classId, roll, studentId, term]);
 
   useEffect(() => {
     if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
@@ -1103,9 +1103,7 @@ export default function ReportCard() {
 
   useEffect(() => {
     if (selected) {
-      setWaPhone(
-        (selected as any).phone || (selected as any).guardianPhone || "",
-      );
+      setWaPhone(selected?.phone || selected?.guardianPhone || "");
       setCopied(false);
       setConsentChecked(false);
     }

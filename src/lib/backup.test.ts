@@ -8,6 +8,7 @@ import {
   LAST_BACKUP_STORAGE_KEY,
 } from "./backup";
 import { db } from "../db/schema";
+import type { Student } from "../types";
 
 describe("backup", () => {
   beforeEach(async () => {
@@ -44,7 +45,7 @@ describe("backup", () => {
       name: "Temp",
       marks: {},
       schoolId: "school",
-    } as any);
+    } as Student);
     await applyBackup(json);
     const students = await db.students.toArray();
     expect(students.length).toBe(backup.students.length);

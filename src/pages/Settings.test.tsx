@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Settings from "./Settings";
 import { AuthProvider } from "../contexts/AuthContext";
+import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";
 
@@ -45,7 +46,7 @@ describe("Settings page", () => {
       school: { id: "school", name: "Test School" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     render(
       <TestWrapper>
         <Settings />
@@ -65,7 +66,7 @@ describe("Settings page", () => {
       school: { id: "school", name: "Test School" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     await db.gradingScale.clear();
     render(
       <TestWrapper>
@@ -89,7 +90,7 @@ describe("Settings page", () => {
       school: { id: "school", name: "Test School" },
       created_at: "t",
       updated_at: "t",
-    } as any);
+    } as LocalProfile);
     await db.gradingScale.bulkPut([
       { schoolId: "school", minPercent: 0, gpa: 0, grade: "F", remark: "x" },
     ]);

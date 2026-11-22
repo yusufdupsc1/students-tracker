@@ -44,7 +44,7 @@ function Field({
 
 export default function Settings() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [savedAt, setSavedAt] = useState(0);
 
   // --- School (single row) — 100% local IndexedDB, no Supabase ---
@@ -232,8 +232,8 @@ export default function Settings() {
           />
           <Field
             label="প্রধান শিক্ষক"
-            value={(school as any)?.principalName ?? ""}
-            onChange={(v) => onSchool({ principalName: v } as any)}
+            value={school?.principalName ?? ""}
+            onChange={(v) => onSchool({ principalName: v })}
           />
           <Field
             label="গ্রাম"
@@ -257,33 +257,33 @@ export default function Settings() {
           />
           <Field
             label="EIIN"
-            value={(school as any)?.eiin ?? ""}
-            onChange={(v) => onSchool({ eiin: v } as any)}
+            value={school?.eiin ?? ""}
+            onChange={(v) => onSchool({ eiin: v })}
           />
           <Field
             label="স্থাপিত"
-            value={(school as any)?.establishedYear ?? ""}
-            onChange={(v) => onSchool({ establishedYear: v } as any)}
+            value={school?.establishedYear ?? ""}
+            onChange={(v) => onSchool({ establishedYear: v })}
           />
           <Field
             label="ফোন"
-            value={(school as any)?.phone ?? ""}
-            onChange={(v) => onSchool({ phone: v } as any)}
+            value={school?.phone ?? ""}
+            onChange={(v) => onSchool({ phone: v })}
           />
           <Field
             label="ইমেইল"
-            value={(school as any)?.email ?? ""}
-            onChange={(v) => onSchool({ email: v } as any)}
+            value={school?.email ?? ""}
+            onChange={(v) => onSchool({ email: v })}
           />
           <Field
             label="শিক্ষাবর্ষ"
-            value={(school as any)?.academicYear ?? ""}
-            onChange={(v) => onSchool({ academicYear: v } as any)}
+            value={school?.academicYear ?? ""}
+            onChange={(v) => onSchool({ academicYear: v })}
           />
           <Field
             label="সেশন"
-            value={(school as any)?.session ?? ""}
-            onChange={(v) => onSchool({ session: v } as any)}
+            value={school?.session ?? ""}
+            onChange={(v) => onSchool({ session: v })}
           />
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -293,14 +293,14 @@ export default function Settings() {
             </span>
             <input
               className="glass-input mt-1.5"
-              value={((school as any)?.examTerms ?? []).join(", ")}
+              value={(school?.examTerms ?? []).join(", ")}
               onChange={(e) =>
                 onSchool({
                   examTerms: e.target.value
                     .split(",")
                     .map((s) => s.trim())
                     .filter(Boolean),
-                } as any)
+                })
               }
               placeholder="প্রান্তিক-১, প্রান্তিক-২, বার্ষিক"
             />
@@ -311,14 +311,14 @@ export default function Settings() {
             </span>
             <input
               className="glass-input mt-1.5"
-              value={((school as any)?.sections ?? []).join(", ")}
+              value={(school?.sections ?? []).join(", ")}
               onChange={(e) =>
                 onSchool({
                   sections: e.target.value
                     .split(",")
                     .map((s) => s.trim())
                     .filter(Boolean),
-                } as any)
+                })
               }
               placeholder="ক, খ, গ"
             />
@@ -543,14 +543,14 @@ export default function Settings() {
             </div>
             <input
               className="glass-input mt-2"
-              value={((school as any)?.groups ?? []).join(", ")}
+              value={(school?.groups ?? []).join(", ")}
               onChange={(e) =>
                 onSchool({
                   groups: e.target.value
                     .split(",")
                     .map((s) => s.trim())
                     .filter(Boolean),
-                } as any)
+                })
               }
               placeholder="Science, Arts, Commerce"
               aria-label="গ্রুপ অপশনসমূহ (৯-১২)"
@@ -572,8 +572,8 @@ export default function Settings() {
             </div>
             <input
               className="glass-input mt-2"
-              value={(school as any)?.logoUrl ?? ""}
-              onChange={(e) => onSchool({ logoUrl: e.target.value } as any)}
+              value={school?.logoUrl ?? ""}
+              onChange={(e) => onSchool({ logoUrl: e.target.value })}
               placeholder="https://..."
               aria-label="স্কুল লোগো URL"
             />

@@ -46,7 +46,7 @@ function derive(
 
 export default function Dashboard() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
 
   const classes = useLiveQuery(() =>

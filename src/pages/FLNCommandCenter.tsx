@@ -32,9 +32,7 @@ function toBn(n: number | string): string {
 export default function FLNCommandCenter() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const schoolId =
-    (profile as { school?: { id?: string }; school_id?: string } | null)?.school
-      ?.id || (profile as { school_id?: string } | null)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id;
   const [time, setTime] = useState(new Date());
   const [search, setSearch] = useState("");
   const [filterClass, setFilterClass] = useState<number | "all">("all");
@@ -146,7 +144,9 @@ export default function FLNCommandCenter() {
 
   // Only classes with enrolled students belong in the active operational view (classes 1-5 for primary school)
   const activeClasses = useMemo(() => {
-    const list = (classes ?? []).filter((c) => countInClass(c.id) > 0);
+    const list = (classes ?? []).filter(
+      (c) => (students ?? []).filter((s) => s.classId === c.id).length > 0,
+    );
     return list.length > 0 ? list : (classes ?? []);
   }, [classes, students]);
 

@@ -1,5 +1,16 @@
 // Domain types — Bejkhonda School Management (1-5)
 
+export interface LocalProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: "admin" | "teacher" | "viewer";
+  school_id: string;
+  school: School;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface GradingScaleRow {
   schoolId?: string;
   minPercent: number;
@@ -48,7 +59,7 @@ export interface School {
   logoUrl?: string;
   examTerms?: string[]; // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
   sections?: string[]; // e.g. ["ক", "খ"]
-  // groups?: string[] // e.g. ["Science", "Arts", "Commerce"] (removed - only 1-5)
+  groups?: string[]; // e.g. ["Science", "Arts", "Commerce"] (form parity only, inactive for 1-5)
   termWeights?: { term1: number; term2: number; term3: number };
   atRiskCutoff?: number; // default 40
   onTrackCutoff?: number; // default 70
@@ -78,10 +89,11 @@ export interface Student {
   };
   // New fields aligning with school goal
   section?: string; // ক/খ/গ
-  // group?: string // Science/Arts/Commerce (removed - only 1-5)
+  group?: string; // Science/Arts/Commerce (kept for form parity, inactive for 1-5)
   gender?: "male" | "female" | "other";
   dob?: string; // YYYY-MM-DD
   phone?: string;
+  guardianPhone?: string; // guardian's WhatsApp/SMS number
   email?: string;
   bloodGroup?: string; // A+, B+ etc.
   religion?: string;

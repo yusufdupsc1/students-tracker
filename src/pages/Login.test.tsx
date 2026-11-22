@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Login from "./Login";
 import { AuthProvider } from "../contexts/AuthContext";
+import type { LocalProfile } from "../types";
 import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
@@ -75,7 +76,7 @@ describe("Login page", () => {
         school: { id: "school", name: "S" },
         created_at: "t",
         updated_at: "t",
-      } as any,
+      } as LocalProfile,
     });
     render(
       <TestWrapper>

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { db } from "./schema";
 import { captureSnapshot, restoreSnapshot } from "./snapshots";
 import { buildBackup } from "../lib/backup";
+import type { Student } from "../types";
 
 describe("snapshots", () => {
   beforeEach(async () => {
@@ -36,7 +37,7 @@ describe("snapshots", () => {
       name: "Temp",
       marks: {},
       schoolId: "school",
-    } as any);
+    } as Student);
     const snaps = await db.snapshots.toArray();
     await restoreSnapshot(snaps[0].id!);
     const after = await buildBackup();

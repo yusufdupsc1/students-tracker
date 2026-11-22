@@ -24,7 +24,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
-  const stateFrom = (location.state as any)?.from;
+  const stateFrom = (location.state as { from?: { pathname: string; search?: string; hash?: string } })?.from;
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;

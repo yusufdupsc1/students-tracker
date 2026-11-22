@@ -181,8 +181,8 @@ export default function Layout() {
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </h1>
               <p className="text-xs text-emerald-200/75 truncate">
-                {(school as any)?.academicYear
-                  ? `শিক্ষাবর্ষ ${(school as any).academicYear}`
+                {school?.academicYear
+                  ? `শিক্ষাবর্ষ ${school.academicYear}`
                   : "অফলাইন PWA • স্মার্ট রেজাল্ট"}
               </p>
             </div>
@@ -263,13 +263,13 @@ export default function Layout() {
               className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 transition-colors text-left"
             >
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-sm">
-                {(profile as any)?.full_name?.[0] ||
+                {profile?.full_name?.[0] ||
                   profile?.email?.[0]?.toUpperCase() ||
                   "অ"}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">
-                  {(profile as any)?.full_name || "অ্যাডমিন"}
+                  {profile?.full_name || "অ্যাডমিন"}
                 </p>
                 <p className="text-xs text-white/80 truncate">
                   {profile?.email || ""}
@@ -294,10 +294,10 @@ export default function Layout() {
               <div className="absolute bottom-full left-0 right-0 mb-2 p-2 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
                 <div className="px-3 py-2 border-b border-gray-100">
                   <p className="text-sm font-medium text-gray-900 truncate">
-                    {(profile as any)?.full_name}
+                    {profile?.full_name}
                   </p>
                   <p className="text-xs text-gray-700 truncate">
-                    {(profile as any)?.school?.name}
+                    {profile?.school?.name}
                   </p>
                 </div>
                 <button
@@ -357,7 +357,7 @@ export default function Layout() {
               aria-expanded={userMenuOpen}
               className="w-8 h-8 rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold shadow-xs"
             >
-              {(profile as any)?.full_name?.[0] || "অ"}
+              {profile?.full_name?.[0] || "অ"}
             </button>
           </div>
         </header>
@@ -394,7 +394,7 @@ export default function Layout() {
             >
               <div className="px-3 py-2 border-b border-gray-100">
                 <p className="text-sm font-medium text-gray-900">
-                  {(profile as any)?.full_name}
+                  {profile?.full_name}
                 </p>
                 <p className="text-xs text-gray-600 truncate">
                   {profile?.email}

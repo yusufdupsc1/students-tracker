@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
@@ -10,6 +10,13 @@ import {
   ArrowLeftIcon,
   AlertCircleIcon,
 } from "../components/Icons";
+import {
+  getFLSkills,
+  PHASE_LABELS,
+  CLASS_NAMES_FLN,
+  SUBJECT_LABELS,
+  type FLNPhase,
+} from "../lib/flnSkills";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 function toBn(n: number | string): string {
@@ -18,72 +25,7 @@ function toBn(n: number | string): string {
 
 type SubjectTab = "bangla" | "math" | "english";
 
-interface SubTaskDef {
-  key: string;
-  label: string;
-  maxScore: number;
-}
-
-export const SUBTASKS_BANGLA: SubTaskDef[] = [
-  { key: "বর্ণ-ধ্বনি শনাক্তকরণ", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 100 },
-  { key: "পরিচিত শব্দ পঠন", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
-  { key: "নন-ওয়ার্ড ডিকোডিং", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
-  {
-    key: "মৌখিক সাবলীলতা (cwpm)",
-    label: "মৌখিক সাবলীলতা (cwpm)",
-    maxScore: 60,
-  },
-  { key: "পঠন-বোধগম্যতা", label: "পঠন-বোধগম্যতা", maxScore: 5 },
-  { key: "শ্রবণ-বোধগম্যতা (0/1)", label: "শ্রবণ-বোধগম্যতা", maxScore: 1 },
-  { key: "শব্দভান্ডার", label: "শব্দভান্ডার", maxScore: 5 },
-  { key: "তুক লিখন", label: "তুক লিখন (Copy Writing)", maxScore: 10 },
-  { key: "বাক্য গঠন", label: "বাক্য গঠন", maxScore: 5 },
-  { key: "কবিতা পাঠ", label: "কবিতা পাঠ", maxScore: 5 },
-];
-
-export const SUBTASKS_MATH: SubTaskDef[] = [
-  { key: "সংখ্যা শনাক্তকরণ", label: "সংখ্যা শনাক্তকরণ", maxScore: 20 },
-  { key: "সংখ্যার তুলনা", label: "সংখ্যার তুলনা", maxScore: 10 },
-  { key: "অনুপস্থিত সংখ্যা/প্যাটার্ন", label: "অনুপস্থিত সংখ্যা/প্যাটার্ন", maxScore: 5 },
-  { key: "যোগ দক্ষতা", label: "যোগ দক্ষতা", maxScore: 15 },
-  { key: "বিয়োগ দক্ষতা", label: "বিয়োগ দক্ষতা", maxScore: 15 },
-  { key: "স্থানীয় মান", label: "স্থানীয় মান", maxScore: 8 },
-  { key: "শব্দ সমস্যা", label: "শব্দ সমস্যা/সমাধান", maxScore: 5 },
-  { key: "গুণন দক্ষতা", label: "গুণন দক্ষতা", maxScore: 10 },
-  { key: "ভাগ দক্ষতা", label: "ভাগ দক্ষতা", maxScore: 10 },
-  { key: "জ্যামিতি আকার শনাক্তকরণ", label: "জ্যামিতি আকার শনাক্তকরণ", maxScore: 5 },
-];
-
-export const SUBTASKS_ENGLISH: SubTaskDef[] = [
-  { key: "Letter Knowledge", label: "Letter Knowledge", maxScore: 52 },
-  { key: "Familiar Word Reading", label: "Familiar Words", maxScore: 10 },
-  { key: "Nonword Reading", label: "Nonword Reading", maxScore: 10 },
-  {
-    key: "Oral Reading Fluency (cwpm)",
-    label: "Oral Fluency (cwpm)",
-    maxScore: 50,
-  },
-  { key: "Reading Comprehension", label: "Reading Comprehension", maxScore: 5 },
-  {
-    key: "Listening Comprehension (0/1)",
-    label: "Listening Comp",
-    maxScore: 1,
-  },
-  { key: "Vocabulary", label: "Vocabulary", maxScore: 5 },
-  {
-    key: "Letter Sound Knowledge",
-    label: "Letter Sound Knowledge",
-    maxScore: 26,
-  },
-  { key: "Spelling", label: "Spelling", maxScore: 10 },
-  { key: "Sentence Reading", label: "Sentence Reading", maxScore: 5 },
-];
-
-const CLASS_NAMES = [
-  { id: 1, name: "প্রথম" },
-  { id: 2, name: "দ্বিতীয়" },
-  { id: 5, name: "পঞ্চম" },
-];
+const DEBOUNCE_MS = 800;
 
 export default function FLNRubricEntry() {
   const { profile } = useAuth();
@@ -92,22 +34,21 @@ export default function FLNRubricEntry() {
 
   const urlClassId = searchParams.get("classId");
   const urlSubject = (searchParams.get("subject") as SubjectTab) || "bangla";
-  const urlPhase =
-    (searchParams.get("phase") as "baseline" | "midline" | "endline") ||
-    "baseline";
+  const urlPhase = (searchParams.get("phase") as FLNPhase) || "baseline";
 
   const [classId, setClassId] = useState<number | null>(
     urlClassId ? Number(urlClassId) : null,
   );
   const [activeSubject, setActiveSubject] = useState<SubjectTab>(urlSubject);
-  const [phase, setPhase] = useState<"baseline" | "midline" | "endline">(
-    urlPhase,
-  );
+  const [phase, setPhase] = useState<FLNPhase>(urlPhase);
   const [edits, setEdits] = useState<Record<string, Record<string, number>>>(
     {},
   );
   const [saving, setSaving] = useState<boolean>(false);
   const [saved, setSaved] = useState<boolean>(false);
+
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMounted = useRef(false);
 
   const school = useLiveQuery(() => db.school.get("school"));
   const classes = useLiveQuery(
@@ -132,11 +73,7 @@ export default function FLNRubricEntry() {
     [schoolId],
   );
 
-  const subtasks = useMemo(() => {
-    if (activeSubject === "bangla") return SUBTASKS_BANGLA;
-    if (activeSubject === "math") return SUBTASKS_MATH;
-    return SUBTASKS_ENGLISH;
-  }, [activeSubject]);
+  const subtasks = useMemo(() => getFLSkills(activeSubject), [activeSubject]);
 
   const clsStudents = useMemo(() => {
     if (!students || classId == null) return [];
@@ -172,35 +109,76 @@ export default function FLNRubricEntry() {
     void history.replaceState(null, "", `?${params.toString()}`);
   }, [classId, activeSubject, phase, searchParams]);
 
+  // Debounced autosave: writes every score change to IndexedDB automatically
+  const autosave = useCallback(async () => {
+    if (!classId || !schoolId || !isMounted.current) return;
+    setSaving(true);
+    try {
+      const puts: Array<Promise<unknown>> = [];
+      for (const s of clsStudents) {
+        const studentEdits = edits[s.id];
+        if (!studentEdits || Object.keys(studentEdits).length === 0) continue;
+        const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
+        const existing = (flnRecords ?? []).find((r) => r.id === id);
+        const scores: Record<string, number | null> = {
+          ...(existing?.scores ?? {}),
+        };
+        for (const [k, v] of Object.entries(studentEdits)) {
+          scores[k] = v;
+        }
+        puts.push(
+          db.flnPhases.put({
+            id,
+            schoolId,
+            studentId: s.id,
+            classId,
+            roll: s.roll,
+            phase,
+            subject: activeSubject,
+            scores,
+            updatedAt: new Date().toISOString(),
+          }),
+        );
+      }
+      await Promise.all(puts);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1500);
+    } finally {
+      setSaving(false);
+    }
+  }, [classId, schoolId, clsStudents, edits, flnRecords, phase, activeSubject]);
+
+  // Trigger autosave whenever edits change (debounced)
+  useEffect(() => {
+    if (!isMounted.current) return;
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    const hasAnyEdit = Object.values(edits).some(
+      (e) => Object.keys(e).length > 0,
+    );
+    if (!hasAnyEdit) return;
+    autosaveTimer.current = setTimeout(() => {
+      void autosave();
+    }, DEBOUNCE_MS);
+    return () => {
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, [edits, autosave]);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, []);
+
   async function saveAllScores() {
     if (!classId || !schoolId) return;
-    setSaving(true);
-    for (const s of clsStudents) {
-      const studentEdits = edits[s.id];
-      if (!studentEdits || Object.keys(studentEdits).length === 0) continue;
-      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-      const existing = (flnRecords ?? []).find((r) => r.id === id);
-      const scores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
-      };
-      for (const [k, v] of Object.entries(studentEdits)) {
-        scores[k] = v;
-      }
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      });
+    if (autosaveTimer.current) {
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
     }
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    await autosave();
   }
 
   const allEntered = clsStudents.every((s) => {
@@ -221,18 +199,8 @@ export default function FLNRubricEntry() {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
   }
 
-  const subjectLabel =
-    activeSubject === "bangla"
-      ? "বাংলা"
-      : activeSubject === "math"
-        ? "গণিত"
-        : "ইংরেজি";
-  const phaseLabel =
-    phase === "baseline"
-      ? "বেইজলাইন"
-      : phase === "midline"
-        ? "মিডলাইন"
-        : "এন্ডলাইন";
+  const subjectLabel = SUBJECT_LABELS[activeSubject];
+  const phaseLabel = PHASE_LABELS[phase];
 
   return (
     <div className="space-y-6">
@@ -280,7 +248,7 @@ export default function FLNRubricEntry() {
             <DataEntryIcon size={15} className="text-slate-600" />
           </div>
           <div className="text-2xl font-heading font-bold text-gray-900 mt-1">
-            {classId ? CLASS_NAMES.find((c) => c.id === classId)?.name : "—"}
+            {classId ? CLASS_NAMES_FLN[classId] : "—"}
           </div>
         </div>
         <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
@@ -358,7 +326,7 @@ export default function FLNRubricEntry() {
           ].map((p) => (
             <button
               key={p.id}
-              onClick={() => setPhase(p.id as any)}
+              onClick={() => setPhase(p.id as FLNPhase)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 phase === p.id
                   ? "bg-bd-green-800 text-white shadow-sm"
@@ -513,7 +481,7 @@ export default function FLNRubricEntry() {
           <div className="flex items-center gap-2">
             {saved && (
               <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                <CheckCircleIcon size={12} /> সংরক্ষিত
+                <CheckCircleIcon size={12} /> স্বয়ংক্রিয় সংরক্ষিত
               </span>
             )}
             <button
@@ -525,15 +493,16 @@ export default function FLNRubricEntry() {
                   : "bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15"
               }`}
             >
-              {saving ? "সংরক্ষণ হচ্ছে…" : "সব নম্বর সংরক্ষণ করুন"}
+              {saving ? "সংরক্ষণ হচ্ছে…" : "এখন সংরক্ষণ করুন"}
             </button>
           </div>
         </div>
       )}
 
       <div className="mt-4 text-xs text-gray-400 text-center print:hidden">
-        ডেটা লোকাল IndexedDB-তে সংরক্ষিত — স্কিল-গ্যাপ হিটম্যাপ ও রিপোর্ট কার্ডে সঙ্গে
-        সঙ্গে প্রতিফলিত হবে।
+        প্রতিটি নম্বর পরিবর্তনের {DEBOUNCE_MS / 1000} সেকেন্ডের মধ্যে IndexedDB-তে
+        স্বয়ংক্রিয় সংরক্ষিত হয়। রিপোর্ট কার্ড ও স্কিল-গ্যাপ হিটম্যাপে সঙ্গে সঙ্গে প্রতিফলিত
+        হবে।
       </div>
     </div>
   );

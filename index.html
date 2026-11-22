@@ -12,8 +12,21 @@
     <meta name="description" content="অফলাইন স্কুল রেজাল্ট ও ট্র্যাকিং PWA — ফলাফল কার্ড, MTR, QR আইডি। সব ডেটা আপনার ব্রাউজারে।" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <!-- NOTE: no font preload here — Vite emits hashed font URLs at build time,
-         so a hardcoded /src/... preload would 404 in production. -->
+    <!-- Fonts: Tiro Bangla (primary) → Hind Siliguri (fallback 1) → Nikosh Ban (fallback 2) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+      href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
+      />
+    </noscript>
     <script>
       (function() {
         try {

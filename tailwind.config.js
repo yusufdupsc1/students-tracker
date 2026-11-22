@@ -5,9 +5,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        heading: ["Nikosh Ban", "system-ui", "sans-serif"],
-        body: ["Nikosh Ban", "system-ui", "sans-serif"],
+        heading: ["Tiro Bangla", "Hind Siliguri", "Nikosh Ban", "system-ui", "sans-serif"],
+        body: ["Tiro Bangla", "Hind Siliguri", "Nikosh Ban", "system-ui", "sans-serif"],
         sans: [
+          "Tiro Bangla",
+          "Hind Siliguri",
           "Nikosh Ban",
           "system-ui",
           "-apple-system",

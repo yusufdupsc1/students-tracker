@@ -1,5 +1,11 @@
-import { Link } from 'react-router-dom'
-import { DashboardIcon, RosterIcon, ReportCardIcon, SearchIcon, AppLogoMark } from '../components/Icons'
+import { Link } from "react-router-dom";
+import {
+  DashboardIcon,
+  RosterIcon,
+  ReportCardIcon,
+  SearchIcon,
+  AppLogoMark,
+} from "../components/Icons";
 
 export default function NotFound() {
   return (
@@ -8,14 +14,17 @@ export default function NotFound() {
         <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center mx-auto mb-5 shadow-xs">
           <AppLogoMark size={36} />
         </div>
-        
+
         <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold mb-3">
           ৪০৪ • পেজ নট ফাউন্ড
         </span>
-        
-        <h1 className="text-2xl font-heading font-bold text-gray-900 tracking-tight">পৃষ্ঠাটি পাওয়া যায়নি</h1>
+
+        <h1 className="text-2xl font-heading font-bold text-gray-900 tracking-tight">
+          পৃষ্ঠাটি পাওয়া যায়নি
+        </h1>
         <p className="text-sm text-gray-500 mt-2 leading-relaxed">
-          অনুরোধকৃত লিঙ্কটি ভুল বা বিদ্যমান নেই। কোনো ডেটা হারায়নি—নিচের যেকোনো সেকশনে ফিরে যেতে পারেন:
+          অনুরোধকৃত লিঙ্কটি ভুল বা বিদ্যমান নেই। কোনো ডেটা হারায়নি—নিচের যেকোনো
+          সেকশনে ফিরে যেতে পারেন:
         </p>
 
         <div className="mt-6 space-y-2 text-left">
@@ -65,5 +74,5 @@ export default function NotFound() {
         </div>
       </div>
     </div>
-  )
+  );
 }

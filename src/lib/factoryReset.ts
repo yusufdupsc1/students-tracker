@@ -12,68 +12,75 @@
  *   Settings → Danger Zone. It clears everything and reloads to /signup.
  */
 
-import { db } from '../db/schema'
-import { normalizeSchoolId } from './schoolScope'
+import { db } from "../db/schema";
+import { normalizeSchoolId } from "./schoolScope";
 // Single source of truth for the app version (no more hardcoded drift).
-import pkg from '../../package.json'
+import pkg from "../../package.json";
 
-const APP_VERSION_KEY = 'bejkhonda-app-version'
-export const APP_VERSION: string = (pkg as { version?: string }).version ?? '0.0.0'
+const APP_VERSION_KEY = "bejkhonda-app-version";
+export const APP_VERSION: string =
+  (pkg as { version?: string }).version ?? "0.0.0";
 
 export async function allyFactoryResetIfNeeded(): Promise<boolean> {
   try {
-    const savedVersion = localStorage.getItem(APP_VERSION_KEY)
+    const savedVersion = localStorage.getItem(APP_VERSION_KEY);
 
     if (!savedVersion) {
-      localStorage.setItem(APP_VERSION_KEY, APP_VERSION)
-      console.log(`[Upgrade] First install v${APP_VERSION} — no migration needed`)
-      return false
+      localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
+      console.log(
+        `[Upgrade] First install v${APP_VERSION} — no migration needed`,
+      );
+      return false;
     }
 
-    if (savedVersion === APP_VERSION) return false
+    if (savedVersion === APP_VERSION) return false;
 
     // Version changed — NON-DESTRUCTIVE upgrade path:
     // 1. Clear stale PWA caches + SW registrations so new assets load.
     // 2. Heal data written by older versions (schoolId backfill).
     // 3. Record the new version. No reload needed.
-    console.log(`[Upgrade] ${savedVersion} → ${APP_VERSION}: refreshing caches (data preserved)`)
+    console.log(
+      `[Upgrade] ${savedVersion} → ${APP_VERSION}: refreshing caches (data preserved)`,
+    );
 
-    if ('caches' in window) {
+    if ("caches" in window) {
       try {
-        const names = await caches.keys()
-        await Promise.all(names.map((n) => caches.delete(n)))
-        console.log('[Upgrade] CacheStorage cleared ✓')
+        const names = await caches.keys();
+        await Promise.all(names.map((n) => caches.delete(n)));
+        console.log("[Upgrade] CacheStorage cleared ✓");
       } catch {
-    // non-fatal: best-effort
-  }
+        // non-fatal: best-effort
+      }
     }
 
-    if ('serviceWorker' in navigator) {
+    if ("serviceWorker" in navigator) {
       try {
-        const regs = await navigator.serviceWorker.getRegistrations()
-        await Promise.all(regs.map((r) => r.update().catch(() => undefined)))
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
       } catch {
-    // non-fatal: best-effort
-  }
+        // non-fatal: best-effort
+      }
     }
 
     try {
-      await normalizeSchoolId()
+      await normalizeSchoolId();
     } catch (e) {
-      console.warn('[Upgrade] data healing skipped:', e)
+      console.warn("[Upgrade] data healing skipped:", e);
     }
 
-    localStorage.setItem(APP_VERSION_KEY, APP_VERSION)
-    console.log(`[Upgrade] ✅ Upgraded to v${APP_VERSION} — all local data preserved`)
-    return false
+    localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
+    console.log(
+      `[Upgrade] ✅ Upgraded to v${APP_VERSION} — all local data preserved`,
+    );
+    return false;
   } catch (e) {
-    console.error('[Upgrade] Failed', e)
+    console.error("[Upgrade] Failed", e);
     try {
-      localStorage.setItem(APP_VERSION_KEY, APP_VERSION)
+      localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
     } catch {
-    // non-fatal: best-effort
-  }
-    return false
+      // non-fatal: best-effort
+    }
+    return false;
   }
 }
 
@@ -84,49 +91,52 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
  */
 export async function manualFactoryReset(): Promise<void> {
   // 1. Clear app localStorage keys (keep the version key so we don't re-run upgrade logic)
-  const keep = new Set([APP_VERSION_KEY])
-  const keys: string[] = []
+  const keep = new Set([APP_VERSION_KEY]);
+  const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    if (key && !keep.has(key)) keys.push(key)
+    const key = localStorage.key(i);
+    if (key && !keep.has(key)) keys.push(key);
   }
-  keys.forEach((k) => localStorage.removeItem(k))
+  keys.forEach((k) => localStorage.removeItem(k));
 
   // 2. Delete IndexedDB
   try {
-    db.close()
+    db.close();
   } catch {
     // non-fatal: best-effort
   }
   try {
-    await db.delete()
+    await db.delete();
   } catch (e) {
-    console.warn('[FactoryReset] db.delete() failed, trying raw deleteDatabase', e)
+    console.warn(
+      "[FactoryReset] db.delete() failed, trying raw deleteDatabase",
+      e,
+    );
   }
   try {
-    indexedDB.deleteDatabase('bejkhonda-school')
+    indexedDB.deleteDatabase("bejkhonda-school");
   } catch {
     // non-fatal: best-effort
   }
 
   // 3. Clear Cache Storage + unregister service workers
-  if ('caches' in window) {
+  if ("caches" in window) {
     try {
-      const names = await caches.keys()
-      await Promise.all(names.map((n) => caches.delete(n)))
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => caches.delete(n)));
     } catch {
-    // non-fatal: best-effort
+      // non-fatal: best-effort
+    }
   }
-  }
-  if ('serviceWorker' in navigator) {
+  if ("serviceWorker" in navigator) {
     try {
-      const regs = await navigator.serviceWorker.getRegistrations()
-      await Promise.all(regs.map((r) => r.unregister()))
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
     } catch {
-    // non-fatal: best-effort
-  }
+      // non-fatal: best-effort
+    }
   }
 
   // 4. Full reload into a clean state (re-seeds on boot, lands on signup)
-  window.location.href = '/signup'
+  window.location.href = "/signup";
 }

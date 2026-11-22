@@ -1,61 +1,68 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import App from './App'
-import { AuthProvider } from './contexts/AuthContext'
-import './index.css'
-import './print.css'
-import { seedDatabase } from './db/seed'
-import { requestPersistentStorage, checkIndexedDBHealth } from './lib/persistence'
-import { allyFactoryResetIfNeeded } from './lib/factoryReset'
-import { normalizeSchoolId } from './lib/schoolScope'
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import App from "./App";
+import { AuthProvider } from "./contexts/AuthContext";
+import "./index.css";
+import "./print.css";
+import { seedDatabase } from "./db/seed";
+import {
+  requestPersistentStorage,
+  checkIndexedDBHealth,
+} from "./lib/persistence";
+import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
+import { normalizeSchoolId } from "./lib/schoolScope";
 
 // Upgrade check (non-destructive: cache refresh + data healing only) — runs
 // before init. Started immediately; no top-level await (ES2020 target).
-const upgradePromise = allyFactoryResetIfNeeded().catch(() => false)
+const upgradePromise = allyFactoryResetIfNeeded().catch(() => false);
 
 // --- Persistent storage & DB initialization ---
 async function initializeApp() {
   // Wait for the upgrade check to complete (up to 1s)
-  await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))])
+  await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {
-    const health = await checkIndexedDBHealth()
+    const health = await checkIndexedDBHealth();
     if (!health.available) {
-      console.error('[Init] IndexedDB not available:', health.error)
+      console.error("[Init] IndexedDB not available:", health.error);
     }
 
-    const persistPromise = requestPersistentStorage()
-    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000))
-    await Promise.race([persistPromise, timeout])
+    const persistPromise = requestPersistentStorage();
+    const timeout = new Promise<boolean>((resolve) =>
+      setTimeout(() => resolve(false), 3000),
+    );
+    await Promise.race([persistPromise, timeout]);
 
-    const seeded = await seedDatabase()
+    const seeded = await seedDatabase();
     if (seeded) {
-      console.log('[Init] Database seeded with default data ✓')
+      console.log("[Init] Database seeded with default data ✓");
     } else {
-      console.log('[Init] Database already exists — using persistent data ✓')
+      console.log("[Init] Database already exists — using persistent data ✓");
     }
 
     // Heal rows written by older versions that missed the schoolId stamp
     // (without it, pages querying by schoolId see an empty database).
     try {
-      await normalizeSchoolId()
+      await normalizeSchoolId();
     } catch (e) {
-      console.warn('[Init] schoolId normalization skipped:', e)
+      console.warn("[Init] schoolId normalization skipped:", e);
     }
 
-    if ('storage' in navigator && 'estimate' in navigator.storage) {
-      const est = await navigator.storage.estimate()
-      console.log(`[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`)
+    if ("storage" in navigator && "estimate" in navigator.storage) {
+      const est = await navigator.storage.estimate();
+      console.log(
+        `[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`,
+      );
     }
   } catch (e) {
-    console.error('[Init] Failed to initialize app:', e)
+    console.error("[Init] Failed to initialize app:", e);
   }
 }
 
-const initPromise = initializeApp()
+const initPromise = initializeApp();
 
-const root = document.getElementById('root')
+const root = document.getElementById("root");
 if (root) {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
@@ -64,22 +71,22 @@ if (root) {
           <App initPromise={initPromise} />
         </AuthProvider>
       </BrowserRouter>
-    </React.StrictMode>
-  )
+    </React.StrictMode>,
+  );
 } else {
-  console.error('Root element not found')
+  console.error("Root element not found");
 }
 
-window.addEventListener('error', (event) => {
-  console.error('Global error:', event.error)
-})
+window.addEventListener("error", (event) => {
+  console.error("Global error:", event.error);
+});
 
-window.addEventListener('unhandledrejection', (event) => {
-  console.error('Unhandled promise rejection:', event.reason)
-})
+window.addEventListener("unhandledrejection", (event) => {
+  console.error("Unhandled promise rejection:", event.reason);
+});
 
-if ('serviceWorker' in navigator) {
-  import('virtual:pwa-register')
+if ("serviceWorker" in navigator) {
+  import("virtual:pwa-register")
     .then(({ registerSW }) => registerSW({ immediate: true }))
-    .catch(() => {})
+    .catch(() => {});
 }

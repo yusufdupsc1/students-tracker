@@ -1,124 +1,124 @@
-// Domain types — Bejkhonda School Management (1-12 + expandable)
+// Domain types — Bejkhonda School Management (1-5)
 
 export interface GradingScaleRow {
-  schoolId?: string
-  minPercent: number
-  gpa: number
-  grade: string
+  schoolId?: string;
+  minPercent: number;
+  gpa: number;
+  grade: string;
   /** Banding remark for the grade (e.g. A+ -> "অসাধারণ"). Part of the scale = single source. */
-  remark: string
+  remark: string;
 }
 
 export interface SubjectSlot {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /** 0 means the slot is INACTIVE for this class. A non-zero value makes it active. */
-  fullMarks: number
+  fullMarks: number;
 }
 
 export interface ClassConfig {
-  schoolId?: string
-  /** 1..N (1-12 default, extensible) */
-  id: number
+  schoolId?: string;
+  /** 1..5 */
+  id: number;
   /** Bengali class name, e.g. প্রথম / ষষ্ঠ / Custom */
-  name: string
+  name: string;
   /** Up to 12 subject slots. A slot is active only if fullMarks > 0. */
-  subjects: SubjectSlot[]
+  subjects: SubjectSlot[];
   /** Optional section/group info */
-  sections?: string[] // e.g. ["ক", "খ", "গ"]
-  group?: string // Science/Arts/Commerce for 9-12
+  sections?: string[]; // e.g. ["ক", "খ", "গ"]
+  // group?: string // Science/Arts/Commerce for 9-12 (removed - only 1-5)
 }
 
 export interface School {
   /** UUID from local auth (fixed 'school' in lite mode) */
-  id: string
-  name: string
-  village: string
-  postOffice: string
-  upazila: string
-  district: string
+  id: string;
+  name: string;
+  village: string;
+  postOffice: string;
+  upazila: string;
+  district: string;
   // New options aligning with app goal
-  academicYear?: string // e.g. "2025"
-  session?: string // e.g. "2025-2026"
-  phone?: string
-  email?: string
-  principalName?: string
-  eiin?: string // EIIN for secondary
-  establishedYear?: string
-  logoUrl?: string
-  examTerms?: string[] // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
-  sections?: string[] // e.g. ["ক", "খ"]
-  groups?: string[] // e.g. ["Science", "Arts", "Commerce"]
-  termWeights?: { term1: number; term2: number; term3: number }
-  atRiskCutoff?: number // default 40
-  onTrackCutoff?: number // default 70
+  academicYear?: string; // e.g. "2025"
+  session?: string; // e.g. "2025-2026"
+  phone?: string;
+  email?: string;
+  principalName?: string;
+  eiin?: string; // EIIN for secondary
+  establishedYear?: string;
+  logoUrl?: string;
+  examTerms?: string[]; // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
+  sections?: string[]; // e.g. ["ক", "খ"]
+  // groups?: string[] // e.g. ["Science", "Arts", "Commerce"] (removed - only 1-5)
+  termWeights?: { term1: number; term2: number; term3: number };
+  atRiskCutoff?: number; // default 40
+  onTrackCutoff?: number; // default 70
 }
 
-export type TermKey = 'term1' | 'term2' | 'term3'
+export type TermKey = "term1" | "term2" | "term3";
 
 export interface Student {
-  schoolId?: string
+  schoolId?: string;
   /** `${classId}_${roll}` — stable composite id. */
-  id: string
-  classId: number // 1..N
+  id: string;
+  classId: number; // 1..5
   /** Unique within the class. */
-  roll: number
-  name: string
-  guardian?: string
-  village?: string
+  roll: number;
+  name: string;
+  guardian?: string;
+  village?: string;
   /** Attendance percentage. */
-  attendance?: number
+  attendance?: number;
   /** Subject name -> obtained mark. `null` means NOT YET ENTERED (blank, not zero). Defaults to term1. */
-  marks: Record<string, number | null>
+  marks: Record<string, number | null>;
   /** Multi-term mark dictionary for Term 1, Term 2, and Term 3. */
   termMarks?: {
-    term1?: Record<string, number | null>
-    term2?: Record<string, number | null>
-    term3?: Record<string, number | null>
-  }
+    term1?: Record<string, number | null>;
+    term2?: Record<string, number | null>;
+    term3?: Record<string, number | null>;
+  };
   // New fields aligning with school goal
-  section?: string // ক/খ/গ
-  group?: string // Science/Arts/Commerce
-  gender?: 'male' | 'female' | 'other'
-  dob?: string // YYYY-MM-DD
-  phone?: string
-  email?: string
-  bloodGroup?: string // A+, B+ etc.
-  religion?: string
-  address?: string
-  admissionDate?: string
-  previousSchool?: string
+  section?: string; // ক/খ/গ
+  // group?: string // Science/Arts/Commerce (removed - only 1-5)
+  gender?: "male" | "female" | "other";
+  dob?: string; // YYYY-MM-DD
+  phone?: string;
+  email?: string;
+  bloodGroup?: string; // A+, B+ etc.
+  religion?: string;
+  address?: string;
+  admissionDate?: string;
+  previousSchool?: string;
 }
 
-export type MTRSkillStatus = 'yes' | 'no' | 'unassessed'
+export type MTRSkillStatus = "yes" | "no" | "unassessed";
 
 export interface MTRRecord {
-  schoolId?: string
+  schoolId?: string;
   /** `${classId}_${roll}` — one competency record per student. */
-  id: string
-  studentId: string
-  classId: number
-  roll: number
+  id: string;
+  studentId: string;
+  classId: number;
+  roll: number;
   /** বাংলা সাবলীল পঠন */
-  banglaReading: MTRSkillStatus
+  banglaReading: MTRSkillStatus;
   /** গণিত চার নিয়ম দক্ষতা */
-  mathFourRules: MTRSkillStatus
+  mathFourRules: MTRSkillStatus;
   /** English সাবলীল পঠন */
-  englishReading: MTRSkillStatus
-  phase?: 'baseline' | 'midline' | 'endline'
+  englishReading: MTRSkillStatus;
+  phase?: "baseline" | "midline" | "endline";
 }
 
-export type FLNPhase = 'baseline' | 'midline' | 'endline'
+export type FLNPhase = "baseline" | "midline" | "endline";
 
 export interface FLNPhaseRecord {
   /** `${classId}_${roll}_${phase}_${subject}` */
-  id: string
-  schoolId?: string
-  studentId: string
-  classId: number
-  roll: number
-  phase: FLNPhase
-  subject: 'bangla' | 'english' | 'math'
-  scores: Record<string, number | null>
-  updatedAt?: string
+  id: string;
+  schoolId?: string;
+  studentId: string;
+  classId: number;
+  roll: number;
+  phase: FLNPhase;
+  subject: "bangla" | "english" | "math";
+  scores: Record<string, number | null>;
+  updatedAt?: string;
 }

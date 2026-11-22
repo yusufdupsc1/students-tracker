@@ -1,215 +1,261 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db/schema'
-import { useAuth } from '../contexts/AuthContext'
-import { CLASS_NAMES } from '../lib/classes'
-import { calculateAverage, calculateResult, lookupGpaAndGrade } from '../lib/calculations'
-import { exportCsv, downloadCsv } from '../lib/importCsv'
-import { manualFactoryReset } from '../lib/factoryReset'
-import type { ClassConfig, Student } from '../types'
-import { FileTextIcon, TrashIcon, CheckIcon, SearchIcon, ChevronDownIcon, AppLogoMark } from '../components/Icons'
+import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/schema";
+import { useAuth } from "../contexts/AuthContext";
+import { CLASS_NAMES } from "../lib/classes";
+import {
+  calculateAverage,
+  calculateResult,
+  lookupGpaAndGrade,
+} from "../lib/calculations";
+import { exportCsv, downloadCsv } from "../lib/importCsv";
+import { manualFactoryReset } from "../lib/factoryReset";
+import type { ClassConfig, Student } from "../types";
+import {
+  FileTextIcon,
+  TrashIcon,
+  CheckIcon,
+  SearchIcon,
+  ChevronDownIcon,
+  AppLogoMark,
+} from "../components/Icons";
 
 // FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
 // Every number on this screen is computed live from IndexedDB.
 
-const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
 }
 
 export default function FLNCommandCenter() {
-  const { profile } = useAuth()
-  const navigate = useNavigate()
-  const schoolId = (profile as { school?: { id?: string }; school_id?: string } | null)?.school?.id
-    || (profile as { school_id?: string } | null)?.school_id
-  const [time, setTime] = useState(new Date())
-  const [search, setSearch] = useState('')
-  const [filterClass, setFilterClass] = useState<number | 'all'>('all')
-  const [surveyClass, setSurveyClass] = useState(1)
-  const [surveyRoll, setSurveyRoll] = useState('')
-  const [surveyError, setSurveyError] = useState('')
-  const [exportBusy, setExportBusy] = useState(false)
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const schoolId =
+    (profile as { school?: { id?: string }; school_id?: string } | null)?.school
+      ?.id || (profile as { school_id?: string } | null)?.school_id;
+  const [time, setTime] = useState(new Date());
+  const [search, setSearch] = useState("");
+  const [filterClass, setFilterClass] = useState<number | "all">("all");
+  const [surveyClass, setSurveyClass] = useState(1);
+  const [surveyRoll, setSurveyRoll] = useState("");
+  const [surveyError, setSurveyError] = useState("");
+  const [exportBusy, setExportBusy] = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
+    const id = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const students = useLiveQuery(
-    () => (schoolId ? db.students.where('schoolId').equals(schoolId).toArray() : db.students.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.students.where("schoolId").equals(schoolId).toArray()
+        : db.students.toArray(),
+    [schoolId],
+  );
   const classes = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).toArray() : db.classes.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.classes.where("schoolId").equals(schoolId).toArray()
+        : db.classes.toArray(),
+    [schoolId],
+  );
   const scale = useLiveQuery(
-    () => (schoolId ? db.gradingScale.where('schoolId').equals(schoolId).toArray() : db.gradingScale.toArray()),
-    [schoolId]
-  )
-  const school = useLiveQuery(() => db.school.get('school'))
+    () =>
+      schoolId
+        ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
+        : db.gradingScale.toArray(),
+    [schoolId],
+  );
+  const school = useLiveQuery(() => db.school.get("school"));
 
   const classMap = useMemo(() => {
-    const m = new Map<number, ClassConfig>()
-    for (const c of classes ?? []) m.set(c.id, c)
-    return m
-  }, [classes])
+    const m = new Map<number, ClassConfig>();
+    for (const c of classes ?? []) m.set(c.id, c);
+    return m;
+  }, [classes]);
 
   // Per-student assessment state, derived live (no hardcoded numbers anywhere).
   const assessed = useMemo(() => {
-    const list = students ?? []
-    const ready = scale && scale.length > 0
-    let achieved = 0
-    let atRisk = 0
-    let pending = 0
+    const list = students ?? [];
+    const ready = scale && scale.length > 0;
+    let achieved = 0;
+    let atRisk = 0;
+    let pending = 0;
     for (const s of list) {
-      const cc = classMap.get(s.classId)
+      const cc = classMap.get(s.classId);
       if (!cc || !ready) {
-        pending++
-        continue
+        pending++;
+        continue;
       }
-      const result = calculateResult(s, cc, scale)
-      if (result === 'Incomplete') {
-        pending++
-        continue
+      const result = calculateResult(s, cc, scale);
+      if (result === "Incomplete") {
+        pending++;
+        continue;
       }
-      const avg = calculateAverage(s, cc)
-      if (avg >= 80) achieved++
-      if (avg < 50) atRisk++
+      const avg = calculateAverage(s, cc);
+      if (avg >= 80) achieved++;
+      if (avg < 50) atRisk++;
     }
-    return { achieved, atRisk, pending }
-  }, [students, classMap, scale])
+    return { achieved, atRisk, pending };
+  }, [students, classMap, scale]);
 
-  const totalStudents = students?.length ?? 0
+  const totalStudents = students?.length ?? 0;
   const overallPct = useMemo(() => {
-    const list = students ?? []
-    if (list.length === 0 || !scale || scale.length === 0) return null
-    let sum = 0
-    let n = 0
+    const list = students ?? [];
+    if (list.length === 0 || !scale || scale.length === 0) return null;
+    let sum = 0;
+    let n = 0;
     for (const s of list) {
-      const cc = classMap.get(s.classId)
-      if (!cc) continue
-      sum += calculateAverage(s, cc)
-      n++
+      const cc = classMap.get(s.classId);
+      if (!cc) continue;
+      sum += calculateAverage(s, cc);
+      n++;
     }
-    return n ? sum / n : null
-  }, [students, classMap, scale])
-  const overallGrade = overallPct != null && scale && scale.length > 0
-    ? lookupGpaAndGrade(overallPct, scale)
-    : null
+    return n ? sum / n : null;
+  }, [students, classMap, scale]);
+  const overallGrade =
+    overallPct != null && scale && scale.length > 0
+      ? lookupGpaAndGrade(overallPct, scale)
+      : null;
 
   const filteredStudents = useMemo(() => {
-    let list: Student[] = students ?? []
-    if (filterClass !== 'all') {
-      list = list.filter((s) => s.classId === filterClass)
+    let list: Student[] = students ?? [];
+    if (filterClass !== "all") {
+      list = list.filter((s) => s.classId === filterClass);
     }
     if (search.trim()) {
       // NFC on both sides: stored names are largely NFD (xlsx source) while
       // typed queries are usually NFC — canonicalize so matches aren't missed.
-      const q = search.normalize('NFC').toLowerCase()
-      list = list.filter((s) => s.name.normalize('NFC').toLowerCase().includes(q) || String(s.roll).includes(q))
+      const q = search.normalize("NFC").toLowerCase();
+      list = list.filter(
+        (s) =>
+          s.name.normalize("NFC").toLowerCase().includes(q) ||
+          String(s.roll).includes(q),
+      );
     }
-    return [...list].sort((a, b) => a.classId - b.classId || (a.roll || 0) - (b.roll || 0))
-  }, [students, filterClass, search])
+    return [...list].sort(
+      (a, b) => a.classId - b.classId || (a.roll || 0) - (b.roll || 0),
+    );
+  }, [students, filterClass, search]);
 
-  const countInClass = (classId: number) => (students ?? []).filter((s) => s.classId === classId).length
+  const countInClass = (classId: number) =>
+    (students ?? []).filter((s) => s.classId === classId).length;
 
   // Only classes with enrolled students belong in the active operational view (classes 1-5 for primary school)
   const activeClasses = useMemo(() => {
-    const list = (classes ?? []).filter((c) => countInClass(c.id) > 0)
-    return list.length > 0 ? list : (classes ?? [])
-  }, [classes, students])
+    const list = (classes ?? []).filter((c) => countInClass(c.id) > 0);
+    return list.length > 0 ? list : (classes ?? []);
+  }, [classes, students]);
 
   // Action feed: per-class "মূল্যায়ন বাকি" counts for active classes (suppresses empty 0/0 rows)
   const actionFeed = useMemo(() => {
     return (classes ?? [])
       .map((c) => {
-        const list = (students ?? []).filter((s) => s.classId === c.id)
-        let pending = 0
+        const list = (students ?? []).filter((s) => s.classId === c.id);
+        let pending = 0;
         if (scale && scale.length > 0) {
           for (const s of list) {
-            if (calculateResult(s, c, scale) === 'Incomplete') pending++
+            if (calculateResult(s, c, scale) === "Incomplete") pending++;
           }
         } else {
-          pending = list.length
+          pending = list.length;
         }
-        return { id: c.id, name: c.name, total: list.length, pending }
+        return { id: c.id, name: c.name, total: list.length, pending };
       })
-      .filter((a) => a.total > 0)
-  }, [classes, students, scale])
+      .filter((a) => a.total > 0);
+  }, [classes, students, scale]);
 
   const totalPendingInActionFeed = useMemo(() => {
-    return actionFeed.reduce((sum, a) => sum + a.pending, 0)
-  }, [actionFeed])
+    return actionFeed.reduce((sum, a) => sum + a.pending, 0);
+  }, [actionFeed]);
 
   const weakestSkills = useMemo(() => {
     // Subject-wise average across the school — the lowest ones surface here.
-    if (!scale || scale.length === 0) return []
-    const sums = new Map<string, { sum: number; n: number }>()
+    if (!scale || scale.length === 0) return [];
+    const sums = new Map<string, { sum: number; n: number }>();
     for (const s of students ?? []) {
-      const cc = classMap.get(s.classId)
-      if (!cc) continue
+      const cc = classMap.get(s.classId);
+      if (!cc) continue;
       for (const subj of cc.subjects) {
-        if (subj.fullMarks <= 0) continue
-        const m = s.marks?.[subj.name]
-        if (m == null) continue
-        const e = sums.get(subj.name) ?? { sum: 0, n: 0 }
-        e.sum += (m / subj.fullMarks) * 100
-        e.n++
-        sums.set(subj.name, e)
+        if (subj.fullMarks <= 0) continue;
+        const m = s.marks?.[subj.name];
+        if (m == null) continue;
+        const e = sums.get(subj.name) ?? { sum: 0, n: 0 };
+        e.sum += (m / subj.fullMarks) * 100;
+        e.n++;
+        sums.set(subj.name, e);
       }
     }
     return [...sums.entries()]
       .map(([name, e]) => ({ name, avg: e.n ? e.sum / e.n : 0, n: e.n }))
       .filter((x) => x.n > 0)
       .sort((a, b) => a.avg - b.avg)
-      .slice(0, 4)
-  }, [students, classMap, scale])
+      .slice(0, 4);
+  }, [students, classMap, scale]);
 
   function openSurveyProfile() {
-    setSurveyError('')
-    const roll = Number(surveyRoll)
+    setSurveyError("");
+    const roll = Number(surveyRoll);
     if (!Number.isInteger(roll) || roll < 1) {
-      setSurveyError('সঠিক রোল নম্বর দিন')
-      return
+      setSurveyError("সঠিক রোল নম্বর দিন");
+      return;
     }
-    const found = (students ?? []).find((s) => s.classId === surveyClass && s.roll === roll)
+    const found = (students ?? []).find(
+      (s) => s.classId === surveyClass && s.roll === roll,
+    );
     if (!found) {
-      setSurveyError(`ক্লাস ${CLASS_NAMES[surveyClass] ?? surveyClass}-এ রোল ${roll} পাওয়া যায়নি`)
-      return
+      setSurveyError(
+        `ক্লাস ${CLASS_NAMES[surveyClass] ?? surveyClass}-এ রোল ${roll} পাওয়া যায়নি`,
+      );
+      return;
     }
-    navigate(`/app/report-card?classId=${found.classId}&studentId=${encodeURIComponent(found.id)}`)
+    navigate(
+      `/app/report-card?classId=${found.classId}&studentId=${encodeURIComponent(found.id)}`,
+    );
   }
 
   async function handleExport() {
-    setExportBusy(true)
+    setExportBusy(true);
     try {
-      const csv = await exportCsv()
-      downloadCsv(csv, `fln-action-brief-${new Date().toISOString().slice(0, 10)}.csv`)
+      const csv = await exportCsv();
+      downloadCsv(
+        csv,
+        `fln-action-brief-${new Date().toISOString().slice(0, 10)}.csv`,
+      );
     } catch {
-      setSurveyError('এক্সপোর্ট করার মতো কোনো শিক্ষার্থী নেই')
-      setTimeout(() => setSurveyError(''), 3000)
+      setSurveyError("এক্সপোর্ট করার মতো কোনো শিক্ষার্থী নেই");
+      setTimeout(() => setSurveyError(""), 3000);
     } finally {
-      setExportBusy(false)
+      setExportBusy(false);
     }
   }
 
   async function handleReset() {
-    if (!window.confirm('সব তথ্য মুছে ফেলবেন? এই কাজটি ফিরিয়ে আনা যাবে না।')) return
-    const typed = window.prompt('নিশ্চিত করতে RESET লিখুন')
-    if (typed !== 'RESET') return
-    await manualFactoryReset()
+    if (!window.confirm("সব তথ্য মুছে ফেলবেন? এই কাজটি ফিরিয়ে আনা যাবে না।"))
+      return;
+    const typed = window.prompt("নিশ্চিত করতে RESET লিখুন");
+    if (typed !== "RESET") return;
+    await manualFactoryReset();
   }
 
-  const timeStr = time.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-  const bnTime = toBn(timeStr)
+  const timeStr = time.toLocaleTimeString("bn-BD", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const bnTime = toBn(timeStr);
 
-  const radius = 76
-  const circumference = 2 * Math.PI * radius
-  const strokeDashoffset = overallPct != null
-    ? circumference - (Math.min(100, Math.max(0, overallPct)) / 100) * circumference
-    : circumference
+  const radius = 76;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset =
+    overallPct != null
+      ? circumference -
+        (Math.min(100, Math.max(0, overallPct)) / 100) * circumference
+      : circumference;
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -221,7 +267,7 @@ export default function FLNCommandCenter() {
             <div className="flex items-center gap-2 mb-2">
               <AppLogoMark size={32} />
               <p className="font-heading font-semibold text-sm text-emerald-800">
-                {school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'}
+                {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </p>
             </div>
             <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 mb-1">
@@ -231,7 +277,10 @@ export default function FLNCommandCenter() {
               মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
             </h1>
             <p className="mt-1 text-sm text-slate-500 flex flex-wrap items-center gap-2">
-              <span>শিক্ষাবর্ষ {toBn(school?.academicYear || new Date().getFullYear())}</span>
+              <span>
+                শিক্ষাবর্ষ{" "}
+                {toBn(school?.academicYear || new Date().getFullYear())}
+              </span>
               <span>•</span>
               <span>লাইভ মূল্যায়ন মনিটরিং</span>
             </p>
@@ -243,7 +292,9 @@ export default function FLNCommandCenter() {
               <span>লাইভ ডেটা • লোকাল DB</span>
             </div>
             <div className="text-sm font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
-              <span className="text-slate-500 text-xs mr-1 font-normal">সময়:</span>
+              <span className="text-slate-500 text-xs mr-1 font-normal">
+                সময়:
+              </span>
               <span className="font-mono tabular-nums text-sm font-bold text-slate-800 inline-block w-[66px] text-center tracking-tight">
                 {bnTime}
               </span>
@@ -274,20 +325,41 @@ export default function FLNCommandCenter() {
             {/* Ambient Red Sun Glow Behind Gauge */}
             <div className="absolute inset-4 rounded-full bg-gradient-to-tr from-[#dc2626] to-[#f42a41] blur-2xl opacity-35 animate-bd-sun pointer-events-none" />
 
-            <svg className="w-full h-full transform -rotate-90 relative z-10" viewBox="0 0 200 200">
+            <svg
+              className="w-full h-full transform -rotate-90 relative z-10"
+              viewBox="0 0 200 200"
+            >
               <defs>
                 <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
                   <stop offset="0%" stopColor="#ff4d61" />
                   <stop offset="55%" stopColor="#f42a41" />
                   <stop offset="100%" stopColor="#b91c1c" />
                 </radialGradient>
-                <linearGradient id="bdRedProgressStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <linearGradient
+                  id="bdRedProgressStroke"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
                   <stop offset="0%" stopColor="#ff7b8b" />
                   <stop offset="40%" stopColor="#f42a41" />
                   <stop offset="100%" stopColor="#d61e35" />
                 </linearGradient>
-                <filter id="bdSunGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#f42a41" floodOpacity="0.8" />
+                <filter
+                  id="bdSunGlowFilter"
+                  x="-30%"
+                  y="-30%"
+                  width="160%"
+                  height="160%"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="0"
+                    stdDeviation="6"
+                    floodColor="#f42a41"
+                    floodOpacity="0.8"
+                  />
                 </filter>
               </defs>
 
@@ -361,24 +433,44 @@ export default function FLNCommandCenter() {
           {/* Stats Row — 5-stat Unified HUD (Styled for BD Flag Theme) */}
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-4xl">
             <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4 text-center hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-white">{toBn(totalStudents)}</div>
-              <div className="text-xs font-medium text-emerald-100/80 mt-1">মোট শিক্ষার্থী</div>
+              <div className="text-2xl font-bold font-heading text-white">
+                {toBn(totalStudents)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100/80 mt-1">
+                মোট শিক্ষার্থী
+              </div>
             </div>
             <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-4 text-center hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-emerald-200">{toBn(activeClasses.length)}</div>
-              <div className="text-xs font-medium text-emerald-100/80 mt-1">সক্রিয় শ্রেণি</div>
+              <div className="text-2xl font-bold font-heading text-emerald-200">
+                {toBn(activeClasses.length)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100/80 mt-1">
+                সক্রিয় শ্রেণি
+              </div>
             </div>
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-4 text-center hover:bg-emerald-500/35 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-emerald-100">{toBn(assessed.achieved)}</div>
-              <div className="text-xs font-medium text-emerald-100 mt-1">অর্জিত (৮০%+)</div>
+              <div className="text-2xl font-bold font-heading text-emerald-100">
+                {toBn(assessed.achieved)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100 mt-1">
+                অর্জিত (৮০%+)
+              </div>
             </div>
             <div className="rounded-2xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-4 text-center hover:bg-rose-500/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-rose-200">{toBn(assessed.atRisk)}</div>
-              <div className="text-xs font-medium text-rose-100 mt-1">ঝুঁকিপূর্ণ (&lt;৫০%)</div>
+              <div className="text-2xl font-bold font-heading text-rose-200">
+                {toBn(assessed.atRisk)}
+              </div>
+              <div className="text-xs font-medium text-rose-100 mt-1">
+                ঝুঁকিপূর্ণ (&lt;৫০%)
+              </div>
             </div>
             <div className="rounded-2xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-4 text-center col-span-2 sm:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-amber-200">{toBn(assessed.pending)}</div>
-              <div className="text-xs font-medium text-amber-100 mt-1">মূল্যায়ন বাকি</div>
+              <div className="text-2xl font-bold font-heading text-amber-200">
+                {toBn(assessed.pending)}
+              </div>
+              <div className="text-xs font-medium text-amber-100 mt-1">
+                মূল্যায়ন বাকি
+              </div>
             </div>
           </div>
         </div>
@@ -393,12 +485,16 @@ export default function FLNCommandCenter() {
             </span>
             বেইজলাইন সার্ভে
           </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">যেকোনো শ্রেণি · যেকোনো সময়</span>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">
+            যেকোনো শ্রেণি · যেকোনো সময়
+          </span>
         </div>
 
         <div className="grid md:grid-cols-3 gap-3">
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">শ্রেণি নির্বাচন করুন</span>
+            <span className="text-xs font-medium text-slate-600">
+              শ্রেণি নির্বাচন করুন
+            </span>
             <div className="mt-1.5 relative">
               <select
                 value={surveyClass}
@@ -406,7 +502,9 @@ export default function FLNCommandCenter() {
                 className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 pr-10 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
               >
                 {(classes ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
                 ))}
               </select>
               <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
@@ -420,7 +518,9 @@ export default function FLNCommandCenter() {
             <input
               value={surveyRoll}
               onChange={(e) => setSurveyRoll(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') openSurveyProfile() }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") openSurveyProfile();
+              }}
               inputMode="numeric"
               placeholder="যেমন: ৭"
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
@@ -436,35 +536,50 @@ export default function FLNCommandCenter() {
           </div>
         </div>
         {surveyError && (
-          <p className="mt-3 text-sm text-rose-600 font-medium" role="alert">{surveyError}</p>
+          <p className="mt-3 text-sm text-rose-600 font-medium" role="alert">
+            {surveyError}
+          </p>
         )}
       </div>
 
       {/* Filter Bar — working class filter */}
-      <div tabIndex={0} role="region" aria-label="শ্রেণিভিত্তিক ফিল্টার বোতাম তালিকা" className="flex gap-2 overflow-x-auto pb-1">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="শ্রেণিভিত্তিক ফিল্টার বোতাম তালিকা"
+        className="flex gap-2 overflow-x-auto pb-1"
+      >
         <button
-          onClick={() => setFilterClass('all')}
+          onClick={() => setFilterClass("all")}
           className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
-            filterClass === 'all'
-              ? 'bg-bd-green-900 text-white shadow-sm font-semibold'
-              : 'border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+            filterClass === "all"
+              ? "bg-bd-green-900 text-white shadow-sm font-semibold"
+              : "border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50"
           }`}
         >
           সকল শ্রেণি
-          <span className={`ml-1.5 text-xs ${filterClass === 'all' ? 'text-white' : 'text-slate-700 font-semibold'}`}>({toBn(totalStudents)} জন)</span>
+          <span
+            className={`ml-1.5 text-xs ${filterClass === "all" ? "text-white" : "text-slate-700 font-semibold"}`}
+          >
+            ({toBn(totalStudents)} জন)
+          </span>
         </button>
         {(activeClasses ?? []).map((c) => (
           <button
             key={c.id}
-            onClick={() => setFilterClass(filterClass === c.id ? 'all' : c.id)}
+            onClick={() => setFilterClass(filterClass === c.id ? "all" : c.id)}
             className={`px-4 py-2.5 rounded-xl text-sm shrink-0 transition-all ${
               filterClass === c.id
-                ? 'bg-bd-green-900 text-white shadow-sm font-semibold'
-                : 'border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+                ? "bg-bd-green-900 text-white shadow-sm font-semibold"
+                : "border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             <span className="font-medium">{c.name}</span>
-            <span className={`ml-1.5 text-xs ${filterClass === c.id ? 'text-white' : 'text-slate-700 font-semibold'}`}>({toBn(countInClass(c.id))} জন)</span>
+            <span
+              className={`ml-1.5 text-xs ${filterClass === c.id ? "text-white" : "text-slate-700 font-semibold"}`}
+            >
+              ({toBn(countInClass(c.id))} জন)
+            </span>
           </button>
         ))}
       </div>
@@ -472,15 +587,22 @@ export default function FLNCommandCenter() {
       {/* Student Grid */}
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
         <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between">
-          <h3 className="font-heading font-bold text-base text-slate-900">শিক্ষার্থী তালিকা</h3>
+          <h3 className="font-heading font-bold text-base text-slate-900">
+            শিক্ষার্থী তালিকা
+          </h3>
           <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold">
-            {filterClass === 'all' ? 'সকল শ্রেণি' : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)} · {toBn(filteredStudents.length)} জন
+            {filterClass === "all"
+              ? "সকল শ্রেণি"
+              : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)}{" "}
+            · {toBn(filteredStudents.length)} জন
           </span>
         </div>
 
         <div className="p-4 md:p-5 space-y-4">
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600">⌕</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600">
+              ⌕
+            </span>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -490,31 +612,45 @@ export default function FLNCommandCenter() {
             />
           </div>
 
-          <div tabIndex={0} role="region" aria-label="শিক্ষার্থী তালিকা কার্ড গ্রিড" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="শিক্ষার্থী তালিকা কার্ড গ্রিড"
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"
+          >
             {filteredStudents.slice(0, 24).map((s) => (
               <button
                 key={s.id}
-                onClick={() => navigate(`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`)}
+                onClick={() =>
+                  navigate(
+                    `/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`,
+                  )
+                }
                 className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
                 <div className="w-11 h-11 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
                   {s.name.charAt(0)}
                 </div>
-                <div className="mt-2 font-medium text-slate-900 text-xs truncate">{s.name}</div>
+                <div className="mt-2 font-medium text-slate-900 text-xs truncate">
+                  {s.name}
+                </div>
                 <div className="mt-0.5 text-xs text-slate-700 font-medium">
-                  {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল {toBn(s.roll)}
+                  {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল{" "}
+                  {toBn(s.roll)}
                 </div>
               </button>
             ))}
             {filteredStudents.length === 0 && (
               <div className="col-span-full py-12 text-center text-sm text-slate-700 font-medium">
-                {totalStudents === 0 ? 'এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন' : 'কোনো শিক্ষার্থী পাওয়া যায়নি'}
+                {totalStudents === 0
+                  ? "এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন"
+                  : "কোনো শিক্ষার্থী পাওয়া যায়নি"}
               </div>
             )}
           </div>
           {filteredStudents.length > 24 && (
             <button
-              onClick={() => navigate('/app/search')}
+              onClick={() => navigate("/app/search")}
               className="w-full py-2.5 text-sm text-emerald-800 hover:text-emerald-900 font-semibold transition-colors text-center"
             >
               আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
@@ -550,44 +686,62 @@ export default function FLNCommandCenter() {
               onClick={() => navigate(`/app/roster?classId=${a.id}`)}
               className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
                 a.pending > 0
-                  ? 'border-amber-200/80 border-l-4 border-l-amber-500 bg-amber-50/20 hover:bg-amber-50/50'
-                  : 'border-emerald-200/80 border-l-4 border-l-emerald-500 bg-emerald-50/20 hover:bg-emerald-50/50'
+                  ? "border-amber-200/80 border-l-4 border-l-amber-500 bg-amber-50/20 hover:bg-amber-50/50"
+                  : "border-emerald-200/80 border-l-4 border-l-emerald-500 bg-emerald-50/20 hover:bg-emerald-50/50"
               }`}
             >
               <div>
                 <div className="font-semibold text-slate-900 text-sm flex items-center gap-2">
-                  <span>{a.name} — {a.pending > 0 ? 'মূল্যায়ন প্রয়োজন' : 'মূল্যায়ন সম্পন্ন'}</span>
+                  <span>
+                    {a.name} —{" "}
+                    {a.pending > 0 ? "মূল্যায়ন প্রয়োজন" : "মূল্যায়ন সম্পন্ন"}
+                  </span>
                   {a.pending === 0 && (
-                    <CheckIcon size={13} className="text-emerald-700 shrink-0" />
+                    <CheckIcon
+                      size={13}
+                      className="text-emerald-700 shrink-0"
+                    />
                   )}
                 </div>
                 <div className="text-xs text-slate-700 font-medium mt-0.5">
-                  {a.pending > 0 ? 'এখনও মার্ক এন্ট্রি শেষ হয়নি' : 'সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে'}
+                  {a.pending > 0
+                    ? "এখনও মার্ক এন্ট্রি শেষ হয়নি"
+                    : "সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে"}
                 </div>
               </div>
-              <div className={`text-base font-bold ${a.pending > 0 ? 'text-amber-950' : 'text-emerald-800'}`}>
+              <div
+                className={`text-base font-bold ${a.pending > 0 ? "text-amber-950" : "text-emerald-800"}`}
+              >
                 {toBn(a.pending)}/{toBn(a.total)}
               </div>
             </button>
           ))}
           {actionFeed.length === 0 && (
-            <p className="text-sm text-slate-700 font-medium">কোনো সক্রিয় শ্রেণি নেই</p>
+            <p className="text-sm text-slate-700 font-medium">
+              কোনো সক্রিয় শ্রেণি নেই
+            </p>
           )}
         </div>
       </div>
 
       {/* Skill-Gap Analysis */}
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
-        <h3 className="font-heading font-bold text-base text-slate-900 mb-3">স্কিল-গ্যাপ বিশ্লেষণ</h3>
+        <h3 className="font-heading font-bold text-base text-slate-900 mb-3">
+          স্কিল-গ্যাপ বিশ্লেষণ
+        </h3>
         {weakestSkills.length === 0 ? (
-          <p className="text-sm text-slate-700 leading-relaxed font-medium">তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।</p>
+          <p className="text-sm text-slate-700 leading-relaxed font-medium">
+            তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।
+          </p>
         ) : (
           <div className="space-y-3">
             {weakestSkills.map((w) => (
               <div key={w.name}>
                 <div className="flex items-center justify-between text-sm mb-1.5">
                   <span className="text-slate-800 font-semibold">{w.name}</span>
-                  <span className="font-bold text-emerald-800">{toBn(w.avg.toFixed(1))}%</span>
+                  <span className="font-bold text-emerald-800">
+                    {toBn(w.avg.toFixed(1))}%
+                  </span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                   <div
@@ -609,7 +763,11 @@ export default function FLNCommandCenter() {
           className="flex-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
         >
           <FileTextIcon size={16} className="text-slate-600" />
-          <span>{exportBusy ? 'এক্সপোর্ট হচ্ছে…' : 'সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)'}</span>
+          <span>
+            {exportBusy
+              ? "এক্সপোর্ট হচ্ছে…"
+              : "সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)"}
+          </span>
         </button>
         <button
           onClick={handleReset}
@@ -625,6 +783,5 @@ export default function FLNCommandCenter() {
         ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
       </p>
     </div>
-  )
+  );
 }
-

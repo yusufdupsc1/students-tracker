@@ -3,26 +3,33 @@ import type {
   ClassConfig,
   GradingScaleRow,
   SubjectSlot,
-  TermKey
-} from '../types'
+  TermKey,
+} from "../types";
 
 /** Active subjects for a class: only slots with fullMarks > 0 count. */
 export function getActiveSubjects(classConfig: ClassConfig): SubjectSlot[] {
-  return classConfig.subjects.filter((s) => s.fullMarks > 0)
+  return classConfig.subjects.filter((s) => s.fullMarks > 0);
 }
 
 /** Resolves marks for a given term, defaulting to Term 1 / legacy marks map. */
-export function getStudentTermMarks(student: Student, term?: TermKey): Record<string, number | null> {
-  if (term === 'term2') return student.termMarks?.term2 ?? {}
-  if (term === 'term3') return student.termMarks?.term3 ?? {}
-  return student.termMarks?.term1 ?? student.marks ?? {}
+export function getStudentTermMarks(
+  student: Student,
+  term?: TermKey,
+): Record<string, number | null> {
+  if (term === "term2") return student.termMarks?.term2 ?? {};
+  if (term === "term3") return student.termMarks?.term3 ?? {};
+  return student.termMarks?.term1 ?? student.marks ?? {};
 }
 
-function enteredMark(student: Student, name: string, term?: TermKey): number | null {
-  const marks = getStudentTermMarks(student, term)
-  const v = marks[name]
+function enteredMark(
+  student: Student,
+  name: string,
+  term?: TermKey,
+): number | null {
+  const marks = getStudentTermMarks(student, term);
+  const v = marks[name];
   // `undefined` (key missing) and `null` (explicitly blank) are both "not entered".
-  return v == null ? null : v
+  return v == null ? null : v;
 }
 
 /**
@@ -30,11 +37,15 @@ function enteredMark(student: Student, name: string, term?: TermKey): number | n
  * Blank marks (null/undefined) are SKIPPED — they are never treated as 0.
  * An explicit 0 IS counted, because 0 is a real mark, not a missing one.
  */
-export function calculateTotal(student: Student, classConfig: ClassConfig, term?: TermKey): number {
+export function calculateTotal(
+  student: Student,
+  classConfig: ClassConfig,
+  term?: TermKey,
+): number {
   return getActiveSubjects(classConfig).reduce((sum, s) => {
-    const m = enteredMark(student, s.name, term)
-    return m == null ? sum : sum + m
-  }, 0)
+    const m = enteredMark(student, s.name, term);
+    return m == null ? sum : sum + m;
+  }, 0);
 }
 
 /**
@@ -42,11 +53,15 @@ export function calculateTotal(student: Student, classConfig: ClassConfig, term?
  * The denominator uses every active subject's full marks, even when some marks
  * are still blank (this is what makes an "Incomplete" student's average correct).
  */
-export function calculateAverage(student: Student, classConfig: ClassConfig, term?: TermKey): number {
-  const active = getActiveSubjects(classConfig)
-  const totalFull = active.reduce((a, s) => a + s.fullMarks, 0)
-  if (totalFull === 0) return 0
-  return (calculateTotal(student, classConfig, term) / totalFull) * 100
+export function calculateAverage(
+  student: Student,
+  classConfig: ClassConfig,
+  term?: TermKey,
+): number {
+  const active = getActiveSubjects(classConfig);
+  const totalFull = active.reduce((a, s) => a + s.fullMarks, 0);
+  if (totalFull === 0) return 0;
+  return (calculateTotal(student, classConfig, term) / totalFull) * 100;
 }
 
 /**
@@ -55,23 +70,23 @@ export function calculateAverage(student: Student, classConfig: ClassConfig, ter
  */
 export function lookupGpaAndGrade(
   average: number,
-  gradingScale: GradingScaleRow[]
+  gradingScale: GradingScaleRow[],
 ): { gpa: number; grade: string; remark: string } {
-  const sorted = [...gradingScale].sort((a, b) => a.minPercent - b.minPercent)
-  if (sorted.length === 0) return { gpa: 0, grade: '\u2014', remark: '' }
-  let match = sorted[0]
+  const sorted = [...gradingScale].sort((a, b) => a.minPercent - b.minPercent);
+  if (sorted.length === 0) return { gpa: 0, grade: "\u2014", remark: "" };
+  let match = sorted[0];
   for (const row of sorted) {
-    if (average >= row.minPercent) match = row
-    else break
+    if (average >= row.minPercent) match = row;
+    else break;
   }
-  return { gpa: match.gpa, grade: match.grade, remark: match.remark ?? '' }
+  return { gpa: match.gpa, grade: match.grade, remark: match.remark ?? "" };
 }
 
 /** Lowest passing percentage, derived from the scale (the first non-F boundary). */
 export function passThreshold(gradingScale: GradingScaleRow[]): number {
-  const passing = gradingScale.filter((r) => r.grade !== 'F')
-  if (passing.length === 0) return 33
-  return Math.min(...passing.map((r) => r.minPercent))
+  const passing = gradingScale.filter((r) => r.grade !== "F");
+  if (passing.length === 0) return 33;
+  return Math.min(...passing.map((r) => r.minPercent));
 }
 
 /**
@@ -84,22 +99,24 @@ export function calculateResult(
   student: Student,
   classConfig: ClassConfig,
   gradingScale: GradingScaleRow[],
-  term?: TermKey
-): 'Pass' | 'Fail' | 'Incomplete' {
-  const active = getActiveSubjects(classConfig)
+  term?: TermKey,
+): "Pass" | "Fail" | "Incomplete" {
+  const active = getActiveSubjects(classConfig);
 
-  const enteredCount = active.filter((s) => enteredMark(student, s.name, term) != null).length
+  const enteredCount = active.filter(
+    (s) => enteredMark(student, s.name, term) != null,
+  ).length;
   if (enteredCount < active.length) {
-    return 'Incomplete'
+    return "Incomplete";
   }
 
-  const threshold = passThreshold(gradingScale)
+  const threshold = passThreshold(gradingScale);
   for (const s of active) {
-    const m = enteredMark(student, s.name, term) as number
-    const pct = (m / s.fullMarks) * 100
-    if (pct < threshold) return 'Fail'
+    const m = enteredMark(student, s.name, term) as number;
+    const pct = (m / s.fullMarks) * 100;
+    if (pct < threshold) return "Fail";
   }
-  return 'Pass'
+  return "Pass";
 }
 
 /**
@@ -108,31 +125,31 @@ export function calculateResult(
 export function calculateMeritRank(
   students: Student[],
   classConfig: ClassConfig,
-  term?: TermKey
+  term?: TermKey,
 ): Record<string, number> {
   const ranked = students
     .map((s) => ({ id: s.id, total: calculateTotal(s, classConfig, term) }))
-    .sort((a, b) => b.total - a.total)
+    .sort((a, b) => b.total - a.total);
 
-  const ranks: Record<string, number> = {}
-  let rank = 1
+  const ranks: Record<string, number> = {};
+  let rank = 1;
   for (let i = 0; i < ranked.length; i++) {
-    if (i > 0 && ranked[i].total !== ranked[i - 1].total) rank = i + 1
-    ranks[ranked[i].id] = rank
+    if (i > 0 && ranked[i].total !== ranked[i - 1].total) rank = i + 1;
+    ranks[ranked[i].id] = rank;
   }
-  return ranks
+  return ranks;
 }
 
 export interface AnnualSummary {
-  term1Pct: number | null
-  term2Pct: number | null
-  term3Pct: number | null
-  weightedAvgPct: number
-  gpa: number
-  grade: string
-  remark: string
-  result: 'Pass' | 'Fail' | 'Incomplete'
-  termsCompleted: number
+  term1Pct: number | null;
+  term2Pct: number | null;
+  term3Pct: number | null;
+  weightedAvgPct: number;
+  gpa: number;
+  grade: string;
+  remark: string;
+  result: "Pass" | "Fail" | "Incomplete";
+  termsCompleted: number;
 }
 
 /**
@@ -144,52 +161,69 @@ export function calculateAnnualSummary(
   student: Student,
   classConfig: ClassConfig,
   gradingScale: GradingScaleRow[],
-  weights: { term1: number; term2: number; term3: number } = { term1: 34, term2: 33, term3: 33 }
+  weights: { term1: number; term2: number; term3: number } = {
+    term1: 34,
+    term2: 33,
+    term3: 33,
+  },
 ): AnnualSummary {
-  const res1 = calculateResult(student, classConfig, gradingScale, 'term1')
-  const res2 = calculateResult(student, classConfig, gradingScale, 'term2')
-  const res3 = calculateResult(student, classConfig, gradingScale, 'term3')
+  const res1 = calculateResult(student, classConfig, gradingScale, "term1");
+  const res2 = calculateResult(student, classConfig, gradingScale, "term2");
+  const res3 = calculateResult(student, classConfig, gradingScale, "term3");
 
-  const t1Pct = res1 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term1') : null
-  const t2Pct = res2 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term2') : null
-  const t3Pct = res3 !== 'Incomplete' ? calculateAverage(student, classConfig, 'term3') : null
+  const t1Pct =
+    res1 !== "Incomplete"
+      ? calculateAverage(student, classConfig, "term1")
+      : null;
+  const t2Pct =
+    res2 !== "Incomplete"
+      ? calculateAverage(student, classConfig, "term2")
+      : null;
+  const t3Pct =
+    res3 !== "Incomplete"
+      ? calculateAverage(student, classConfig, "term3")
+      : null;
 
-  let weightSum = 0
-  let weightedTotal = 0
-  let termsCompleted = 0
+  let weightSum = 0;
+  let weightedTotal = 0;
+  let termsCompleted = 0;
 
   if (t1Pct != null) {
-    weightedTotal += t1Pct * weights.term1
-    weightSum += weights.term1
-    termsCompleted++
+    weightedTotal += t1Pct * weights.term1;
+    weightSum += weights.term1;
+    termsCompleted++;
   }
   if (t2Pct != null) {
-    weightedTotal += t2Pct * weights.term2
-    weightSum += weights.term2
-    termsCompleted++
+    weightedTotal += t2Pct * weights.term2;
+    weightSum += weights.term2;
+    termsCompleted++;
   }
   if (t3Pct != null) {
-    weightedTotal += t3Pct * weights.term3
-    weightSum += weights.term3
-    termsCompleted++
+    weightedTotal += t3Pct * weights.term3;
+    weightSum += weights.term3;
+    termsCompleted++;
   }
 
-  const weightedAvgPct = weightSum > 0 ? weightedTotal / weightSum : 0
-  const lookup = lookupGpaAndGrade(weightedAvgPct, gradingScale)
+  const weightedAvgPct = weightSum > 0 ? weightedTotal / weightSum : 0;
+  const lookup = lookupGpaAndGrade(weightedAvgPct, gradingScale);
 
   // Policy A: If any evaluated term failed, annual result is Fail
-  let result: 'Pass' | 'Fail' | 'Incomplete' = 'Pass'
+  let result: "Pass" | "Fail" | "Incomplete" = "Pass";
   if (termsCompleted === 0) {
-    result = 'Incomplete'
-  } else if (res1 === 'Fail' || res2 === 'Fail' || res3 === 'Fail') {
-    result = 'Fail'
-  } else if (res1 === 'Incomplete' || res2 === 'Incomplete' || res3 === 'Incomplete') {
+    result = "Incomplete";
+  } else if (res1 === "Fail" || res2 === "Fail" || res3 === "Fail") {
+    result = "Fail";
+  } else if (
+    res1 === "Incomplete" ||
+    res2 === "Incomplete" ||
+    res3 === "Incomplete"
+  ) {
     // Partial terms complete, but in-progress
-    result = 'Pass'
+    result = "Pass";
   }
 
-  const finalGpa = result === 'Fail' ? 0 : lookup.gpa
-  const finalGrade = result === 'Fail' ? 'F' : lookup.grade
+  const finalGpa = result === "Fail" ? 0 : lookup.gpa;
+  const finalGrade = result === "Fail" ? "F" : lookup.grade;
 
   return {
     term1Pct: t1Pct,
@@ -200,8 +234,8 @@ export function calculateAnnualSummary(
     grade: finalGrade,
     remark: lookup.remark,
     result,
-    termsCompleted
-  }
+    termsCompleted,
+  };
 }
 
 /**
@@ -211,30 +245,33 @@ export function calculateAnnualMeritRank(
   students: Student[],
   classConfig: ClassConfig,
   gradingScale: GradingScaleRow[],
-  weights?: { term1: number; term2: number; term3: number }
+  weights?: { term1: number; term2: number; term3: number },
 ): Record<string, number> {
   const ranked = students
     .map((s) => ({
       id: s.id,
       summary: calculateAnnualSummary(s, classConfig, gradingScale, weights),
-      attendance: s.attendance ?? 0
+      attendance: s.attendance ?? 0,
     }))
     .sort((a, b) => {
       if (b.summary.weightedAvgPct !== a.summary.weightedAvgPct) {
-        return b.summary.weightedAvgPct - a.summary.weightedAvgPct
+        return b.summary.weightedAvgPct - a.summary.weightedAvgPct;
       }
-      return b.attendance - a.attendance
-    })
+      return b.attendance - a.attendance;
+    });
 
-  const ranks: Record<string, number> = {}
-  let rank = 1
+  const ranks: Record<string, number> = {};
+  let rank = 1;
   for (let i = 0; i < ranked.length; i++) {
-    if (i > 0 && ranked[i].summary.weightedAvgPct !== ranked[i - 1].summary.weightedAvgPct) {
-      rank = i + 1
+    if (
+      i > 0 &&
+      ranked[i].summary.weightedAvgPct !== ranked[i - 1].summary.weightedAvgPct
+    ) {
+      rank = i + 1;
     }
-    ranks[ranked[i].id] = rank
+    ranks[ranked[i].id] = rank;
   }
-  return ranks
+  return ranks;
 }
 
 /**
@@ -244,35 +281,35 @@ export function generateAutoRemarks({
   gpa,
   grade,
   attendance,
-  weakestSubject
+  weakestSubject,
 }: {
-  gpa: number
-  grade: string
-  attendance?: number
-  weakestSubject?: string
+  gpa: number;
+  grade: string;
+  attendance?: number;
+  weakestSubject?: string;
 }): string {
-  if (grade === 'A+' || gpa >= 5) {
+  if (grade === "A+" || gpa >= 5) {
     if (attendance && attendance >= 90) {
-      return 'অসাধারণ ফলাফল ও নিয়মিত উপস্থিতি! বিদ্যালয়ের মুখ উজ্জ্বল করার মতো মেধা।'
+      return "অসাধারণ ফলাফল ও নিয়মিত উপস্থিতি! বিদ্যালয়ের মুখ উজ্জ্বল করার মতো মেধা।";
     }
-    return 'অসাধারণ মেধা ও পাঠ্যক্রমে ধারাবাহিক সাফল্য বজায় রয়েছে। অভিনন্দন!'
+    return "অসাধারণ মেধা ও পাঠ্যক্রমে ধারাবাহিক সাফল্য বজায় রয়েছে। অভিনন্দন!";
   }
-  if (grade === 'A' || gpa >= 4) {
-    return `ফলাফল অত্যন্ত প্রশংসনীয়। ${weakestSubject ? `${weakestSubject}-এ আরেকটু যত্ন নিলে` : 'সামান্য পরিশ্রমে'} পরবর্তী মূল্যায়নে A+ অর্জন সম্ভব।`
+  if (grade === "A" || gpa >= 4) {
+    return `ফলাফল অত্যন্ত প্রশংসনীয়। ${weakestSubject ? `${weakestSubject}-এ আরেকটু যত্ন নিলে` : "সামান্য পরিশ্রমে"} পরবর্তী মূল্যায়নে A+ অর্জন সম্ভব।`;
   }
-  if (grade === 'B' || gpa >= 3) {
-    return `ফলাফল ভালো ও সন্তোষজনক। ${weakestSubject ? `${weakestSubject}-এ নিয়মিত অনুশীলন` : 'নিয়মিত পাঠাভ্যাস'} এবং শ্রেণিকক্ষে সক্রিয় অংশগ্রহণ প্রত্যাশিত।`
+  if (grade === "B" || gpa >= 3) {
+    return `ফলাফল ভালো ও সন্তোষজনক। ${weakestSubject ? `${weakestSubject}-এ নিয়মিত অনুশীলন` : "নিয়মিত পাঠাভ্যাস"} এবং শ্রেণিকক্ষে সক্রিয় অংশগ্রহণ প্রত্যাশিত।`;
   }
-  if (grade === 'C' || grade === 'D' || gpa >= 1) {
-    return `পাস মার্ক অর্জন করেছে, তবে বিশেষ যত্ন প্রয়োজন। ${weakestSubject ? `${weakestSubject}-এর ভিত্তি` : 'পড়ার টেবিলে সময়'} বাড়াতে অভিভাবকদের সহযোগিতা কাম্য।`
+  if (grade === "C" || grade === "D" || gpa >= 1) {
+    return `পাস মার্ক অর্জন করেছে, তবে বিশেষ যত্ন প্রয়োজন। ${weakestSubject ? `${weakestSubject}-এর ভিত্তি` : "পড়ার টেবিলে সময়"} বাড়াতে অভিভাবকদের সহযোগিতা কাম্য।`;
   }
   // Grade F or Below Pass
-  return `কাঙ্ক্ষিত মান অর্জিত হয়নি। ${weakestSubject ? `${weakestSubject}-এ বিশেষ রিমিডিয়াল ক্লাস` : 'নিয়মিত ক্লাসে উপস্থিতি'} ও অভিভাবকের নিবিড় তদারকি অপরিহার্য।`
+  return `কাঙ্ক্ষিত মান অর্জিত হয়নি। ${weakestSubject ? `${weakestSubject}-এ বিশেষ রিমিডিয়াল ক্লাস` : "নিয়মিত ক্লাসে উপস্থিতি"} ও অভিভাবকের নিবিড় তদারকি অপরিহার্য।`;
 }
 
-const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 export function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
 }
 
 /**
@@ -286,22 +323,26 @@ export function generateWhatsAppMessage({
   gpa,
   grade,
   merit,
-  schoolName
+  schoolName,
 }: {
-  student: Student
-  termTitle: string
-  total: number
-  avgPct: number
-  gpa: number
-  grade: string
-  merit?: number
-  schoolName?: string
+  student: Student;
+  termTitle: string;
+  total: number;
+  avgPct: number;
+  gpa: number;
+  grade: string;
+  merit?: number;
+  schoolName?: string;
 }): string {
-  const school = schoolName || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
-  const meritText = merit ? `\n🏅 মেধা স্থান: ${toBn(merit)}তম` : ''
-  const attendText = student.attendance != null ? `\n📅 উপস্থিতি: ${toBn(student.attendance)}%` : ''
+  const school = schoolName || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
+  const meritText = merit ? `\n🏅 মেধা স্থান: ${toBn(merit)}তম` : "";
+  const attendText =
+    student.attendance != null
+      ? `\n📅 উপস্থিতি: ${toBn(student.attendance)}%`
+      : "";
 
-  return `সম্মানিত অভিভাবক,\n` +
+  return (
+    `সম্মানিত অভিভাবক,\n` +
     `${school}-এর পক্ষ থেকে শুভেচ্ছা।\n\n` +
     `শিক্ষার্থী: ${student.name} (শ্রেণি: ${toBn(student.classId)}, রোল: ${toBn(student.roll)})\n` +
     `পরীক্ষা: ${termTitle}\n` +
@@ -314,4 +355,5 @@ export function generateWhatsAppMessage({
     attendText +
     `\n--------------------------\n` +
     `আপনার সন্তানের সার্বিক অগ্রগতিতে আমাদের সাথে যোগাযোগ রাখুন। ধন্যবাদ।`
+  );
 }

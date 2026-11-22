@@ -1,59 +1,59 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import Layout from './components/Layout'
-import PageLoader from './components/PageLoader'
-import ErrorBoundary from './components/ErrorBoundary'
-import { ProtectedRoute } from './components/ProtectedRoute'
-import { OfflineIndicator } from './components/OfflineIndicator'
-import { ToastProvider } from './components/Toast'
-import { db } from './db/schema'
-import Landing from './pages/Landing'
-import Login from './pages/Login'
-import Signup from './pages/Signup'
+import { Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import Layout from "./components/Layout";
+import PageLoader from "./components/PageLoader";
+import ErrorBoundary from "./components/ErrorBoundary";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { OfflineIndicator } from "./components/OfflineIndicator";
+import { ToastProvider } from "./components/Toast";
+import { db } from "./db/schema";
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 
 // FLN Command Center — 100% from screenshots, now the main dashboard
-const FLNCommandCenter = lazy(() => import('./pages/FLNCommandCenter'))
-const Dashboard = lazy(() => import('./pages/Dashboard'))
-const ClassRoster = lazy(() => import('./pages/ClassRoster'))
-const ReportCard = lazy(() => import('./pages/ReportCard'))
-const MtrTracking = lazy(() => import('./pages/MtrTracking'))
-const StudentSearch = lazy(() => import('./pages/StudentSearch'))
-const Import = lazy(() => import('./pages/Import'))
-const Settings = lazy(() => import('./pages/Settings'))
-const QrIds = lazy(() => import('./pages/QrIds'))
-const DataEntryConsole = lazy(() => import('./pages/DataEntryConsole'))
-const SkillGapHeatmap = lazy(() => import('./pages/SkillGapHeatmap'))
-const FLNRubricEntry = lazy(() => import('./pages/FLNRubricEntry'))
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
-const NotFound = lazy(() => import('./pages/NotFound'))
+const FLNCommandCenter = lazy(() => import("./pages/FLNCommandCenter"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ClassRoster = lazy(() => import("./pages/ClassRoster"));
+const ReportCard = lazy(() => import("./pages/ReportCard"));
+const MtrTracking = lazy(() => import("./pages/MtrTracking"));
+const StudentSearch = lazy(() => import("./pages/StudentSearch"));
+const Import = lazy(() => import("./pages/Import"));
+const Settings = lazy(() => import("./pages/Settings"));
+const QrIds = lazy(() => import("./pages/QrIds"));
+const DataEntryConsole = lazy(() => import("./pages/DataEntryConsole"));
+const SkillGapHeatmap = lazy(() => import("./pages/SkillGapHeatmap"));
+const FLNRubricEntry = lazy(() => import("./pages/FLNRubricEntry"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 function lazyPage(node: React.ReactNode) {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>{node}</Suspense>
     </ErrorBoundary>
-  )
+  );
 }
 
 export default function App({ initPromise }: { initPromise?: Promise<void> }) {
-  const school = useLiveQuery(() => db.school.get('school'))
-  const [initDone, setInitDone] = useState(false)
+  const school = useLiveQuery(() => db.school.get("school"));
+  const [initDone, setInitDone] = useState(false);
 
   useEffect(() => {
-    const name = school?.name || 'বেজখণ্ড সঃ প্রাঃ বিদ্যালয়'
-    document.title = name
-  }, [school])
+    const name = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
+    document.title = name;
+  }, [school]);
 
   useEffect(() => {
     if (initPromise) {
-      initPromise.then(() => setInitDone(true)).catch(() => setInitDone(true))
-      const t = setTimeout(() => setInitDone(true), 2000)
-      return () => clearTimeout(t)
+      initPromise.then(() => setInitDone(true)).catch(() => setInitDone(true));
+      const t = setTimeout(() => setInitDone(true), 2000);
+      return () => clearTimeout(t);
     } else {
-      setInitDone(true)
+      setInitDone(true);
     }
-  }, [initPromise])
+  }, [initPromise]);
 
   if (!initDone) {
     return (
@@ -63,15 +63,19 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             বে
           </div>
           <div className="w-9 h-9 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin mx-auto mb-4" />
-          <h1 className="text-base font-heading font-bold text-gray-900">বেজখণ্ড ট্র্যাকার</h1>
-          <p className="text-xs text-gray-500 mt-1 font-medium">ডাটাবেস চালু হচ্ছে…</p>
+          <h1 className="text-base font-heading font-bold text-gray-900">
+            বেজখণ্ড ট্র্যাকার
+          </h1>
+          <p className="text-xs text-gray-500 mt-1 font-medium">
+            ডাটাবেস চালু হচ্ছে…
+          </p>
           <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-medium text-emerald-800">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             ১০০% অফলাইন • IndexedDB
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -110,5 +114,5 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
         </Routes>
       </ErrorBoundary>
     </ToastProvider>
-  )
+  );
 }

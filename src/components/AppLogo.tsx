@@ -1,16 +1,21 @@
-import React from 'react';
+import React from "react";
 
 export interface AppLogoMarkProps extends React.SVGProps<SVGSVGElement> {
-  size?: number
-  className?: string
-  glow?: boolean
+  size?: number;
+  className?: string;
+  glow?: boolean;
 }
 
 /**
  * Premium Royal Academic Emblem for Students Tracker.
  * Integrates an open book of wisdom, scholastic cap, and apex star in emerald & gold.
  */
-export function AppLogoMark({ size = 40, className = '', glow = true, ...props }: AppLogoMarkProps) {
+export function AppLogoMark({
+  size = 40,
+  className = "",
+  glow = true,
+  ...props
+}: AppLogoMarkProps) {
   return (
     <svg
       width={size}
@@ -23,14 +28,28 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
     >
       <defs>
         {/* Outer squircle gradient */}
-        <linearGradient id="logoBgGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="logoBgGrad"
+          x1="0"
+          y1="0"
+          x2="48"
+          y2="48"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#065f46" />
           <stop offset="50%" stopColor="#047857" />
           <stop offset="100%" stopColor="#022c22" />
         </linearGradient>
 
         {/* Gold metallic gradient */}
-        <linearGradient id="logoGoldGrad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="logoGoldGrad"
+          x1="8"
+          y1="8"
+          x2="40"
+          y2="40"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#fef08a" />
           <stop offset="35%" stopColor="#facc15" />
           <stop offset="70%" stopColor="#eab308" />
@@ -38,15 +57,35 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
         </linearGradient>
 
         {/* Book pages gradient */}
-        <linearGradient id="logoPagesGrad" x1="12" y1="20" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="logoPagesGrad"
+          x1="12"
+          y1="20"
+          x2="36"
+          y2="38"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="100%" stopColor="#d1fae5" />
         </linearGradient>
 
         {/* Subtle drop shadow / glow */}
         {glow && (
-          <filter id="logoGlow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
-            <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#047857" floodOpacity="0.45" />
+          <filter
+            id="logoGlow"
+            x="-20%"
+            y="-20%"
+            width="140%"
+            height="140%"
+            filterUnits="userSpaceOnUse"
+          >
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="2"
+              floodColor="#047857"
+              floodOpacity="0.45"
+            />
           </filter>
         )}
       </defs>
@@ -61,7 +100,7 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
         fill="url(#logoBgGrad)"
         stroke="url(#logoGoldGrad)"
         strokeWidth="1.5"
-        filter={glow ? 'url(#logoGlow)' : undefined}
+        filter={glow ? "url(#logoGlow)" : undefined}
       />
 
       {/* Subtle inner highlight border */}
@@ -101,7 +140,15 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
         strokeLinecap="round"
       />
       <circle cx="33" cy="16.5" r="1.2" fill="#fef08a" />
-      <line x1="33" y1="16.5" x2="33" y2="20" stroke="#fef08a" strokeWidth="0.9" strokeLinecap="round" />
+      <line
+        x1="33"
+        y1="16.5"
+        x2="33"
+        y2="20"
+        stroke="#fef08a"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
 
       {/* Open Scholastic Book */}
       <g transform="translate(0, 5)">
@@ -121,7 +168,15 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
         />
 
         {/* Central Book Spine Divider */}
-        <line x1="24" y1="26.8" x2="24" y2="30.2" stroke="#047857" strokeWidth="1" strokeLinecap="round" />
+        <line
+          x1="24"
+          y1="26.8"
+          x2="24"
+          y2="30.2"
+          stroke="#047857"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
 
         {/* Golden Ribbon Marker Hanging Below */}
         <path
@@ -137,17 +192,17 @@ export function AppLogoMark({ size = 40, className = '', glow = true, ...props }
         opacity="0.95"
       />
     </svg>
-  )
+  );
 }
 
 export interface AppLogoProps {
-  size?: number
-  theme?: 'dark' | 'light'
-  title?: string
-  subtitle?: string
-  showSubtitle?: boolean
-  className?: string
-  onClick?: () => void
+  size?: number;
+  theme?: "dark" | "light";
+  title?: string;
+  subtitle?: string;
+  showSubtitle?: boolean;
+  className?: string;
+  onClick?: () => void;
 }
 
 /**
@@ -157,33 +212,33 @@ export interface AppLogoProps {
  */
 export function AppLogo({
   size = 38,
-  theme = 'light',
-  title = 'Students Management System',
-  subtitle = 'ডিজিটাল রেজাল্ট ও FLN সিস্টেম',
+  theme = "light",
+  title = "Students Management System",
+  subtitle = "ডিজিটাল রেজাল্ট ও FLN সিস্টেম",
   showSubtitle = true,
-  className = '',
-  onClick
+  className = "",
+  onClick,
 }: AppLogoProps) {
-  const isLightText = theme === 'light'
+  const isLightText = theme === "light";
 
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center gap-3 select-none ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`inline-flex items-center gap-3 select-none ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       <AppLogoMark size={size} />
       <div className="min-w-0">
         <div
           className={`font-heading font-bold leading-tight tracking-tight truncate ${
-            size >= 44 ? 'text-lg sm:text-xl' : 'text-base'
-          } ${isLightText ? 'text-white' : 'text-gray-900'}`}
+            size >= 44 ? "text-lg sm:text-xl" : "text-base"
+          } ${isLightText ? "text-white" : "text-gray-900"}`}
         >
           {title}
         </div>
         {showSubtitle && (
           <p
             className={`text-xs truncate font-medium ${
-              isLightText ? 'text-emerald-200/80' : 'text-emerald-800/80'
+              isLightText ? "text-emerald-200/80" : "text-emerald-800/80"
             }`}
           >
             {subtitle}
@@ -191,5 +246,5 @@ export function AppLogo({
         )}
       </div>
     </div>
-  )
+  );
 }

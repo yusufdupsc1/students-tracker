@@ -1,25 +1,32 @@
-import { db } from '../db/schema'
-import { stampSchoolId } from './schoolScope'
-import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord } from '../types'
+import { db } from "../db/schema";
+import { stampSchoolId } from "./schoolScope";
+import type {
+  School,
+  GradingScaleRow,
+  ClassConfig,
+  Student,
+  MTRRecord,
+} from "../types";
 
 export interface Backup {
-  version: 1
-  exportedAt: string
-  school?: School
-  gradingScale: GradingScaleRow[]
-  classes: ClassConfig[]
-  students: Student[]
-  mtrRecords: MTRRecord[]
+  version: 1;
+  exportedAt: string;
+  school?: School;
+  gradingScale: GradingScaleRow[];
+  classes: ClassConfig[];
+  students: Student[];
+  mtrRecords: MTRRecord[];
 }
 
 export async function buildBackup(): Promise<Backup> {
-  const [school, gradingScale, classes, students, mtrRecords] = await Promise.all([
-    db.school.get('school'),
-    db.gradingScale.toArray(),
-    db.classes.toArray(),
-    db.students.toArray(),
-    db.mtrRecords.toArray()
-  ])
+  const [school, gradingScale, classes, students, mtrRecords] =
+    await Promise.all([
+      db.school.get("school"),
+      db.gradingScale.toArray(),
+      db.classes.toArray(),
+      db.students.toArray(),
+      db.mtrRecords.toArray(),
+    ]);
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -27,16 +34,16 @@ export async function buildBackup(): Promise<Backup> {
     gradingScale,
     classes,
     students,
-    mtrRecords
-  }
+    mtrRecords,
+  };
 }
 
-export const LAST_BACKUP_STORAGE_KEY = 'bejkhonda-last-backup'
+export const LAST_BACKUP_STORAGE_KEY = "bejkhonda-last-backup";
 
 export function recordLastBackupTime(): void {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString())
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString());
     }
   } catch {
     // non-fatal: backup timestamp is best-effort
@@ -45,144 +52,161 @@ export function recordLastBackupTime(): void {
 
 export function getLastBackupTime(): string | null {
   try {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(LAST_BACKUP_STORAGE_KEY)
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
     }
   } catch {
     // non-fatal: backup timestamp is best-effort
   }
-  return null
+  return null;
 }
 
 export function getBackupFreshness(): {
-  needsBackup: boolean
-  daysAgo: number | null
-  message: string
+  needsBackup: boolean;
+  daysAgo: number | null;
+  message: string;
 } {
-  const last = getLastBackupTime()
+  const last = getLastBackupTime();
   if (!last) {
     return {
       needsBackup: true,
       daysAgo: null,
-      message: 'এখনও কোনো ব্যাকআপ নেওয়া হয়নি'
-    }
+      message: "এখনও কোনো ব্যাকআপ নেওয়া হয়নি",
+    };
   }
-  const lastTime = new Date(last).getTime()
+  const lastTime = new Date(last).getTime();
   if (isNaN(lastTime)) {
-    return { needsBackup: true, daysAgo: null, message: 'এখনও কোনো ব্যাকআপ নেওয়া হয়নি' }
+    return {
+      needsBackup: true,
+      daysAgo: null,
+      message: "এখনও কোনো ব্যাকআপ নেওয়া হয়নি",
+    };
   }
-  const diffDays = Math.floor((Date.now() - lastTime) / (1000 * 60 * 60 * 24))
+  const diffDays = Math.floor((Date.now() - lastTime) / (1000 * 60 * 60 * 24));
   if (diffDays >= 7) {
     return {
       needsBackup: true,
       daysAgo: diffDays,
-      message: `শেষ ব্যাকআপ ${diffDays} দিন আগের`
-    }
+      message: `শেষ ব্যাকআপ ${diffDays} দিন আগের`,
+    };
   }
   return {
     needsBackup: false,
     daysAgo: diffDays,
-    message: diffDays === 0 ? 'আজকে ব্যাকআপ নেওয়া হয়েছে' : `${diffDays} দিন আগে ব্যাকআপ নেওয়া হয়েছে`
-  }
+    message:
+      diffDays === 0
+        ? "আজকে ব্যাকআপ নেওয়া হয়েছে"
+        : `${diffDays} দিন আগে ব্যাকআপ নেওয়া হয়েছে`,
+  };
 }
 
 export async function downloadBackup(): Promise<string> {
-  const data = await buildBackup()
-  const json = JSON.stringify(data, null, 2)
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.json`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
-  recordLastBackupTime()
-  return json
+  const data = await buildBackup();
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  recordLastBackupTime();
+  return json;
 }
 
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
-  let parsed: unknown
+  let parsed: unknown;
   try {
-    parsed = JSON.parse(json)
+    parsed = JSON.parse(json);
   } catch {
-    throw new Error('ব্যাকআপ ফাইল সঠিক JSON নয়')
+    throw new Error("ব্যাকআপ ফাইল সঠিক JSON নয়");
   }
-  const data = parsed as Backup
+  const data = parsed as Backup;
   if (
     !data ||
-    typeof data !== 'object' ||
+    typeof data !== "object" ||
     !Array.isArray(data.gradingScale) ||
     !Array.isArray(data.classes) ||
     !Array.isArray(data.students) ||
     !Array.isArray((data as Backup).mtrRecords ?? []) ||
-    ((data as Backup).school !== undefined && typeof (data as Backup).school !== 'object')
+    ((data as Backup).school !== undefined &&
+      typeof (data as Backup).school !== "object")
   ) {
-    throw new Error('ব্যাকআপ ফাইলের গঠন সঠিক নয়')
+    throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
   }
   // Row-level validation: a single malformed or duplicate row must never corrupt the DB or
   // crash every page. Invalid rows are dropped (and reported via console).
-  const seenStudentIds = new Set<string>()
-  const seenClassRolls = new Set<string>()
-  const students = (data.students as unknown[]).filter((s): s is Student => {
-    const row = s as Student
-    const ok =
-      !!s &&
-      typeof s === 'object' &&
-      typeof row.name === 'string' &&
-      row.name.trim() !== '' &&
-      Number.isInteger(row.classId) &&
-      Number.isInteger(row.roll) &&
-      row.roll > 0 &&
-      row.marks != null &&
-      typeof row.marks === 'object'
-    if (!ok) {
-      console.warn('[Backup] Dropping malformed student row: missing required fields')
-      return false
-    }
-    const classRoll = `${row.classId}_${row.roll}`
-    const id = row.id ?? classRoll
-    if (seenStudentIds.has(id) || seenClassRolls.has(classRoll)) {
-      console.warn('[Backup] Dropping duplicate student record (class and roll combination already processed)')
-      return false
-    }
-    seenStudentIds.add(id)
-    seenClassRolls.add(classRoll)
-    return true
-  }).map(s => ({ ...s, id: s.id ?? `${s.classId}_${s.roll}` }))
+  const seenStudentIds = new Set<string>();
+  const seenClassRolls = new Set<string>();
+  const students = (data.students as unknown[])
+    .filter((s): s is Student => {
+      const row = s as Student;
+      const ok =
+        !!s &&
+        typeof s === "object" &&
+        typeof row.name === "string" &&
+        row.name.trim() !== "" &&
+        Number.isInteger(row.classId) &&
+        Number.isInteger(row.roll) &&
+        row.roll > 0 &&
+        row.marks != null &&
+        typeof row.marks === "object";
+      if (!ok) {
+        console.warn(
+          "[Backup] Dropping malformed student row: missing required fields",
+        );
+        return false;
+      }
+      const classRoll = `${row.classId}_${row.roll}`;
+      const id = row.id ?? classRoll;
+      if (seenStudentIds.has(id) || seenClassRolls.has(classRoll)) {
+        console.warn(
+          "[Backup] Dropping duplicate student record (class and roll combination already processed)",
+        );
+        return false;
+      }
+      seenStudentIds.add(id);
+      seenClassRolls.add(classRoll);
+      return true;
+    })
+    .map((s) => ({ ...s, id: s.id ?? `${s.classId}_${s.roll}` }));
 
   const classes = (data.classes as unknown[]).filter((c): c is ClassConfig => {
-    const row = c as ClassConfig
+    const row = c as ClassConfig;
     const ok =
       !!c &&
-      typeof c === 'object' &&
+      typeof c === "object" &&
       Number.isInteger(row.id) &&
-      typeof row.name === 'string' &&
-      Array.isArray(row.subjects)
-    if (!ok) console.warn('[Backup] Dropping malformed class row: missing id, name or subjects array')
-    return ok
-  })
-  if (classes.length === 0) throw new Error('Backup has no valid classes')
+      typeof row.name === "string" &&
+      Array.isArray(row.subjects);
+    if (!ok)
+      console.warn(
+        "[Backup] Dropping malformed class row: missing id, name or subjects array",
+      );
+    return ok;
+  });
+  if (classes.length === 0) throw new Error("Backup has no valid classes");
   await db.transaction(
-    'rw',
+    "rw",
     db.school,
     db.gradingScale,
     db.classes,
     db.students,
     db.mtrRecords,
     async () => {
-      await db.school.clear()
-      await db.gradingScale.clear()
-      await db.classes.clear()
-      await db.students.clear()
-      await db.mtrRecords.clear()
-      if (data.school) await db.school.put(data.school)
-      await db.gradingScale.bulkPut(stampSchoolId(data.gradingScale))
-      await db.classes.bulkPut(stampSchoolId(classes))
-      await db.students.bulkPut(stampSchoolId(students))
-      await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords))
-    }
-  )
+      await db.school.clear();
+      await db.gradingScale.clear();
+      await db.classes.clear();
+      await db.students.clear();
+      await db.mtrRecords.clear();
+      if (data.school) await db.school.put(data.school);
+      await db.gradingScale.bulkPut(stampSchoolId(data.gradingScale));
+      await db.classes.bulkPut(stampSchoolId(classes));
+      await db.students.bulkPut(stampSchoolId(students));
+      await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords));
+    },
+  );
 }

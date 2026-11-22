@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db/schema'
-import { useAuth } from '../contexts/AuthContext'
-import { getActiveSubjects } from '../lib/calculations'
-import type { ClassConfig, TermKey, FLNPhase } from '../types'
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/schema";
+import { useAuth } from "../contexts/AuthContext";
+import { getActiveSubjects } from "../lib/calculations";
+import type { ClassConfig, TermKey, FLNPhase } from "../types";
 
-type SubjectTab = 'bangla' | 'math' | 'english'
+type SubjectTab = "bangla" | "math" | "english";
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -15,213 +15,317 @@ import {
   ProgressIcon,
   SkillGapIcon,
   RosterIcon,
-  DataEntryIcon
-} from '../components/Icons'
+  DataEntryIcon,
+} from "../components/Icons";
 
-const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)])
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
 }
 
 const SUBTASKS_BANGLA: { key: string; label: string; maxScore: number }[] = [
-  { key: 'বর্ণ-ধ্বনি শনাক্তকরণ', label: 'বর্ণ-ধ্বনি শনাক্তকরণ', maxScore: 100 },
-  { key: 'পরিচিত শব্দ পঠন', label: 'পরিচিত শব্দ পঠন', maxScore: 10 },
-  { key: 'নন-ওয়ার্ড/ডিকোডিং', label: 'নন-ওয়ার্ড ডিকোডিং', maxScore: 10 },
-  { key: 'মৌখিক সাবলীলতা (cwpm)', label: 'মৌখিক সাবলীলতা (cwpm)', maxScore: 60 },
-  { key: 'পঠন-বোধগম্যতা', label: 'পঠন-বোধগম্যতা', maxScore: 5 },
-  { key: 'শ্রবণ-বোধগম্যতা (0/1)', label: 'শ্রবণ-বোধগম্যতা', maxScore: 1 },
-  { key: 'শব্দভান্ডার', label: 'শব্দভান্ডার', maxScore: 5 }
-]
+  { key: "বর্ণ-ধ্বনি শনাক্তকরণ", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 100 },
+  { key: "পরিচিত শব্দ পঠন", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
+  { key: "নন-ওয়ার্ড/ডিকোডিং", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
+  {
+    key: "মৌখিক সাবলীলতা (cwpm)",
+    label: "মৌখিক সাবলীলতা (cwpm)",
+    maxScore: 60,
+  },
+  { key: "পঠন-বোধগম্যতা", label: "পঠন-বোধগম্যতা", maxScore: 5 },
+  { key: "শ্রবণ-বোধগম্যতা (0/1)", label: "শ্রবণ-বোধগম্যতা", maxScore: 1 },
+  { key: "শব্দভান্ডার", label: "শব্দভান্ডার", maxScore: 5 },
+];
 
 const SUBTASKS_MATH: { key: string; label: string; maxScore: number }[] = [
-  { key: 'সংখ্যা শনাক্তকরণ', label: 'সংখ্যা শনাক্তকরণ', maxScore: 20 },
-  { key: 'সংখ্যার তুলনা', label: 'সংখ্যার তুলনা', maxScore: 10 },
-  { key: 'অনুপস্থিত সংখ্যা/প্যাটার্ন', label: 'অনুপস্থিত প্যাটার্ন', maxScore: 5 },
-  { key: 'যোগ', label: 'যোগ দক্ষতা', maxScore: 15 },
-  { key: 'বিয়োগ', label: 'বিয়োগ দক্ষতা', maxScore: 15 },
-  { key: 'স্থানীয় মান', label: 'স্থানীয় মান', maxScore: 8 },
-  { key: 'শব্দ সমস্যা', label: 'শব্দ সমস্যা/সমাধান', maxScore: 5 }
-]
+  { key: "সংখ্যা শনাক্তকরণ", label: "সংখ্যা শনাক্তকরণ", maxScore: 20 },
+  { key: "সংখ্যার তুলনা", label: "সংখ্যার তুলনা", maxScore: 10 },
+  { key: "অনুপস্থিত সংখ্যা/প্যাটার্ন", label: "অনুপস্থিত প্যাটার্ন", maxScore: 5 },
+  { key: "যোগ", label: "যোগ দক্ষতা", maxScore: 15 },
+  { key: "বিয়োগ", label: "বিয়োগ দক্ষতা", maxScore: 15 },
+  { key: "স্থানীয় মান", label: "স্থানীয় মান", maxScore: 8 },
+  { key: "শব্দ সমস্যা", label: "শব্দ সমস্যা/সমাধান", maxScore: 5 },
+];
 
 const SUBTASKS_ENGLISH: { key: string; label: string; maxScore: number }[] = [
-  { key: 'Letter Knowledge', label: 'Letter Knowledge', maxScore: 52 },
-  { key: 'Familiar Word Reading', label: 'Familiar Words', maxScore: 10 },
-  { key: 'Nonword Reading', label: 'Nonword Reading', maxScore: 10 },
-  { key: 'Oral Reading Fluency (cwpm)', label: 'Oral Fluency (cwpm)', maxScore: 50 },
-  { key: 'Reading Comprehension', label: 'Reading Comprehension', maxScore: 5 },
-  { key: 'Listening Comprehension (0/1)', label: 'Listening Comp', maxScore: 1 },
-  { key: 'Vocabulary', label: 'Vocabulary', maxScore: 5 }
-]
+  { key: "Letter Knowledge", label: "Letter Knowledge", maxScore: 52 },
+  { key: "Familiar Word Reading", label: "Familiar Words", maxScore: 10 },
+  { key: "Nonword Reading", label: "Nonword Reading", maxScore: 10 },
+  {
+    key: "Oral Reading Fluency (cwpm)",
+    label: "Oral Fluency (cwpm)",
+    maxScore: 50,
+  },
+  { key: "Reading Comprehension", label: "Reading Comprehension", maxScore: 5 },
+  {
+    key: "Listening Comprehension (0/1)",
+    label: "Listening Comp",
+    maxScore: 1,
+  },
+  { key: "Vocabulary", label: "Vocabulary", maxScore: 5 },
+];
 
 function subtasksFor(subject: SubjectTab) {
-  if (subject === 'bangla') return SUBTASKS_BANGLA
-  if (subject === 'math') return SUBTASKS_MATH
-  return SUBTASKS_ENGLISH
+  if (subject === "bangla") return SUBTASKS_BANGLA;
+  if (subject === "math") return SUBTASKS_MATH;
+  return SUBTASKS_ENGLISH;
 }
 
 interface EntryTask {
-  id: string
-  title: string
-  category: 'academic' | 'fln'
-  term?: TermKey
-  phase?: FLNPhase
-  sheetName: string
-  percent: number
-  status: 'completed' | 'in_progress' | 'not_started'
-  actionUrl: string
+  id: string;
+  title: string;
+  category: "academic" | "fln";
+  term?: TermKey;
+  phase?: FLNPhase;
+  sheetName: string;
+  percent: number;
+  status: "completed" | "in_progress" | "not_started";
+  actionUrl: string;
 }
 
 export default function DataEntryConsole() {
-  const { profile } = useAuth()
-  const navigate = useNavigate()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
-  const [filter, setFilter] = useState<'all' | 'in_progress' | 'not_started' | 'completed'>('all')
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const [filter, setFilter] = useState<
+    "all" | "in_progress" | "not_started" | "completed"
+  >("all");
 
   const students = useLiveQuery(
-    () => (schoolId ? db.students.where('schoolId').equals(schoolId).toArray() : db.students.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.students.where("schoolId").equals(schoolId).toArray()
+        : db.students.toArray(),
+    [schoolId],
+  );
   const classes = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).toArray() : db.classes.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.classes.where("schoolId").equals(schoolId).toArray()
+        : db.classes.toArray(),
+    [schoolId],
+  );
   const mtrRecords = useLiveQuery(
-    () => (schoolId ? db.mtrRecords.where('schoolId').equals(schoolId).toArray() : db.mtrRecords.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
+        : db.mtrRecords.toArray(),
+    [schoolId],
+  );
   const flnPhases = useLiveQuery(
-    () => (schoolId ? db.flnPhases.where('schoolId').equals(schoolId).toArray() : db.flnPhases.toArray()),
-    [schoolId]
-  )
+    () =>
+      schoolId
+        ? db.flnPhases.where("schoolId").equals(schoolId).toArray()
+        : db.flnPhases.toArray(),
+    [schoolId],
+  );
 
   const classTasks = useMemo(() => {
-    if (!classes || !students) return []
+    if (!classes || !students) return [];
 
-    const result: { cls: ClassConfig; tasks: EntryTask[]; overallPct: number }[] = []
+    const result: {
+      cls: ClassConfig;
+      tasks: EntryTask[];
+      overallPct: number;
+    }[] = [];
 
     for (const cls of classes.filter((c) => c.id <= 5)) {
-      const clsStudents = students.filter((s) => s.classId === cls.id)
-      const activeSubjs = getActiveSubjects(cls)
-      const totalExpectedMarks = clsStudents.length * activeSubjs.length
+      const clsStudents = students.filter((s) => s.classId === cls.id);
+      const activeSubjs = getActiveSubjects(cls);
+      const totalExpectedMarks = clsStudents.length * activeSubjs.length;
 
-      const computeAcademicTerm = (term: TermKey, title: string, sheet: string): EntryTask => {
+      const computeAcademicTerm = (
+        term: TermKey,
+        title: string,
+        sheet: string,
+      ): EntryTask => {
         if (totalExpectedMarks === 0) {
           return {
             id: `acad_${cls.id}_${term}`,
             title,
-            category: 'academic',
+            category: "academic",
             term,
             sheetName: sheet,
             percent: 0,
-            status: 'not_started',
-            actionUrl: `/app/roster?classId=${cls.id}&term=${term}`
-          }
+            status: "not_started",
+            actionUrl: `/app/roster?classId=${cls.id}&term=${term}`,
+          };
         }
-        let enteredCount = 0
+        let enteredCount = 0;
         for (const s of clsStudents) {
-          const marks = term === 'term1'
-            ? (s.termMarks?.term1 ?? s.marks ?? {})
-            : term === 'term2'
-            ? (s.termMarks?.term2 ?? {})
-            : (s.termMarks?.term3 ?? {})
+          const marks =
+            term === "term1"
+              ? (s.termMarks?.term1 ?? s.marks ?? {})
+              : term === "term2"
+                ? (s.termMarks?.term2 ?? {})
+                : (s.termMarks?.term3 ?? {});
 
           for (const sb of activeSubjs) {
-            if (marks[sb.name] != null) enteredCount++
+            if (marks[sb.name] != null) enteredCount++;
           }
         }
-        const pct = Math.round((enteredCount / totalExpectedMarks) * 100)
-        const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
+        const pct = Math.round((enteredCount / totalExpectedMarks) * 100);
+        const status =
+          pct >= 100 ? "completed" : pct > 0 ? "in_progress" : "not_started";
         return {
           id: `acad_${cls.id}_${term}`,
           title,
-          category: 'academic',
+          category: "academic",
           term,
           sheetName: sheet,
           percent: pct,
           status,
-          actionUrl: `/app/roster?classId=${cls.id}&term=${term}`
-        }
-      }
+          actionUrl: `/app/roster?classId=${cls.id}&term=${term}`,
+        };
+      };
 
       // FLN Rubric Assessment completion - links to dedicated rubric entry page
-      const computeFlntask = (phase: FLNPhase, title: string, subject: SubjectTab, sheet: string): EntryTask => {
-        const clsFlN = (flnPhases ?? []).filter((r) => r.classId === cls.id && r.subject === subject && (r.phase === phase || (!r.phase && phase === 'baseline')))
-        let assessed = 0
-        const subtaskCount = subtasksFor(subject).length
-        const expectedSkills = clsStudents.length * subtaskCount
+      const computeFlntask = (
+        phase: FLNPhase,
+        title: string,
+        subject: SubjectTab,
+        sheet: string,
+      ): EntryTask => {
+        const clsFlN = (flnPhases ?? []).filter(
+          (r) =>
+            r.classId === cls.id &&
+            r.subject === subject &&
+            (r.phase === phase || (!r.phase && phase === "baseline")),
+        );
+        let assessed = 0;
+        const subtaskCount = subtasksFor(subject).length;
+        const expectedSkills = clsStudents.length * subtaskCount;
         if (expectedSkills === 0) {
           return {
             id: `fln_${cls.id}_${phase}_${subject}`,
             title,
-            category: 'fln',
+            category: "fln",
             phase,
             sheetName: sheet,
             percent: 0,
-            status: 'not_started',
-            actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`
-          }
+            status: "not_started",
+            actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`,
+          };
         }
         for (const r of clsFlN) {
-          const scores = r.scores ?? {}
+          const scores = r.scores ?? {};
           for (const st of subtasksFor(subject)) {
-            if (scores[st.key] != null) assessed++
+            if (scores[st.key] != null) assessed++;
           }
         }
-        const pct = Math.round((assessed / expectedSkills) * 100)
-        const status = pct >= 100 ? 'completed' : pct > 0 ? 'in_progress' : 'not_started'
+        const pct = Math.round((assessed / expectedSkills) * 100);
+        const status =
+          pct >= 100 ? "completed" : pct > 0 ? "in_progress" : "not_started";
         return {
           id: `fln_${cls.id}_${phase}_${subject}`,
           title,
-          category: 'fln',
+          category: "fln",
           phase,
           sheetName: sheet,
           percent: pct,
           status,
-          actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`
-        }
-      }
+          actionUrl: `/app/fln-entry?classId=${cls.id}&subject=${subject}&phase=${phase}`,
+        };
+      };
 
       const tasks: EntryTask[] = [
-        computeAcademicTerm('term1', 'একাডেমিক ১ম প্রান্তিক মূল্যায়ন', cls.name),
-        computeAcademicTerm('term2', 'একাডেমিক ২য় প্রান্তিক মূল্যায়ন', `২য় ${cls.name}`),
-        computeAcademicTerm('term3', 'একাডেমিক ৩য় প্রান্তিক মূল্যায়ন', `৩য় ${cls.name}`),
-        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক বেইজলাইন ${cls.name}`),
-        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক মিডলাইন ${cls.name}`),
-        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — বাংলা', 'bangla', `বাংলা রুব্রিক এন্ডলাইন ${cls.name}`),
-        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — গণিত', 'math', `গণিত রুব্রিক বেইজলাইন ${cls.name}`),
-        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — গণিত', 'math', `গণিত রুব্রিক মিডলাইন ${cls.name}`),
-        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — গণিত', 'math', `গণিত রুব্রিক এন্ডলাইন ${cls.name}`),
-        computeFlntask('baseline', 'FLN রুব্রিক: বেইজলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক বেইজলাইন ${cls.name}`),
-        computeFlntask('midline', 'FLN রুব্রিক: মিডলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক মিডলাইন ${cls.name}`),
-        computeFlntask('endline', 'FLN রুব্রিক: এন্ডলাইন — ইংরেজি', 'english', `ইংরেজি রুব্রিক এন্ডলাইন ${cls.name}`)
-      ]
+        computeAcademicTerm("term1", "একাডেমিক ১ম প্রান্তিক মূল্যায়ন", cls.name),
+        computeAcademicTerm(
+          "term2",
+          "একাডেমিক ২য় প্রান্তিক মূল্যায়ন",
+          `২য় ${cls.name}`,
+        ),
+        computeAcademicTerm(
+          "term3",
+          "একাডেমিক ৩য় প্রান্তিক মূল্যায়ন",
+          `৩য় ${cls.name}`,
+        ),
+        computeFlntask(
+          "baseline",
+          "FLN রুব্রিক: বেইজলাইন — বাংলা",
+          "bangla",
+          `বাংলা রুব্রিক বেইজলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "midline",
+          "FLN রুব্রিক: মিডলাইন — বাংলা",
+          "bangla",
+          `বাংলা রুব্রিক মিডলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "endline",
+          "FLN রুব্রিক: এন্ডলাইন — বাংলা",
+          "bangla",
+          `বাংলা রুব্রিক এন্ডলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "baseline",
+          "FLN রুব্রিক: বেইজলাইন — গণিত",
+          "math",
+          `গণিত রুব্রিক বেইজলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "midline",
+          "FLN রুব্রিক: মিডলাইন — গণিত",
+          "math",
+          `গণিত রুব্রিক মিডলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "endline",
+          "FLN রুব্রিক: এন্ডলাইন — গণিত",
+          "math",
+          `গণিত রুব্রিক এন্ডলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "baseline",
+          "FLN রুব্রিক: বেইজলাইন — ইংরেজি",
+          "english",
+          `ইংরেজি রুব্রিক বেইজলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "midline",
+          "FLN রুব্রিক: মিডলাইন — ইংরেজি",
+          "english",
+          `ইংরেজি রুব্রিক মিডলাইন ${cls.name}`,
+        ),
+        computeFlntask(
+          "endline",
+          "FLN রুব্রিক: এন্ডলাইন — ইংরেজি",
+          "english",
+          `ইংরেজি রুব্রিক এন্ডলাইন ${cls.name}`,
+        ),
+      ];
 
-      const overallPct = tasks.length ? Math.round(tasks.reduce((acc, t) => acc + t.percent, 0) / tasks.length) : 0
-      result.push({ cls, tasks, overallPct })
+      const overallPct = tasks.length
+        ? Math.round(
+            tasks.reduce((acc, t) => acc + t.percent, 0) / tasks.length,
+          )
+        : 0;
+      result.push({ cls, tasks, overallPct });
     }
 
-    return result
-  }, [classes, students, mtrRecords, flnPhases])
+    return result;
+  }, [classes, students, mtrRecords, flnPhases]);
 
   const stats = useMemo(() => {
-    let total = 0
-    let completed = 0
-    let inProgress = 0
-    let notStarted = 0
-    let sumPct = 0
+    let total = 0;
+    let completed = 0;
+    let inProgress = 0;
+    let notStarted = 0;
+    let sumPct = 0;
 
     for (const ct of classTasks) {
       for (const t of ct.tasks) {
-        total++
-        sumPct += t.percent
-        if (t.status === 'completed') completed++
-        else if (t.status === 'in_progress') inProgress++
-        else notStarted++
+        total++;
+        sumPct += t.percent;
+        if (t.status === "completed") completed++;
+        else if (t.status === "in_progress") inProgress++;
+        else notStarted++;
       }
     }
-    const schoolAvgPct = total > 0 ? Math.round(sumPct / total) : 0
-    return { total, completed, inProgress, notStarted, schoolAvgPct }
-  }, [classTasks])
+    const schoolAvgPct = total > 0 ? Math.round(sumPct / total) : 0;
+    return { total, completed, inProgress, notStarted, schoolAvgPct };
+  }, [classTasks]);
 
   return (
     <div className="space-y-6">
@@ -236,7 +340,8 @@ export default function DataEntryConsole() {
             ডেটা এন্ট্রি কনসোল
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            শ্রেণি অনুযায়ী সব এন্ট্রি টাস্ক একত্রে — একটার পর একটা সহজে সম্পন্ন করুন ও অগ্রগতি ট্র্যাক করুন।
+            শ্রেণি অনুযায়ী সব এন্ট্রি টাস্ক একত্রে — একটার পর একটা সহজে সম্পন্ন করুন ও
+            অগ্রগতি ট্র্যাক করুন।
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -265,39 +370,57 @@ export default function DataEntryConsole() {
             <span>মোট এন্ট্রি টাস্ক</span>
             <DataEntryIcon size={15} className="text-slate-600" />
           </div>
-          <div className="text-2xl font-heading font-bold text-gray-900 mt-1">{toBn(stats.total)}টি</div>
-          <div className="text-xs text-slate-700 font-medium mt-0.5">৫টি শ্রেণির সম্মিলিত</div>
+          <div className="text-2xl font-heading font-bold text-gray-900 mt-1">
+            {toBn(stats.total)}টি
+          </div>
+          <div className="text-xs text-slate-700 font-medium mt-0.5">
+            ৫টি শ্রেণির সম্মিলিত
+          </div>
         </div>
         <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
             <span>সম্পন্ন হয়েছে</span>
             <CheckCircleIcon size={15} className="text-emerald-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-emerald-900 mt-1">{toBn(stats.completed)}টি</div>
-          <div className="text-xs text-emerald-800 font-medium mt-0.5">১০০% ডেটা এন্ট্রি শেষ</div>
+          <div className="text-2xl font-heading font-bold text-emerald-900 mt-1">
+            {toBn(stats.completed)}টি
+          </div>
+          <div className="text-xs text-emerald-800 font-medium mt-0.5">
+            ১০০% ডেটা এন্ট্রি শেষ
+          </div>
         </div>
         <div className="glass-card p-4 border border-amber-100 bg-amber-50/40">
           <div className="flex items-center justify-between text-xs font-semibold text-amber-900">
             <span>চলমান এন্ট্রি</span>
             <ClockIcon size={15} className="text-amber-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-amber-950 mt-1">{toBn(stats.inProgress)}টি</div>
-          <div className="text-xs text-amber-900 font-medium mt-0.5">আংশিক নম্বর দেওয়া বাকি</div>
+          <div className="text-2xl font-heading font-bold text-amber-950 mt-1">
+            {toBn(stats.inProgress)}টি
+          </div>
+          <div className="text-xs text-amber-900 font-medium mt-0.5">
+            আংশিক নম্বর দেওয়া বাকি
+          </div>
         </div>
         <div className="glass-card p-4 border border-rose-100 bg-rose-50/30">
           <div className="flex items-center justify-between text-xs font-semibold text-rose-800">
             <span>শুরু হয়নি</span>
             <AlertCircleIcon size={15} className="text-rose-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-rose-900 mt-1">{toBn(stats.notStarted)}টি</div>
-          <div className="text-xs text-rose-800 font-medium mt-0.5">পরবর্তী মূল্যায়নের জন্য</div>
+          <div className="text-2xl font-heading font-bold text-rose-900 mt-1">
+            {toBn(stats.notStarted)}টি
+          </div>
+          <div className="text-xs text-rose-800 font-medium mt-0.5">
+            পরবর্তী মূল্যায়নের জন্য
+          </div>
         </div>
         <div className="glass-card p-4 border border-blue-100 bg-blue-50/40 col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-xs font-semibold text-blue-800">
             <span>সার্বিক অগ্রগতি</span>
             <ProgressIcon size={15} className="text-blue-700" />
           </div>
-          <div className="text-2xl font-heading font-bold text-blue-900 mt-1">{toBn(stats.schoolAvgPct)}%</div>
+          <div className="text-2xl font-heading font-bold text-blue-900 mt-1">
+            {toBn(stats.schoolAvgPct)}%
+          </div>
           <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
             <div
               className="bg-blue-600 h-1.5 rounded-full transition-all duration-500"
@@ -309,48 +432,65 @@ export default function DataEntryConsole() {
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
-        <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-2">ফিল্টার:</span>
+        <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-2">
+          ফিল্টার:
+        </span>
         <button
-          onClick={() => setFilter('all')}
+          onClick={() => setFilter("all")}
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === 'all'
-              ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-slate-700 hover:bg-gray-100'
+            filter === "all"
+              ? "bg-bd-green-800 text-white shadow-sm"
+              : "text-slate-700 hover:bg-gray-100"
           }`}
         >
           সকল টাস্ক
         </button>
         <button
-          onClick={() => setFilter('in_progress')}
+          onClick={() => setFilter("in_progress")}
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === 'in_progress'
-              ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-slate-700 hover:bg-gray-100'
+            filter === "in_progress"
+              ? "bg-bd-green-800 text-white shadow-sm"
+              : "text-slate-700 hover:bg-gray-100"
           }`}
         >
-          <ClockIcon size={13} className={filter === 'in_progress' ? 'text-white' : 'text-amber-600'} />
+          <ClockIcon
+            size={13}
+            className={
+              filter === "in_progress" ? "text-white" : "text-amber-600"
+            }
+          />
           <span>চলমান</span>
         </button>
         <button
-          onClick={() => setFilter('completed')}
+          onClick={() => setFilter("completed")}
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === 'completed'
-              ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-slate-700 hover:bg-gray-100'
+            filter === "completed"
+              ? "bg-bd-green-800 text-white shadow-sm"
+              : "text-slate-700 hover:bg-gray-100"
           }`}
         >
-          <CheckCircleIcon size={13} className={filter === 'completed' ? 'text-white' : 'text-emerald-600'} />
+          <CheckCircleIcon
+            size={13}
+            className={
+              filter === "completed" ? "text-white" : "text-emerald-600"
+            }
+          />
           <span>সম্পন্ন</span>
         </button>
         <button
-          onClick={() => setFilter('not_started')}
+          onClick={() => setFilter("not_started")}
           className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            filter === 'not_started'
-              ? 'bg-bd-green-800 text-white shadow-sm'
-              : 'text-slate-700 hover:bg-gray-100'
+            filter === "not_started"
+              ? "bg-bd-green-800 text-white shadow-sm"
+              : "text-slate-700 hover:bg-gray-100"
           }`}
         >
-          <AlertCircleIcon size={13} className={filter === 'not_started' ? 'text-white' : 'text-slate-600'} />
+          <AlertCircleIcon
+            size={13}
+            className={
+              filter === "not_started" ? "text-white" : "text-slate-600"
+            }
+          />
           <span>শুরু হয়নি</span>
         </button>
       </div>
@@ -359,14 +499,17 @@ export default function DataEntryConsole() {
       <div className="space-y-6">
         {classTasks.map(({ cls, tasks, overallPct }) => {
           const filteredTasks = tasks.filter((t) => {
-            if (filter === 'all') return true
-            return t.status === filter
-          })
+            if (filter === "all") return true;
+            return t.status === filter;
+          });
 
-          if (filteredTasks.length === 0) return null
+          if (filteredTasks.length === 0) return null;
 
           return (
-            <div key={cls.id} className="glass-card border border-gray-200/80 bg-white rounded-2xl overflow-hidden shadow-sm">
+            <div
+              key={cls.id}
+              className="glass-card border border-gray-200/80 bg-white rounded-2xl overflow-hidden shadow-sm"
+            >
               {/* Class Header */}
               <div className="px-5 py-4 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -378,19 +521,32 @@ export default function DataEntryConsole() {
                       শ্রেণি: {cls.name}
                     </h2>
                     <p className="text-xs text-slate-700 font-medium">
-                      মোট শিক্ষার্থী: {toBn(students?.filter((s) => s.classId === cls.id).length ?? 0)} জন
+                      মোট শিক্ষার্থী:{" "}
+                      {toBn(
+                        students?.filter((s) => s.classId === cls.id).length ??
+                          0,
+                      )}{" "}
+                      জন
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <span className="text-xs text-slate-700 font-medium">শ্রেণি এন্ট্রি পূর্ণতা: </span>
-                    <span className="font-heading font-bold text-gray-900">{toBn(overallPct)}%</span>
+                    <span className="text-xs text-slate-700 font-medium">
+                      শ্রেণি এন্ট্রি পূর্ণতা:{" "}
+                    </span>
+                    <span className="font-heading font-bold text-gray-900">
+                      {toBn(overallPct)}%
+                    </span>
                   </div>
                   <div className="w-24 bg-gray-200 rounded-full h-2 overflow-hidden">
                     <div
                       className={`h-2 rounded-full transition-all duration-500 ${
-                        overallPct >= 80 ? 'bg-emerald-600' : overallPct >= 40 ? 'bg-amber-500' : 'bg-rose-500'
+                        overallPct >= 80
+                          ? "bg-emerald-600"
+                          : overallPct >= 40
+                            ? "bg-amber-500"
+                            : "bg-rose-500"
                       }`}
                       style={{ width: `${overallPct}%` }}
                     />
@@ -399,9 +555,16 @@ export default function DataEntryConsole() {
               </div>
 
               {/* Task Table */}
-              <div tabIndex={0} role="region" aria-label={`শ্রেণি ${cls.name} এর ডেটা এন্ট্রি টাস্ক টেবিল`} className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={`শ্রেণি ${cls.name} এর ডেটা এন্ট্রি টাস্ক টেবিল`}
+                className="overflow-x-auto"
+              >
                 <table className="w-full text-left border-collapse text-sm">
-                  <caption className="sr-only">শ্রেণি {cls.name} এর ডেটা এন্ট্রি টাস্ক তালিকা</caption>
+                  <caption className="sr-only">
+                    শ্রেণি {cls.name} এর ডেটা এন্ট্রি টাস্ক তালিকা
+                  </caption>
                   <thead>
                     <tr className="border-b border-gray-100 text-slate-700 text-xs font-semibold bg-slate-50/70">
                       <th className="py-3 px-5">টাস্ক বিবরণ</th>
@@ -414,19 +577,26 @@ export default function DataEntryConsole() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {filteredTasks.map((t) => (
-                      <tr key={t.id} className="hover:bg-gray-50/60 transition-colors">
+                      <tr
+                        key={t.id}
+                        className="hover:bg-gray-50/60 transition-colors"
+                      >
                         <td className="py-3.5 px-5">
-                          <span className="font-medium text-gray-900">{t.title}</span>
+                          <span className="font-medium text-gray-900">
+                            {t.title}
+                          </span>
                         </td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
-                              t.category === 'academic'
-                                ? 'bg-blue-50 text-blue-800 border border-blue-200'
-                                : 'bg-purple-50 text-purple-800 border border-purple-200'
+                              t.category === "academic"
+                                ? "bg-blue-50 text-blue-800 border border-blue-200"
+                                : "bg-purple-50 text-purple-800 border border-purple-200"
                             }`}
                           >
-                            {t.category === 'academic' ? 'একাডেমিক' : 'FLN দক্ষতা'}
+                            {t.category === "academic"
+                              ? "একাডেমিক"
+                              : "FLN দক্ষতা"}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 font-mono text-xs text-slate-700 font-medium">
@@ -441,10 +611,10 @@ export default function DataEntryConsole() {
                               <div
                                 className={`h-1.5 rounded-full ${
                                   t.percent >= 100
-                                    ? 'bg-emerald-500'
+                                    ? "bg-emerald-500"
                                     : t.percent > 0
-                                    ? 'bg-amber-500'
-                                    : 'bg-slate-300'
+                                      ? "bg-amber-500"
+                                      : "bg-slate-300"
                                 }`}
                                 style={{ width: `${t.percent}%` }}
                               />
@@ -452,21 +622,27 @@ export default function DataEntryConsole() {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          {t.status === 'completed' && (
+                          {t.status === "completed" && (
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
-                              <CheckCircleIcon size={13} className="text-emerald-700" />
+                              <CheckCircleIcon
+                                size={13}
+                                className="text-emerald-700"
+                              />
                               <span>সম্পন্ন</span>
                             </span>
                           )}
-                          {t.status === 'in_progress' && (
+                          {t.status === "in_progress" && (
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
                               <ClockIcon size={13} className="text-amber-700" />
                               <span>চলমান</span>
                             </span>
                           )}
-                          {t.status === 'not_started' && (
+                          {t.status === "not_started" && (
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-300">
-                              <AlertCircleIcon size={13} className="text-slate-600" />
+                              <AlertCircleIcon
+                                size={13}
+                                className="text-slate-600"
+                              />
                               <span>শুরু হয়নি</span>
                             </span>
                           )}
@@ -486,9 +662,9 @@ export default function DataEntryConsole() {
                 </table>
               </div>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

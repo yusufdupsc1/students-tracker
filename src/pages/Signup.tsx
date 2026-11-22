@@ -1,54 +1,69 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { AppLogo } from '../components/AppLogo'
-import { AlertCircleIcon, CheckIcon } from '../components/Icons'
-import { sanitizeReturnUrl } from '../lib/navigation'
+import { useState, useEffect, useRef } from "react";
+import {
+  Link,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { AppLogo } from "../components/AppLogo";
+import { AlertCircleIcon, CheckIcon } from "../components/Icons";
+import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Signup() {
-  const [fullName, setFullName] = useState('')
-  const [schoolName, setSchoolName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPass, setShowPass] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
-  const [busy, setBusy] = useState(false)
-  const { signUp } = useAuth()
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const location = useLocation()
+  const [fullName, setFullName] = useState("");
+  const [schoolName, setSchoolName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { signUp } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
 
-  const rawReturn = searchParams.get('returnTo') || searchParams.get('next')
-  const stateFrom = (location.state as any)?.from
-  const statePath = stateFrom ? (stateFrom.pathname + (stateFrom.search || '') + (stateFrom.hash || '')) : undefined
-  const destination = sanitizeReturnUrl(rawReturn || statePath, '/app')
+  const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
+  const stateFrom = (location.state as any)?.from;
+  const statePath = stateFrom
+    ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
+    : undefined;
+  const destination = sanitizeReturnUrl(rawReturn || statePath, "/app");
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+    e.preventDefault();
     if (!fullName.trim() || !schoolName.trim() || !email.trim() || !password) {
-      setError('সব ফিল্ড পূরণ করুন')
-      return
+      setError("সব ফিল্ড পূরণ করুন");
+      return;
     }
     if (password.length < 6) {
-      setError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে')
-      return
+      setError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে");
+      return;
     }
-    setError('')
-    setSuccess('')
-    setBusy(true)
-    const { error } = await signUp(email, password, fullName, schoolName)
+    setError("");
+    setSuccess("");
+    setBusy(true);
+    const { error } = await signUp(email, password, fullName, schoolName);
     if (error) {
-      const msg = error.message || ''
-      setError(msg || 'সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।')
+      const msg = error.message || "";
+      setError(msg || "সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।");
     } else {
-      setSuccess('রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…')
-      timer.current = setTimeout(() => navigate(destination, { replace: true }), 800)
+      setSuccess("রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…");
+      timer.current = setTimeout(
+        () => navigate(destination, { replace: true }),
+        800,
+      );
     }
-    setBusy(false)
+    setBusy(false);
   }
 
   return (
@@ -56,12 +71,16 @@ export default function Signup() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
         <div className="w-full max-w-md">
           <div className="mb-8">
-            <AppLogo size={42} theme="dark" subtitle="লোকাল DB • ১-১২ ক্লাস" />
+            <AppLogo size={42} theme="dark" subtitle="লোকাল DB • ১-৫ ক্লাস" />
           </div>
 
           <div className="bg-white rounded-[1.5rem] border border-gray-100 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">অ্যাকাউন্ট তৈরি</h1>
-            <p className="text-sm text-gray-500 mt-2">নতুন স্কুল — ৩০ সেকেন্ডে শুরু</p>
+            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">
+              অ্যাকাউন্ট তৈরি
+            </h1>
+            <p className="text-sm text-gray-500 mt-2">
+              নতুন স্কুল — ৩০ সেকেন্ডে শুরু
+            </p>
 
             {error && (
               <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex items-center gap-2.5">
@@ -81,13 +100,17 @@ export default function Signup() {
               </div>
               <div className="text-sm">
                 <p className="font-medium">কোনো ইমেইল ভেরিফিকেশন নেই</p>
-                <p className="text-white/70 text-xs mt-1">সাইন আপ → তাৎক্ষণিক লগইন → ড্যাশবোর্ড</p>
+                <p className="text-white/70 text-xs mt-1">
+                  সাইন আপ → তাৎক্ষণিক লগইন → ড্যাশবোর্ড
+                </p>
               </div>
             </div>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">স্কুলের নাম *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  স্কুলের নাম *
+                </label>
                 <input
                   type="text"
                   value={schoolName}
@@ -98,7 +121,9 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">প্রধান শিক্ষকের নাম *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  প্রধান শিক্ষকের নাম *
+                </label>
                 <input
                   type="text"
                   value={fullName}
@@ -109,7 +134,9 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">ইমেইল *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  ইমেইল *
+                </label>
                 <input
                   type="email"
                   value={email}
@@ -121,10 +148,12 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">পাসওয়ার্ড *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  পাসওয়ার্ড *
+                </label>
                 <div className="relative">
                   <input
-                    type={showPass ? 'text' : 'password'}
+                    type={showPass ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -138,17 +167,38 @@ export default function Signup() {
                     onClick={() => setShowPass(!showPass)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-500 text-xs font-medium"
                   >
-                    {showPass ? 'লুকান' : 'দেখুন'}
+                    {showPass ? "লুকান" : "দেখুন"}
                   </button>
                 </div>
-                <p className="mt-1.5 text-xs text-gray-500">লোকালি SHA-256 হ্যাশ — কোথাও পাঠানো হয় না</p>
+                <p className="mt-1.5 text-xs text-gray-500">
+                  লোকালি SHA-256 হ্যাশ — কোথাও পাঠানো হয় না
+                </p>
               </div>
-              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 transition-colors shadow-lg shadow-gray-900/10">
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 transition-colors shadow-lg shadow-gray-900/10"
+              >
                 {busy ? (
                   <>
-                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    <svg
+                      className="animate-spin h-4 w-4 text-white"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                      />
                     </svg>
                     <span>তৈরি হচ্ছে…</span>
                   </>
@@ -159,11 +209,19 @@ export default function Signup() {
             </form>
 
             <p className="mt-6 text-center text-sm text-gray-600">
-              ইতিমধ্যে আছে? <Link to="/login" className="font-semibold text-gray-900 hover:underline">লগইন করুন</Link>
+              ইতিমধ্যে আছে?{" "}
+              <Link
+                to="/login"
+                className="font-semibold text-gray-900 hover:underline"
+              >
+                লগইন করুন
+              </Link>
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-gray-400">IndexedDB • SHA-256 • অফলাইন PWA</p>
+          <p className="mt-6 text-center text-xs text-gray-400">
+            IndexedDB • SHA-256 • অফলাইন PWA
+          </p>
         </div>
       </div>
 
@@ -174,23 +232,32 @@ export default function Signup() {
           <h2 className="text-4xl font-heading font-bold tracking-tight leading-tight">
             ১২ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
           </h2>
-          <p className="text-white/70 mt-4 leading-relaxed">১ম থেকে ১২শ — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে। CSV/Excel/JSON থেকে ইমপোর্ট বা হাতে লিখুন।</p>
+          <p className="text-white/70 mt-4 leading-relaxed">
+            ১ম থেকে ১২শ — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে।
+            CSV/Excel/JSON থেকে ইমপোর্ট বা হাতে লিখুন।
+          </p>
           <div className="mt-8 space-y-3">
             <div className="flex items-center gap-3 text-sm">
-              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">1</span>
+              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">
+                1
+              </span>
               স্কুল + শিক্ষক তৈরি — ১০ সেকেন্ড
             </div>
             <div className="flex items-center gap-3 text-sm">
-              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">2</span>
+              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">
+                2
+              </span>
               শিক্ষার্থী যোগ — হাতে বা ফাইল থেকে
             </div>
             <div className="flex items-center gap-3 text-sm">
-              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">3</span>
+              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-xs">
+                3
+              </span>
               ফলাফল → GPA → প্রিন্ট — অফলাইন
             </div>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

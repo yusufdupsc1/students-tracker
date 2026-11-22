@@ -1,338 +1,399 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { importXlsxFile, applyImport, type ImportResult } from '../lib/importXlsx'
-import { importCsvFile, exportCsv, downloadCsv } from '../lib/importCsv'
-import { importJsonFile, exportJsonFile } from '../lib/importJson'
-import { downloadBackup, applyBackup, buildBackup, recordLastBackupTime } from '../lib/backup'
-import { encryptBackup, decryptBackup, type EncryptedBackup } from '../lib/encryptedBackup'
-import { db } from '../db/schema'
-import { captureSnapshot, restoreSnapshot } from '../db/snapshots'
-import { storageStatus, getStorageWarning } from '../lib/persistence'
-import { SCHOOL_ID } from '../lib/schoolScope'
-import { useToast } from '../components/Toast'
-import { getActiveSubjects } from '../lib/calculations'
-import { StudentFormModal, emptyForm, type FormState } from '../components/StudentFormModal'
-import { CLASS_NAMES } from '../lib/classes'
-import { useAuth } from '../contexts/AuthContext'
-import type { Student } from '../types'
-import { CheckIcon } from '../components/Icons'
+import { useState, useMemo, useEffect } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import {
+  importXlsxFile,
+  applyImport,
+  type ImportResult,
+} from "../lib/importXlsx";
+import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
+import { importJsonFile, exportJsonFile } from "../lib/importJson";
+import {
+  downloadBackup,
+  applyBackup,
+  buildBackup,
+  recordLastBackupTime,
+} from "../lib/backup";
+import {
+  encryptBackup,
+  decryptBackup,
+  type EncryptedBackup,
+} from "../lib/encryptedBackup";
+import { db } from "../db/schema";
+import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
+import { storageStatus, getStorageWarning } from "../lib/persistence";
+import { SCHOOL_ID } from "../lib/schoolScope";
+import { useToast } from "../components/Toast";
+import { getActiveSubjects } from "../lib/calculations";
+import {
+  StudentFormModal,
+  emptyForm,
+  type FormState,
+} from "../components/StudentFormModal";
+import { CLASS_NAMES } from "../lib/classes";
+import { useAuth } from "../contexts/AuthContext";
+import type { Student } from "../types";
+import { CheckIcon } from "../components/Icons";
 
 export default function Import() {
-  const { profile } = useAuth()
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id
+  const { profile } = useAuth();
+  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
 
   // Unified file import (xlsx / csv / json)
-  const [result, setResult] = useState<ImportResult | null>(null)
-  const [fileName, setFileName] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
-  const [fileType, setFileType] = useState<'xlsx' | 'csv' | 'json' | ''>('')
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [fileType, setFileType] = useState<"xlsx" | "csv" | "json" | "">("");
 
   // Encrypted Backup States (Primary & Default)
-  const [encExportPassword, setEncExportPassword] = useState('')
-  const [encImportPassword, setEncImportPassword] = useState('')
-  const [encFile, setEncFile] = useState<File | null>(null)
-  const [encError, setEncError] = useState('')
-  const [encSuccess, setEncSuccess] = useState('')
-  const [encBusy, setEncBusy] = useState(false)
+  const [encExportPassword, setEncExportPassword] = useState("");
+  const [encImportPassword, setEncImportPassword] = useState("");
+  const [encFile, setEncFile] = useState<File | null>(null);
+  const [encError, setEncError] = useState("");
+  const [encSuccess, setEncSuccess] = useState("");
+  const [encBusy, setEncBusy] = useState(false);
 
   // Plaintext Export Warning Modal States
-  const [pendingExport, setPendingExport] = useState<'csv' | 'json' | 'backup' | null>(null)
-  const [ackWarning, setAckWarning] = useState(false)
+  const [pendingExport, setPendingExport] = useState<
+    "csv" | "json" | "backup" | null
+  >(null);
+  const [ackWarning, setAckWarning] = useState(false);
 
   // Unencrypted Backup Restore States
-  const [backupFile, setBackupFile] = useState<File | null>(null)
-  const [backupError, setBackupError] = useState('')
-  const [backupBusy, setBackupBusy] = useState(false)
-  const [backupDone, setBackupDone] = useState(false)
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [backupError, setBackupError] = useState("");
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupDone, setBackupDone] = useState(false);
 
-  const { show } = useToast()
+  const { show } = useToast();
   const [storage, setStorage] = useState<{
-    usage: number
-    quota: number
-    persisted: boolean
-  } | null>(null)
-  const [storageWarning, setStorageWarning] = useState<string | null>(null)
+    usage: number;
+    quota: number;
+    persisted: boolean;
+  } | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
   // Manual Add Student (independent of import)
-  const [addModal, setAddModal] = useState<FormState | null>(null)
-  const [addError, setAddError] = useState('')
-  const [addClassId, setAddClassId] = useState(1)
+  const [addModal, setAddModal] = useState<FormState | null>(null);
+  const [addError, setAddError] = useState("");
+  const [addClassId, setAddClassId] = useState(1);
   const addClassConfig = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === addClassId).first() : db.classes.get(addClassId)),
-    [schoolId, addClassId]
-  )
-  const effectiveAddClassId = addModal?.classId ?? addClassId
+    () =>
+      schoolId
+        ? db.classes
+            .where("schoolId")
+            .equals(schoolId)
+            .and((c) => c.id === addClassId)
+            .first()
+        : db.classes.get(addClassId),
+    [schoolId, addClassId],
+  );
+  const effectiveAddClassId = addModal?.classId ?? addClassId;
   const modalClassConfig = useLiveQuery(
-    () => (schoolId ? db.classes.where('schoolId').equals(schoolId).and((c) => c.id === effectiveAddClassId).first() : db.classes.get(effectiveAddClassId)),
-    [schoolId, effectiveAddClassId]
-  )
+    () =>
+      schoolId
+        ? db.classes
+            .where("schoolId")
+            .equals(schoolId)
+            .and((c) => c.id === effectiveAddClassId)
+            .first()
+        : db.classes.get(effectiveAddClassId),
+    [schoolId, effectiveAddClassId],
+  );
   const addActive = useMemo(() => {
-    const cfg = modalClassConfig ?? addClassConfig
-    return cfg ? getActiveSubjects(cfg) : []
-  }, [modalClassConfig, addClassConfig])
+    const cfg = modalClassConfig ?? addClassConfig;
+    return cfg ? getActiveSubjects(cfg) : [];
+  }, [modalClassConfig, addClassConfig]);
 
   const snapshots = useLiveQuery(
-    () => db.snapshots.orderBy('createdAt').reverse().toArray(),
+    () => db.snapshots.orderBy("createdAt").reverse().toArray(),
     [],
-    [] as { id?: number; createdAt: string; reason: string }[]
-  )
+    [] as { id?: number; createdAt: string; reason: string }[],
+  );
 
   useEffect(() => {
-    void storageStatus().then(setStorage)
-    void getStorageWarning().then(setStorageWarning)
-  }, [])
+    void storageStatus().then(setStorage);
+    void getStorageWarning().then(setStorageWarning);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && pendingExport) {
-        setPendingExport(null)
-        setAckWarning(false)
+      if (e.key === "Escape" && pendingExport) {
+        setPendingExport(null);
+        setAckWarning(false);
       }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [pendingExport])
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pendingExport]);
 
   const classCounts = useMemo(() => {
-    const m: Record<number, number> = {}
-    for (const s of result?.students ?? []) m[s.classId] = (m[s.classId] ?? 0) + 1
-    return m
-  }, [result])
+    const m: Record<number, number> = {};
+    for (const s of result?.students ?? [])
+      m[s.classId] = (m[s.classId] ?? 0) + 1;
+    return m;
+  }, [result]);
 
   // Unified file picker: handles .xlsx, .xls, .csv, .json
   async function onPickFile(file: File) {
-    setError('')
-    setDone(false)
-    setFileName(file.name)
-    setResult(null)
+    setError("");
+    setDone(false);
+    setFileName(file.name);
+    setResult(null);
 
-    const maxSize = 10 * 1024 * 1024
+    const maxSize = 10 * 1024 * 1024;
     if (file.size > maxSize) {
-      setError('ফাইলটি অনেক বড় (১০ MB-এর বেশি)।')
-      return
+      setError("ফাইলটি অনেক বড় (১০ MB-এর বেশি)।");
+      return;
     }
 
-    const lower = file.name.toLowerCase()
-    const isXlsx = lower.endsWith('.xlsx') || lower.endsWith('.xls') || file.type.includes('spreadsheet') || file.type.includes('excel')
-    const isCsv = lower.endsWith('.csv') || file.type.includes('csv')
-    const isJson = lower.endsWith('.json') || file.type.includes('json')
+    const lower = file.name.toLowerCase();
+    const isXlsx =
+      lower.endsWith(".xlsx") ||
+      lower.endsWith(".xls") ||
+      file.type.includes("spreadsheet") ||
+      file.type.includes("excel");
+    const isCsv = lower.endsWith(".csv") || file.type.includes("csv");
+    const isJson = lower.endsWith(".json") || file.type.includes("json");
 
     try {
-      let parsed: ImportResult | null = null
+      let parsed: ImportResult | null = null;
       if (isCsv) {
-        setFileType('csv')
-        parsed = await importCsvFile(file)
+        setFileType("csv");
+        parsed = await importCsvFile(file);
       } else if (isJson) {
-        setFileType('json')
-        parsed = await importJsonFile(file)
+        setFileType("json");
+        parsed = await importJsonFile(file);
       } else if (isXlsx) {
-        setFileType('xlsx')
-        parsed = await importXlsxFile(file)
+        setFileType("xlsx");
+        parsed = await importXlsxFile(file);
       } else {
         try {
-          parsed = await importXlsxFile(file)
-          setFileType('xlsx')
+          parsed = await importXlsxFile(file);
+          setFileType("xlsx");
         } catch {
           try {
-            parsed = await importCsvFile(file)
-            setFileType('csv')
+            parsed = await importCsvFile(file);
+            setFileType("csv");
           } catch {
-            parsed = await importJsonFile(file)
-            setFileType('json')
+            parsed = await importJsonFile(file);
+            setFileType("json");
           }
         }
       }
 
-      if (!parsed) throw new Error('পার্স করা যায়নি')
+      if (!parsed) throw new Error("পার্স করা যায়নি");
       if (parsed.students.length === 0) {
-        setError('কোনো শিক্ষার্থী পাওয়া যায়নি। ফাইল যাচাই করুন।')
-        return
+        setError("কোনো শিক্ষার্থী পাওয়া যায়নি। ফাইল যাচাই করুন।");
+        return;
       }
-      setResult(parsed)
+      setResult(parsed);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'ফাইল পড়া যায়নি'
-      setError(msg)
+      const msg = e instanceof Error ? e.message : "ফাইল পড়া যায়নি";
+      setError(msg);
     }
   }
 
   async function onCommit() {
-    if (!result) return
-    const typeLabel = fileType === 'csv' ? 'CSV' : fileType === 'json' ? 'JSON' : 'স্প্রেডশিট'
-    if (!window.confirm(`${typeLabel} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`)) {
-      return
+    if (!result) return;
+    const typeLabel =
+      fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট";
+    if (
+      !window.confirm(
+        `${typeLabel} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`,
+      )
+    ) {
+      return;
     }
-    setBusy(true)
+    setBusy(true);
     try {
-      await captureSnapshot(`${typeLabel} ইমপোর্টের পূর্বে`)
-      await applyImport(result)
-      setDone(true)
-      setResult(null)
-      setFileName('')
-      setFileType('')
-      show('ইমপোর্ট সফল হয়েছে ✓', 'success')
+      await captureSnapshot(`${typeLabel} ইমপোর্টের পূর্বে`);
+      await applyImport(result);
+      setDone(true);
+      setResult(null);
+      setFileName("");
+      setFileType("");
+      show("ইমপোর্ট সফল হয়েছে ✓", "success");
     } catch {
-      setError('ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।')
+      setError("ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।");
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
   // Encrypted Backup Export (Primary & Default)
   async function onEncryptedExport() {
     if (!encExportPassword.trim()) {
-      setEncError('দয়া করে একটি পাসওয়ার্ড দিন।')
-      return
+      setEncError("দয়া করে একটি পাসওয়ার্ড দিন।");
+      return;
     }
-    setEncBusy(true)
-    setEncError('')
-    setEncSuccess('')
+    setEncBusy(true);
+    setEncError("");
+    setEncSuccess("");
     try {
-      const data = await buildBackup()
-      const json = JSON.stringify(data, null, 2)
+      const data = await buildBackup();
+      const json = JSON.stringify(data, null, 2);
       const encrypted = await encryptBackup(json, encExportPassword, {
         schoolName: data.school?.name,
         studentCount: data.students.length,
-        classCount: data.classes.length
-      })
-      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `bejkhonda-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-      recordLastBackupTime()
-      setEncSuccess('এনক্রিপ্টেড ব্যাকআপ ডাউনলোড সম্পন্ন হয়েছে ✓')
-      setEncExportPassword('')
-      show('এনক্রিপ্টেড ব্যাকআপ তৈরি হয়েছে ✓', 'success')
+        classCount: data.classes.length,
+      });
+      const blob = new Blob([JSON.stringify(encrypted, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bejkhonda-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      recordLastBackupTime();
+      setEncSuccess("এনক্রিপ্টেড ব্যাকআপ ডাউনলোড সম্পন্ন হয়েছে ✓");
+      setEncExportPassword("");
+      show("এনক্রিপ্টেড ব্যাকআপ তৈরি হয়েছে ✓", "success");
     } catch (e) {
-      setEncError(e instanceof Error ? e.message : 'এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।')
+      setEncError(
+        e instanceof Error
+          ? e.message
+          : "এনক্রিপ্টেড ব্যাকআপ তৈরি করতে সমস্যা হয়েছে।",
+      );
     } finally {
-      setEncBusy(false)
+      setEncBusy(false);
     }
   }
 
   // Encrypted Backup Restore
   async function onEncryptedImport() {
     if (!encFile) {
-      setEncError('দয়া করে একটি এনক্রিপ্টেড .json ব্যাকআপ ফাইল নির্বাচন করুন।')
-      return
+      setEncError("দয়া করে একটি এনক্রিপ্টেড .json ব্যাকআপ ফাইল নির্বাচন করুন।");
+      return;
     }
     if (!encImportPassword.trim()) {
-      setEncError('দয়া করে ডিক্রিপ্ট করার পাসওয়ার্ড দিন।')
-      return
+      setEncError("দয়া করে ডিক্রিপ্ট করার পাসওয়ার্ড দিন।");
+      return;
     }
-    setEncBusy(true)
-    setEncError('')
-    setEncSuccess('')
+    setEncBusy(true);
+    setEncError("");
+    setEncSuccess("");
     try {
-      const text = await encFile.text()
-      let encrypted: EncryptedBackup
+      const text = await encFile.text();
+      let encrypted: EncryptedBackup;
       try {
-        encrypted = JSON.parse(text) as EncryptedBackup
+        encrypted = JSON.parse(text) as EncryptedBackup;
       } catch {
-        throw new Error('ফাইলটি সঠিক JSON নয়।')
+        throw new Error("ফাইলটি সঠিক JSON নয়।");
       }
-      const decrypted = await decryptBackup(encrypted, encImportPassword)
-      await captureSnapshot('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে')
-      await applyBackup(decrypted)
-      setEncSuccess('এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓')
-      setEncFile(null)
-      setEncImportPassword('')
-      show('এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
+      const decrypted = await decryptBackup(encrypted, encImportPassword);
+      await captureSnapshot("এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে");
+      await applyBackup(decrypted);
+      setEncSuccess("এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓");
+      setEncFile(null);
+      setEncImportPassword("");
+      show("এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
     } catch (e) {
-      setEncError(e instanceof Error ? e.message : 'ভুল পাসওয়ার্ড অথবা ফাইলটি ক্ষতিগ্রস্ত (Incorrect password or corrupted file)')
+      setEncError(
+        e instanceof Error
+          ? e.message
+          : "ভুল পাসওয়ার্ড অথবা ফাইলটি ক্ষতিগ্রস্ত (Incorrect password or corrupted file)",
+      );
     } finally {
-      setEncBusy(false)
+      setEncBusy(false);
     }
   }
 
   // Plaintext Export Triggers with Explicit Warning Modal
-  function requestPlainExport(type: 'csv' | 'json' | 'backup') {
-    setPendingExport(type)
-    setAckWarning(false)
+  function requestPlainExport(type: "csv" | "json" | "backup") {
+    setPendingExport(type);
+    setAckWarning(false);
   }
 
   async function executePlainExport() {
-    if (!ackWarning || !pendingExport) return
-    const type = pendingExport
-    setPendingExport(null)
-    setAckWarning(false)
+    if (!ackWarning || !pendingExport) return;
+    const type = pendingExport;
+    setPendingExport(null);
+    setAckWarning(false);
 
-    if (type === 'csv') {
+    if (type === "csv") {
       try {
-        const csv = await exportCsv()
-        downloadCsv(csv)
-        show('CSV এক্সপোর্ট সম্পন্ন হয়েছে', 'success')
+        const csv = await exportCsv();
+        downloadCsv(csv);
+        show("CSV এক্সপোর্ট সম্পন্ন হয়েছে", "success");
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'CSV এক্সপোর্ট ব্যর্থ')
+        setError(e instanceof Error ? e.message : "CSV এক্সপোর্ট ব্যর্থ");
       }
-    } else if (type === 'json') {
+    } else if (type === "json") {
       try {
-        const data = await buildBackup()
-        exportJsonFile(data, `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`)
-        show('JSON এক্সপোর্ট সম্পন্ন হয়েছে', 'success')
+        const data = await buildBackup();
+        exportJsonFile(
+          data,
+          `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`,
+        );
+        show("JSON এক্সপোর্ট সম্পন্ন হয়েছে", "success");
       } catch {
-        setError('JSON এক্সপোর্ট ব্যর্থ')
+        setError("JSON এক্সপোর্ট ব্যর্থ");
       }
-    } else if (type === 'backup') {
+    } else if (type === "backup") {
       try {
-        await downloadBackup()
-        show('আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে', 'success')
+        await downloadBackup();
+        show("আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে", "success");
       } catch {
-        setError('ব্যাকআপ ডাউনলোড ব্যর্থ')
+        setError("ব্যাকআপ ডাউনলোড ব্যর্থ");
       }
     }
   }
 
   // Manual Add Student handlers
   function openAdd() {
-    setAddError('')
-    setAddModal(emptyForm(addClassId, addActive))
+    setAddError("");
+    setAddModal(emptyForm(addClassId, addActive));
   }
 
   async function handleManualSave() {
-    if (!addModal) return
-    const targetClassId = addModal.classId
-    const targetConfig = await db.classes.get(targetClassId)
-    const targetActive = targetConfig ? getActiveSubjects(targetConfig) : addActive
-    const rollNum = Number(addModal.roll)
+    if (!addModal) return;
+    const targetClassId = addModal.classId;
+    const targetConfig = await db.classes.get(targetClassId);
+    const targetActive = targetConfig
+      ? getActiveSubjects(targetConfig)
+      : addActive;
+    const rollNum = Number(addModal.roll);
     if (!Number.isInteger(rollNum) || rollNum < 1) {
-      setAddError('রোল সঠিক নয়')
-      return
+      setAddError("রোল সঠিক নয়");
+      return;
     }
     if (!addModal.name.trim()) {
-      setAddError('নাম আবশ্যক')
-      return
+      setAddError("নাম আবশ্যক");
+      return;
     }
-    const attendanceRaw = addModal.attendance.trim()
-    const attendance = attendanceRaw === '' ? undefined : Number(attendanceRaw)
-    if (attendance != null && (!Number.isFinite(attendance) || attendance < 0 || attendance > 100)) {
-      setAddError('উপস্থিতি ০–১০০')
-      return
+    const attendanceRaw = addModal.attendance.trim();
+    const attendance = attendanceRaw === "" ? undefined : Number(attendanceRaw);
+    if (
+      attendance != null &&
+      (!Number.isFinite(attendance) || attendance < 0 || attendance > 100)
+    ) {
+      setAddError("উপস্থিতি ০–১০০");
+      return;
     }
-    const marks: Record<string, number | null> = {}
+    const marks: Record<string, number | null> = {};
     for (const s of targetActive) {
-      const raw = addModal.marks[s.name]?.trim() ?? ''
-      if (raw === '') marks[s.name] = null
+      const raw = addModal.marks[s.name]?.trim() ?? "";
+      if (raw === "") marks[s.name] = null;
       else {
-        const n = Number(raw)
+        const n = Number(raw);
         if (!Number.isFinite(n) || n < 0 || n > s.fullMarks) {
-          setAddError(`${s.name}: ০–${s.fullMarks}`)
-          return
+          setAddError(`${s.name}: ০–${s.fullMarks}`);
+          return;
         }
-        marks[s.name] = n
+        marks[s.name] = n;
       }
     }
-    const id = `${targetClassId}_${rollNum}`
-    const clash = await db.students.get(id)
+    const id = `${targetClassId}_${rollNum}`;
+    const clash = await db.students.get(id);
     if (clash && clash.id !== addModal.id) {
-      setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
-      return
+      setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
+      return;
     }
     const student: Student = {
       schoolId: SCHOOL_ID,
@@ -345,59 +406,76 @@ export default function Import() {
       attendance,
       marks,
       section: addModal.section.trim() || undefined,
-      group: addModal.group.trim() || undefined,
-      gender: (addModal.gender as Student['gender']) || undefined,
+      gender: (addModal.gender as Student["gender"]) || undefined,
       dob: addModal.dob.trim() || undefined,
       phone: addModal.phone.trim() || undefined,
       bloodGroup: addModal.bloodGroup.trim() || undefined,
       religion: addModal.religion.trim() || undefined,
       address: addModal.address.trim() || undefined,
-    }
+    };
     try {
-      await db.transaction('rw', db.students, db.mtrRecords, async () => {
+      await db.transaction("rw", db.students, db.mtrRecords, async () => {
         if (addModal.id && addModal.id !== id) {
-          await db.students.delete(addModal.id)
-          const oldMtr = await db.mtrRecords.where('studentId').equals(addModal.id).first()
+          await db.students.delete(addModal.id);
+          const oldMtr = await db.mtrRecords
+            .where("studentId")
+            .equals(addModal.id)
+            .first();
           if (oldMtr) {
-            await db.mtrRecords.delete(oldMtr.id)
-            await db.mtrRecords.put({ ...oldMtr, id, studentId: id, classId: targetClassId, roll: rollNum })
+            await db.mtrRecords.delete(oldMtr.id);
+            await db.mtrRecords.put({
+              ...oldMtr,
+              id,
+              studentId: id,
+              classId: targetClassId,
+              roll: rollNum,
+            });
           }
         }
-        await db.students.put(student)
-      })
-      setAddModal(null)
-      setAddError('')
-      show('নতুন শিক্ষার্থী যোগ হয়েছে ✓', 'success')
+        await db.students.put(student);
+      });
+      setAddModal(null);
+      setAddError("");
+      show("নতুন শিক্ষার্থী যোগ হয়েছে ✓", "success");
     } catch (e) {
-      if (e instanceof Error && e.name === 'ConstraintError') setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`)
-      else setAddError('সংরক্ষণে সমস্যা')
+      if (e instanceof Error && e.name === "ConstraintError")
+        setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
+      else setAddError("সংরক্ষণে সমস্যা");
     }
   }
 
   async function onCommitBackup() {
-    if (!backupFile) return
-    if (!window.confirm('আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?')) {
-      return
+    if (!backupFile) return;
+    if (
+      !window.confirm(
+        "আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?",
+      )
+    ) {
+      return;
     }
-    setBackupBusy(true)
-    setBackupError('')
+    setBackupBusy(true);
+    setBackupError("");
     try {
-      const text = await backupFile.text()
-      await captureSnapshot('ব্যাকআপ পুনরুদ্ধারের পূর্বে')
-      await applyBackup(text)
-      setBackupDone(true)
-      setBackupFile(null)
-      show('ব্যাকআপ পুনরুদ্ধার হয়েছে ✓', 'success')
+      const text = await backupFile.text();
+      await captureSnapshot("ব্যাকআপ পুনরুদ্ধারের পূর্বে");
+      await applyBackup(text);
+      setBackupDone(true);
+      setBackupFile(null);
+      show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
     } catch {
-      setBackupError('ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি। পূর্বের ডেটা অপরিবর্তিত রাখা হয়েছে।')
+      setBackupError(
+        "ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি। পূর্বের ডেটা অপরিবর্তিত রাখা হয়েছে।",
+      );
     } finally {
-      setBackupBusy(false)
+      setBackupBusy(false);
     }
   }
 
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">ইমপোর্ট ও ব্যাকআপ</h1>
+      <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
+        ইমপোর্ট ও ব্যাকআপ
+      </h1>
 
       {/* 1. In-App Offline Data Recovery Guide */}
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
@@ -406,28 +484,53 @@ export default function Import() {
           <h2>অফলাইন ডেটা সুরক্ষা ও রিকভারি নির্দেশিকা (Recovery Guide)</h2>
         </div>
         <p className="text-xs sm:text-sm text-emerald-900/80 mt-1">
-          আপনার স্কুলের সমস্ত ডেটা স্থানীয়ভাবে আপনার ব্রাউজারে সংরক্ষিত থাকে। ডিভাইস নষ্ট বা ডেটা মুছে যাওয়া এড়াতে এই ৪টি ধাপ অনুসরণ করুন:
+          আপনার স্কুলের সমস্ত ডেটা স্থানীয়ভাবে আপনার ব্রাউজারে সংরক্ষিত থাকে। ডিভাইস
+          নষ্ট বা ডেটা মুছে যাওয়া এড়াতে এই ৪টি ধাপ অনুসরণ করুন:
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 text-xs">
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">১</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
+              ১
+            </span>
             <b className="text-emerald-950 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
-            <span className="text-slate-700 font-medium">প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে রাখুন।</span>
+            <span className="text-slate-700 font-medium">
+              প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে
+              রাখুন।
+            </span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">২</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
+              ২
+            </span>
             <b className="text-emerald-950 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
-            <span className="text-slate-700 font-medium">ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে রাখুন।</span>
+            <span className="text-slate-700 font-medium">
+              ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে
+              রাখুন।
+            </span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">৩</span>
-            <b className="text-emerald-950 block text-xs mb-1">নতুন ডিভাইসে রিকভারি</b>
-            <span className="text-slate-700 font-medium">নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড করলেই সব ডেটা ফিরবে।</span>
+            <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
+              ৩
+            </span>
+            <b className="text-emerald-950 block text-xs mb-1">
+              নতুন ডিভাইসে রিকভারি
+            </b>
+            <span className="text-slate-700 font-medium">
+              নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড
+              করলেই সব ডেটা ফিরবে।
+            </span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-            <span className="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">৪</span>
-            <b className="text-amber-950 block text-xs mb-1">ব্রাউজার ক্যাশ রিসেট</b>
-            <span className="text-slate-700 font-medium">"Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই ব্যাকআপ ডাউনলোড করুন।</span>
+            <span className="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
+              ৪
+            </span>
+            <b className="text-amber-950 block text-xs mb-1">
+              ব্রাউজার ক্যাশ রিসেট
+            </b>
+            <span className="text-slate-700 font-medium">
+              "Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই
+              ব্যাকআপ ডাউনলোড করুন।
+            </span>
           </div>
         </div>
       </div>
@@ -447,7 +550,9 @@ export default function Import() {
           </span>
         </div>
         <p className="text-sm text-slate-700 font-medium mb-5 leading-relaxed">
-          আপনার পাসওয়ার্ড ব্যবহার করে সম্পূর্ণ অফলাইনে সামরিক গ্রেড AES-256-GCM এনক্রিপশন দিয়ে ব্যাকআপ তৈরি ও পুনরুদ্ধার করুন। সঠিক পাসওয়ার্ড ছাড়া এই ফাইল কেউ খুলতে পারবে না।
+          আপনার পাসওয়ার্ড ব্যবহার করে সম্পূর্ণ অফলাইনে সামরিক গ্রেড AES-256-GCM
+          এনক্রিপশন দিয়ে ব্যাকআপ তৈরি ও পুনরুদ্ধার করুন। সঠিক পাসওয়ার্ড ছাড়া এই ফাইল
+          কেউ খুলতে পারবে না।
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -474,7 +579,7 @@ export default function Import() {
               disabled={encBusy || !encExportPassword.trim()}
               className="btn-primary w-full text-sm font-semibold"
             >
-              {encBusy ? 'এনক্রিপ্ট হচ্ছে…' : '⤓ সুরক্ষিত ব্যাকআপ ডাউনলোড করুন'}
+              {encBusy ? "এনক্রিপ্ট হচ্ছে…" : "⤓ সুরক্ষিত ব্যাকআপ ডাউনলোড করুন"}
             </button>
           </div>
 
@@ -485,7 +590,8 @@ export default function Import() {
                 এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার
               </h3>
               <p className="text-xs text-slate-700 font-medium mb-3">
-                পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা পুনরুদ্ধার করুন।
+                পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা
+                পুনরুদ্ধার করুন।
               </p>
               <div className="space-y-2 mb-3">
                 <input
@@ -494,9 +600,9 @@ export default function Import() {
                   className="block w-full text-xs text-slate-700 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
                   aria-label="এনক্রিপ্টেড ব্যাকআপ .json ফাইল নির্বাচন করুন"
                   onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    setEncFile(f ?? null)
-                    setEncError('')
+                    const f = e.target.files?.[0];
+                    setEncFile(f ?? null);
+                    setEncError("");
                   }}
                 />
                 <input
@@ -514,7 +620,7 @@ export default function Import() {
               disabled={encBusy || !encFile || !encImportPassword.trim()}
               className="btn-primary w-full text-sm font-semibold bg-emerald-800 hover:bg-emerald-900"
             >
-              {encBusy ? 'ডিক্রিপ্ট হচ্ছে…' : '⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন'}
+              {encBusy ? "ডিক্রিপ্ট হচ্ছে…" : "⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন"}
             </button>
           </div>
         </div>
@@ -533,33 +639,51 @@ export default function Import() {
 
       {/* 3. File Import (.xlsx / .csv / .json) */}
       <div className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ফাইল থেকে ইমপোর্ট — .xlsx / .csv / .json</h2>
+        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">
+          ফাইল থেকে ইমপোর্ট — .xlsx / .csv / .json
+        </h2>
         <p className="text-sm text-gray-500 mb-4">
-          একই ফ্লোতে তিন ফরম্যাট সাপোর্টেড। ফাইল নির্বাচন করুন → প্রিভিউ → প্রতিস্থাপন। সব ক্লাস (1-12) সাপোর্টেড।
+          একই ফ্লোতে তিন ফরম্যাট সাপোর্টেড। ফাইল নির্বাচন করুন → প্রিভিউ → প্রতিস্থাপন।
+          সব ক্লাস (1-5) সাপোর্টেড।
         </p>
 
         <div className="flex flex-wrap gap-2 mb-3 text-xs">
-          <span className="rounded-full bg-bd-green-50 border border-bd-green-200 px-3 py-1">.xlsx — বেজখণ্ড শিট (12 শিট + Settings)</span>
-          <span className="rounded-full bg-blue-50 border border-blue-200 px-3 py-1">.csv — Class,Roll,Name,Guardian,Village,Attendance,Subject... </span>
-          <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1">.json — ImportResult / Backup JSON / Students array</span>
+          <span className="rounded-full bg-bd-green-50 border border-bd-green-200 px-3 py-1">
+            .xlsx — বেজখণ্ড শিট (৫ শিট + Settings)
+          </span>
+          <span className="rounded-full bg-blue-50 border border-blue-200 px-3 py-1">
+            .csv — Class,Roll,Name,Guardian,Village,Attendance,Subject...{" "}
+          </span>
+          <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1">
+            .json — ImportResult / Backup JSON / Students array
+          </span>
         </div>
 
         <label className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-bd-green-300 px-4 py-10 text-center cursor-pointer hover:border-bd-green-500 hover:bg-bd-green-50/30 transition-all duration-200">
-          <span className="text-bd-green-700 font-heading font-semibold text-lg">ফাইল নির্বাচন করুন</span>
-          <span className="text-xs text-slate-700 font-medium">{fileName || '.xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন (সর্বোচ্চ ১০ MB)'}</span>
+          <span className="text-bd-green-700 font-heading font-semibold text-lg">
+            ফাইল নির্বাচন করুন
+          </span>
+          <span className="text-xs text-slate-700 font-medium">
+            {fileName ||
+              ".xlsx / .csv / .json ফাইল ড্রপ বা ক্লিক করুন (সর্বোচ্চ ১০ MB)"}
+          </span>
           <input
             type="file"
             accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
             aria-label="ইমপোর্ট করার জন্য স্প্রেডশিট বা ডেটা ফাইল নির্বাচন করুন"
             onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void onPickFile(f)
+              const f = e.target.files?.[0];
+              if (f) void onPickFile(f);
             }}
           />
         </label>
 
-        {error && <div className="mt-4 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{error}</div>}
+        {error && (
+          <div className="mt-4 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">
+            {error}
+          </div>
+        )}
 
         {result && (
           <div className="mt-4 rounded-2xl border border-bd-green-200 bg-bd-green-50/50 p-5">
@@ -568,26 +692,42 @@ export default function Import() {
             </div>
             <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">স্কুল</span>
-                <b className="text-gray-900 truncate block">{result.school.name}</b>
+                <span className="text-slate-700 text-xs font-medium block">
+                  স্কুল
+                </span>
+                <b className="text-gray-900 truncate block">
+                  {result.school.name}
+                </b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">শিক্ষার্থী</span>
+                <span className="text-slate-700 text-xs font-medium block">
+                  শিক্ষার্থী
+                </span>
                 <b className="text-gray-900">{result.students.length} জন</b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">ক্লাস সংখ্যা</span>
+                <span className="text-slate-700 text-xs font-medium block">
+                  ক্লাস সংখ্যা
+                </span>
                 <b className="text-gray-900">{result.classes.length} টি</b>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">গ্রেড স্কেল</span>
-                <b className="text-gray-900">{result.gradingScale.length} সারি</b>
+                <span className="text-slate-700 text-xs font-medium block">
+                  গ্রেড স্কেল
+                </span>
+                <b className="text-gray-900">
+                  {result.gradingScale.length} সারি
+                </b>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {result.classes.map((c) => (
-                <span key={c.id} className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium text-slate-800">
-                  {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} • {c.subjects.length} বিষয়
+                <span
+                  key={c.id}
+                  className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium text-slate-800"
+                >
+                  {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} •{" "}
+                  {c.subjects.length} বিষয়
                 </span>
               ))}
             </div>
@@ -605,16 +745,25 @@ export default function Import() {
               </details>
             )}
 
-            <button onClick={onCommit} disabled={busy} className="btn-primary mt-4 w-full">
-              {busy ? 'সংরক্ষণ হচ্ছে…' : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
+            <button
+              onClick={onCommit}
+              disabled={busy}
+              className="btn-primary mt-4 w-full"
+            >
+              {busy
+                ? "সংরক্ষণ হচ্ছে…"
+                : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
-            <p className="mt-2 text-xs text-slate-700 font-medium text-center">ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা যাবে।</p>
+            <p className="mt-2 text-xs text-slate-700 font-medium text-center">
+              ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা
+              যাবে।
+            </p>
           </div>
         )}
 
         {done && (
           <div className="mt-4 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
-            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-12) প্রযোজ্য।
+            ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-5) প্রযোজ্য।
           </div>
         )}
       </div>
@@ -628,24 +777,26 @@ export default function Import() {
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-slate-700 font-medium mb-4">
-          এই ফাইলগুলোতে শিক্ষার্থীদের রোল, নাম, উপস্থিতির হার এবং পরীক্ষার নম্বর সাধারণ টেক্সটে (Plaintext) থাকে। শুধুমাত্র প্রিন্ট বা বিশেষ অফিসিয়াল প্রসেসিংয়ের জন্য ব্যবহার করুন।
+          এই ফাইলগুলোতে শিক্ষার্থীদের রোল, নাম, উপস্থিতির হার এবং পরীক্ষার নম্বর
+          সাধারণ টেক্সটে (Plaintext) থাকে। শুধুমাত্র প্রিন্ট বা বিশেষ অফিসিয়াল
+          প্রসেসিংয়ের জন্য ব্যবহার করুন।
         </p>
 
         <div className="flex flex-wrap gap-2.5">
           <button
-            onClick={() => requestPlainExport('csv')}
+            onClick={() => requestPlainExport("csv")}
             className="rounded-xl border border-blue-300 bg-white text-blue-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 transition-colors shadow-2xs"
           >
             CSV এক্সপোর্ট (Plain)
           </button>
           <button
-            onClick={() => requestPlainExport('json')}
+            onClick={() => requestPlainExport("json")}
             className="rounded-xl border border-amber-300 bg-white text-amber-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 transition-colors shadow-2xs"
           >
             JSON এক্সপোর্ট (Plain)
           </button>
           <button
-            onClick={() => requestPlainExport('backup')}
+            onClick={() => requestPlainExport("backup")}
             className="rounded-xl border border-gray-300 bg-white text-slate-800 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition-colors shadow-2xs"
           >
             আন-এনক্রিপ্টেড ব্যাকআপ (.json)
@@ -655,8 +806,12 @@ export default function Import() {
         {/* Restore from unencrypted legacy backup */}
         <div className="mt-5 pt-4 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs sm:text-sm font-semibold text-gray-900">আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার</h3>
-            <span className="text-xs text-slate-700 font-medium">পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন</span>
+            <h3 className="text-xs sm:text-sm font-semibold text-gray-900">
+              আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার
+            </h3>
+            <span className="text-xs text-slate-700 font-medium">
+              পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন
+            </span>
           </div>
           <label className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs sm:text-sm text-slate-800 cursor-pointer hover:bg-gray-50 transition-all font-semibold shadow-2xs">
             ফাইল নির্বাচন করুন
@@ -666,15 +821,15 @@ export default function Import() {
               className="hidden"
               aria-label="আন-এনক্রিপ্টেড ব্যাকআপ ফাইল নির্বাচন করুন"
               onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f && !f.name.toLowerCase().endsWith('.json')) {
-                  setBackupError('দয়া করে একটি .json ব্যাকআপ ফাইল নির্বাচন করুন।')
-                  setBackupFile(null)
-                  return
+                const f = e.target.files?.[0];
+                if (f && !f.name.toLowerCase().endsWith(".json")) {
+                  setBackupError("দয়া করে একটি .json ব্যাকআপ ফাইল নির্বাচন করুন।");
+                  setBackupFile(null);
+                  return;
                 }
-                setBackupFile(f ?? null)
-                setBackupDone(false)
-                setBackupError('')
+                setBackupFile(f ?? null);
+                setBackupDone(false);
+                setBackupError("");
               }}
             />
           </label>
@@ -682,13 +837,23 @@ export default function Import() {
 
         {backupFile && (
           <div className="mt-3 flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-200">
-            <span className="text-xs sm:text-sm text-gray-700 font-medium truncate flex-1">{backupFile.name}</span>
-            <button onClick={onCommitBackup} disabled={backupBusy} className="btn-primary text-xs sm:text-sm py-2 px-4">
-              {backupBusy ? 'পুনরুদ্ধার…' : 'পুনরুদ্ধার নিশ্চিত করুন'}
+            <span className="text-xs sm:text-sm text-gray-700 font-medium truncate flex-1">
+              {backupFile.name}
+            </span>
+            <button
+              onClick={onCommitBackup}
+              disabled={backupBusy}
+              className="btn-primary text-xs sm:text-sm py-2 px-4"
+            >
+              {backupBusy ? "পুনরুদ্ধার…" : "পুনরুদ্ধার নিশ্চিত করুন"}
             </button>
           </div>
         )}
-        {backupError && <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">{backupError}</div>}
+        {backupError && (
+          <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">
+            {backupError}
+          </div>
+        )}
         {backupDone && (
           <div className="mt-3 rounded-xl bg-bd-green-50 border border-bd-green-300 text-bd-green-800 text-sm px-4 py-2.5 font-medium">
             ব্যাকআপ থেকে ডেটা পুনরুদ্ধার করা হয়েছে।
@@ -698,8 +863,13 @@ export default function Import() {
 
       {/* 5. Manual Add Student */}
       <div className="glass-card p-6 border-2 border-bd-green-200">
-        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন</h2>
-        <p className="text-sm text-gray-500 mb-4">ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-12) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।</p>
+        <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">
+          ম্যানুয়াল — নতুন শিক্ষার্থী যোগ করুন
+        </h2>
+        <p className="text-sm text-gray-500 mb-4">
+          ইমপোর্ট ছাড়াই যেকোনো ক্লাসে (1-5) সরাসরি শিক্ষার্থী যোগ করুন — সব অপশনসহ
+          (রোল, নাম, অভিভাবক, গ্রাম, উপস্থিতি, সব বিষয়ের নম্বর)।
+        </p>
         <div className="flex flex-wrap gap-3 items-center">
           <select
             value={String(addClassId)}
@@ -707,7 +877,7 @@ export default function Import() {
             className="glass-input max-w-xs"
             aria-label="শ্রেণি নির্বাচন করুন"
           >
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
+            {Array.from({ length: 5 }, (_, i) => i + 1).map((c) => (
               <option key={c} value={c}>
                 {CLASS_NAMES[c]} ({c})
               </option>
@@ -716,7 +886,9 @@ export default function Import() {
           <button onClick={openAdd} className="btn-primary">
             + {CLASS_NAMES[addClassId]} — নতুন শিক্ষার্থী
           </button>
-          <span className="text-xs text-slate-700 font-medium">বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক</span>
+          <span className="text-xs text-slate-700 font-medium">
+            বা শ্রেণি তালিকা পেজ থেকেও যোগ করা যায় — একই ফর্ম, একই লজিক
+          </span>
         </div>
       </div>
 
@@ -724,43 +896,80 @@ export default function Import() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Storage durability */}
         <div className="glass-card p-6">
-          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">স্টোরেজ অবস্থা</h2>
+          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">
+            স্টোরেজ অবস্থা
+          </h2>
           {storage === null ? (
-            <p className="text-sm text-slate-700 font-medium">স্টোরেজ তথ্য উপলব্ধ নয়।</p>
+            <p className="text-sm text-slate-700 font-medium">
+              স্টোরেজ তথ্য উপলব্ধ নয়।
+            </p>
           ) : (
             <div className="text-sm space-y-2 mt-3">
               <div>
-                স্থায়ী স্টোরেজ: {storage.persisted ? <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">হ্যাঁ <CheckIcon size={12} /></span> : <span className="text-amber-950 font-bold">না</span>}
+                স্থায়ী স্টোরেজ:{" "}
+                {storage.persisted ? (
+                  <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">
+                    হ্যাঁ <CheckIcon size={12} />
+                  </span>
+                ) : (
+                  <span className="text-amber-950 font-bold">না</span>
+                )}
               </div>
-              {storageWarning && <p className="text-xs text-amber-950 font-semibold">{storageWarning}</p>}
-              {storage.quota > 0 && <div className="text-slate-700 font-medium">ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট {(storage.quota / 1048576).toFixed(0)} MB</div>}
+              {storageWarning && (
+                <p className="text-xs text-amber-950 font-semibold">
+                  {storageWarning}
+                </p>
+              )}
+              {storage.quota > 0 && (
+                <div className="text-slate-700 font-medium">
+                  ব্যবহৃত: {(storage.usage / 1048576).toFixed(2)} MB / মোট{" "}
+                  {(storage.quota / 1048576).toFixed(0)} MB
+                </div>
+              )}
             </div>
           )}
         </div>
 
         {/* Snapshots Undo */}
         <div className="glass-card p-6">
-          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">সাম্প্রতিক স্ন্যাপশট (Undo)</h2>
-          <p className="text-sm text-slate-700 mb-3 font-medium">ইমপোর্ট বা ব্যাকআপের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।</p>
+          <h2 className="text-lg font-heading font-semibold mb-1 text-bd-green-900">
+            সাম্প্রতিক স্ন্যাপশট (Undo)
+          </h2>
+          <p className="text-sm text-slate-700 mb-3 font-medium">
+            ইমপোর্ট বা ব্যাকআপের আগে স্বয়ংক্রিয়ভাবে স্ন্যাপশট নেওয়া হয়।
+          </p>
 
           {snapshots.length === 0 ? (
-            <p className="text-sm text-slate-700 font-medium">কোনো স্ন্যাপশট নেই।</p>
+            <p className="text-sm text-slate-700 font-medium">
+              কোনো স্ন্যাপশট নেই।
+            </p>
           ) : (
             <ul className="divide-y divide-bd-green-100 max-h-56 overflow-y-auto">
               {snapshots.map((s) => (
-                <li key={s.id} className="py-2.5 flex items-center justify-between gap-3">
+                <li
+                  key={s.id}
+                  className="py-2.5 flex items-center justify-between gap-3"
+                >
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-medium text-bd-green-900 truncate">{s.reason}</div>
-                    <div className="text-xs text-slate-700 font-medium">{new Date(s.createdAt).toLocaleString('bn-BD')}</div>
+                    <div className="text-xs sm:text-sm font-medium text-bd-green-900 truncate">
+                      {s.reason}
+                    </div>
+                    <div className="text-xs text-slate-700 font-medium">
+                      {new Date(s.createdAt).toLocaleString("bn-BD")}
+                    </div>
                   </div>
                   <button
                     onClick={async () => {
-                      if (window.confirm('এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?')) {
+                      if (
+                        window.confirm(
+                          "এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?",
+                        )
+                      ) {
                         try {
-                          await restoreSnapshot(s.id!)
-                          show('স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓', 'success')
+                          await restoreSnapshot(s.id!);
+                          show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
                         } catch {
-                          show('পুনরুদ্ধার ব্যর্থ হয়েছে', 'error')
+                          show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
                         }
                       }
                     }}
@@ -786,20 +995,28 @@ export default function Import() {
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-2.5 text-amber-700 pb-3 border-b border-gray-100">
               <span className="text-2xl">⚠️</span>
-              <h3 id="plain-export-modal-title" className="font-heading font-bold text-gray-900 text-base sm:text-lg">
+              <h3
+                id="plain-export-modal-title"
+                className="font-heading font-bold text-gray-900 text-base sm:text-lg"
+              >
                 সংবেদনশীল ডেটা এক্সপোর্ট সতর্কতা
               </h3>
             </div>
 
             <div className="mt-4 space-y-3.5 text-xs sm:text-sm text-gray-700 leading-relaxed">
               <p>
-                আপনি পাসওয়ার্ড সুরক্ষা ছাড়া একটি <b>আন-এনক্রিপ্টেড (Plain) {pendingExport.toUpperCase()}</b> ফাইল ডাউনলোড করতে যাচ্ছেন।
+                আপনি পাসওয়ার্ড সুরক্ষা ছাড়া একটি{" "}
+                <b>আন-এনক্রিপ্টেড (Plain) {pendingExport.toUpperCase()}</b> ফাইল
+                ডাউনলোড করতে যাচ্ছেন।
               </p>
               <div className="rounded-xl bg-amber-50 p-3 border border-amber-200 text-amber-900 text-xs font-medium">
-                <b>ঝুঁকি সতর্কতা:</b> এই ফাইলে শিক্ষার্থীদের নাম, রোল, উপস্থিতির হার, সকল বিষয়ের প্রাপ্ত নম্বর ও ফলাফল সাধারণ লেখায় থাকবে। অরক্ষিত ডিভাইসে এই ফাইল রাখলে শিক্ষার্থীদের ব্যক্তিগত তথ্যের গোপনীয়তা ক্ষুণ্ন হতে পারে।
+                <b>ঝুঁকি সতর্কতা:</b> এই ফাইলে শিক্ষার্থীদের নাম, রোল, উপস্থিতির হার,
+                সকল বিষয়ের প্রাপ্ত নম্বর ও ফলাফল সাধারণ লেখায় থাকবে। অরক্ষিত ডিভাইসে
+                এই ফাইল রাখলে শিক্ষার্থীদের ব্যক্তিগত তথ্যের গোপনীয়তা ক্ষুণ্ন হতে পারে।
               </div>
               <p className="text-xs text-slate-700 font-medium">
-                সুপারিশ: নিরাপদ সংরক্ষণের জন্য অনুগ্রহ করে উপরে থাকা <b>এনক্রিপ্টেড ব্যাকআপ</b> ব্যবহার করুন।
+                সুপারিশ: নিরাপদ সংরক্ষণের জন্য অনুগ্রহ করে উপরে থাকা{" "}
+                <b>এনক্রিপ্টেড ব্যাকআপ</b> ব্যবহার করুন।
               </p>
 
               <label className="flex items-start gap-2.5 pt-2 cursor-pointer select-none">
@@ -819,8 +1036,8 @@ export default function Import() {
               <button
                 type="button"
                 onClick={() => {
-                  setPendingExport(null)
-                  setAckWarning(false)
+                  setPendingExport(null);
+                  setAckWarning(false);
                 }}
                 className="btn-secondary text-xs sm:text-sm py-2 px-4"
               >
@@ -832,8 +1049,8 @@ export default function Import() {
                 disabled={!ackWarning}
                 className={`btn-primary text-xs sm:text-sm py-2 px-4 ${
                   ackWarning
-                    ? 'bg-amber-600 hover:bg-amber-700 border-amber-600 text-white'
-                    : 'opacity-50 cursor-not-allowed bg-gray-300 border-transparent text-gray-500'
+                    ? "bg-amber-600 hover:bg-amber-700 border-amber-600 text-white"
+                    : "opacity-50 cursor-not-allowed bg-gray-300 border-transparent text-gray-500"
                 }`}
               >
                 ডাউনলোড নিশ্চিত করুন
@@ -849,8 +1066,8 @@ export default function Import() {
           setForm={setAddModal}
           active={addActive}
           onClose={() => {
-            setAddModal(null)
-            setAddError('')
+            setAddModal(null);
+            setAddError("");
           }}
           onSave={handleManualSave}
           error={addError}
@@ -858,5 +1075,5 @@ export default function Import() {
         />
       )}
     </section>
-  )
+  );
 }

@@ -43,7 +43,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^9.15.0",
-    "@playwright/test": "^1.61.1",
+    "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
@@ -70,7 +70,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yusufdupsc1/students-tracker.git"
+    "url": "git+https://github.com/yusufdupsc1/students-tracker.git"
   },
   "license": "MIT",
   "keywords": [
@@ -84,5 +84,15 @@
     "vite",
     "dexie",
     "tailwindcss"
-  ]
+  ],
+  "bugs": {
+    "url": "https://github.com/yusufdupsc1/students-tracker/issues"
+  },
+  "homepage": "https://github.com/yusufdupsc1/students-tracker#readme",
+  "main": "eslint.config.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "author": ""
 }

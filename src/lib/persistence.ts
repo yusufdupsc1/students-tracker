@@ -3,77 +3,90 @@
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     if (!navigator.storage?.persist) {
-      console.warn('[Storage] navigator.storage.persist not available (non-secure context or old browser)')
-      return false
+      console.warn(
+        "[Storage] navigator.storage.persist not available (non-secure context or old browser)",
+      );
+      return false;
     }
     if (await navigator.storage.persisted()) {
-      console.log('[Storage] Persistent storage already granted ✓')
-      return true
+      console.log("[Storage] Persistent storage already granted ✓");
+      return true;
     }
-    const granted = await navigator.storage.persist()
-    console.log(`[Storage] Persistent storage ${granted ? 'granted ✓' : 'denied — data may be evicted under pressure'}`)
+    const granted = await navigator.storage.persist();
+    console.log(
+      `[Storage] Persistent storage ${granted ? "granted ✓" : "denied — data may be evicted under pressure"}`,
+    );
     if (!granted) {
       // Try to show a subtle hint in console for debugging
-      console.warn('[Storage] Tip: User interaction may be required for persistence in some browsers. Data is still saved in IndexedDB but may be cleared under storage pressure.')
+      console.warn(
+        "[Storage] Tip: User interaction may be required for persistence in some browsers. Data is still saved in IndexedDB but may be cleared under storage pressure.",
+      );
     }
-    return granted
+    return granted;
   } catch (e) {
-    console.warn('[Storage] persist() failed', e)
-    return false
+    console.warn("[Storage] persist() failed", e);
+    return false;
   }
 }
 
 export async function storageStatus(): Promise<{
-  usage: number
-  quota: number
-  persisted: boolean
-  usagePercent: number
+  usage: number;
+  quota: number;
+  persisted: boolean;
+  usagePercent: number;
 } | null> {
   try {
-    if (!navigator.storage?.estimate) return null
-    const est = await navigator.storage.estimate()
-    const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false
-    const usage = est.usage ?? 0
-    const quota = est.quota ?? 0
-    const usagePercent = quota ? Math.round((usage / quota) * 100) : 0
-    return { usage, quota, persisted, usagePercent }
+    if (!navigator.storage?.estimate) return null;
+    const est = await navigator.storage.estimate();
+    const persisted = navigator.storage.persisted
+      ? await navigator.storage.persisted()
+      : false;
+    const usage = est.usage ?? 0;
+    const quota = est.quota ?? 0;
+    const usagePercent = quota ? Math.round((usage / quota) * 100) : 0;
+    return { usage, quota, persisted, usagePercent };
   } catch {
-    return null
+    return null;
   }
 }
 
 // Check if IndexedDB is available and working
-export async function checkIndexedDBHealth(): Promise<{ available: boolean; error?: string }> {
+export async function checkIndexedDBHealth(): Promise<{
+  available: boolean;
+  error?: string;
+}> {
   try {
-    if (!('indexedDB' in window)) {
-      return { available: false, error: 'IndexedDB not available' }
+    if (!("indexedDB" in window)) {
+      return { available: false, error: "IndexedDB not available" };
     }
     // Try to open a test DB. The SAME name must be used for cleanup —
     // a previous version called Date.now() twice, leaking one empty
     // `health-check-*` database on every single app load.
-    const name = 'health-check-' + Date.now()
-    const test = window.indexedDB.open(name, 1)
+    const name = "health-check-" + Date.now();
+    const test = window.indexedDB.open(name, 1);
     await new Promise<void>((resolve, reject) => {
       test.onsuccess = () => {
-        test.result.close()
-        window.indexedDB.deleteDatabase(name)
-        resolve()
-      }
-      test.onerror = () => reject(test.error)
-      test.onblocked = () => reject(new Error('blocked'))
-    })
-    return { available: true }
+        test.result.close();
+        window.indexedDB.deleteDatabase(name);
+        resolve();
+      };
+      test.onerror = () => reject(test.error);
+      test.onblocked = () => reject(new Error("blocked"));
+    });
+    return { available: true };
   } catch (e) {
-    return { available: false, error: (e as Error).message }
+    return { available: false, error: (e as Error).message };
   }
 }
 
 // Estimate remaining storage and warn if low
 export async function getStorageWarning(): Promise<string | null> {
-  const status = await storageStatus()
-  if (!status) return null
-  if (status.usagePercent > 90) return `স্টোরেজ প্রায় পূর্ণ (${status.usagePercent}%) — ব্যাকআপ নিন`
-  if (status.usagePercent > 80) return `স্টোরেজ ${status.usagePercent}% ব্যবহৃত`
-  if (!status.persisted) return 'স্থায়ী স্টোরেজ অনুমোদিত নয় — ব্রাউজার চাপের সময় ডেটা মুছতে পারে'
-  return null
+  const status = await storageStatus();
+  if (!status) return null;
+  if (status.usagePercent > 90)
+    return `স্টোরেজ প্রায় পূর্ণ (${status.usagePercent}%) — ব্যাকআপ নিন`;
+  if (status.usagePercent > 80) return `স্টোরেজ ${status.usagePercent}% ব্যবহৃত`;
+  if (!status.persisted)
+    return "স্থায়ী স্টোরেজ অনুমোদিত নয় — ব্রাউজার চাপের সময় ডেটা মুছতে পারে";
+  return null;
 }

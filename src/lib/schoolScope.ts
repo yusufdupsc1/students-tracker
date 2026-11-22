@@ -15,14 +15,16 @@
  *    versions that missed the stamp.
  */
 
-import { db } from '../db/schema'
+import { db } from "../db/schema";
 
-export const SCHOOL_ID = 'school'
+export const SCHOOL_ID = "school";
 
 /** Add the local school id to rows that don't have one (mutates nothing, returns new array). */
-export function stampSchoolId<T extends { schoolId?: string }>(rows: T[] | undefined | null): T[] {
-  if (!rows) return []
-  return rows.map((r) => (r.schoolId ? r : { ...r, schoolId: SCHOOL_ID }))
+export function stampSchoolId<T extends { schoolId?: string }>(
+  rows: T[] | undefined | null,
+): T[] {
+  if (!rows) return [];
+  return rows.map((r) => (r.schoolId ? r : { ...r, schoolId: SCHOOL_ID }));
 }
 
 /**
@@ -31,30 +33,46 @@ export function stampSchoolId<T extends { schoolId?: string }>(rows: T[] | undef
  * startup (no-op when everything is already stamped).
  */
 export async function normalizeSchoolId(): Promise<number> {
-  let fixed = 0
-  await db.transaction('rw', db.gradingScale, db.classes, db.students, db.mtrRecords, async () => {
-    // Grading scale is keyed by minPercent; the rest are keyed by id.
-    const missingScale = await db.gradingScale.filter((r) => !r.schoolId).toArray()
-    for (const row of missingScale) {
-      await db.gradingScale.update(row.minPercent, { schoolId: SCHOOL_ID })
-      fixed++
-    }
-    const missingClasses = await db.classes.filter((r) => !r.schoolId).toArray()
-    for (const row of missingClasses) {
-      await db.classes.update(row.id, { schoolId: SCHOOL_ID })
-      fixed++
-    }
-    const missingStudents = await db.students.filter((r) => !r.schoolId).toArray()
-    for (const row of missingStudents) {
-      await db.students.update(row.id, { schoolId: SCHOOL_ID })
-      fixed++
-    }
-    const missingMtr = await db.mtrRecords.filter((r) => !r.schoolId).toArray()
-    for (const row of missingMtr) {
-      await db.mtrRecords.update(row.id, { schoolId: SCHOOL_ID })
-      fixed++
-    }
-  })
-  if (fixed > 0) console.log(`[SchoolScope] Healed ${fixed} row(s) missing schoolId ✓`)
-  return fixed
+  let fixed = 0;
+  await db.transaction(
+    "rw",
+    db.gradingScale,
+    db.classes,
+    db.students,
+    db.mtrRecords,
+    async () => {
+      // Grading scale is keyed by minPercent; the rest are keyed by id.
+      const missingScale = await db.gradingScale
+        .filter((r) => !r.schoolId)
+        .toArray();
+      for (const row of missingScale) {
+        await db.gradingScale.update(row.minPercent, { schoolId: SCHOOL_ID });
+        fixed++;
+      }
+      const missingClasses = await db.classes
+        .filter((r) => !r.schoolId)
+        .toArray();
+      for (const row of missingClasses) {
+        await db.classes.update(row.id, { schoolId: SCHOOL_ID });
+        fixed++;
+      }
+      const missingStudents = await db.students
+        .filter((r) => !r.schoolId)
+        .toArray();
+      for (const row of missingStudents) {
+        await db.students.update(row.id, { schoolId: SCHOOL_ID });
+        fixed++;
+      }
+      const missingMtr = await db.mtrRecords
+        .filter((r) => !r.schoolId)
+        .toArray();
+      for (const row of missingMtr) {
+        await db.mtrRecords.update(row.id, { schoolId: SCHOOL_ID });
+        fixed++;
+      }
+    },
+  );
+  if (fixed > 0)
+    console.log(`[SchoolScope] Healed ${fixed} row(s) missing schoolId ✓`);
+  return fixed;
 }

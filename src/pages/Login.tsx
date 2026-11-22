@@ -1,41 +1,48 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { AppLogo } from '../components/AppLogo'
-import { AlertCircleIcon } from '../components/Icons'
-import { sanitizeReturnUrl } from '../lib/navigation'
+import { useState } from "react";
+import {
+  Link,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { AppLogo } from "../components/AppLogo";
+import { AlertCircleIcon } from "../components/Icons";
+import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPass, setShowPass] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const { signIn } = useAuth()
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const location = useLocation()
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
 
-  const rawReturn = searchParams.get('returnTo') || searchParams.get('next')
-  const stateFrom = (location.state as any)?.from
-  const statePath = stateFrom ? (stateFrom.pathname + (stateFrom.search || '') + (stateFrom.hash || '')) : undefined
-  const destination = sanitizeReturnUrl(rawReturn || statePath, '/app')
+  const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
+  const stateFrom = (location.state as any)?.from;
+  const statePath = stateFrom
+    ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
+    : undefined;
+  const destination = sanitizeReturnUrl(rawReturn || statePath, "/app");
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+    e.preventDefault();
     if (!email.trim() || !password) {
-      setError('ইমেইল ও পাসওয়ার্ড দিন')
-      return
+      setError("ইমেইল ও পাসওয়ার্ড দিন");
+      return;
     }
-    setError('')
-    setBusy(true)
-    const { error } = await signIn(email, password)
+    setError("");
+    setBusy(true);
+    const { error } = await signIn(email, password);
     if (error) {
-      setError(error.message || 'লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।')
+      setError(error.message || "লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।");
     } else {
-      navigate(destination, { replace: true })
+      navigate(destination, { replace: true });
     }
-    setBusy(false)
+    setBusy(false);
   }
 
   return (
@@ -53,11 +60,18 @@ export default function Login() {
           </div>
 
           <div className="bg-white rounded-[1.5rem] border border-gray-200 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">স্বাগতম</h1>
-            <p className="text-sm text-slate-700 mt-2">আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন</p>
+            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">
+              স্বাগতম
+            </h1>
+            <p className="text-sm text-slate-700 mt-2">
+              আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন
+            </p>
 
             {error && (
-              <div role="alert" className="mt-6 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-sm px-4 py-3 flex items-center gap-2.5">
+              <div
+                role="alert"
+                className="mt-6 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-sm px-4 py-3 flex items-center gap-2.5"
+              >
                 <AlertCircleIcon size={16} className="text-red-700 shrink-0" />
                 <span className="font-medium">{error}</span>
               </div>
@@ -65,7 +79,10 @@ export default function Login() {
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label htmlFor="login-email" className="block text-sm font-semibold text-gray-800 mb-1.5">
+                <label
+                  htmlFor="login-email"
+                  className="block text-sm font-semibold text-gray-800 mb-1.5"
+                >
                   ইমেইল
                 </label>
                 <input
@@ -80,13 +97,16 @@ export default function Login() {
                 />
               </div>
               <div>
-                <label htmlFor="login-password" className="block text-sm font-semibold text-gray-800 mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-sm font-semibold text-gray-800 mb-1.5"
+                >
                   পাসওয়ার্ড
                 </label>
                 <div className="relative">
                   <input
                     id="login-password"
-                    type={showPass ? 'text' : 'password'}
+                    type={showPass ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -97,20 +117,39 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    aria-label={showPass ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    aria-label={showPass ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-700 text-xs font-semibold"
                   >
-                    {showPass ? 'লুকান' : 'দেখুন'}
+                    {showPass ? "লুকান" : "দেখুন"}
                   </button>
                 </div>
               </div>
 
-              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3.5 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10">
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3.5 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10"
+              >
                 {busy ? (
                   <>
-                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    <svg
+                      className="animate-spin h-4 w-4 text-white"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                      />
                     </svg>
                     <span>লগইন হচ্ছে…</span>
                   </>
@@ -127,9 +166,9 @@ export default function Login() {
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-700">
-              অ্যাকাউন্ট নেই?{' '}
+              অ্যাকাউন্ট নেই?{" "}
               <Link
-                to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ''}`}
+                to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
                 className="font-bold text-gray-950 underline hover:text-bd-green-800"
               >
                 সাইন আপ করুন
@@ -138,7 +177,9 @@ export default function Login() {
           </div>
 
           <p className="mt-6 text-center text-xs text-slate-700 font-medium">
-            সব ডেটা আপনার ব্রাউজারে — <span className="font-bold text-gray-900">IndexedDB</span> • অফলাইন PWA
+            সব ডেটা আপনার ব্রাউজারে —{" "}
+            <span className="font-bold text-gray-900">IndexedDB</span> • অফলাইন
+            PWA
           </p>
         </div>
       </main>
@@ -151,16 +192,20 @@ export default function Login() {
         <div className="relative flex flex-col justify-center p-12 max-w-xl">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium w-fit">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            ১-১২ ক্লাস • ১০০% অফলাইন
+            ১-৫ ক্লাস • ১০০% অফলাইন
           </div>
           <h2 className="text-4xl font-heading font-bold tracking-tight mt-6 leading-tight">
-            স্কুল ম্যানেজমেন্ট<br />
+            স্কুল ম্যানেজমেন্ট
+            <br />
             <span className="text-emerald-200">সহজ, দ্রুত, নির্ভরযোগ্য</span>
           </h2>
-          <p className="text-white/70 mt-4 leading-relaxed">হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। Excel/CSV/JSON থেকে ইমপোর্ট, এক ক্লিকে প্রিন্ট।</p>
+          <p className="text-white/70 mt-4 leading-relaxed">
+            হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। Excel/CSV/JSON থেকে
+            ইমপোর্ট, এক ক্লিকে প্রিন্ট।
+          </p>
           <div className="mt-8 grid grid-cols-3 gap-3 text-center">
             <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-              <div className="text-xl font-bold">১২</div>
+              <div className="text-xl font-bold">৫</div>
               <div className="text-xs text-white/70">ক্লাস</div>
             </div>
             <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
@@ -175,5 +220,5 @@ export default function Login() {
         </div>
       </div>
     </div>
-  )
+  );
 }

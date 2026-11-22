@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from "vitest";
 import {
   getActiveSubjects,
   getStudentTermMarks,
@@ -11,347 +11,423 @@ import {
   calculateAnnualSummary,
   calculateAnnualMeritRank,
   generateAutoRemarks,
-  generateWhatsAppMessage
-} from './calculations'
-import type { Student, ClassConfig, GradingScaleRow } from '../types'
+  generateWhatsAppMessage,
+} from "./calculations";
+import type { Student, ClassConfig, GradingScaleRow } from "../types";
 
 const SCALE: GradingScaleRow[] = [
-  { schoolId: 'test', minPercent: 0, gpa: 0, grade: 'F', remark: 'উন্নতির জন্য' },
-  { schoolId: 'test', minPercent: 33, gpa: 1, grade: 'D', remark: 'আরও অনুশীলন' },
-  { schoolId: 'test', minPercent: 40, gpa: 2, grade: 'C', remark: 'সন্তোষজনক' },
-  { schoolId: 'test', minPercent: 50, gpa: 3, grade: 'B', remark: 'ভালো' },
-  { schoolId: 'test', minPercent: 80, gpa: 5, grade: 'A+', remark: 'অসাধারণ' }
-]
+  { schoolId: "test", minPercent: 0, gpa: 0, grade: "F", remark: "উন্নতির জন্য" },
+  {
+    schoolId: "test",
+    minPercent: 33,
+    gpa: 1,
+    grade: "D",
+    remark: "আরও অনুশীলন",
+  },
+  { schoolId: "test", minPercent: 40, gpa: 2, grade: "C", remark: "সন্তোষজনক" },
+  { schoolId: "test", minPercent: 50, gpa: 3, grade: "B", remark: "ভালো" },
+  { schoolId: "test", minPercent: 80, gpa: 5, grade: "A+", remark: "অসাধারণ" },
+];
 
 function subject(id: string, name: string, fullMarks: number) {
-  return { id, name, fullMarks }
+  return { id, name, fullMarks };
 }
 
-function classConfig(subjects: { name: string; fullMarks: number }[]): ClassConfig {
-  return { schoolId: 'test', id: 1, name: 'প্রথম', subjects: subjects.map((s) => subject(s.name, s.name, s.fullMarks)) }
+function classConfig(
+  subjects: { name: string; fullMarks: number }[],
+): ClassConfig {
+  return {
+    schoolId: "test",
+    id: 1,
+    name: "প্রথম",
+    subjects: subjects.map((s) => subject(s.name, s.name, s.fullMarks)),
+  };
 }
 
 function student(roll: number, marks: Record<string, number | null>): Student {
-  return { schoolId: 'test', id: `1_${roll}`, classId: 1, roll, name: `S${roll}`, marks }
+  return {
+    schoolId: "test",
+    id: `1_${roll}`,
+    classId: 1,
+    roll,
+    name: `S${roll}`,
+    marks,
+  };
 }
 
-describe('getActiveSubjects', () => {
-  it('excludes slots whose fullMarks is 0', () => {
+describe("getActiveSubjects", () => {
+  it("excludes slots whose fullMarks is 0", () => {
     const cc = classConfig([
-      { name: 'বাংলা', fullMarks: 50 },
-      { name: 'English', fullMarks: 0 },
-      { name: 'গণিত', fullMarks: 50 }
-    ])
-    expect(getActiveSubjects(cc).map((s) => s.name)).toEqual(['বাংলা', 'গণিত'])
-  })
-})
+      { name: "বাংলা", fullMarks: 50 },
+      { name: "English", fullMarks: 0 },
+      { name: "গণিত", fullMarks: 50 },
+    ]);
+    expect(getActiveSubjects(cc).map((s) => s.name)).toEqual(["বাংলা", "গণিত"]);
+  });
+});
 
-describe('calculateTotal', () => {
+describe("calculateTotal", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'English', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
-  it('sums only entered marks, skipping blank (null is NOT 0)', () => {
-    const s = student(1, { বাংলা: 50, English: null, গণিত: 40 })
-    expect(calculateTotal(s, cc)).toBe(90)
-  })
-  it('counts an explicit 0 as a real mark', () => {
-    const s = student(2, { বাংলা: 0, English: 10, গণিত: 20 })
-    expect(calculateTotal(s, cc)).toBe(30)
-  })
-})
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
+  it("sums only entered marks, skipping blank (null is NOT 0)", () => {
+    const s = student(1, { বাংলা: 50, English: null, গণিত: 40 });
+    expect(calculateTotal(s, cc)).toBe(90);
+  });
+  it("counts an explicit 0 as a real mark", () => {
+    const s = student(2, { বাংলা: 0, English: 10, গণিত: 20 });
+    expect(calculateTotal(s, cc)).toBe(30);
+  });
+});
 
-describe('calculateAverage', () => {
+describe("calculateAverage", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'English', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
-  it('uses the FULL denominator even when some marks are blank (trap #1)', () => {
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
+  it("uses the FULL denominator even when some marks are blank (trap #1)", () => {
     // 50 obtained of 150 full = 33.33%, NOT 50/50 = 100%.
-    const s = student(1, { বাংলা: 50, English: null, গণিত: null })
-    expect(calculateAverage(s, cc)).toBeCloseTo(33.3333, 3)
-  })
-  it('computes a plain average when all marks present', () => {
-    const s = student(2, { বাংলা: 40, English: 35, গণিত: 45 })
-    expect(calculateAverage(s, cc)).toBeCloseTo((120 / 150) * 100, 3)
-  })
-})
+    const s = student(1, { বাংলা: 50, English: null, গণিত: null });
+    expect(calculateAverage(s, cc)).toBeCloseTo(33.3333, 3);
+  });
+  it("computes a plain average when all marks present", () => {
+    const s = student(2, { বাংলা: 40, English: 35, গণিত: 45 });
+    expect(calculateAverage(s, cc)).toBeCloseTo((120 / 150) * 100, 3);
+  });
+});
 
-describe('lookupGpaAndGrade', () => {
-  it('maps ascending boundaries (VLOOKUP TRUE)', () => {
-    expect(lookupGpaAndGrade(0, SCALE).grade).toBe('F')
-    expect(lookupGpaAndGrade(33, SCALE).grade).toBe('D')
-    expect(lookupGpaAndGrade(80, SCALE).grade).toBe('A+')
-    expect(lookupGpaAndGrade(95, SCALE).grade).toBe('A+')
-    expect(lookupGpaAndGrade(79.9, SCALE).grade).toBe('B')
-  })
-})
+describe("lookupGpaAndGrade", () => {
+  it("maps ascending boundaries (VLOOKUP TRUE)", () => {
+    expect(lookupGpaAndGrade(0, SCALE).grade).toBe("F");
+    expect(lookupGpaAndGrade(33, SCALE).grade).toBe("D");
+    expect(lookupGpaAndGrade(80, SCALE).grade).toBe("A+");
+    expect(lookupGpaAndGrade(95, SCALE).grade).toBe("A+");
+    expect(lookupGpaAndGrade(79.9, SCALE).grade).toBe("B");
+  });
+});
 
-describe('passThreshold', () => {
-  it('derives the lowest non-F boundary from the scale', () => {
-    expect(passThreshold(SCALE)).toBe(33)
-  })
-  it('falls back to 33 only when the scale has no non-F row', () => {
-    expect(passThreshold([{ schoolId: 'test', minPercent: 0, gpa: 0, grade: 'F', remark: '' }])).toBe(33)
-  })
-})
+describe("passThreshold", () => {
+  it("derives the lowest non-F boundary from the scale", () => {
+    expect(passThreshold(SCALE)).toBe(33);
+  });
+  it("falls back to 33 only when the scale has no non-F row", () => {
+    expect(
+      passThreshold([
+        { schoolId: "test", minPercent: 0, gpa: 0, grade: "F", remark: "" },
+      ]),
+    ).toBe(33);
+  });
+});
 
-describe('calculateResult', () => {
+describe("calculateResult", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'English', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
-  it('returns Incomplete when any active subject is blank (never Fail)', () => {
-    const s = student(1, { বাংলা: 50, English: 50, গণিত: null })
-    expect(calculateResult(s, cc, SCALE)).toBe('Incomplete')
-  })
-  it('returns Pass when every subject is at/above threshold', () => {
-    const s = student(2, { বাংলা: 40, English: 35, গণিত: 45 })
-    expect(calculateResult(s, cc, SCALE)).toBe('Pass')
-  })
-  it('returns Fail when a subject is below threshold', () => {
-    const s = student(3, { বাংলা: 10, English: 45, গণিত: 45 })
-    expect(calculateResult(s, cc, SCALE)).toBe('Fail')
-  })
-})
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
+  it("returns Incomplete when any active subject is blank (never Fail)", () => {
+    const s = student(1, { বাংলা: 50, English: 50, গণিত: null });
+    expect(calculateResult(s, cc, SCALE)).toBe("Incomplete");
+  });
+  it("returns Pass when every subject is at/above threshold", () => {
+    const s = student(2, { বাংলা: 40, English: 35, গণিত: 45 });
+    expect(calculateResult(s, cc, SCALE)).toBe("Pass");
+  });
+  it("returns Fail when a subject is below threshold", () => {
+    const s = student(3, { বাংলা: 10, English: 45, গণিত: 45 });
+    expect(calculateResult(s, cc, SCALE)).toBe("Fail");
+  });
+});
 
-describe('calculateMeritRank', () => {
+describe("calculateMeritRank", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'English', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
-describe('lookupGpaAndGrade (defensive)', () => {
-  it('returns a safe fallback (no crash) for an empty grading scale', () => {
-    const r = lookupGpaAndGrade(50, [])
-    expect(r.gpa).toBe(0)
-    expect(r.grade).toBe('\u2014')
-    expect(r.remark).toBe('')
-  })
-})
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
+  describe("lookupGpaAndGrade (defensive)", () => {
+    it("returns a safe fallback (no crash) for an empty grading scale", () => {
+      const r = lookupGpaAndGrade(50, []);
+      expect(r.gpa).toBe(0);
+      expect(r.grade).toBe("\u2014");
+      expect(r.remark).toBe("");
+    });
+  });
 
-  it('ranks by total descending with competition ties', () => {
+  it("ranks by total descending with competition ties", () => {
     const list = [
       student(1, { বাংলা: 50, English: 50, গণিত: 50 }), // 150
       student(2, { বাংলা: 40, English: 40, গণিত: 40 }), // 120
       student(3, { বাংলা: 0, English: 0, গণিত: 0 }), // 0
-      student(4, { বাংলা: 40, English: 40, গণিত: 40 }) // 120 (tie with roll 2)
-    ]
-    const ranks = calculateMeritRank(list, cc)
-    expect(ranks['1_1']).toBe(1)
-    expect(ranks['1_2']).toBe(2)
-    expect(ranks['1_4']).toBe(2) // tie shares rank 2
-    expect(ranks['1_3']).toBe(4)
-  })
-})
+      student(4, { বাংলা: 40, English: 40, গণিত: 40 }), // 120 (tie with roll 2)
+    ];
+    const ranks = calculateMeritRank(list, cc);
+    expect(ranks["1_1"]).toBe(1);
+    expect(ranks["1_2"]).toBe(2);
+    expect(ranks["1_4"]).toBe(2); // tie shares rank 2
+    expect(ranks["1_3"]).toBe(4);
+  });
+});
 
-describe('calculateAnnualSummary', () => {
+describe("calculateAnnualSummary", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'English', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
 
-  it('computes weighted average across terms with Policy A fail check', () => {
+  it("computes weighted average across terms with Policy A fail check", () => {
     const s: Student = {
-      schoolId: 'test',
-      id: '1_1',
+      schoolId: "test",
+      id: "1_1",
       classId: 1,
       roll: 1,
-      name: 'Test Student',
+      name: "Test Student",
       marks: { বাংলা: 40, English: 40, গণিত: 40 }, // term1: 80%
       termMarks: {
         term1: { বাংলা: 40, English: 40, গণিত: 40 }, // 80%
         term2: { বাংলা: 50, English: 50, গণিত: 50 }, // 100%
-        term3: { বাংলা: null, English: null, গণিত: null } // Incomplete
-      }
-    }
+        term3: { বাংলা: null, English: null, গণিত: null }, // Incomplete
+      },
+    };
 
-    const summary = calculateAnnualSummary(s, cc, SCALE, { term1: 50, term2: 50, term3: 0 })
+    const summary = calculateAnnualSummary(s, cc, SCALE, {
+      term1: 50,
+      term2: 50,
+      term3: 0,
+    });
     // Weighted avg = (80 * 50 + 100 * 50) / 100 = 90%
-    expect(summary.weightedAvgPct).toBeCloseTo(90, 1)
-    expect(summary.grade).toBe('A+')
-    expect(summary.gpa).toBe(5)
-    expect(summary.result).toBe('Pass')
-  })
+    expect(summary.weightedAvgPct).toBeCloseTo(90, 1);
+    expect(summary.grade).toBe("A+");
+    expect(summary.gpa).toBe(5);
+    expect(summary.result).toBe("Pass");
+  });
 
-  it('enforces Policy A: fails annual if any active subject in a term failed', () => {
+  it("enforces Policy A: fails annual if any active subject in a term failed", () => {
     const s: Student = {
-      schoolId: 'test',
-      id: '1_2',
+      schoolId: "test",
+      id: "1_2",
       classId: 1,
       roll: 2,
-      name: 'Failing Student',
+      name: "Failing Student",
       marks: { বাংলা: 10, English: 40, গণিত: 40 }, // term1 বাংলা < 33% = Fail
       termMarks: {
         term1: { বাংলা: 10, English: 40, গণিত: 40 },
-        term2: { বাংলা: 50, English: 50, গণিত: 50 }
-      }
-    }
+        term2: { বাংলা: 50, English: 50, গণিত: 50 },
+      },
+    };
 
-    const summary = calculateAnnualSummary(s, cc, SCALE)
-    expect(summary.result).toBe('Fail')
-    expect(summary.grade).toBe('F')
-    expect(summary.gpa).toBe(0)
-  })
-})
+    const summary = calculateAnnualSummary(s, cc, SCALE);
+    expect(summary.result).toBe("Fail");
+    expect(summary.grade).toBe("F");
+    expect(summary.gpa).toBe(0);
+  });
+});
 
-describe('calculateAnnualMeritRank', () => {
+describe("calculateAnnualMeritRank", () => {
   const cc = classConfig([
-    { name: 'বাংলা', fullMarks: 50 },
-    { name: 'গণিত', fullMarks: 50 }
-  ])
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "গণিত", fullMarks: 50 },
+  ]);
 
-  it('ranks students correctly by annual weighted average', () => {
+  it("ranks students correctly by annual weighted average", () => {
     const s1: Student = {
-      schoolId: 'test',
-      id: '1_1',
+      schoolId: "test",
+      id: "1_1",
       classId: 1,
       roll: 1,
-      name: 'First',
+      name: "First",
       marks: {},
       termMarks: {
-        term1: { বাংলা: 45, গণিত: 45 } // 90%
-      }
-    }
+        term1: { বাংলা: 45, গণিত: 45 }, // 90%
+      },
+    };
     const s2: Student = {
-      schoolId: 'test',
-      id: '1_2',
+      schoolId: "test",
+      id: "1_2",
       classId: 1,
       roll: 2,
-      name: 'Second',
+      name: "Second",
       marks: {},
       termMarks: {
-        term1: { বাংলা: 35, গণিত: 35 } // 70%
-      }
-    }
+        term1: { বাংলা: 35, গণিত: 35 }, // 70%
+      },
+    };
 
-    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE)
-    expect(ranks['1_1']).toBe(1)
-    expect(ranks['1_2']).toBe(2)
-  })
-})
+    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE);
+    expect(ranks["1_1"]).toBe(1);
+    expect(ranks["1_2"]).toBe(2);
+  });
+});
 
-describe('generateAutoRemarks', () => {
-  it('generates appropriate remarks based on result, grade, and weakest subject', () => {
-    const passRemark = generateAutoRemarks({ grade: 'A+', gpa: 5, weakestSubject: 'বাংলা' })
-    expect(passRemark).toContain('মেধা')
+describe("generateAutoRemarks", () => {
+  it("generates appropriate remarks based on result, grade, and weakest subject", () => {
+    const passRemark = generateAutoRemarks({
+      grade: "A+",
+      gpa: 5,
+      weakestSubject: "বাংলা",
+    });
+    expect(passRemark).toContain("মেধা");
 
-    const failRemark = generateAutoRemarks({ grade: 'F', gpa: 0, weakestSubject: 'গণিত' })
-    expect(failRemark).toContain('গণিত')
-  })
-})
+    const failRemark = generateAutoRemarks({
+      grade: "F",
+      gpa: 0,
+      weakestSubject: "গণিত",
+    });
+    expect(failRemark).toContain("গণিত");
+  });
+});
 
-describe('generateWhatsAppMessage', () => {
-  it('formats Bangla SMS message accurately', () => {
+describe("generateWhatsAppMessage", () => {
+  it("formats Bangla SMS message accurately", () => {
     const s: Student = {
-      schoolId: 'test',
-      id: '1_1',
+      schoolId: "test",
+      id: "1_1",
       classId: 1,
       roll: 5,
-      name: 'আরিফুল ইসলাম',
-      marks: {}
-    }
+      name: "আরিফুল ইসলাম",
+      marks: {},
+    };
     const msg = generateWhatsAppMessage({
       student: s,
-      termTitle: '১ম প্রান্তিক',
+      termTitle: "১ম প্রান্তিক",
       total: 285,
       avgPct: 95.0,
       gpa: 5.0,
-      grade: 'A+',
-      merit: 1
-    })
+      grade: "A+",
+      merit: 1,
+    });
 
-    expect(msg).toContain('আরিফুল ইসলাম')
-    expect(msg).toContain('১ম প্রান্তিক')
-    expect(msg).toContain('জিপিএ (GPA): ৫.০০')
-    expect(msg).toContain('১তম')
-  })
-})
+    expect(msg).toContain("আরিফুল ইসলাম");
+    expect(msg).toContain("১ম প্রান্তিক");
+    expect(msg).toContain("জিপিএ (GPA): ৫.০০");
+    expect(msg).toContain("১তম");
+  });
+});
 
-describe('getStudentTermMarks', () => {
-  const base: Student = { schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: { বাংলা: 10, English: 20 } }
+describe("getStudentTermMarks", () => {
+  const base: Student = {
+    schoolId: "test",
+    id: "1_1",
+    classId: 1,
+    roll: 1,
+    name: "S",
+    marks: { বাংলা: 10, English: 20 },
+  };
 
-  it('term2/term3 take precedence over legacy marks', () => {
-    const s: Student = { ...base, termMarks: { term2: { বাংলা: 40, English: 40 } } }
-    expect(getStudentTermMarks(s, 'term2')).toEqual({ বাংলা: 40, English: 40 })
-    expect(getStudentTermMarks(s, 'term3')).toEqual({})
-  })
-
-  it('falls back to legacy marks for term1 when no termMarks', () => {
-    expect(getStudentTermMarks(base)).toEqual({ বাংলা: 10, English: 20 })
-    expect(getStudentTermMarks(base, 'term1')).toEqual({ বাংলা: 10, English: 20 })
-  })
-
-  it('returns empty object when nothing defined', () => {
-    expect(getStudentTermMarks({ ...base, marks: {}, termMarks: {} }, 'term2')).toEqual({})
-  })
-})
-
-describe('calculateAnnualSummary edge cases', () => {
-  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
-
-  it('all terms incomplete => Incomplete, termsCompleted 0', () => {
+  it("term2/term3 take precedence over legacy marks", () => {
     const s: Student = {
-      schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: {},
+      ...base,
+      termMarks: { term2: { বাংলা: 40, English: 40 } },
+    };
+    expect(getStudentTermMarks(s, "term2")).toEqual({ বাংলা: 40, English: 40 });
+    expect(getStudentTermMarks(s, "term3")).toEqual({});
+  });
+
+  it("falls back to legacy marks for term1 when no termMarks", () => {
+    expect(getStudentTermMarks(base)).toEqual({ বাংলা: 10, English: 20 });
+    expect(getStudentTermMarks(base, "term1")).toEqual({
+      বাংলা: 10,
+      English: 20,
+    });
+  });
+
+  it("returns empty object when nothing defined", () => {
+    expect(
+      getStudentTermMarks({ ...base, marks: {}, termMarks: {} }, "term2"),
+    ).toEqual({});
+  });
+});
+
+describe("calculateAnnualSummary edge cases", () => {
+  const cc = classConfig([
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+  ]);
+
+  it("all terms incomplete => Incomplete, termsCompleted 0", () => {
+    const s: Student = {
+      schoolId: "test",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "S",
+      marks: {},
       termMarks: {
         term1: { বাংলা: null, English: null },
         term2: { বাংলা: null, English: null },
         term3: { বাংলা: null, English: null },
       },
-    }
-    const summary = calculateAnnualSummary(s, cc, SCALE)
-    expect(summary.result).toBe('Incomplete')
-    expect(summary.termsCompleted).toBe(0)
-    expect(summary.weightedAvgPct).toBe(0)
-  })
+    };
+    const summary = calculateAnnualSummary(s, cc, SCALE);
+    expect(summary.result).toBe("Incomplete");
+    expect(summary.termsCompleted).toBe(0);
+    expect(summary.weightedAvgPct).toBe(0);
+  });
 
-  it('mixed complete/incomplete terms => weighted avg over completed terms only', () => {
+  it("mixed complete/incomplete terms => weighted avg over completed terms only", () => {
     const s: Student = {
-      schoolId: 'test', id: '1_1', classId: 1, roll: 1, name: 'S', marks: {},
+      schoolId: "test",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "S",
+      marks: {},
       termMarks: {
         term1: { বাংলা: 40, English: 40 }, // 80%
         term2: { বাংলা: null, English: null },
         term3: { বাংলা: 50, English: 50 }, // 100%
       },
-    }
-    const summary = calculateAnnualSummary(s, cc, SCALE)
-    expect(summary.termsCompleted).toBe(2)
-    expect(summary.weightedAvgPct).toBeCloseTo((80 * 34 + 100 * 33) / 67, 1)
-    expect(summary.result).toBe('Pass')
-  })
-})
+    };
+    const summary = calculateAnnualSummary(s, cc, SCALE);
+    expect(summary.termsCompleted).toBe(2);
+    expect(summary.weightedAvgPct).toBeCloseTo((80 * 34 + 100 * 33) / 67, 1);
+    expect(summary.result).toBe("Pass");
+  });
+});
 
-describe('calculateAnnualMeritRank attendance tie-break', () => {
-  const cc = classConfig([{ name: 'বাংলা', fullMarks: 50 }, { name: 'English', fullMarks: 50 }])
+describe("calculateAnnualMeritRank attendance tie-break", () => {
+  const cc = classConfig([
+    { name: "বাংলা", fullMarks: 50 },
+    { name: "English", fullMarks: 50 },
+  ]);
   const make = (roll: number, pct: number, attendance: number): Student => ({
-    schoolId: 'test', id: `1_${roll}`, classId: 1, roll, name: `S${roll}`, marks: {},
+    schoolId: "test",
+    id: `1_${roll}`,
+    classId: 1,
+    roll,
+    name: `S${roll}`,
+    marks: {},
     termMarks: { term1: { বাংলা: pct / 2, English: pct / 2 } },
     attendance,
-  })
+  });
 
-  it('ranks by weighted avg, ties broken by attendance descending', () => {
-    const s1 = make(1, 80, 90)
-    const s2 = make(2, 80, 100) // same avg, higher attendance -> sort first
-    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE)
+  it("ranks by weighted avg, ties broken by attendance descending", () => {
+    const s1 = make(1, 80, 90);
+    const s2 = make(2, 80, 100); // same avg, higher attendance -> sort first
+    const ranks = calculateAnnualMeritRank([s1, s2], cc, SCALE);
     // Competition ranking: same weightedAvgPct => same rank; attendance only affects sort order
-    expect(ranks['1_2']).toBe(1)
-    expect(ranks['1_1']).toBe(1)
-  })
-})
+    expect(ranks["1_2"]).toBe(1);
+    expect(ranks["1_1"]).toBe(1);
+  });
+});
 
-describe('generateAutoRemarks branches', () => {
-  it('covers A+ / A / B / C-D / F branches', () => {
-    expect(generateAutoRemarks({ grade: 'A+', gpa: 5 })).toContain('মেধা')
-    expect(generateAutoRemarks({ grade: 'A', gpa: 4.5, weakestSubject: 'বাংলা' })).toContain('বাংলা')
-    expect(generateAutoRemarks({ grade: 'B', gpa: 3.5 })).toContain('ভালো')
-    expect(generateAutoRemarks({ grade: 'C', gpa: 2, weakestSubject: 'গণিত' })).toContain('গণিত')
-    expect(generateAutoRemarks({ grade: 'D', gpa: 1 })).toContain('পাস')
-    expect(generateAutoRemarks({ grade: 'F', gpa: 0, weakestSubject: 'English' })).toContain('English')
-  })
-})
-
-
+describe("generateAutoRemarks branches", () => {
+  it("covers A+ / A / B / C-D / F branches", () => {
+    expect(generateAutoRemarks({ grade: "A+", gpa: 5 })).toContain("মেধা");
+    expect(
+      generateAutoRemarks({ grade: "A", gpa: 4.5, weakestSubject: "বাংলা" }),
+    ).toContain("বাংলা");
+    expect(generateAutoRemarks({ grade: "B", gpa: 3.5 })).toContain("ভালো");
+    expect(
+      generateAutoRemarks({ grade: "C", gpa: 2, weakestSubject: "গণিত" }),
+    ).toContain("গণিত");
+    expect(generateAutoRemarks({ grade: "D", gpa: 1 })).toContain("পাস");
+    expect(
+      generateAutoRemarks({ grade: "F", gpa: 0, weakestSubject: "English" }),
+    ).toContain("English");
+  });
+});

@@ -1,87 +1,94 @@
-import Dexie, { type Table } from 'dexie'
-import type { School, GradingScaleRow, ClassConfig, Student, MTRRecord, FLNPhaseRecord } from '../types'
+import Dexie, { type Table } from "dexie";
+import type {
+  School,
+  GradingScaleRow,
+  ClassConfig,
+  Student,
+  MTRRecord,
+  FLNPhaseRecord,
+} from "../types";
 
 export interface Snapshot {
-  id?: number
-  schoolId?: string
-  createdAt: string // ISO timestamp
-  reason: string // Bengali label shown in UI
-  json: string // serialized Backup
+  id?: number;
+  schoolId?: string;
+  createdAt: string; // ISO timestamp
+  reason: string; // Bengali label shown in UI
+  json: string; // serialized Backup
 }
 
 // Local auth user stored entirely in browser (no Supabase)
 export interface LocalUser {
-  id: string // UUID
-  email: string // lowercased, unique
-  fullName: string
-  passwordHash: string // SHA-256 hex
-  role: 'admin' | 'teacher' | 'viewer'
-  schoolId: string // FK → School.id
-  createdAt: string
-  updatedAt: string
+  id: string; // UUID
+  email: string; // lowercased, unique
+  fullName: string;
+  passwordHash: string; // SHA-256 hex
+  role: "admin" | "teacher" | "viewer";
+  schoolId: string; // FK → School.id
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface LocalSession {
-  id?: number
-  userId: string
-  email: string
-  createdAt: string
+  id?: number;
+  userId: string;
+  email: string;
+  createdAt: string;
 }
 
 export class AppDB extends Dexie {
-  school!: Table<School, string>
-  gradingScale!: Table<GradingScaleRow, number>
-  classes!: Table<ClassConfig, number>
-  students!: Table<Student, string>
-  mtrRecords!: Table<MTRRecord, string>
-  snapshots!: Table<Snapshot, number>
-  users!: Table<LocalUser, string>
-  flnPhases!: Table<FLNPhaseRecord, string>
+  school!: Table<School, string>;
+  gradingScale!: Table<GradingScaleRow, number>;
+  classes!: Table<ClassConfig, number>;
+  students!: Table<Student, string>;
+  mtrRecords!: Table<MTRRecord, string>;
+  snapshots!: Table<Snapshot, number>;
+  users!: Table<LocalUser, string>;
+  flnPhases!: Table<FLNPhaseRecord, string>;
 
   constructor() {
-    super('bejkhonda-school')
+    super("bejkhonda-school");
     this.version(1).stores({
       // Single row keyed by 'school'.
-      school: 'id',
+      school: "id",
       // One row per scale boundary; minPercent is the primary key.
-      gradingScale: 'minPercent',
+      gradingScale: "minPercent",
       // One row per class (id 1..5).
-      classes: 'id',
+      classes: "id",
       // Compound [classId+roll] is unique so a roll cannot repeat within a class.
-      students: 'id, classId, roll, &[classId+roll]',
+      students: "id, classId, roll, &[classId+roll]",
       // One competency record per student.
-      mtrRecords: 'id, classId, studentId'
-    })
+      mtrRecords: "id, classId, studentId",
+    });
     // Additive migration pattern: never mutate a shipped version(1) block.
     // Bump the version and add the new store alongside the existing ones.
     this.version(2).stores({
-      school: 'id',
-      gradingScale: 'minPercent',
-      classes: 'id',
-      students: 'id, classId, roll, &[classId+roll]',
-      mtrRecords: 'id, classId, studentId',
-      snapshots: '++id, createdAt'
-    })
+      school: "id",
+      gradingScale: "minPercent",
+      classes: "id",
+      students: "id, classId, roll, &[classId+roll]",
+      mtrRecords: "id, classId, studentId",
+      snapshots: "++id, createdAt",
+    });
     // Multi-tenancy: add schoolId to all tables for SaaS isolation.
     this.version(3).stores({
-      school: 'id',
-      gradingScale: 'schoolId, minPercent',
-      classes: 'schoolId, id',
-      students: 'schoolId, id, classId, roll, &[classId+roll]',
-      mtrRecords: 'schoolId, id, classId, studentId',
-      snapshots: '++id, schoolId, createdAt'
-    })
+      school: "id",
+      gradingScale: "schoolId, minPercent",
+      classes: "schoolId, id",
+      students: "schoolId, id, classId, roll, &[classId+roll]",
+      mtrRecords: "schoolId, id, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+    });
     // Local auth: in-browser lite DB, no external Supabase needed.
     // All data is created automatically when you open the site – persisted in IndexedDB.
     this.version(4).stores({
-      school: 'id',
-      gradingScale: 'schoolId, minPercent',
-      classes: 'schoolId, id',
-      students: 'schoolId, id, classId, roll, &[classId+roll]',
-      mtrRecords: 'schoolId, id, classId, studentId',
-      snapshots: '++id, schoolId, createdAt',
-      users: 'id, &email, schoolId'
-    })
+      school: "id",
+      gradingScale: "schoolId, minPercent",
+      classes: "schoolId, id",
+      students: "schoolId, id, classId, roll, &[classId+roll]",
+      mtrRecords: "schoolId, id, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+    });
     // v5 FIX (P0 data loss): versions 3-4 listed `schoolId` FIRST, which in
     // Dexie makes it the PRIMARY KEY. Since every row shares schoolId
     // 'school', each table collapsed to a single row — seeding 106 students
@@ -89,26 +96,26 @@ export class AppDB extends Dexie {
     // primary keys; schoolId stays as a secondary index for scoped queries.
     // (seedDatabase detects + heals databases corrupted by v3/v4.)
     this.version(5).stores({
-      school: 'id',
-      gradingScale: 'minPercent, schoolId',
-      classes: 'id, schoolId',
-      students: 'id, schoolId, classId, roll, &[classId+roll]',
-      mtrRecords: 'id, schoolId, classId, studentId',
-      snapshots: '++id, schoolId, createdAt',
-      users: 'id, &email, schoolId'
-    })
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+    });
     // v6: Multi-phase FLN Rubrics store for baseline, midline, endline tracking
     this.version(6).stores({
-      school: 'id',
-      gradingScale: 'minPercent, schoolId',
-      classes: 'id, schoolId',
-      students: 'id, schoolId, classId, roll, &[classId+roll]',
-      mtrRecords: 'id, schoolId, classId, studentId',
-      snapshots: '++id, schoolId, createdAt',
-      users: 'id, &email, schoolId',
-      flnPhases: 'id, schoolId, classId, studentId, phase, subject'
-    })
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+    });
   }
 }
 
-export const db = new AppDB()
+export const db = new AppDB();

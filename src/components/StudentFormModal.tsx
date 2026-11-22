@@ -1,84 +1,91 @@
-import { useEffect, useRef } from 'react'
-import type { Student, TermKey } from '../types'
-import { getStudentTermMarks } from '../lib/calculations'
-import { CloseIcon, CheckIcon, UserPlusIcon } from './Icons'
+import { useEffect, useRef } from "react";
+import type { Student, TermKey } from "../types";
+import { getStudentTermMarks } from "../lib/calculations";
+import { CloseIcon, CheckIcon, UserPlusIcon } from "./Icons";
 
 export type FormState = {
-  id: string | null
-  classId: number
-  roll: string
-  name: string
-  guardian: string
-  village: string
-  attendance: string
-  section: string
-  group: string
-  gender: string
-  dob: string
-  phone: string
-  bloodGroup: string
-  religion: string
-  address: string
-  marks: Record<string, string>
-}
+  id: string | null;
+  classId: number;
+  roll: string;
+  name: string;
+  guardian: string;
+  village: string;
+  attendance: string;
+  section: string;
+  group: string;
+  gender: string;
+  dob: string;
+  phone: string;
+  bloodGroup: string;
+  religion: string;
+  address: string;
+  marks: Record<string, string>;
+};
 
-export function emptyForm(classId: number, active: { name: string }[]): FormState {
-  const marks: Record<string, string> = {}
-  for (const s of active) marks[s.name] = ''
+export function emptyForm(
+  classId: number,
+  active: { name: string }[],
+): FormState {
+  const marks: Record<string, string> = {};
+  for (const s of active) marks[s.name] = "";
   return {
     id: null,
     classId,
-    roll: '',
-    name: '',
-    guardian: '',
-    village: '',
-    attendance: '',
-    section: '',
-    group: '',
-    gender: '',
-    dob: '',
-    phone: '',
-    bloodGroup: '',
-    religion: '',
-    address: '',
+    roll: "",
+    name: "",
+    guardian: "",
+    village: "",
+    attendance: "",
+    section: "",
+    group: "",
+    gender: "",
+    dob: "",
+    phone: "",
+    bloodGroup: "",
+    religion: "",
+    address: "",
     marks,
-  }
+  };
 }
 
-export function studentToForm(s: Student, active: { name: string }[], term?: TermKey): FormState {
-  const termMarks = getStudentTermMarks(s, term)
-  const marks: Record<string, string> = {}
+export function studentToForm(
+  s: Student,
+  active: { name: string }[],
+  term?: TermKey,
+): FormState {
+  const termMarks = getStudentTermMarks(s, term);
+  const marks: Record<string, string> = {};
   for (const sub of active) {
-    const m = termMarks[sub.name]
-    marks[sub.name] = m == null ? '' : String(m)
+    const m = termMarks[sub.name];
+    marks[sub.name] = m == null ? "" : String(m);
   }
   return {
     id: s.id,
     classId: s.classId,
     roll: String(s.roll),
     name: s.name,
-    guardian: s.guardian ?? '',
-    village: s.village ?? '',
-    attendance: s.attendance != null ? String(s.attendance) : '',
-    section: (s as any).section ?? '',
-    group: (s as any).group ?? '',
-    gender: (s as any).gender ?? '',
-    dob: (s as any).dob ?? '',
-    phone: (s as any).phone ?? '',
-    bloodGroup: (s as any).bloodGroup ?? '',
-    religion: (s as any).religion ?? '',
-    address: (s as any).address ?? '',
+    guardian: s.guardian ?? "",
+    village: s.village ?? "",
+    attendance: s.attendance != null ? String(s.attendance) : "",
+    section: (s as any).section ?? "",
+    group: (s as any).group ?? "",
+    gender: (s as any).gender ?? "",
+    dob: (s as any).dob ?? "",
+    phone: (s as any).phone ?? "",
+    bloodGroup: (s as any).bloodGroup ?? "",
+    religion: (s as any).religion ?? "",
+    address: (s as any).address ?? "",
     marks,
-  }
+  };
 }
 
 const inputClass =
-  'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs'
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs";
 
 const selectClass =
-  'mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs'
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs";
 
-const labelClass = 'text-xs font-semibold text-gray-700'
+const labelClass = "text-xs font-semibold text-gray-700";
 
 export function StudentFormModal({
   form,
@@ -89,78 +96,80 @@ export function StudentFormModal({
   error,
   classNames,
 }: {
-  form: FormState
-  setForm: (f: FormState) => void
-  active: { name: string; fullMarks: number }[]
-  onClose: () => void
-  onSave: () => void
-  error: string
-  classNames?: Record<number, string>
+  form: FormState;
+  setForm: (f: FormState) => void;
+  active: { name: string; fullMarks: number }[];
+  onClose: () => void;
+  onSave: () => void;
+  error: string;
+  classNames?: Record<number, string>;
 }) {
   const setMark = (name: string, value: string) =>
-    setForm({ ...form, marks: { ...form.marks, [name]: value } })
+    setForm({ ...form, marks: { ...form.marks, [name]: value } });
 
-  const modalRef = useRef<HTMLDivElement>(null)
+  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null
+    const previouslyFocused = document.activeElement as HTMLElement | null;
 
     // Focus first interactive element in modal
     const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
     if (focusable && focusable.length > 0) {
-      focusable[0].focus()
+      focusable[0].focus();
     }
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-        return
+      if (e.key === "Escape") {
+        onClose();
+        return;
       }
 
-      if (e.key === 'Tab' && modalRef.current) {
+      if (e.key === "Tab" && modalRef.current) {
         const elements = Array.from(
           modalRef.current.querySelectorAll<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-          )
-        ).filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null)
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (el) => !el.hasAttribute("disabled") && el.offsetParent !== null,
+        );
 
-        if (elements.length === 0) return
+        if (elements.length === 0) return;
 
-        const first = elements[0]
-        const last = elements[elements.length - 1]
+        const first = elements[0];
+        const last = elements[elements.length - 1];
 
         if (e.shiftKey) {
           if (document.activeElement === first) {
-            last.focus()
-            e.preventDefault()
+            last.focus();
+            e.preventDefault();
           }
         } else {
           if (document.activeElement === last) {
-            first.focus()
-            e.preventDefault()
+            first.focus();
+            e.preventDefault();
           }
         }
       }
-    }
+    };
 
-    window.addEventListener('keydown', onKey)
+    window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener('keydown', onKey)
-      previouslyFocused?.focus()
-    }
-  }, [onClose])
+      window.removeEventListener("keydown", onKey);
+      previouslyFocused?.focus();
+    };
+  }, [onClose]);
 
-  // Build dynamic class options from classNames prop or fallback 1-12
+  // Build dynamic class options from classNames prop
   const classOptions = classNames
     ? Object.keys(classNames)
         .map(Number)
         .filter((n) => n > 0 && Number.isInteger(n))
         .sort((a, b) => a - b)
-    : Array.from({ length: 12 }, (_, i) => i + 1)
+    : [1, 2, 3, 4, 5];
 
-  const classNameText = classNames?.[form.classId] ?? `শ্রেণি ${form.classId}`
+  const classNameText = classNames?.[form.classId] ?? `শ্রেণি ${form.classId}`;
 
   return (
     <div
@@ -180,11 +189,15 @@ export function StudentFormModal({
               <UserPlusIcon size={16} />
             </div>
             <div>
-              <h2 id="student-modal-title" className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug">
-                {form.id ? 'শিক্ষার্থী তথ্য সম্পাদনা' : 'নতুন শিক্ষার্থী নিবন্ধন'}
+              <h2
+                id="student-modal-title"
+                className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug"
+              >
+                {form.id ? "শিক্ষার্থী তথ্য সম্পাদনা" : "নতুন শিক্ষার্থী নিবন্ধন"}
               </h2>
               <p className="text-xs text-slate-700 font-medium">
-                {classNameText} {form.roll ? `• রোল: ${form.roll}` : ''} {form.name ? `(${form.name})` : ''}
+                {classNameText} {form.roll ? `• রোল: ${form.roll}` : ""}{" "}
+                {form.name ? `(${form.name})` : ""}
               </p>
             </div>
           </div>
@@ -217,7 +230,9 @@ export function StudentFormModal({
                 <span className={labelClass}>শ্রেণি *</span>
                 <select
                   value={String(form.classId)}
-                  onChange={(e) => setForm({ ...form, classId: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setForm({ ...form, classId: Number(e.target.value) })
+                  }
                   className={selectClass}
                 >
                   {classOptions.map((c) => (
@@ -245,7 +260,9 @@ export function StudentFormModal({
                 <span className={labelClass}>শাখা (Section)</span>
                 <select
                   value={form.section}
-                  onChange={(e) => setForm({ ...form, section: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, section: e.target.value })
+                  }
                   className={selectClass}
                 >
                   <option value="">— প্রযোজ্য নয় —</option>
@@ -308,7 +325,9 @@ export function StudentFormModal({
                 <span className={labelClass}>রক্তের গ্রুপ</span>
                 <select
                   value={form.bloodGroup}
-                  onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, bloodGroup: e.target.value })
+                  }
                   className={selectClass}
                 >
                   <option value="">— নির্বাচন করুন —</option>
@@ -330,7 +349,9 @@ export function StudentFormModal({
                 <span className={labelClass}>অভিভাবকের নাম</span>
                 <input
                   value={form.guardian}
-                  onChange={(e) => setForm({ ...form, guardian: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, guardian: e.target.value })
+                  }
                   className={inputClass}
                   placeholder="পিতা / মাতার নাম"
                 />
@@ -353,7 +374,9 @@ export function StudentFormModal({
                 <span className={labelClass}>গ্রাম / এলাকা</span>
                 <input
                   value={form.village}
-                  onChange={(e) => setForm({ ...form, village: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, village: e.target.value })
+                  }
                   className={inputClass}
                   placeholder="যেমন: বেজখণ্ড"
                 />
@@ -363,7 +386,9 @@ export function StudentFormModal({
                 <span className={labelClass}>ধর্ম</span>
                 <select
                   value={form.religion}
-                  onChange={(e) => setForm({ ...form, religion: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, religion: e.target.value })
+                  }
                   className={selectClass}
                 >
                   <option value="">— নির্বাচন করুন —</option>
@@ -383,7 +408,9 @@ export function StudentFormModal({
                   max={100}
                   inputMode="decimal"
                   value={form.attendance}
-                  onChange={(e) => setForm({ ...form, attendance: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, attendance: e.target.value })
+                  }
                   className={inputClass}
                   placeholder="যেমন: ৯৫"
                 />
@@ -396,7 +423,9 @@ export function StudentFormModal({
                 <span className={labelClass}>বাড়ি / পূর্ণ ঠিকানা</span>
                 <input
                   value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, address: e.target.value })
+                  }
                   className={inputClass}
                   placeholder="বাড়ি নং, রাস্তা, ডাকঘর"
                 />
@@ -438,16 +467,22 @@ export function StudentFormModal({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {active.map((s) => {
-                  const raw = form.marks[s.name]?.trim() ?? ''
-                  const m = raw === '' ? null : Number(raw)
-                  const pct = m == null || !Number.isFinite(m) ? null : (m / s.fullMarks) * 100
+                  const raw = form.marks[s.name]?.trim() ?? "";
+                  const m = raw === "" ? null : Number(raw);
+                  const pct =
+                    m == null || !Number.isFinite(m)
+                      ? null
+                      : (m / s.fullMarks) * 100;
                   return (
                     <div
                       key={s.name}
                       className="bg-white border border-gray-200 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
                     >
                       <div className="flex items-center justify-between mb-1.5">
-                        <label htmlFor={`subject-mark-${s.name}`} className="text-xs font-bold text-gray-800 cursor-pointer">
+                        <label
+                          htmlFor={`subject-mark-${s.name}`}
+                          className="text-xs font-bold text-gray-800 cursor-pointer"
+                        >
                           {s.name}
                         </label>
                         <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
@@ -471,10 +506,10 @@ export function StudentFormModal({
                           <span
                             className={`text-xs font-bold px-2 py-1 rounded-lg shrink-0 ${
                               pct >= 80
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                                 : pct >= 40
-                                ? 'bg-bd-green-50 text-bd-green-800 border border-bd-green-200'
-                                : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                  ? "bg-bd-green-50 text-bd-green-800 border border-bd-green-200"
+                                  : "bg-rose-50 text-rose-800 border border-rose-200"
                             }`}
                           >
                             {pct.toFixed(0)}%
@@ -482,7 +517,7 @@ export function StudentFormModal({
                         )}
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -507,5 +542,5 @@ export function StudentFormModal({
         </div>
       </div>
     </div>
-  )
+  );
 }

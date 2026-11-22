@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from "react-router-dom";
 import {
   AppLogo,
   DashboardIcon,
@@ -11,58 +11,58 @@ import {
   ShieldCheckIcon,
   ZapIcon,
   PrinterIcon,
-  CheckCircleIcon
-} from '../components/Icons'
+  CheckCircleIcon,
+} from "../components/Icons";
 
 const FEATURES = [
-  { 
-    title: 'ড্যাশবোর্ড ও ক্লাস্টার অ্যানালিটিক্স', 
-    desc: 'সম্পূর্ণ স্কুলের এক নজরে সারসংক্ষেপ — গড়, পাস রেট, A+ গণনা ও বিষয়ভিত্তিক বিশ্লেষণ।',
-    icon: <DashboardIcon size={22} className="text-emerald-700" />
+  {
+    title: "ড্যাশবোর্ড ও ক্লাস্টার অ্যানালিটিক্স",
+    desc: "সম্পূর্ণ স্কুলের এক নজরে সারসংক্ষেপ — গড়, পাস রেট, A+ গণনা ও বিষয়ভিত্তিক বিশ্লেষণ।",
+    icon: <DashboardIcon size={22} className="text-emerald-700" />,
   },
-  { 
-    title: 'স্কিল-গ্যাপ হিটম্যাপ ও ইন্টারভেনশন', 
-    desc: 'বাংলা ও গণিত মাইক্রো-দক্ষতার লাইভ হিটম্যাপ — ঝুঁকিপূর্ণ শিক্ষার্থী চিহ্নিতকরণ ও রিমিডিয়াল অ্যাকশন।',
-    icon: <SkillGapIcon size={22} className="text-amber-700" />
+  {
+    title: "স্কিল-গ্যাপ হিটম্যাপ ও ইন্টারভেনশন",
+    desc: "বাংলা ও গণিত মাইক্রো-দক্ষতার লাইভ হিটম্যাপ — ঝুঁকিপূর্ণ শিক্ষার্থী চিহ্নিতকরণ ও রিমিডিয়াল অ্যাকশন।",
+    icon: <SkillGapIcon size={22} className="text-amber-700" />,
   },
-  { 
-    title: 'ডেটা এন্ট্রি কনসোল ও ককপিট', 
-    desc: 'সব শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।',
-    icon: <DataEntryIcon size={22} className="text-purple-700" />
+  {
+    title: "ডেটা এন্ট্রি কনসোল ও ককপিট",
+    desc: "সব শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।",
+    icon: <DataEntryIcon size={22} className="text-purple-700" />,
   },
-  { 
-    title: 'বার্ষিক সমন্বিত ফলাফল কার্ড', 
-    desc: '৩ প্রান্তিকের সমন্বিত মেধা ও GPA — A4 রয়্যাল ফরম্যাটে প্রিন্ট-রেডি সার্টিফিকেট ও অভিভাবক বার্তা।',
-    icon: <ReportCardIcon size={22} className="text-blue-700" />
+  {
+    title: "বার্ষিক সমন্বিত ফলাফল কার্ড",
+    desc: "৩ প্রান্তিকের সমন্বিত মেধা ও GPA — A4 রয়্যাল ফরম্যাটে প্রিন্ট-রেডি সার্টিফিকেট ও অভিভাবক বার্তা।",
+    icon: <ReportCardIcon size={22} className="text-blue-700" />,
   },
-  { 
-    title: 'FLN ও MTR ট্র্যাকিং', 
-    desc: 'জাতীয় প্রাথমিক নির্দেশিকা অনুযায়ী বেইজলাইন, মিডলাইন ও এন্ডলাইন মূল্যায়নের অগ্রগতি ও সরকারি ফর্ম।',
-    icon: <ProgressIcon size={22} className="text-teal-700" />
+  {
+    title: "FLN ও MTR ট্র্যাকিং",
+    desc: "জাতীয় প্রাথমিক নির্দেশিকা অনুযায়ী বেইজলাইন, মিডলাইন ও এন্ডলাইন মূল্যায়নের অগ্রগতি ও সরকারি ফর্ম।",
+    icon: <ProgressIcon size={22} className="text-teal-700" />,
   },
-  { 
-    title: 'QR আইডি ও ডিজিটাল হাজিরা', 
-    desc: 'প্রতিটি শিক্ষার্থীর কিউআর কোড — দ্রুত স্ক্যান, ডিজিটাল আইডি কার্ড ও নিরাপদ অভিভাবক যোগাযোগ।',
-    icon: <QrIcon size={22} className="text-indigo-700" />
+  {
+    title: "QR আইডি ও ডিজিটাল হাজিরা",
+    desc: "প্রতিটি শিক্ষার্থীর কিউআর কোড — দ্রুত স্ক্যান, ডিজিটাল আইডি কার্ড ও নিরাপদ অভিভাবক যোগাযোগ।",
+    icon: <QrIcon size={22} className="text-indigo-700" />,
   },
-  { 
-    title: 'স্মার্ট মাল্টি-ফরম্যাট ইমপোর্ট', 
-    desc: 'Excel (.xlsx), CSV, JSON থেকে সরাসরি ডেটা আমদানি — ভ্যালিডেশন প্রিভিউ সহ, সব ক্লাস ১-১২।',
-    icon: <ImportIcon size={22} className="text-rose-700" />
+  {
+    title: "স্মার্ট মাল্টি-ফরম্যাট ইমপোর্ট",
+    desc: "Excel (.xlsx), CSV, JSON থেকে সরাসরি ডেটা আমদানি — ভ্যালিডেশন প্রিভিউ সহ, সব ক্লাস ১-৫।",
+    icon: <ImportIcon size={22} className="text-rose-700" />,
   },
-  { 
-    title: '১০০% অফলাইন PWA আর্কিটেকচার', 
-    desc: 'কোনো ইন্টারনেটের প্রয়োজন নেই — সমস্ত ডেটা লোকাল ব্রাউজার IndexedDB তে সম্পূর্ণ সুরক্ষিত।',
-    icon: <CheckCircleIcon size={22} className="text-emerald-700" />
-  }
-]
+  {
+    title: "১০০% অফলাইন PWA আর্কিটেকচার",
+    desc: "কোনো ইন্টারনেটের প্রয়োজন নেই — সমস্ত ডেটা লোকাল ব্রাউজার IndexedDB তে সম্পূর্ণ সুরক্ষিত।",
+    icon: <CheckCircleIcon size={22} className="text-emerald-700" />,
+  },
+];
 
 const STATS = [
-  { value: '১২', label: 'ক্লাস সাপোর্ট', sub: '১ম - ১২শ' },
-  { value: '১০০%', label: 'অফলাইন', sub: 'PWA' },
-  { value: '০৳', label: 'খরচ', sub: 'ওপেন সোর্স' },
-  { value: '∞', label: 'শিক্ষার্থী', sub: 'আনলিমিটেড' },
-]
+  { value: "৫", label: "ক্লাস সাপোর্ট", sub: "১ম - ৫ম" },
+  { value: "১০০%", label: "অফলাইন", sub: "PWA" },
+  { value: "০৳", label: "খরচ", sub: "ওপেন সোর্স" },
+  { value: "∞", label: "শিক্ষার্থী", sub: "আনলিমিটেড" },
+];
 
 export default function Landing() {
   return (
@@ -76,17 +76,29 @@ export default function Landing() {
           <div className="absolute -bottom-32 -left-32 w-[700px] h-[700px] bg-teal-600 rounded-full blur-[130px] opacity-15" />
         </div>
         {/* Subtle grid */}
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`, backgroundSize: '32px 32px' }} />
-        
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`,
+            backgroundSize: "32px 32px",
+          }}
+        />
+
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
           {/* Top bar */}
           <nav className="flex items-center justify-between py-6">
             <AppLogo size={42} theme="light" />
             <div className="hidden sm:flex items-center gap-2">
-              <Link to="/login" className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors">
+              <Link
+                to="/login"
+                className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors"
+              >
                 লগইন
               </Link>
-              <Link to="/signup" className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg">
+              <Link
+                to="/signup"
+                className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg"
+              >
                 শুরু করুন
               </Link>
             </div>
@@ -98,37 +110,60 @@ export default function Landing() {
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               ১০০% অফলাইন • কোনো সার্ভার লাগে না • PWA
             </div>
-            
+
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold tracking-tight text-white mb-6 leading-[1.05]">
-              স্কুলের রেজাল্ট<br />
-              <span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">এখন ডিজিটাল</span>
+              স্কুলের রেজাল্ট
+              <br />
+              <span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">
+                এখন ডিজিটাল
+              </span>
             </h1>
-            
+
             <p className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
-              প্রাথমিক থেকে উচ্চ মাধ্যমিক (১ম - ১২শ) — হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। 
+              প্রাথমিক থেকে উচ্চ মাধ্যমিক (১ম - ১২শ) — হাজিরা, নম্বর, ফলাফল কার্ড,
+              MTR — সব এক জায়গায়।
               <span className="text-white font-medium"> ইন্টারনেট ছাড়াই।</span>
             </p>
-            
+
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Link 
-                to="/signup" 
+              <Link
+                to="/signup"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
               >
                 বিনামূল্যে শুরু করুন
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 5l7 7-7 7"
+                  />
                 </svg>
               </Link>
             </div>
 
-            <p className="mt-6 text-sm text-white/60">কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি</p>
+            <p className="mt-6 text-sm text-white/60">
+              কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি
+            </p>
 
             {/* Stats bar — bento style */}
             <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
               {STATS.map((s) => (
-                <div key={s.label} className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 text-center">
-                  <div className="text-2xl font-heading font-bold text-white">{s.value}</div>
-                  <div className="text-sm font-medium text-white/90">{s.label}</div>
+                <div
+                  key={s.label}
+                  className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 text-center"
+                >
+                  <div className="text-2xl font-heading font-bold text-white">
+                    {s.value}
+                  </div>
+                  <div className="text-sm font-medium text-white/90">
+                    {s.label}
+                  </div>
                   <div className="text-xs text-white/60">{s.sub}</div>
                 </div>
               ))}
@@ -166,25 +201,35 @@ export default function Landing() {
       <section className="py-16 md:py-24 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 mb-4 tracking-tight">সবকিছু এক জায়গায়</h2>
-            <p className="text-gray-600">শিক্ষকদের জন্য ডিজাইন করা — জটিল নয়, দ্রুত, নির্ভরযোগ্য</p>
+            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 mb-4 tracking-tight">
+              সবকিছু এক জায়গায়
+            </h2>
+            <p className="text-gray-600">
+              শিক্ষকদের জন্য ডিজাইন করা — জটিল নয়, দ্রুত, নির্ভরযোগ্য
+            </p>
           </div>
-          
+
           <div className="grid md:grid-cols-3 gap-4">
             {FEATURES.map((f, i) => (
-              <div 
-                key={f.title} 
+              <div
+                key={f.title}
                 className={`group relative overflow-hidden rounded-3xl border bg-white p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 hover:-translate-y-1 ${
-                  i === 0 ? 'md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 border-emerald-100' : 
-                  i === 3 ? 'md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 border-amber-100' :
-                  'border-gray-100'
+                  i === 0
+                    ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 border-emerald-100"
+                    : i === 3
+                      ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 border-amber-100"
+                      : "border-gray-100"
                 }`}
               >
                 <div className="w-10 h-10 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
                   {f.icon}
                 </div>
-                <h3 className="text-lg font-heading font-semibold text-gray-900 mb-2">{f.title}</h3>
-                <p className="text-sm text-gray-600 leading-relaxed">{f.desc}</p>
+                <h3 className="text-lg font-heading font-semibold text-gray-900 mb-2">
+                  {f.title}
+                </h3>
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {f.desc}
+                </p>
               </div>
             ))}
           </div>
@@ -192,13 +237,24 @@ export default function Landing() {
           {/* Feature highlight bar */}
           <div className="mt-8 rounded-3xl bg-gray-900 text-white p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
-              <h3 className="font-heading font-semibold text-lg">.xlsx • .csv • .json — সব ফরম্যাট</h3>
-              <p className="text-sm text-gray-400 mt-1">যেকোনো ফাইল থেকে ইমপোর্ট, যেকোনো জায়গায় এক্সপোর্ট — হাতে লেখাও যোগ করা যায়</p>
+              <h3 className="font-heading font-semibold text-lg">
+                .xlsx • .csv • .json — সব ফরম্যাট
+              </h3>
+              <p className="text-sm text-gray-400 mt-1">
+                যেকোনো ফাইল থেকে ইমপোর্ট, যেকোনো জায়গায় এক্সপোর্ট — হাতে লেখাও যোগ
+                করা যায়
+              </p>
             </div>
             <div className="flex gap-2">
-              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">Excel</span>
-              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">CSV</span>
-              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">JSON</span>
+              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">
+                Excel
+              </span>
+              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">
+                CSV
+              </span>
+              <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">
+                JSON
+              </span>
             </div>
           </div>
         </div>
@@ -209,19 +265,31 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid md:grid-cols-3 gap-8">
             <div className="text-center">
-              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">১</div>
+              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
+                ১
+              </div>
               <h3 className="font-semibold text-gray-900">সাইন আপ করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">ইমেইল ও পাসওয়ার্ড — কোনো ভেরিফিকেশন ছাড়াই</p>
+              <p className="text-sm text-gray-600 mt-2">
+                ইমেইল ও পাসওয়ার্ড — কোনো ভেরিফিকেশন ছাড়াই
+              </p>
             </div>
             <div className="text-center">
-              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">২</div>
+              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
+                ২
+              </div>
               <h3 className="font-semibold text-gray-900">শিক্ষার্থী যোগ করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">হাতে লিখুন বা Excel/CSV থেকে ইমপোর্ট করুন</p>
+              <p className="text-sm text-gray-600 mt-2">
+                হাতে লিখুন বা Excel/CSV থেকে ইমপোর্ট করুন
+              </p>
             </div>
             <div className="text-center">
-              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">৩</div>
+              <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
+                ৩
+              </div>
               <h3 className="font-semibold text-gray-900">ফলাফল প্রিন্ট করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">এক ক্লিকে প্রিন্ট-রেডি কার্ড — অফলাইনেও</p>
+              <p className="text-sm text-gray-600 mt-2">
+                এক ক্লিকে প্রিন্ট-রেডি কার্ড — অফলাইনেও
+              </p>
             </div>
           </div>
         </div>
@@ -234,15 +302,34 @@ export default function Landing() {
             <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
             <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-400/20 rounded-full blur-3xl" />
             <div className="relative">
-              <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">আজই শুরু করুন</h2>
-              <p className="text-white/80 mb-8 max-w-xl mx-auto">বেজখণ্ড সহ ১০+ স্কুল ইতিমধ্যে ব্যবহার করছে — আপনি পরবর্তী</p>
-              <Link to="/signup" className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all">
+              <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">
+                আজই শুরু করুন
+              </h2>
+              <p className="text-white/80 mb-8 max-w-xl mx-auto">
+                বেজখণ্ড সহ ১০+ স্কুল ইতিমধ্যে ব্যবহার করছে — আপনি পরবর্তী
+              </p>
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all"
+              >
                 বিনামূল্যে অ্যাকাউন্ট তৈরি করুন
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 5l7 7-7 7"
+                  />
                 </svg>
               </Link>
-              <p className="mt-4 text-sm text-white/60">৫ সেকেন্ডে সেটআপ • ডেটা কখনো বাইরে যায় না</p>
+              <p className="mt-4 text-sm text-white/60">
+                ৫ সেকেন্ডে সেটআপ • ডেটা কখনো বাইরে যায় না
+              </p>
             </div>
           </div>
         </div>
@@ -251,16 +338,26 @@ export default function Landing() {
       {/* Footer — minimal, professional */}
       <footer className="border-t border-gray-100 py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} বেজখণ্ড স্কুল ট্র্যাকার — ওপেন সোর্স • MIT • অফলাইন PWA</p>
+          <p>
+            © {new Date().getFullYear()} বেজখণ্ড স্কুল ট্র্যাকার — ওপেন সোর্স • MIT •
+            অফলাইন PWA
+          </p>
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-2">
               <span className="w-2 h-2 bg-emerald-500 rounded-full" />
               সব ডেটা লোকাল
             </span>
-            <a href="https://github.com/yusufdupsc1/students-tracker" target="_blank" rel="noopener noreferrer" className="hover:text-gray-900 transition-colors">GitHub</a>
+            <a
+              href="https://github.com/yusufdupsc1/students-tracker"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-gray-900 transition-colors"
+            >
+              GitHub
+            </a>
           </div>
         </div>
       </footer>
     </div>
-  )
+  );
 }

@@ -1,171 +1,332 @@
-/* Print stylesheet for students-tracker (Print CSS approach). */
-@media print {
-  /* Enforce exact color rendering for print (prevent stripped backgrounds / badges / medals) */
-  *,
-  *::before,
-  *::after {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-  }
+/* Print stylesheet for students-tracker — exactly 2 A4 pages, high readability */
 
-  .no-print {
-    display: none !important;
-  }
+/* Enforce exact color rendering for print (prevent stripped backgrounds / badges / medals) */
+*,
+*::before,
+*::after {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+  color-adjust: exact !important;
+}
 
-  /* Hide app navigation chrome so only document prints */
-  .app-sidebar,
-  .app-topbar,
-  .app-bottomnav,
-  footer {
-    display: none !important;
-  }
+.no-print {
+  display: none !important;
+}
 
-  .app-main {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: none !important;
-  }
+/* Hide app navigation chrome so only document prints */
+.app-sidebar,
+.app-topbar,
+.app-bottomnav,
+footer {
+  display: none !important;
+}
 
-  html,
-  body,
-  #root,
-  .fln-root {
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+.app-main {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+}
 
-  @page {
-    size: A4 portrait;
-    margin: 5mm 7mm;
-  }
+html,
+body,
+#root,
+.fln-root {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  font-weight: 500 !important;
+}
 
-  /* Universal SVG protection in print: prevent any icon from blowing up */
-  svg {
-    max-width: 100%;
-    vertical-align: middle;
-  }
+@page {
+  size: A4 portrait;
+  margin: 4mm 6mm;
+}
 
-  /* Two-page Report Card: Front (Results) + Back (FLN Details) */
-  .report-card-two-page {
-    page-break-after: always;
-    break-after: page;
-    page-break-inside: avoid;
-    break-inside: avoid;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
-    border: 1.5px solid #14532d !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
-  }
+/* Universal SVG protection in print */
+svg {
+  max-width: 100%;
+  vertical-align: middle;
+}
 
-  .report-page {
-    page-break-after: always;
-    break-after: page;
-    page-break-inside: avoid;
-    break-inside: avoid;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 2.5mm 4mm !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
-    font-size: 11px !important;
-    line-height: 1.25 !important;
-  }
+/* ============================================================================
+   TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages
+   ============================================================================ */
 
-  .page-front {
-    border: 1.5px solid #14532d !important;
-    border-bottom: none !important;
-  }
+/* Outer wrapper — exactly one sheet per page */
+.report-card-two-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  page-break-before: always !important;
+  break-before: page !important;
+}
 
-  .page-back {
-    border: 1.5px solid #14532d !important;
-    border-top: 2px solid #14532d !important;
-  }
+/* Page 1 — FRONT: Scholastic results */
+.report-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 3mm 4mm !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  font-weight: 500 !important;
+  color: #000000 !important;
+  background: #ffffff !important;
+}
 
-  .page-back h3,
-  .page-back .font-heading {
-    font-size: 12px !important;
-  }
+.page-front {
+  page-break-after: always !important;
+  break-after: page !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  border-bottom: 0 !important;
+}
 
-  .page-back table {
-    font-size: 9px !important;
-  }
+/* Page 2 — BACK: FLN detailed skills */
+.page-back {
+  page-break-after: auto !important;
+  break-after: auto !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  border-top: 0 !important;
+}
 
-  .page-back th,
-  .page-back td {
-    padding: 2px 3px !important;
-  }
+/* Ensure report-card-two-page does not spill to 3rd+ pages */
+.report-card-two-page .report-page:last-child {
+  page-break-after: auto !important;
+  break-after: auto !important;
+}
 
-  .report-card-two-page .report-page:last-child {
-    page-break-after: auto;
-    break-after: auto;
-  }
+/* Force exactly 2 pages: hide any accidental overflow beyond page 2 */
+.report-card-two-page > .report-page:nth-child(n+3) {
+  display: none !important;
+}
 
-  .report-card-two-page svg {
-    max-width: 20px;
-    max-height: 20px;
-  }
+/* ============================================================================
+   Readability — larger font sizes, heavier weights, taller line-height
+   ============================================================================ */
 
-  .report-card-two-page .progress-bar {
-    height: 6px !important;
-  }
+.report-page h1,
+.report-page h2,
+.report-page h3,
+.report-page .font-heading,
+.report-page [class*="font-heading"] {
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+}
 
-  .official-print {
-    page-break-after: always;
-    break-after: page;
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
+.report-page .text-xs,
+.report-page [class*="text-xs"] {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
 
-  .official-print:last-child {
-    page-break-after: auto;
-    break-after: auto;
-  }
+.report-page .text-sm,
+.report-page [class*="text-sm"] {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+}
 
-  /* Skill Gap Heatmap print layout - strictly 1 single A4 page */
-  .skill-gap-print-page {
-    page-break-after: auto !important;
-    break-after: auto !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-sizing: border-box !important;
-  }
+.report-page .text-base,
+.report-page [class*="text-base"] {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+}
 
-  .skill-gap-print-page .glass-card {
-    border: 1px solid #d1d5db !important;
-    box-shadow: none !important;
-    background: #ffffff !important;
-  }
+.report-page .font-medium,
+.report-page [class*="font-medium"] {
+  font-weight: 500 !important;
+}
 
-  /* QR IDs print layout */
-  .glass-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
+.report-page .font-semibold,
+.report-page [class*="font-semibold"] {
+  font-weight: 600 !important;
+}
 
-  /* Ensure tables don't break awkwardly */
-  table {
-    page-break-inside: auto;
-  }
-  tr {
-    page-break-inside: avoid;
-    page-break-after: auto;
-  }
-  thead {
-    display: table-header-group;
-  }
-  tfoot {
-    display: table-footer-group;
-  }
+.report-page .font-bold,
+.report-page [class*="font-bold"] {
+  font-weight: 700 !important;
+}
+
+/* Headings specifically larger */
+.report-page h1,
+.report-page h2,
+.report-page h3 {
+  font-size: 16px !important;
+  margin-bottom: 2mm !important;
+}
+
+/* Table readability — larger, heavier, tighter padding */
+.report-page table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  font-weight: 500 !important;
+  margin-bottom: 2mm !important;
+}
+
+.report-page thead {
+  display: table-header-group !important;
+}
+
+.report-page th,
+.report-page td {
+  padding: 1.5mm 2mm !important;
+  border: 0.6px solid #9ca3af !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  vertical-align: middle !important;
+}
+
+.report-page th {
+  background: #e5e7eb !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+}
+
+.report-page tr {
+  page-break-inside: avoid !important;
+  page-break-after: auto !important;
+}
+
+/* Cards / panels — heavier borders, more padding */
+.report-page .rounded-lg,
+.report-page .rounded-md,
+.report-page .rounded-xl {
+  border-radius: 2mm !important;
+  border: 0.8px solid #d1d5db !important;
+  padding: 2mm 2.5mm !important;
+  margin-bottom: 2.5mm !important;
+  background: #ffffff !important;
+}
+
+.report-page .bg-white,
+.report-page .bg-gray-50,
+.report-page .bg-bd-green-50 {
+  background: #ffffff !important;
+}
+
+.report-page .border-bd-green-800,
+.report-page .border-bd-green-900 {
+  border-color: #064e3b !important;
+}
+
+/* Badges — larger, heavier */
+.report-page .inline-flex.items-center.gap-1,
+.report-page .inline-flex.items-center.gap-1.5,
+.report-page .inline-flex.items-center.gap-2 {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 1mm 2mm !important;
+}
+
+/* Progress bars */
+.report-page .progress-bar,
+.report-page .h-3 {
+  height: 4mm !important;
+  margin-top: 1mm !important;
+}
+
+/* Signatures — larger, clearer */
+.report-page .border-t {
+  border-top-width: 1px !important;
+  border-color: #374151 !important;
+  padding-top: 2mm !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* Auto remark & footer text */
+.report-page .text-xs,
+.report-page .text-[10px] {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  font-weight: 500 !important;
+}
+
+/* Ensure no element overflows the page width */
+.report-page,
+.report-page * {
+  max-width: 100% !important;
+  overflow-wrap: break-word !important;
+}
+
+/* Scholastic table specifically — fit within page width */
+.report-page table[tabindex],
+.report-page table.w-full {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+
+/* FLN subject tables on back page — compact but readable */
+.report-page .page-back table {
+  font-size: 11.5px !important;
+}
+
+.report-page .page-back th,
+.report-page .page-back td {
+  padding: 1mm 1.5mm !important;
+  font-size: 11.5px !important;
+}
+
+/* ============================================================================
+   Other print layouts (unchanged, but consistency)
+   ============================================================================ */
+
+.skill-gap-print-page {
+  page-break-after: auto !important;
+  break-after: auto !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.skill-gap-print-page .glass-card {
+  border: 1px solid #d1d5db !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+}
+
+.glass-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* QR IDs print layout */
+.qr-card,
+.qr-id-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.official-print {
+  page-break-after: always;
+  break-after: page;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.official-print:last-child {
+  page-break-after: auto;
+  break-after: auto;
 }

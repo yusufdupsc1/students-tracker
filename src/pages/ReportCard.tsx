@@ -266,7 +266,7 @@ function ReportCardView({
   return (
     <div className="report-card-two-page mx-auto max-w-[780px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
-      <div className="report-page page-front p-4 sm:p-5 shadow-soft-lg print:p-2.5 print:rounded-none print:max-w-none print:w-full print:shadow-none">
+      <div className="report-page page-front p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
         {/* Header Banner */}
         <div className="text-center relative pb-2 border-b-2 border-gold/40">
           <div className="text-xl sm:text-2xl font-heading font-bold text-bd-green-900 tracking-tight">{school.name}</div>
@@ -322,8 +322,8 @@ function ReportCardView({
         {/* Scholastic Area Table */}
         <div className="mt-2.5">
           <div className="text-xs font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-1"><span className="text-bd-green-700">■</span><span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span></div>
-          <div tabIndex={0} role="region" aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল" className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs leading-4 min-w-[580px]">
+          <div tabIndex={0} role="region" aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল" className="print:block print:overflow-visible">
+            <table className="w-full border-collapse text-xs leading-4">
               <thead><tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
                 <th scope="col" className="border border-bd-green-700 px-2 py-1 text-left font-semibold">বিষয় (Subject)</th>
                 <th scope="col" className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14">পূর্ণমান</th>
@@ -359,12 +359,12 @@ function ReportCardView({
         </div>
 
         {/* FLN Progress Bars - 3 Phases */}
-        <div className="mt-3 border border-bd-green-200 rounded-lg p-3 bg-bd-green-50/30">
-          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-3 text-xs">
+        <div className="mt-2.5 border border-bd-green-200 rounded-lg p-2.5 bg-bd-green-50/30">
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-2 text-xs">
             <SparklesIcon size={12} className="w-3 h-3 text-amber-600 shrink-0" />
             <span>FLN অগ্রগতি সমাবেশ (৩ ফেজ)</span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {[
               { phase: "baseline" as const, label: "বেইজলাইন (১ম পর্যায়)", color: "bg-blue-500" },
               { phase: "midline" as const, label: "মিডলাইন (২য় পর্যায়)", color: "bg-amber-500" },
@@ -375,17 +375,17 @@ function ReportCardView({
               const math = flnPhaseAvgs[phase].math;
               const english = flnPhaseAvgs[phase].english;
               return (
-                <div key={phase} className="bg-white p-3 rounded border border-bd-green-100">
-                  <div className="flex items-center justify-between mb-2">
+                <div key={phase} className="bg-white p-2 rounded border border-bd-green-100">
+                  <div className="flex items-center justify-between mb-1.5">
                     <span className="font-semibold text-slate-700 text-xs">{label}</span>
                     <span className={`text-xs font-bold ${overall != null ? (overall >= 60 ? "text-emerald-700" : overall >= 40 ? "text-amber-700" : "text-rose-700") : "text-gray-400"}`}>
                       {overall != null ? `${overall.toFixed(1)}%` : "ডেটা নেই"}
                     </span>
                   </div>
-                  <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                  <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
                     <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${Math.min(100, Math.max(0, overall ?? 0))}%` }} />
                   </div>
-                  <div className="mt-1.5 flex gap-4 text-[10px] text-slate-600">
+                  <div className="mt-1 flex gap-4 text-[10px] text-slate-600">
                     <span>বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}</span>
                     <span>গণিত: {math != null ? `${math.toFixed(1)}%` : "—"}</span>
                     <span>English: {english != null ? `${english.toFixed(1)}%` : "—"}</span>
@@ -397,7 +397,7 @@ function ReportCardView({
         </div>
 
         {/* Co-Scholastic & Discipline */}
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
           <div className="border border-bd-green-200 rounded-lg p-1.5 bg-white">
             <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs"><StarIcon size={12} className="w-3 h-3 text-amber-600 shrink-0" /><span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span></div>
             <div className="mt-1 space-y-0.5">
@@ -417,7 +417,7 @@ function ReportCardView({
         </div>
 
         {/* Grading Scale Legend */}
-        <div tabIndex={0} role="region" aria-label="অফিসিয়াল গ্রেড স্কেল নির্দেশিকা" className="mt-3 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-xs text-slate-700">
+        <div tabIndex={0} role="region" aria-label="অফিসিয়াল গ্রেড স্কেল নির্দেশিকা" className="mt-2 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-xs text-slate-700">
           <div className="font-bold text-slate-800 mb-0.5 flex items-center gap-1 text-xs"><span>◆</span><span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span></div>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-medium">
             <div className="bg-white p-0.5 rounded border border-gray-200"><b className="text-bd-green-900">80-100%:</b> A+ (5.00)</div>
@@ -431,12 +431,12 @@ function ReportCardView({
         </div>
 
         {/* Auto Remark */}
-        <div className="mt-3 text-xs font-medium border-t border-bd-green-100 pt-1 flex items-center justify-between">
+        <div className="mt-2.5 text-xs font-medium border-t border-bd-green-100 pt-1 flex items-center justify-between">
           <div>শিক্ষকের মূল্যায়ন ও পর্যবেক্ষণ: <b className="text-bd-green-900">{autoRemark}</b></div>
         </div>
 
         {/* Signatures */}
-        <div className="mt-4 flex justify-between text-xs text-slate-700 font-medium">
+        <div className="mt-3 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">শ্রেণি শিক্ষক</div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">প্রধান শিক্ষক</div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">অভিভাবকের স্বাক্ষর</div>
@@ -444,10 +444,10 @@ function ReportCardView({
       </div>
 
       {/* ============ PAGE 2: BACK - FLN DETAILED ============ */}
-      <div className="report-page page-back p-4 sm:p-5 shadow-soft-lg print:p-2.5 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
-        <div className="text-center mb-4">
+      <div className="report-page page-back p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
+        <div className="text-center mb-3">
           <div className="text-lg font-heading font-bold text-bd-green-900">FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন</div>
-          <div className="text-xs text-slate-700 mt-1">{student.name} • রোল: {student.roll} • শ্রেণি: {classConfig.name}</div>
+          <div className="text-xs text-slate-700 mt-0.5">{student.name} • রোল: {student.roll} • শ্রেণি: {classConfig.name}</div>
         </div>
 
         {["bangla", "math", "english"].map((subject) => {
@@ -455,12 +455,12 @@ function ReportCardView({
           const subjectLabel = subject === "bangla" ? "বাংলা" : subject === "math" ? "গণিত" : "ইংরেজি";
           const subjectColor = subject === "bangla" ? "bd-green" : subject === "math" ? "bd-blue" : "bd-amber";
           return (
-            <div key={subject} className="mb-4 border border-bd-green-200 rounded-lg bg-white">
-              <div className={`px-3 py-2 bg-${subjectColor}-50 border-b border-bd-green-200 font-heading font-semibold text-xs text-${subjectColor}-900 flex items-center gap-1`}>
+            <div key={subject} className="mb-3 border border-bd-green-200 rounded-lg bg-white">
+              <div className={`px-2.5 py-1.5 bg-${subjectColor}-50 border-b border-bd-green-200 font-heading font-semibold text-xs text-${subjectColor}-900 flex items-center gap-1`}>
                 <SparklesIcon size={10} />
                 <span>{subjectLabel} - ১০টি দক্ষতা</span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto print:block print:overflow-visible">
                 <table className="w-full text-center border-collapse text-[10px]">
                   <thead className="bg-bd-green-50 border-b border-bd-green-200">
                     <tr>
@@ -502,12 +502,12 @@ function ReportCardView({
           );
         })}
 
-        <p className="mt-3 text-[10px] text-gray-500 text-center">
+        <p className="mt-2.5 text-[10px] text-gray-500 text-center">
           লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত ত্রিবিধ নিরীক্ষা প্রয়োজন) • সবুজ → কাটঅফ উপরে
         </p>
 
         {/* Signatures on back page too */}
-        <div className="mt-6 flex justify-between text-xs text-slate-700 font-medium">
+        <div className="mt-5 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">শ্রেণি শিক্ষক</div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">প্রধান শিক্ষক</div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">অভিভাবকের স্বাক্ষর</div>

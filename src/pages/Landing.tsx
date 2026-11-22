@@ -27,7 +27,7 @@ const FEATURES = [
   },
   {
     title: "ডেটা এন্ট্রি কনসোল ও ককপিট",
-    desc: "সব শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।",
+    desc: "১ম-৫ম শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।",
     icon: <DataEntryIcon size={22} className="text-purple-700" />,
   },
   {
@@ -58,7 +58,7 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { value: "৫", label: "ক্লাস সাপোর্ট", sub: "১ম - ৫ম" },
+  { value: "৫", label: "ক্লাস সাপোর্ট", sub: "১ম - ৫ম শ্রেণি" },
   { value: "১০০%", label: "অফলাইন", sub: "PWA" },
   { value: "০৳", label: "খরচ", sub: "ওপেন সোর্স" },
   { value: "∞", label: "শিক্ষার্থী", sub: "আনলিমিটেড" },
@@ -120,7 +120,7 @@ export default function Landing() {
             </h1>
 
             <p className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
-              প্রাথমিক থেকে উচ্চ মাধ্যমিক (১ম - ১২শ) — হাজিরা, নম্বর, ফলাফল কার্ড,
+              সরকারি প্রাথমিক বিদ্যালয় (১ম - ৫ম শ্রেণি) — হাজিরা, নম্বর, ফলাফল কার্ড,
               MTR — সব এক জায়গায়।
               <span className="text-white font-medium"> ইন্টারনেট ছাড়াই।</span>
             </p>

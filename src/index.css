@@ -3,70 +3,80 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Hind Siliguri — Primary Bengali + Latin font (self-hosted, offline-first)
+   Nikosh Ban — Primary Bengali + Latin font (self-hosted, offline-first)
    Optimized: split Bengali/Latin unicode ranges, 5 weights, font-display swap
+   Place NikoshBan-*.woff2 files in src/assets/fonts/
    ========================================================================== */
 
 @font-face {
-  font-family: 'Hind Siliguri';
+  font-family: "Nikosh Ban";
   font-style: normal;
   font-weight: 300;
   font-display: swap;
-  src: url('./assets/fonts/HindSiliguri-Light.woff2') format('woff2');
+  src: url("./assets/fonts/NikoshBan-Light.woff2") format("woff2");
 }
 @font-face {
-  font-family: 'Hind Siliguri';
+  font-family: "Nikosh Ban";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/HindSiliguri-Regular.woff2') format('woff2');
+  src: url("./assets/fonts/NikoshBan-Regular.woff2") format("woff2");
 }
 @font-face {
-  font-family: 'Hind Siliguri';
+  font-family: "Nikosh Ban";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('./assets/fonts/HindSiliguri-Medium.woff2') format('woff2');
+  src: url("./assets/fonts/NikoshBan-Medium.woff2") format("woff2");
 }
 @font-face {
-  font-family: 'Hind Siliguri';
+  font-family: "Nikosh Ban";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('./assets/fonts/HindSiliguri-SemiBold.woff2') format('woff2');
+  src: url("./assets/fonts/NikoshBan-SemiBold.woff2") format("woff2");
 }
 @font-face {
-  font-family: 'Hind Siliguri';
+  font-family: "Nikosh Ban";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('./assets/fonts/HindSiliguri-Bold.woff2') format('woff2');
+  src: url("./assets/fonts/NikoshBan-Bold.woff2") format("woff2");
 }
 
 /* Noto Sans Bengali — fallback only (self-hosted, works offline). */
 @font-face {
-  font-family: 'Noto Sans Bengali';
+  font-family: "Noto Sans Bengali";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('./assets/fonts/NotoSansBengali-Bengali.woff2') format('woff2');
-  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1;
+  src: url("./assets/fonts/NotoSansBengali-Bengali.woff2") format("woff2");
+  unicode-range:
+    U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8,
+    U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC,
+    U+A8F1;
 }
 @font-face {
-  font-family: 'Noto Sans Bengali';
+  font-family: "Noto Sans Bengali";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('./assets/fonts/NotoSansBengali-LatinExt.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("./assets/fonts/NotoSansBengali-LatinExt.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Noto Sans Bengali';
+  font-family: "Noto Sans Bengali";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('./assets/fonts/NotoSansBengali-Latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("./assets/fonts/NotoSansBengali-Latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
 }
 
 /* ==========================================================================
@@ -99,12 +109,302 @@ body,
 #root {
   height: 100%;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family: "Nikosh Ban", "system-ui", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: "rlig" 1, "liga" 1, "clig" 1, "kern" 1;
+  font-feature-settings:
+    "rlig" 1,
+    "liga" 1,
+    "clig" 1,
+    "kern" 1;
   font-variant-ligatures: common-ligatures;
+}
+
+/* ==========================================================================
+   Fluid / Responsive Typography — clamp() based, scales across all viewports
+   ========================================================================== */
+h1 {
+  font-size: clamp(1.5rem, 1rem + 3vw, 2.5rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+h2 {
+  font-size: clamp(1.25rem, 0.9rem + 2vw, 2rem);
+  line-height: 1.25;
+  font-weight: 600;
+}
+h3 {
+  font-size: clamp(1.125rem, 0.8rem + 1.5vw, 1.5rem);
+  line-height: 1.3;
+  font-weight: 600;
+}
+h4 {
+  font-size: clamp(1rem, 0.75rem + 1vw, 1.25rem);
+  line-height: 1.4;
+  font-weight: 600;
+}
+h5 {
+  font-size: clamp(0.95rem, 0.7rem + 0.8vw, 1.1rem);
+  line-height: 1.45;
+  font-weight: 600;
+}
+h6 {
+  font-size: clamp(0.9rem, 0.65rem + 0.6vw, 1rem);
+  line-height: 1.5;
+  font-weight: 600;
+}
+.text-xs {
+  font-size: clamp(0.72rem, 0.68rem + 0.3vw, 0.75rem);
+  line-height: 1.25rem;
+}
+.text-sm {
+  font-size: clamp(0.84rem, 0.78rem + 0.4vw, 0.875rem);
+  line-height: 1.25rem;
+}
+.text-base {
+  font-size: clamp(0.96rem, 0.88rem + 0.5vw, 1rem);
+  line-height: 1.5rem;
+}
+.text-lg {
+  font-size: clamp(1.08rem, 0.96rem + 0.6vw, 1.125rem);
+  line-height: 1.75rem;
+}
+.text-xl {
+  font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.25rem);
+  line-height: 1.75rem;
+}
+.text-2xl {
+  font-size: clamp(1.4rem, 1.15rem + 1vw, 1.5rem);
+  line-height: 2rem;
+}
+.text-3xl {
+  font-size: clamp(1.65rem, 1.3rem + 1.4vw, 1.75rem);
+  line-height: 2.25rem;
+}
+.font-semibold {
+  font-weight: 600;
+}
+.font-bold {
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Responsive Images — fluid, never overflow, crisp on all devices
+   ========================================================================== */
+img,
+picture,
+svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+img {
+  object-fit: cover;
+  object-position: center;
+}
+svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ==========================================================================
+   Responsive Layout Utilities — every div/flex/grid stays within viewport
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+}
+.block,
+.flex,
+.grid,
+.inline-flex,
+.inline-grid {
+  min-width: 0;
+}
+.w-full {
+  width: 100%;
+}
+.max-w-full {
+  max-width: 100%;
+}
+.container-responsive {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+@media (min-width: 640px) {
+  .container-responsive {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .container-responsive {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+.flex-1 {
+  flex: 1 1 0%;
+}
+.min-w-0 {
+  min-width: 0;
+}
+.shrink-0 {
+  flex-shrink: 0;
+}
+.grow {
+  flex-grow: 1;
+}
+
+/* Mobile-safe responsive containers for pages */
+.app-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Responsive Brand Logo — scales across all viewports
+   ========================================================================== */
+.app-logo-title {
+  font-size: clamp(0.95rem, 2vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.app-logo-subtitle {
+  font-size: clamp(0.7rem, 1.5vw, 0.8rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+@media (max-width: 480px) {
+  .app-logo-title {
+    font-weight: 600;
+    font-size: clamp(0.9rem, 1.8vw, 1.1rem);
+  }
+  .app-logo-subtitle {
+    font-weight: 500;
+    font-size: clamp(0.68rem, 1.4vw, 0.75rem);
+  }
+}
+@media (min-width: 1024px) {
+  .app-logo-title {
+    font-weight: 700;
+    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  }
+  .app-logo-subtitle {
+    font-weight: 500;
+    font-size: clamp(0.75rem, 1vw, 0.85rem);
+  }
+}
+
+/* ==========================================================================
+   Modern Bottom Sticky Navigation — pill, glassmorphism, active glow
+   ========================================================================== */
+.app-bottomnav {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0.5rem;
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+  touch-action: manipulation;
+}
+.bottom-nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 3.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px) saturate(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+  box-shadow:
+    0 20px 40px -8px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, box-shadow;
+}
+.bottom-nav-item {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.5rem;
+  border-radius: 9999px;
+  color: rgba(15, 23, 42, 0.62);
+  font-size: clamp(0.66rem, 0.62rem + 0.18vw, 0.72rem);
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.bottom-nav-item .nav-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bottom-nav-item .nav-label {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bottom-nav-item:hover {
+  color: rgba(15, 23, 42, 0.85);
+}
+.bottom-nav-item:hover:not(.active) .nav-icon {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+}
+.bottom-nav-item.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow:
+    0 8px 22px -4px rgba(5, 150, 105, 0.4),
+    0 0 0 1px rgba(5, 150, 105, 0.15);
+}
+.bottom-nav-item.active .nav-icon {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}
+.bottom-nav-item.active .nav-label {
+  letter-spacing: 0.02em;
+}
+
+/* Badge pill for nav items */
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px -1px rgba(239, 68, 68, 0.45);
 }
 
 /* Prevent OS dark-mode bleed-through and enforce crisp contrast */
@@ -131,15 +431,15 @@ textarea {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: theme('colors.bd-green.50');
+  background: theme("colors.bd-green.50");
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb {
-  background: theme('colors.bd-green.300');
+  background: theme("colors.bd-green.300");
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: theme('colors.bd-green.400');
+  background: theme("colors.bd-green.400");
 }
 
 /* ==========================================================================
@@ -340,50 +640,11 @@ textarea {
   color: #e5e7eb;
 }
 .dark .glass-card {
-  background-color: rgba(255,255,255,0.06) !important;
-  border-color: rgba(255,255,255,0.08) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 .dark .glass-card-subtle {
-  background-color: rgba(255,255,255,0.04) !important;
-}
-
-/* ==========================================================================
-   Responsive Typography — Professional cross-device scaling
-   ========================================================================== */
-@media (max-width: 640px) {
-  h1 { font-size: 1.5rem; line-height: 1.4; font-weight: 700; }
-  h2 { font-size: 1.25rem; line-height: 1.5; font-weight: 600; }
-  h3 { font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
-  .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-  .text-base { font-size: 1rem; line-height: 1.5rem; }
-  .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-  .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-  .text-2xl { font-size: 1.5rem; line-height: 2rem; }
-  .text-3xl { font-size: 1.75rem; line-height: 2.25rem; }
-  .font-semibold { font-weight: 600; }
-  .font-bold { font-weight: 700; }
-}
-@media (min-width: 641px) and (max-width: 1024px) {
-  h1 { font-size: 1.75rem; line-height: 1.4; font-weight: 700; }
-  h2 { font-size: 1.375rem; line-height: 1.5; font-weight: 600; }
-  h3 { font-size: 1.25rem; line-height: 1.5; font-weight: 600; }
-  .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-  .text-base { font-size: 1rem; line-height: 1.5rem; }
-  .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-  .text-xl { font-size: 1.375rem; line-height: 1.75rem; }
-  .text-2xl { font-size: 1.625rem; line-height: 2rem; }
-  .text-3xl { font-size: 2rem; line-height: 2.25rem; }
-}
-@media (min-width: 1025px) {
-  h1 { font-size: 2rem; line-height: 1.3; font-weight: 700; }
-  h2 { font-size: 1.5rem; line-height: 1.5; font-weight: 600; }
-  h3 { font-size: 1.25rem; line-height: 1.5; font-weight: 600; }
-  .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-  .text-base { font-size: 1rem; line-height: 1.5rem; }
-  .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-  .text-xl { font-size: 1.5rem; line-height: 1.75rem; }
-  .text-2xl { font-size: 1.875rem; line-height: 2.25rem; }
-  .text-3xl { font-size: 2.25rem; line-height: 2.5rem; }
+  background-color: rgba(255, 255, 255, 0.04) !important;
 }
 
 /* ==========================================================================
@@ -401,7 +662,9 @@ textarea {
   background-color: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 1.25rem;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 1px 3px 0 rgba(0, 0, 0, 0.05),
+    0 1px 2px -1px rgba(0, 0, 0, 0.05);
 }
 
 .fln-card:hover {
@@ -439,7 +702,8 @@ textarea {
 }
 
 @keyframes bd-green-drift-1 {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) scale(1);
     opacity: 0.35;
   }
@@ -450,7 +714,8 @@ textarea {
 }
 
 @keyframes bd-green-drift-2 {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) scale(1);
     opacity: 0.25;
   }
@@ -461,18 +726,27 @@ textarea {
 }
 
 @keyframes bd-sun-pulse {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 25px rgba(244, 42, 65, 0.55)) drop-shadow(0 0 55px rgba(220, 38, 38, 0.3));
+    filter: drop-shadow(0 0 25px rgba(244, 42, 65, 0.55))
+      drop-shadow(0 0 55px rgba(220, 38, 38, 0.3));
   }
   50% {
     transform: scale(1.025);
-    filter: drop-shadow(0 0 40px rgba(244, 42, 65, 0.85)) drop-shadow(0 0 80px rgba(220, 38, 38, 0.45));
+    filter: drop-shadow(0 0 40px rgba(244, 42, 65, 0.85))
+      drop-shadow(0 0 80px rgba(220, 38, 38, 0.45));
   }
 }
 
 .bd-flag-cockpit {
-  background: linear-gradient(135deg, #006a4e 0%, #034f3a 35%, #023829 70%, #01241a 100%);
+  background: linear-gradient(
+    135deg,
+    #006a4e 0%,
+    #034f3a 35%,
+    #023829 70%,
+    #01241a 100%
+  );
   background-size: 200% 200%;
   animation: bd-flag-mesh 14s ease infinite;
 }
@@ -638,7 +912,8 @@ textarea {
 
 /* Print refinement */
 @media print {
-  .no-print, .print:hidden {
+  .no-print,
+  .print:hidden {
     display: none !important;
   }
   .page-enter {
@@ -657,4 +932,3 @@ textarea {
     @apply px-4 py-2.5 text-xs;
   }
 }
-

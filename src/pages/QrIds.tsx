@@ -145,7 +145,7 @@ export default function QrIds() {
                   <img
                     src={qrDataUrls[s.id]}
                     alt={`${s.name} এর QR কোড`}
-                    className="w-32 h-32 mt-2"
+                    className="max-w-full h-auto object-cover w-32 h-32 mt-2 rounded-xl border border-gray-100"
                   />
                 ) : (
                   <div className="w-32 h-32 mt-2 rounded-xl bg-gray-100 animate-pulse flex items-center justify-center text-xs text-gray-400 no-print">

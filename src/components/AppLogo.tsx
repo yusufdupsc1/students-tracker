@@ -16,10 +16,15 @@ export function AppLogoMark({
   glow = true,
   ...props
 }: AppLogoMarkProps) {
+  const min = Math.max(20, Math.round(size * 0.65));
+  const vw = size * 0.14;
+  const max = size;
   return (
     <svg
-      width={size}
-      height={size}
+      style={{
+        width: `clamp(${min}px, ${vw}vw, ${max}px)`,
+        height: `clamp(${min}px, ${vw}vw, ${max}px)`,
+      }}
       viewBox="0 0 48 48"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -229,17 +234,15 @@ export function AppLogo({
       <AppLogoMark size={size} />
       <div className="min-w-0">
         <div
-          className={`font-heading font-bold leading-tight tracking-tight truncate ${
-            size >= 44 ? "text-lg sm:text-xl" : "text-base"
-          } ${isLightText ? "text-white" : "text-gray-900"}`}
+          className={`font-heading leading-tight tracking-tight truncate app-logo-title ${
+            isLightText ? "text-white" : "text-gray-900"
+          }`}
         >
           {title}
         </div>
         {showSubtitle && (
           <p
-            className={`text-xs truncate font-medium ${
-              isLightText ? "text-emerald-200/80" : "text-emerald-800/80"
-            }`}
+            className={`truncate app-logo-subtitle ${isLightText ? "text-emerald-200/80" : "text-emerald-800/80"}`}
           >
             {subtitle}
           </p>

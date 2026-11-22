@@ -465,12 +465,12 @@ export default function Layout() {
         </footer>
       </div>
 
-      {/* Mobile bottom nav — pill style */}
+      {/* Mobile bottom nav — modern pill, glassmorphism, active glow */}
       <nav
         aria-label="মোবাইল প্রধান নেভিগেশন"
-        className="app-bottomnav md:hidden fixed bottom-0 inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 no-print"
+        className="app-bottomnav no-print"
       >
-        <div className="mx-auto max-w-md rounded-[1.5rem] border border-gray-200 bg-white/95 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl flex items-center p-1.5 transition-all text-gray-800">
+        <div className="bottom-nav-bar">
           {PRIMARY_NAV.map((item) => {
             if (item.to === "#more") {
               return (
@@ -480,14 +480,12 @@ export default function Layout() {
                   aria-label="আরও টুলস খুলুন"
                   aria-expanded={sheetOpen}
                   aria-controls="mobile-more-sheet"
-                  className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-2xl text-xs font-semibold transition-all ${
-                    sheetOpen
-                      ? "bg-bd-green-900 text-white shadow"
-                      : "text-slate-700 hover:text-gray-950"
-                  }`}
+                  className={`bottom-nav-item ${sheetOpen ? "active" : ""}`}
                 >
-                  <item.icon className="w-5 h-5 mb-0.5" />
-                  {item.label}
+                  <span className="nav-icon">
+                    <item.icon className="w-5 h-5" />
+                  </span>
+                  <span className="nav-label">{item.label}</span>
                 </button>
               );
             }
@@ -497,15 +495,13 @@ export default function Layout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-2xl text-xs font-medium transition-all ${
-                    isActive
-                      ? "bg-bd-green-900 text-white shadow font-semibold"
-                      : "text-slate-700 hover:text-gray-950 hover:bg-gray-50"
-                  }`
+                  `bottom-nav-item ${isActive ? "active" : ""}`
                 }
               >
-                <item.icon className="w-5 h-5 mb-0.5" />
-                {item.label}
+                <span className="nav-icon">
+                  <item.icon className="w-5 h-5" />
+                </span>
+                <span className="nav-label">{item.label}</span>
               </NavLink>
             );
           })}

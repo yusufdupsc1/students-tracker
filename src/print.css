@@ -49,8 +49,22 @@
     vertical-align: middle;
   }
 
-  /* One Report Card strictly per printed A4 page */
-  .report-card {
+  /* Two-page Report Card: Front (Results) + Back (FLN Details) */
+  .report-card-two-page {
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    border: 1.5px solid #14532d !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .report-page {
     page-break-after: always;
     break-after: page;
     page-break-inside: avoid;
@@ -58,8 +72,7 @@
     width: 100% !important;
     max-width: 100% !important;
     padding: 2.5mm 4mm !important;
-    margin: 0 auto !important;
-    border: 1.5px solid #14532d !important;
+    margin: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
@@ -67,14 +80,42 @@
     line-height: 1.25 !important;
   }
 
-  .report-card svg {
-    max-width: 24px;
-    max-height: 24px;
+  .page-front {
+    border: 1.5px solid #14532d !important;
+    border-bottom: none !important;
   }
 
-  .report-card:last-child {
+  .page-back {
+    border: 1.5px solid #14532d !important;
+    border-top: 2px solid #14532d !important;
+  }
+
+  .page-back h3,
+  .page-back .font-heading {
+    font-size: 12px !important;
+  }
+
+  .page-back table {
+    font-size: 9px !important;
+  }
+
+  .page-back th,
+  .page-back td {
+    padding: 2px 3px !important;
+  }
+
+  .report-card-two-page .report-page:last-child {
     page-break-after: auto;
     break-after: auto;
+  }
+
+  .report-card-two-page svg {
+    max-width: 20px;
+    max-height: 20px;
+  }
+
+  .report-card-two-page .progress-bar {
+    height: 6px !important;
   }
 
   .official-print {
@@ -111,5 +152,20 @@
   .glass-card {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Ensure tables don't break awkwardly */
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tfoot {
+    display: table-footer-group;
   }
 }

@@ -165,7 +165,7 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar — refined, professional */}
-      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 bg-[#052e16] text-white relative overflow-hidden">
+      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-[#052e16] text-white relative overflow-hidden">
         {/* Subtle mesh */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-600 rounded-full blur-[80px]" />
@@ -446,7 +446,7 @@ export default function Layout() {
         <main
           id="app-main"
           tabIndex={-1}
-          className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-28 md:pb-8 focus:outline-none"
+          className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none"
         >
           <Outlet />
         </main>

@@ -146,7 +146,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row font-body bg-[#f8fafc] text-gray-900">
+    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-[#f8fafc] text-gray-900">
       {/* Accessible skip link: first focusable element for keyboard and screen reader users */}
       <a
         id="skip-to-content"
@@ -468,7 +468,7 @@ export default function Layout() {
       {/* Mobile bottom nav — premium flagship sticky bottom (mobile only) */}
       <nav
         aria-label="মোবাইল প্রধান নেভিগেশন"
-        className="app-bottomnav no-print"
+        className="app-bottomnav no-print fixed bottom-0 left-0 w-full z-[50] md:hidden"
       >
         <div className="bottom-nav-bar">
           {PRIMARY_NAV.map((item) => {

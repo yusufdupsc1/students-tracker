@@ -1,5 +1,7 @@
 /* Print stylesheet for students-tracker — exactly 2 A4 pages, high readability */
 
+@media print {
+
 /* Enforce exact color rendering for print (prevent stripped backgrounds / badges / medals) */
 *,
 *::before,
@@ -421,4 +423,6 @@ svg {
 .official-print:last-child {
   page-break-after: auto;
   break-after: auto;
+}
+
 }

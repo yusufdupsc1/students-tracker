@@ -165,12 +165,12 @@ export async function seedDatabase(): Promise<boolean> {
       // Create default admin user if none exists
       const existingAdmin = await db.users
         .where("email")
-        .equals("admin@bejkhonda.edu.bd")
+        .equals("admin")
         .first();
       if (!existingAdmin) {
         await db.users.put({
           id: "admin-001",
-          email: "admin@bejkhonda.edu.bd",
+          email: "admin",
           fullName: "সিস্টিম অ্যাডমিন",
           passwordHash: adminPasswordHash,
           role: "admin",
@@ -190,22 +190,22 @@ export async function seedDatabase(): Promise<boolean> {
 export async function ensureAdminUser(): Promise<void> {
   try {
     const existingAdmin = await db.users
-      .where("email")
-      .equals("admin@bejkhonda.edu.bd")
-      .first();
-    if (!existingAdmin) {
-      const adminPasswordHash = await hashPassword("19191919");
-      await db.users.put({
-        id: "admin-001",
-        email: "admin@bejkhonda.edu.bd",
-        fullName: "সিস্টিম অ্যাডমিন",
-        passwordHash: adminPasswordHash,
-        role: "admin",
-        schoolId: "school",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
+        .where("email")
+        .equals("admin")
+        .first();
+      if (!existingAdmin) {
+        const adminPasswordHash = await hashPassword("19191919");
+        await db.users.put({
+          id: "admin-001",
+          email: "admin",
+          fullName: "সিস্টিম অ্যাডমিন",
+          passwordHash: adminPasswordHash,
+          role: "admin",
+          schoolId: "school",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
   } catch {
     // non-fatal: admin creation is best-effort
   }

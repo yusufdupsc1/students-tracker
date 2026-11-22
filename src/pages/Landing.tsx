@@ -96,6 +96,12 @@ export default function Landing() {
                 লগইন
               </Link>
               <Link
+                to="/login?role=admin"
+                className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg px-4"
+              >
+                অ্যাডমিন লগইন
+              </Link>
+              <Link
                 to="/signup"
                 className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg"
               >
@@ -150,6 +156,27 @@ export default function Landing() {
             <p className="mt-6 text-sm text-white/60">
               কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি
             </p>
+
+            {/* Admin credentials box */}
+            <div className="mt-10 rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-5 max-w-md mx-auto">
+              <h3 className="text-sm font-semibold text-emerald-100 mb-2 flex items-center gap-2">
+                <ShieldCheckIcon size={14} className="text-emerald-400" />
+                অ্যাডমিন লগইন credentials
+              </h3>
+              <div className="text-xs text-white/80 space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-white/60">ইউজারনেম:</span>
+                  <span className="font-mono font-bold text-white">admin</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/60">পাসওয়ার্ড:</span>
+                  <span className="font-mono font-bold text-white">19191919</span>
+                </div>
+              </div>
+              <p className="text-[10px] text-white/50 mt-2">
+                অ্যাডমিন ড্যাশবোর্ডে যেতে অ্যাডমিন লগইন বাটনে ক্লিক করুন
+              </p>
+            </div>
 
             {/* Stats bar — bento style */}
             <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">

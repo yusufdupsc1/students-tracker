@@ -28,8 +28,7 @@ describe("seedDatabase", () => {
     expect(await db.gradingScale.count()).toBe(7);
     expect(await db.users.count()).toBe(1);
     expect(
-      (await db.users.where("email").equals("admin@bejkhonda.edu.bd").first())
-        ?.role,
+      (await db.users.where("email").equals("admin").first())?.role,
     ).toBe("admin");
   }, 15000);
 

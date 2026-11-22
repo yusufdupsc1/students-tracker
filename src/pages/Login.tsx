@@ -11,22 +11,27 @@ import { AlertCircleIcon } from "../components/Icons";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+
+  const isAdminRoute = searchParams.get("role") === "admin";
+  const [email, setEmail] = useState(isAdminRoute ? "admin" : "");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
   const stateFrom = (location.state as any)?.from;
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;
-  const destination = sanitizeReturnUrl(rawReturn || statePath, "/app");
+  const destination = sanitizeReturnUrl(
+    rawReturn || statePath || (isAdminRoute ? "/app/admin" : ""),
+    "/app"
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -87,13 +92,13 @@ export default function Login() {
                 </label>
                 <input
                   id="login-email"
-                  type="email"
+                  type={isAdminRoute ? "text" : "email"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
                   className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
-                  placeholder="admin@school.edu.bd"
+                  placeholder={isAdminRoute ? "admin" : "admin@school.edu.bd"}
                 />
               </div>
               <div>

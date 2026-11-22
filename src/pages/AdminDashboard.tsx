@@ -22,7 +22,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const adminEmail = searchParams.get("adminEmail") || "admin@bejkhonda.edu.bd";
+  const adminEmail = searchParams.get("adminEmail") || "admin";
   const adminPassword = "19191919";
 
   const users = useLiveQuery(() => db.users.toArray(), []);

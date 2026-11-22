@@ -26,6 +26,7 @@ import type {
   FLNPhaseRecord,
 } from "../types";
 import { getFLSkills, type FLNSubject } from "../lib/flnSkills";
+import { SCHOOL_ID } from "../lib/schoolScope";
 import {
   TrophyIcon,
   AwardIcon,
@@ -932,7 +933,7 @@ function ReportCardView({
 
 export default function ReportCard() {
   const { profile } = useAuth();
-  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id;
+  const schoolId = (profile as any)?.school?.id || (profile as any)?.school_id || SCHOOL_ID;
   const [params, setParams] = useSearchParams();
   const rawClass = Number(params.get("classId") || params.get("class")) || 1;
   const rawStudent = params.get("studentId") || params.get("student") || "";
@@ -1154,7 +1155,7 @@ export default function ReportCard() {
     if (waMessage) setEditableMessage(waMessage);
   }, [waMessage]);
 
-  if (!classConfig || !scale || scale.length === 0 || !school) {
+  if (!classConfig || !scale || scale.length === 0 || !school || !students) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
   }
 

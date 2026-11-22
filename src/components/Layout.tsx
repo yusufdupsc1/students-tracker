@@ -465,7 +465,7 @@ export default function Layout() {
         </footer>
       </div>
 
-      {/* Mobile bottom nav — modern pill, glassmorphism, active glow */}
+      {/* Mobile bottom nav — premium flagship sticky bottom (mobile only) */}
       <nav
         aria-label="মোবাইল প্রধান নেভিগেশন"
         className="app-bottomnav no-print"

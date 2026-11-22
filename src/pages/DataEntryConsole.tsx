@@ -4,7 +4,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { getActiveSubjects } from "../lib/calculations";
-import type { ClassConfig, TermKey, FLNPhase } from "../types";
+import { getFLSkills, type FLNSubject, type FLNPhase } from "../lib/flnSkills";
+import type { ClassConfig, TermKey } from "../types";
 
 type SubjectTab = "bangla" | "math" | "english";
 import {
@@ -23,52 +24,8 @@ function toBn(n: number | string): string {
   return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
 }
 
-const SUBTASKS_BANGLA: { key: string; label: string; maxScore: number }[] = [
-  { key: "বর্ণ-ধ্বনি শনাক্তকরণ", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 100 },
-  { key: "পরিচিত শব্দ পঠন", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
-  { key: "নন-ওয়ার্ড/ডিকোডিং", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
-  {
-    key: "মৌখিক সাবলীলতা (cwpm)",
-    label: "মৌখিক সাবলীলতা (cwpm)",
-    maxScore: 60,
-  },
-  { key: "পঠন-বোধগম্যতা", label: "পঠন-বোধগম্যতা", maxScore: 5 },
-  { key: "শ্রবণ-বোধগম্যতা (0/1)", label: "শ্রবণ-বোধগম্যতা", maxScore: 1 },
-  { key: "শব্দভান্ডার", label: "শব্দভান্ডার", maxScore: 5 },
-];
-
-const SUBTASKS_MATH: { key: string; label: string; maxScore: number }[] = [
-  { key: "সংখ্যা শনাক্তকরণ", label: "সংখ্যা শনাক্তকরণ", maxScore: 20 },
-  { key: "সংখ্যার তুলনা", label: "সংখ্যার তুলনা", maxScore: 10 },
-  { key: "অনুপস্থিত সংখ্যা/প্যাটার্ন", label: "অনুপস্থিত প্যাটার্ন", maxScore: 5 },
-  { key: "যোগ", label: "যোগ দক্ষতা", maxScore: 15 },
-  { key: "বিয়োগ", label: "বিয়োগ দক্ষতা", maxScore: 15 },
-  { key: "স্থানীয় মান", label: "স্থানীয় মান", maxScore: 8 },
-  { key: "শব্দ সমস্যা", label: "শব্দ সমস্যা/সমাধান", maxScore: 5 },
-];
-
-const SUBTASKS_ENGLISH: { key: string; label: string; maxScore: number }[] = [
-  { key: "Letter Knowledge", label: "Letter Knowledge", maxScore: 52 },
-  { key: "Familiar Word Reading", label: "Familiar Words", maxScore: 10 },
-  { key: "Nonword Reading", label: "Nonword Reading", maxScore: 10 },
-  {
-    key: "Oral Reading Fluency (cwpm)",
-    label: "Oral Fluency (cwpm)",
-    maxScore: 50,
-  },
-  { key: "Reading Comprehension", label: "Reading Comprehension", maxScore: 5 },
-  {
-    key: "Listening Comprehension (0/1)",
-    label: "Listening Comp",
-    maxScore: 1,
-  },
-  { key: "Vocabulary", label: "Vocabulary", maxScore: 5 },
-];
-
 function subtasksFor(subject: SubjectTab) {
-  if (subject === "bangla") return SUBTASKS_BANGLA;
-  if (subject === "math") return SUBTASKS_MATH;
-  return SUBTASKS_ENGLISH;
+  return getFLSkills(subject as FLNSubject);
 }
 
 interface EntryTask {

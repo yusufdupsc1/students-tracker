@@ -36,8 +36,9 @@ body,
   font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
-  font-size: 13px !important;
-  line-height: 1.4 !important;
+  /* Responsive base font-size for print — scales with viewport/page width */
+  font-size: clamp(10px, 1vw + 4px, 14px) !important;
+  line-height: 1.5 !important;
   font-weight: 500 !important;
 }
 
@@ -73,13 +74,14 @@ svg {
 .report-page {
   width: 100% !important;
   max-width: 100% !important;
-  padding: 3mm 4mm !important;
+  padding: 2.5mm 3.5mm !important;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  font-size: 13px !important;
-  line-height: 1.4 !important;
+  /* Responsive font-size for report page — scales with viewport/page */
+  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
+  line-height: 1.5 !important;
   font-weight: 500 !important;
   color: #000000 !important;
   background: #ffffff !important;
@@ -163,19 +165,19 @@ svg {
   font-weight: 700 !important;
 }
 
-/* Headings specifically larger */
+/* Headings specifically larger — responsive */
 .report-page h1,
 .report-page h2,
 .report-page h3 {
-  font-size: 16px !important;
+  font-size: clamp(14px, 1.5vw + 5px, 17px) !important;
   margin-bottom: 2mm !important;
 }
 
-/* Table readability — larger, heavier, tighter padding */
+/* Table readability — responsive, heavier, tighter padding */
 .report-page table {
   width: 100% !important;
   border-collapse: collapse !important;
-  font-size: 12px !important;
+  font-size: clamp(10px, 1vw + 2px, 12px) !important;
   line-height: 1.35 !important;
   font-weight: 500 !important;
   margin-bottom: 2mm !important;
@@ -187,9 +189,99 @@ svg {
 
 .report-page th,
 .report-page td {
-  padding: 1.5mm 2mm !important;
+  padding: 1mm 1.5mm !important;
   border: 0.6px solid #9ca3af !important;
-  font-size: 12px !important;
+  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  vertical-align: middle !important;
+}
+
+.report-page th {
+  background: #e5e7eb !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+}
+
+.report-page tr {
+  page-break-inside: avoid !important;
+  page-break-after: auto !important;
+}
+
+.report-page h1,
+.report-page h2,
+.report-page h3,
+.report-page .font-heading,
+.report-page [class*="font-heading"] {
+  font-size: clamp(13px, 1.4vw + 5px, 16px) !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+}
+
+.report-page .text-xs,
+.report-page [class*="text-xs"] {
+  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
+
+.report-page .text-sm,
+.report-page [class*="text-sm"] {
+  font-size: clamp(10px, 1vw + 3px, 12px) !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+}
+
+.report-page .text-base,
+.report-page [class*="text-base"] {
+  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+}
+
+.report-page .font-medium,
+.report-page [class*="font-medium"] {
+  font-weight: 500 !important;
+}
+
+.report-page .font-semibold,
+.report-page [class*="font-semibold"] {
+  font-weight: 600 !important;
+}
+
+.report-page .font-bold,
+.report-page [class*="font-bold"] {
+  font-weight: 700 !important;
+}
+
+/* Headings specifically larger */
+.report-page h1,
+.report-page h2,
+.report-page h3 {
+  font-size: clamp(14px, 1.5vw + 5px, 17px) !important;
+  margin-bottom: 2mm !important;
+}
+
+/* Table readability — responsive, heavier, tighter padding */
+.report-page table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: clamp(10px, 1vw + 2px, 12px) !important;
+  line-height: 1.35 !important;
+  font-weight: 500 !important;
+  margin-bottom: 2mm !important;
+}
+
+.report-page thead {
+  display: table-header-group !important;
+}
+
+.report-page th,
+.report-page td {
+  padding: 1mm 1.5mm !important;
+  border: 0.6px solid #9ca3af !important;
+  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
   font-weight: 500 !important;
   line-height: 1.35 !important;
   vertical-align: middle !important;
@@ -213,8 +305,8 @@ svg {
 .report-page .rounded-xl {
   border-radius: 2mm !important;
   border: 0.8px solid #d1d5db !important;
-  padding: 2mm 2.5mm !important;
-  margin-bottom: 2.5mm !important;
+  padding: 1.5mm 2mm !important;
+  margin-bottom: 2mm !important;
   background: #ffffff !important;
 }
 
@@ -229,35 +321,35 @@ svg {
   border-color: #064e3b !important;
 }
 
-/* Badges — larger, heavier */
+/* Badges — larger, heavier, responsive */
 .report-page .inline-flex.items-center.gap-1,
 .report-page .inline-flex.items-center.gap-1.5,
 .report-page .inline-flex.items-center.gap-2 {
-  font-size: 11.5px !important;
+  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
   font-weight: 700 !important;
-  padding: 1mm 2mm !important;
+  padding: 0.8mm 1.5mm !important;
 }
 
 /* Progress bars */
 .report-page .progress-bar,
 .report-page .h-3 {
-  height: 4mm !important;
+  height: 3.5mm !important;
   margin-top: 1mm !important;
 }
 
-/* Signatures — larger, clearer */
+/* Signatures — larger, clearer, responsive */
 .report-page .border-t {
   border-top-width: 1px !important;
   border-color: #374151 !important;
-  padding-top: 2mm !important;
-  font-size: 12px !important;
+  padding-top: 1.5mm !important;
+  font-size: clamp(9.5px, 1vw + 2px, 11px) !important;
   font-weight: 600 !important;
 }
 
-/* Auto remark & footer text */
+/* Auto remark & footer text — responsive */
 .report-page .text-xs,
 .report-page .text-[10px] {
-  font-size: 11.5px !important;
+  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
   line-height: 1.4 !important;
   font-weight: 500 !important;
 }
@@ -276,15 +368,15 @@ svg {
   width: 100% !important;
 }
 
-/* FLN subject tables on back page — compact but readable */
+/* FLN subject tables on back page — compact but readable, responsive */
 .report-page .page-back table {
-  font-size: 11.5px !important;
+  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
 }
 
 .report-page .page-back th,
 .report-page .page-back td {
-  padding: 1mm 1.5mm !important;
-  font-size: 11.5px !important;
+  padding: 0.8mm 1mm !important;
+  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
 }
 
 /* ============================================================================

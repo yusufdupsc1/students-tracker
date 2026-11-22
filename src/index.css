@@ -122,6 +122,8 @@ body,
     "clig" 1,
     "kern" 1;
   font-variant-ligatures: common-ligatures;
+  /* Responsive base font-size that scales with viewport — never too small on desktop, never too big on mobile */
+  font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
 }
 
 /* ==========================================================================

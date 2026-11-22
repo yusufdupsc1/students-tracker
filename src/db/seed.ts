@@ -83,18 +83,6 @@ export const DEFAULT_CLASSES: ClassConfig[] = [
   },
   {
     schoolId: "school",
-    id: 3,
-    name: "তৃতীয়",
-    subjects: subjects(SUBJECTS_6, 70),
-  },
-  {
-    schoolId: "school",
-    id: 4,
-    name: "চতুর্থ",
-    subjects: subjects(SUBJECTS_6, 70),
-  },
-  {
-    schoolId: "school",
     id: 5,
     name: "পঞ্চম",
     subjects: subjects(SUBJECTS_6, 70),
@@ -119,7 +107,7 @@ export const DEFAULT_SCHOOL: School = {
  */
 export async function seedDatabase(): Promise<boolean> {
   const existing = await db.classes.count();
-  if (existing >= 5) {
+  if (existing >= 3) {
     await ensureAdminUser();
     return false;
   }

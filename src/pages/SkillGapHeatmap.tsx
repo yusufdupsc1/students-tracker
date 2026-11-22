@@ -72,8 +72,6 @@ const SUBTASKS_ENGLISH: SubTaskDef[] = [
 const CLASS_NAMES = [
   { id: 1, name: "প্রথম" },
   { id: 2, name: "দ্বিতীয়" },
-  { id: 3, name: "তৃতীয়" },
-  { id: 4, name: "চতুর্থ" },
   { id: 5, name: "পঞ্চম" },
 ];
 

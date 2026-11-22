@@ -22,8 +22,6 @@ const SKILLS: { key: SkillKey; label: string }[] = [
 
 // Government MTR official form: one row per (class, subject) pair.
 const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
-  { classId: 3, skill: "banglaReading", label: "৩য় শ্রেণি (বাংলা)" },
-  { classId: 4, skill: "mathFourRules", label: "৪র্থ শ্রেণি (গণিত)" },
   { classId: 5, skill: "englishReading", label: "৫ম শ্রেণি (ইংরেজি)" },
 ];
 

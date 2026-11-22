@@ -37,12 +37,10 @@ if (!XLSX_PATH) {
 }
 
 // One sheet per class + a 'Settings' sheet. Coordinates are 0-indexed (A1 = {r:0,c:0}).
-// Bejkhonda School is a primary school — classes 1 to 5 only.
+// Bejkhonda School — classes 1, 2, 5 only.
 const CLASS_SHEETS = [
   ['প্রথম', 1],
   ['দ্বিতীয়', 2],
-  ['তৃতীয়', 3],
-  ['চতুর্থ', 4],
   ['পঞ্চম', 5]
 ]
 

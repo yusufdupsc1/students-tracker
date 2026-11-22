@@ -11,6 +11,7 @@ const ROOT = resolve(__dirname, '..')
 
 function resolveSpreadsheetPath() {
   const preferred = [
+    'BGPS_Result_System.xlsx',
     'Result_Card_Bejkhonda_v9_A4.xlsx',
     'Result_Card_Bejkhonda_v9_A4 (1).xlsx',
     'Result_Card_Bejkhonda_v3_3_FINAL.xlsx'

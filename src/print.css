@@ -38,15 +38,15 @@ body,
   font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
-  /* Responsive base font-size for print — scales with viewport/page width */
-  font-size: clamp(10px, 1vw + 4px, 14px) !important;
-  line-height: 1.5 !important;
-  font-weight: 500 !important;
+  /* Larger, more readable base font-size for print — scales with page width */
+  font-size: clamp(13px, 1.5vw + 5px, 17px) !important;
+  line-height: 1.6 !important;
+  font-weight: 600 !important;
 }
 
 @page {
   size: A4 portrait;
-  margin: 4mm 6mm;
+  margin: 3mm 4mm;
 }
 
 /* Universal SVG protection in print */
@@ -59,10 +59,10 @@ svg {
    TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages
    ============================================================================ */
 
-/* Outer wrapper — exactly one sheet per page */
+/* Outer wrapper — exactly one sheet per page, full page width */
 .report-card-two-page {
   width: 100% !important;
-  max-width: 100% !important;
+  max-width: none !important;
   margin: 0 auto !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -75,16 +75,16 @@ svg {
 /* Page 1 — FRONT: Scholastic results */
 .report-page {
   width: 100% !important;
-  max-width: 100% !important;
-  padding: 2.5mm 3.5mm !important;
+  max-width: none !important;
+  padding: 3mm 4mm !important;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  /* Responsive font-size for report page — scales with viewport/page */
-  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
-  line-height: 1.5 !important;
-  font-weight: 500 !important;
+  /* Larger, more readable font-size for report page */
+  font-size: clamp(12px, 1.3vw + 4px, 15px) !important;
+  line-height: 1.6 !important;
+  font-weight: 600 !important;
   color: #000000 !important;
   background: #ffffff !important;
 }
@@ -121,94 +121,14 @@ svg {
    Readability — larger font sizes, heavier weights, taller line-height
    ============================================================================ */
 
-.report-page h1,
-.report-page h2,
-.report-page h3,
-.report-page .font-heading,
-.report-page [class*="font-heading"] {
-  font-size: 15px !important;
-  line-height: 1.3 !important;
-  font-weight: 700 !important;
-}
-
-.report-page .text-xs,
-.report-page [class*="text-xs"] {
-  font-size: 11.5px !important;
-  line-height: 1.35 !important;
+/* Base text — larger and heavier for professional readability */
+.report-page,
+.report-page p,
+.report-page span,
+.report-page div {
+  font-size: clamp(12px, 1.3vw + 4px, 15px) !important;
   font-weight: 600 !important;
-}
-
-.report-page .text-sm,
-.report-page [class*="text-sm"] {
-  font-size: 12px !important;
-  line-height: 1.4 !important;
-  font-weight: 600 !important;
-}
-
-.report-page .text-base,
-.report-page [class*="text-base"] {
-  font-size: 13px !important;
-  line-height: 1.45 !important;
-  font-weight: 500 !important;
-}
-
-.report-page .font-medium,
-.report-page [class*="font-medium"] {
-  font-weight: 500 !important;
-}
-
-.report-page .font-semibold,
-.report-page [class*="font-semibold"] {
-  font-weight: 600 !important;
-}
-
-.report-page .font-bold,
-.report-page [class*="font-bold"] {
-  font-weight: 700 !important;
-}
-
-/* Headings specifically larger — responsive */
-.report-page h1,
-.report-page h2,
-.report-page h3 {
-  font-size: clamp(14px, 1.5vw + 5px, 17px) !important;
-  margin-bottom: 2mm !important;
-}
-
-/* Table readability — responsive, heavier, tighter padding */
-.report-page table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  font-size: clamp(10px, 1vw + 2px, 12px) !important;
-  line-height: 1.35 !important;
-  font-weight: 500 !important;
-  margin-bottom: 2mm !important;
-}
-
-.report-page thead {
-  display: table-header-group !important;
-}
-
-.report-page th,
-.report-page td {
-  padding: 1mm 1.5mm !important;
-  border: 0.6px solid #9ca3af !important;
-  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
-  font-weight: 500 !important;
-  line-height: 1.35 !important;
-  vertical-align: middle !important;
-}
-
-.report-page th {
-  background: #e5e7eb !important;
-  color: #111827 !important;
-  font-weight: 700 !important;
-  text-align: center !important;
-}
-
-.report-page tr {
-  page-break-inside: avoid !important;
-  page-break-after: auto !important;
+  line-height: 1.6 !important;
 }
 
 .report-page h1,
@@ -216,63 +136,63 @@ svg {
 .report-page h3,
 .report-page .font-heading,
 .report-page [class*="font-heading"] {
-  font-size: clamp(13px, 1.4vw + 5px, 16px) !important;
+  font-size: clamp(18px, 1.8vw + 6px, 22px) !important;
   line-height: 1.3 !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
 }
 
 .report-page .text-xs,
 .report-page [class*="text-xs"] {
-  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
-  line-height: 1.35 !important;
-  font-weight: 600 !important;
+  font-size: clamp(11px, 1.1vw + 3px, 13px) !important;
+  line-height: 1.4 !important;
+  font-weight: 700 !important;
 }
 
 .report-page .text-sm,
 .report-page [class*="text-sm"] {
-  font-size: clamp(10px, 1vw + 3px, 12px) !important;
-  line-height: 1.4 !important;
-  font-weight: 600 !important;
+  font-size: clamp(11.5px, 1.2vw + 3px, 14px) !important;
+  line-height: 1.5 !important;
+  font-weight: 700 !important;
 }
 
 .report-page .text-base,
 .report-page [class*="text-base"] {
-  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
-  line-height: 1.45 !important;
-  font-weight: 500 !important;
+  font-size: clamp(12.5px, 1.3vw + 4px, 15px) !important;
+  line-height: 1.55 !important;
+  font-weight: 600 !important;
 }
 
 .report-page .font-medium,
 .report-page [class*="font-medium"] {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 .report-page .font-semibold,
 .report-page [class*="font-semibold"] {
-  font-weight: 600 !important;
+  font-weight: 700 !important;
 }
 
 .report-page .font-bold,
 .report-page [class*="font-bold"] {
-  font-weight: 700 !important;
+  font-weight: 800 !important;
 }
 
 /* Headings specifically larger */
 .report-page h1,
 .report-page h2,
 .report-page h3 {
-  font-size: clamp(14px, 1.5vw + 5px, 17px) !important;
-  margin-bottom: 2mm !important;
+  font-size: clamp(18px, 1.8vw + 6px, 22px) !important;
+  margin-bottom: 2.5mm !important;
 }
 
-/* Table readability — responsive, heavier, tighter padding */
+/* Table readability — larger, heavier, full width */
 .report-page table {
   width: 100% !important;
   border-collapse: collapse !important;
-  font-size: clamp(10px, 1vw + 2px, 12px) !important;
-  line-height: 1.35 !important;
-  font-weight: 500 !important;
-  margin-bottom: 2mm !important;
+  font-size: clamp(11px, 1.2vw + 3px, 14px) !important;
+  line-height: 1.5 !important;
+  font-weight: 600 !important;
+  margin-bottom: 2.5mm !important;
 }
 
 .report-page thead {
@@ -281,18 +201,18 @@ svg {
 
 .report-page th,
 .report-page td {
-  padding: 1mm 1.5mm !important;
-  border: 0.6px solid #9ca3af !important;
-  font-size: clamp(9.5px, 0.9vw + 3px, 11px) !important;
-  font-weight: 500 !important;
-  line-height: 1.35 !important;
+  padding: 1.5mm 2mm !important;
+  border: 0.8px solid #6b7280 !important;
+  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
   vertical-align: middle !important;
 }
 
 .report-page th {
   background: #e5e7eb !important;
   color: #111827 !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
   text-align: center !important;
 }
 
@@ -301,14 +221,14 @@ svg {
   page-break-after: auto !important;
 }
 
-/* Cards / panels — heavier borders, more padding */
+/* Cards / panels — heavier borders, more padding to fill space */
 .report-page .rounded-lg,
 .report-page .rounded-md,
 .report-page .rounded-xl {
   border-radius: 2mm !important;
-  border: 0.8px solid #d1d5db !important;
-  padding: 1.5mm 2mm !important;
-  margin-bottom: 2mm !important;
+  border: 1px solid #374151 !important;
+  padding: 2mm 2.5mm !important;
+  margin-bottom: 2.5mm !important;
   background: #ffffff !important;
 }
 
@@ -323,37 +243,37 @@ svg {
   border-color: #064e3b !important;
 }
 
-/* Badges — larger, heavier, responsive */
+/* Badges — larger, heavier, prominent */
 .report-page .inline-flex.items-center.gap-1,
 .report-page .inline-flex.items-center.gap-1.5,
 .report-page .inline-flex.items-center.gap-2 {
-  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
-  font-weight: 700 !important;
-  padding: 0.8mm 1.5mm !important;
+  font-size: clamp(10px, 1vw + 3px, 12px) !important;
+  font-weight: 800 !important;
+  padding: 1mm 2mm !important;
 }
 
-/* Progress bars */
+/* Progress bars — taller */
 .report-page .progress-bar,
 .report-page .h-3 {
-  height: 3.5mm !important;
-  margin-top: 1mm !important;
+  height: 4mm !important;
+  margin-top: 1.5mm !important;
 }
 
-/* Signatures — larger, clearer, responsive */
+/* Signatures — larger, clearer */
 .report-page .border-t {
-  border-top-width: 1px !important;
-  border-color: #374151 !important;
-  padding-top: 1.5mm !important;
-  font-size: clamp(9.5px, 1vw + 2px, 11px) !important;
-  font-weight: 600 !important;
+  border-top-width: 1.5px !important;
+  border-color: #1f2937 !important;
+  padding-top: 2mm !important;
+  font-size: clamp(11px, 1.2vw + 3px, 13px) !important;
+  font-weight: 700 !important;
 }
 
-/* Auto remark & footer text — responsive */
+/* Auto remark & footer text */
 .report-page .text-xs,
 .report-page .text-[10px] {
-  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
-  line-height: 1.4 !important;
-  font-weight: 500 !important;
+  font-size: clamp(10px, 1vw + 2px, 12px) !important;
+  line-height: 1.45 !important;
+  font-weight: 600 !important;
 }
 
 /* Ensure no element overflows the page width */
@@ -370,19 +290,46 @@ svg {
   width: 100% !important;
 }
 
-/* FLN subject tables on back page — compact but readable, responsive */
+/* FLN subject tables on back page — larger and full width */
 .report-page .page-back table {
-  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
+  font-size: clamp(10px, 1.1vw + 3px, 13px) !important;
+  width: 100% !important;
 }
 
 .report-page .page-back th,
 .report-page .page-back td {
-  padding: 0.8mm 1mm !important;
-  font-size: clamp(9px, 0.9vw + 2px, 10.5px) !important;
+  padding: 1.2mm 1.5mm !important;
+  font-size: clamp(10px, 1.1vw + 3px, 13px) !important;
+}
+
+/* Header banner — more prominent */
+.report-page .border-b-2 {
+  border-width: 3px !important;
+  border-color: #064e3b !important;
+  padding-bottom: 2mm !important;
+  margin-bottom: 2.5mm !important;
+}
+
+/* Student info grid — larger gaps to fill space */
+.report-page .grid.grid-cols-3,
+.report-page .grid.grid-cols-4,
+.report-page .grid.grid-cols-2 {
+  gap: 2mm !important;
+}
+
+/* Achievement badge area — more prominent */
+.report-page .w-\[160px\] {
+  min-width: 160px !important;
+}
+
+/* WhatsApp and action buttons hidden in print */
+.report-page .no-print,
+.report-page .print\:hidden {
+  display: none !important;
 }
 
 /* ============================================================================
-   Other print layouts (unchanged, but consistency)
+   Other print layouts
    ============================================================================ */
 
 .skill-gap-print-page {

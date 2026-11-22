@@ -274,21 +274,21 @@ function ReportCardView({
   };
 
   return (
-    <div className="report-card-two-page mx-auto max-w-[780px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none">
+    <div className="report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none print:max-w-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
       <div className="report-page page-front p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
         {/* Header Banner */}
         <div className="text-center relative pb-2 border-b-2 border-gold/40">
-          <div className="text-xl sm:text-2xl font-heading font-bold text-bd-green-900 tracking-tight">
+          <div className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
             {school.name}
           </div>
-          <div className="text-xs text-slate-700 font-medium mt-0.5">
+          <div className="text-sm sm:text-base font-medium mt-0.5">
             {school.village ? `গ্রাম: ${school.village}` : ""}
             {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ""}
             {school.upazila ? `, উপজেলা: ${school.upazila}` : ""}
             {school.district ? `, জেলা: ${school.district}` : ""}
           </div>
-          <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-xs font-bold tracking-wider shadow-xs">
+          <div className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
             <span>◆</span>
             <span>
               {isAnnual
@@ -297,7 +297,7 @@ function ReportCardView({
             </span>
             <span>◆</span>
           </div>
-          <div className="mt-1.5 text-xs text-slate-700 font-semibold flex items-center justify-center gap-2.5 flex-wrap">
+          <div className="mt-1.5 text-sm font-semibold flex items-center justify-center gap-2.5 flex-wrap">
             <span
               className={`px-2 py-0.5 rounded border font-bold text-xs ${isAnnual ? "bg-bd-green-900 text-gold border-gold/30" : "bg-bd-green-50 text-bd-green-900 border-bd-green-200"}`}
             >
@@ -315,59 +315,59 @@ function ReportCardView({
         </div>
 
         {/* Student Info Grid & Achievement Badge */}
-        <div className="mt-2 flex flex-row items-center justify-between gap-2 border border-bd-green-200 rounded-lg p-1.5 bg-bd-green-50/25">
-          <div className="grid grid-cols-3 gap-1.5 text-xs flex-1">
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+        <div className="mt-2 flex flex-row items-center justify-between gap-3 border border-bd-green-200 rounded-lg p-2 bg-bd-green-50/25">
+          <div className="grid grid-cols-3 gap-2 text-sm flex-1">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 শিক্ষার্থীর নাম
               </span>
-              <b className="text-bd-green-950 text-xs font-semibold">
+              <b className="text-bd-green-950 text-sm font-semibold">
                 {student.name}
               </b>
             </div>
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 রোল নম্বর
               </span>
-              <b className="text-bd-green-950 text-xs font-semibold">
+              <b className="text-bd-green-950 text-sm font-semibold">
                 {student.roll}
               </b>
             </div>
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 মেধাক্রম (Rank)
               </span>
-              <b className="text-bd-green-950 text-xs font-semibold">
+              <b className="text-bd-green-950 text-sm font-semibold">
                 {rank ?? "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 অভিভাবকের নাম
               </span>
-              <b className="text-gray-800 text-xs font-semibold">
+              <b className="text-gray-800 text-sm font-semibold">
                 {student.guardian || "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 গ্রাম / ঠিকানা
               </span>
-              <b className="text-gray-800 text-xs font-semibold">
+              <b className="text-gray-800 text-sm font-semibold">
                 {student.village || "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2 py-0.5 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-xs">
+            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
+              <span className="text-slate-700 font-semibold block text-sm">
                 উপস্থিতির হার
               </span>
-              <b className="text-bd-green-950 text-xs font-semibold">
+              <b className="text-bd-green-950 text-sm font-semibold">
                 {student.attendance != null ? `${student.attendance}%` : "—"}
               </b>
             </div>
           </div>
-          <div className="w-[160px] shrink-0 flex flex-col items-center justify-center p-1 text-center">
-            <span className="text-xs text-slate-700 font-semibold mb-0.5">
+          <div className="w-[180px] shrink-0 flex flex-col items-center justify-center p-2 text-center">
+            <span className="text-sm text-slate-700 font-semibold mb-1">
               অ্যাকাডেমিক সম্মাননা:
             </span>
             <AchievementBadge grade={grade} gpa={gpa} />
@@ -427,8 +427,8 @@ function ReportCardView({
         )}
 
         {/* Scholastic Area Table */}
-        <div className="mt-2.5">
-          <div className="text-xs font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-1">
+          <div className="mt-2.5">
+          <div className="text-sm font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-1.5">
             <span className="text-bd-green-700">■</span>
             <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
           </div>
@@ -438,54 +438,54 @@ function ReportCardView({
             aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল"
             className="print:block print:overflow-visible"
           >
-            <table className="w-full border-collapse text-xs leading-4">
+            <table className="w-full border-collapse text-sm leading-5">
               <thead>
                 <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1 text-left font-semibold"
+                    className="border border-bd-green-700 px-3 py-1.5 text-left font-bold text-sm"
                   >
                     বিষয় (Subject)
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
                   >
                     পূর্ণমান
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
                   >
                     প্রাপ্ত
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
                   >
                     %
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
                   >
                     GPA
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-14"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-20"
                   >
                     গ্রেড
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-1.5 py-1 text-center font-semibold w-16"
+                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
                   >
                     স্ট্যাটাস
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1 text-left font-semibold"
+                    className="border border-bd-green-700 px-3 py-1.5 text-left font-bold text-sm"
                   >
                     মন্তব্য
                   </th>
@@ -497,32 +497,32 @@ function ReportCardView({
                     key={r.name}
                     className="hover:bg-bd-green-50/30 transition-colors duration-150"
                   >
-                    <td className="border border-bd-green-200 px-2 py-1 font-semibold text-gray-800">
+                    <td className="border border-bd-green-200 px-3 py-1.5 font-bold text-gray-800 text-sm">
                       {r.name}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center text-slate-700 font-medium">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-700 font-semibold text-sm">
                       {r.full}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center font-bold text-bd-green-900">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-bd-green-900 text-sm">
                       {r.obtained}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center text-slate-800">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-800 font-semibold text-sm">
                       {r.pct}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center font-semibold text-gray-800">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-gray-800 text-sm">
                       {r.gpa}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center font-bold text-bd-green-900">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-bd-green-900 text-sm">
                       {r.grade}
                     </td>
-                    <td className="border border-bd-green-200 px-1.5 py-1 text-center">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center">
                       <span
-                        className={`inline-flex items-center px-1.5 py-0 rounded-full text-xs font-bold border ${r.status === "Pass" ? "bg-bd-green-100 text-bd-green-800 border-bd-green-300" : r.status === "Fail" ? "bg-bd-red-100 text-bd-red-800 border-bd-red-300" : "bg-amber-100 text-amber-950 border-amber-300"}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-sm font-bold border ${r.status === "Pass" ? "bg-bd-green-100 text-bd-green-800 border-bd-green-300" : r.status === "Fail" ? "bg-bd-red-100 text-bd-red-800 border-bd-red-300" : "bg-amber-100 text-amber-950 border-amber-300"}`}
                       >
                         {r.status}
                       </span>
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1 text-slate-800 text-xs">
+                    <td className="border border-bd-green-200 px-3 py-1.5 text-slate-800 font-medium text-sm">
                       {r.remark}
                     </td>
                   </tr>
@@ -533,56 +533,56 @@ function ReportCardView({
         </div>
 
         {/* Summary Chips */}
-        <div className="mt-2 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center text-xs">
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+        <div className="mt-2.5 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-sm">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               মোট নম্বর
             </span>
-            <b className="text-bd-green-900 text-xs">
+            <b className="text-bd-green-900 text-sm font-bold">
               {total} / {totalFull}
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               গড় শতকরা
             </span>
-            <b className="text-bd-green-900 text-xs">{avg.toFixed(2)}%</b>
+            <b className="text-bd-green-900 text-sm font-bold">{avg.toFixed(2)}%</b>
           </div>
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               সামগ্রিক GPA
             </span>
-            <b className="text-bd-green-900 text-xs">{gpa.toFixed(2)}</b>
+            <b className="text-bd-green-900 text-sm font-bold">{gpa.toFixed(2)}</b>
           </div>
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               গ্রেড
             </span>
-            <b className="text-bd-green-900 text-xs">{grade}</b>
+            <b className="text-bd-green-900 text-sm font-bold">{grade}</b>
           </div>
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               ফলাফল
             </span>
             <b
-              className={`text-xs ${result === "Pass" ? "text-bd-green-800" : "text-bd-red-700"}`}
+              className={`text-sm font-bold ${result === "Pass" ? "text-bd-green-800" : "text-bd-red-700"}`}
             >
               {result}
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-1.5 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-semibold block text-xs">
+          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-sm">
               পদোন্নতি
             </span>
-            <b className="text-bd-green-900 text-xs font-semibold">
+            <b className="text-bd-green-900 text-sm font-bold">
               {promotionLabel(result)}
             </b>
           </div>
         </div>
 
         {/* FLN Progress Bars - 3 Phases */}
-        <div className="mt-2.5 border border-bd-green-200 rounded-lg p-2.5 bg-bd-green-50/30">
-          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 mb-2 text-xs">
+        <div className="mt-3 border border-bd-green-200 rounded-lg p-3 bg-bd-green-50/30">
+          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-2.5 text-sm">
             <SparklesIcon
               size={12}
               className="w-3 h-3 text-amber-600 shrink-0"

@@ -56,7 +56,7 @@ const lightTokens = {
   surfaceRaised: oklchToRgb(0.985, 0.005, 150),
   textPrimary: oklchToRgb(0.18, 0.015, 150),
   textSecondary: oklchToRgb(0.40, 0.02, 150),
-  textTertiary: oklchToRgb(0.56, 0.02, 150),
+  textTertiary: oklchToRgb(0.47, 0.02, 150),
   accent: oklchToRgb(0.44, 0.14, 152),
   danger: oklchToRgb(0.52, 0.22, 28),
   success: oklchToRgb(0.55, 0.16, 148),

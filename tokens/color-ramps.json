@@ -1,0 +1,1315 @@
+{
+  "$name": "students-tracker design tokens",
+  "$version": "1.0.0",
+  "$description": "W3C DTCG Format — Flagship OKLCH Palettes for students-tracker",
+  "color": {
+    "neutral": {
+      "50": {
+        "$value": "oklch(98.5% 0.004 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 50",
+        "$extensions": {
+          "hex": "#f8fbf9",
+          "srgb": [
+            248,
+            251,
+            249
+          ],
+          "oklch": {
+            "l": 0.985,
+            "c": 0.004,
+            "h": 150
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(96.0% 0.006 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 100",
+        "$extensions": {
+          "hex": "#eff3f0",
+          "srgb": [
+            239,
+            243,
+            240
+          ],
+          "oklch": {
+            "l": 0.96,
+            "c": 0.006,
+            "h": 150
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(93.0% 0.008 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 150",
+        "$extensions": {
+          "hex": "#e4e9e5",
+          "srgb": [
+            228,
+            233,
+            229
+          ],
+          "oklch": {
+            "l": 0.93,
+            "c": 0.008,
+            "h": 150
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(88.0% 0.010 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 200",
+        "$extensions": {
+          "hex": "#d3d9d4",
+          "srgb": [
+            211,
+            217,
+            212
+          ],
+          "oklch": {
+            "l": 0.88,
+            "c": 0.01,
+            "h": 150
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(78.0% 0.014 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 300",
+        "$extensions": {
+          "hex": "#b1bab3",
+          "srgb": [
+            177,
+            186,
+            179
+          ],
+          "oklch": {
+            "l": 0.78,
+            "c": 0.014,
+            "h": 150
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(65.0% 0.018 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 400",
+        "$extensions": {
+          "hex": "#889289",
+          "srgb": [
+            136,
+            146,
+            137
+          ],
+          "oklch": {
+            "l": 0.65,
+            "c": 0.018,
+            "h": 150
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(52.0% 0.020 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 500",
+        "$extensions": {
+          "hex": "#616c63",
+          "srgb": [
+            97,
+            108,
+            99
+          ],
+          "oklch": {
+            "l": 0.52,
+            "c": 0.02,
+            "h": 150
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(40.0% 0.020 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 600",
+        "$extensions": {
+          "hex": "#404b42",
+          "srgb": [
+            64,
+            75,
+            66
+          ],
+          "oklch": {
+            "l": 0.4,
+            "c": 0.02,
+            "h": 150
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(30.0% 0.018 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 700",
+        "$extensions": {
+          "hex": "#283029",
+          "srgb": [
+            40,
+            48,
+            41
+          ],
+          "oklch": {
+            "l": 0.3,
+            "c": 0.018,
+            "h": 150
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(22.0% 0.016 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 800",
+        "$extensions": {
+          "hex": "#151d17",
+          "srgb": [
+            21,
+            29,
+            23
+          ],
+          "oklch": {
+            "l": 0.22,
+            "c": 0.016,
+            "h": 150
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(17.0% 0.014 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 900",
+        "$extensions": {
+          "hex": "#0b110c",
+          "srgb": [
+            11,
+            17,
+            12
+          ],
+          "oklch": {
+            "l": 0.17,
+            "c": 0.014,
+            "h": 150
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(13.0% 0.012 150)",
+        "$type": "color",
+        "$description": "Neutral ramp step 950",
+        "$extensions": {
+          "hex": "#050905",
+          "srgb": [
+            5,
+            9,
+            5
+          ],
+          "oklch": {
+            "l": 0.13,
+            "c": 0.012,
+            "h": 150
+          }
+        }
+      }
+    },
+    "brand": {
+      "50": {
+        "$value": "oklch(97.0% 0.025 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 50",
+        "$extensions": {
+          "hex": "#e9faed",
+          "srgb": [
+            233,
+            250,
+            237
+          ],
+          "oklch": {
+            "l": 0.97,
+            "c": 0.025,
+            "h": 152
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(93.5% 0.055 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 100",
+        "$extensions": {
+          "hex": "#cff5d8",
+          "srgb": [
+            207,
+            245,
+            216
+          ],
+          "oklch": {
+            "l": 0.935,
+            "c": 0.055,
+            "h": 152
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(88.0% 0.085 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 150",
+        "$extensions": {
+          "hex": "#aee8bc",
+          "srgb": [
+            174,
+            232,
+            188
+          ],
+          "oklch": {
+            "l": 0.88,
+            "c": 0.085,
+            "h": 152
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(81.0% 0.115 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 200",
+        "$extensions": {
+          "hex": "#86d69c",
+          "srgb": [
+            134,
+            214,
+            156
+          ],
+          "oklch": {
+            "l": 0.81,
+            "c": 0.115,
+            "h": 152
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(72.0% 0.135 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 300",
+        "$extensions": {
+          "hex": "#5abc7a",
+          "srgb": [
+            90,
+            188,
+            122
+          ],
+          "oklch": {
+            "l": 0.72,
+            "c": 0.135,
+            "h": 152
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(62.0% 0.145 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 400",
+        "$extensions": {
+          "hex": "#2c9e58",
+          "srgb": [
+            44,
+            158,
+            88
+          ],
+          "oklch": {
+            "l": 0.62,
+            "c": 0.145,
+            "h": 152
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(52.0% 0.150 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 500",
+        "$extensions": {
+          "hex": "#008039",
+          "srgb": [
+            0,
+            128,
+            57
+          ],
+          "oklch": {
+            "l": 0.52,
+            "c": 0.15,
+            "h": 152
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(44.0% 0.140 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 600",
+        "$extensions": {
+          "hex": "#006727",
+          "srgb": [
+            0,
+            103,
+            39
+          ],
+          "oklch": {
+            "l": 0.44,
+            "c": 0.14,
+            "h": 152
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(36.0% 0.125 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 700",
+        "$extensions": {
+          "hex": "#004e16",
+          "srgb": [
+            0,
+            78,
+            22
+          ],
+          "oklch": {
+            "l": 0.36,
+            "c": 0.125,
+            "h": 152
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(29.0% 0.100 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 800",
+        "$extensions": {
+          "hex": "#00380e",
+          "srgb": [
+            0,
+            56,
+            14
+          ],
+          "oklch": {
+            "l": 0.29,
+            "c": 0.1,
+            "h": 152
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(22.0% 0.075 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 900",
+        "$extensions": {
+          "hex": "#002407",
+          "srgb": [
+            0,
+            36,
+            7
+          ],
+          "oklch": {
+            "l": 0.22,
+            "c": 0.075,
+            "h": 152
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(16.0% 0.050 152)",
+        "$type": "color",
+        "$description": "Brand (Bottle Green) ramp step 950",
+        "$extensions": {
+          "hex": "#001303",
+          "srgb": [
+            0,
+            19,
+            3
+          ],
+          "oklch": {
+            "l": 0.16,
+            "c": 0.05,
+            "h": 152
+          }
+        }
+      }
+    },
+    "success": {
+      "50": {
+        "$value": "oklch(97.0% 0.030 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 50",
+        "$extensions": {
+          "hex": "#e8fbea",
+          "srgb": [
+            232,
+            251,
+            234
+          ],
+          "oklch": {
+            "l": 0.97,
+            "c": 0.03,
+            "h": 148
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(93.0% 0.060 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 100",
+        "$extensions": {
+          "hex": "#cef4d2",
+          "srgb": [
+            206,
+            244,
+            210
+          ],
+          "oklch": {
+            "l": 0.93,
+            "c": 0.06,
+            "h": 148
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(87.0% 0.090 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 150",
+        "$extensions": {
+          "hex": "#ace5b3",
+          "srgb": [
+            172,
+            229,
+            179
+          ],
+          "oklch": {
+            "l": 0.87,
+            "c": 0.09,
+            "h": 148
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(80.0% 0.120 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 200",
+        "$extensions": {
+          "hex": "#86d391",
+          "srgb": [
+            134,
+            211,
+            145
+          ],
+          "oklch": {
+            "l": 0.8,
+            "c": 0.12,
+            "h": 148
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(72.0% 0.140 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 300",
+        "$extensions": {
+          "hex": "#60bc71",
+          "srgb": [
+            96,
+            188,
+            113
+          ],
+          "oklch": {
+            "l": 0.72,
+            "c": 0.14,
+            "h": 148
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(64.0% 0.155 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 400",
+        "$extensions": {
+          "hex": "#39a552",
+          "srgb": [
+            57,
+            165,
+            82
+          ],
+          "oklch": {
+            "l": 0.64,
+            "c": 0.155,
+            "h": 148
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(55.0% 0.160 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 500",
+        "$extensions": {
+          "hex": "#008935",
+          "srgb": [
+            0,
+            137,
+            53
+          ],
+          "oklch": {
+            "l": 0.55,
+            "c": 0.16,
+            "h": 148
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(46.0% 0.145 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 600",
+        "$extensions": {
+          "hex": "#006c21",
+          "srgb": [
+            0,
+            108,
+            33
+          ],
+          "oklch": {
+            "l": 0.46,
+            "c": 0.145,
+            "h": 148
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(38.0% 0.125 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 700",
+        "$extensions": {
+          "hex": "#005314",
+          "srgb": [
+            0,
+            83,
+            20
+          ],
+          "oklch": {
+            "l": 0.38,
+            "c": 0.125,
+            "h": 148
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(30.0% 0.100 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 800",
+        "$extensions": {
+          "hex": "#003a0b",
+          "srgb": [
+            0,
+            58,
+            11
+          ],
+          "oklch": {
+            "l": 0.3,
+            "c": 0.1,
+            "h": 148
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(23.0% 0.075 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 900",
+        "$extensions": {
+          "hex": "#002605",
+          "srgb": [
+            0,
+            38,
+            5
+          ],
+          "oklch": {
+            "l": 0.23,
+            "c": 0.075,
+            "h": 148
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(16.0% 0.050 148)",
+        "$type": "color",
+        "$description": "Success (Emerald) ramp step 950",
+        "$extensions": {
+          "hex": "#001302",
+          "srgb": [
+            0,
+            19,
+            2
+          ],
+          "oklch": {
+            "l": 0.16,
+            "c": 0.05,
+            "h": 148
+          }
+        }
+      }
+    },
+    "warning": {
+      "50": {
+        "$value": "oklch(97.5% 0.035 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 50",
+        "$extensions": {
+          "hex": "#fff4dd",
+          "srgb": [
+            255,
+            244,
+            221
+          ],
+          "oklch": {
+            "l": 0.975,
+            "c": 0.035,
+            "h": 75
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(94.0% 0.070 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 100",
+        "$extensions": {
+          "hex": "#ffe5b7",
+          "srgb": [
+            255,
+            229,
+            183
+          ],
+          "oklch": {
+            "l": 0.94,
+            "c": 0.07,
+            "h": 75
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(89.0% 0.105 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 150",
+        "$extensions": {
+          "hex": "#ffd18a",
+          "srgb": [
+            255,
+            209,
+            138
+          ],
+          "oklch": {
+            "l": 0.89,
+            "c": 0.105,
+            "h": 75
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(83.0% 0.135 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 200",
+        "$extensions": {
+          "hex": "#faba59",
+          "srgb": [
+            250,
+            186,
+            89
+          ],
+          "oklch": {
+            "l": 0.83,
+            "c": 0.135,
+            "h": 75
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(76.0% 0.155 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 300",
+        "$extensions": {
+          "hex": "#eaa01a",
+          "srgb": [
+            234,
+            160,
+            26
+          ],
+          "oklch": {
+            "l": 0.76,
+            "c": 0.155,
+            "h": 75
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(69.0% 0.165 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 400",
+        "$extensions": {
+          "hex": "#d58900",
+          "srgb": [
+            213,
+            137,
+            0
+          ],
+          "oklch": {
+            "l": 0.69,
+            "c": 0.165,
+            "h": 75
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(62.0% 0.160 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 500",
+        "$extensions": {
+          "hex": "#bd7400",
+          "srgb": [
+            189,
+            116,
+            0
+          ],
+          "oklch": {
+            "l": 0.62,
+            "c": 0.16,
+            "h": 75
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(54.0% 0.150 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 600",
+        "$extensions": {
+          "hex": "#a05d00",
+          "srgb": [
+            160,
+            93,
+            0
+          ],
+          "oklch": {
+            "l": 0.54,
+            "c": 0.15,
+            "h": 75
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(45.0% 0.130 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 700",
+        "$extensions": {
+          "hex": "#7e4700",
+          "srgb": [
+            126,
+            71,
+            0
+          ],
+          "oklch": {
+            "l": 0.45,
+            "c": 0.13,
+            "h": 75
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(36.0% 0.105 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 800",
+        "$extensions": {
+          "hex": "#5c3200",
+          "srgb": [
+            92,
+            50,
+            0
+          ],
+          "oklch": {
+            "l": 0.36,
+            "c": 0.105,
+            "h": 75
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(27.0% 0.080 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 900",
+        "$extensions": {
+          "hex": "#3c1e00",
+          "srgb": [
+            60,
+            30,
+            0
+          ],
+          "oklch": {
+            "l": 0.27,
+            "c": 0.08,
+            "h": 75
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(19.0% 0.055 75)",
+        "$type": "color",
+        "$description": "Warning (Amber) ramp step 950",
+        "$extensions": {
+          "hex": "#220f00",
+          "srgb": [
+            34,
+            15,
+            0
+          ],
+          "oklch": {
+            "l": 0.19,
+            "c": 0.055,
+            "h": 75
+          }
+        }
+      }
+    },
+    "danger": {
+      "50": {
+        "$value": "oklch(97.0% 0.035 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 50",
+        "$extensions": {
+          "hex": "#ffede8",
+          "srgb": [
+            255,
+            237,
+            232
+          ],
+          "oklch": {
+            "l": 0.97,
+            "c": 0.035,
+            "h": 28
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(93.0% 0.070 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 100",
+        "$extensions": {
+          "hex": "#ffd7ce",
+          "srgb": [
+            255,
+            215,
+            206
+          ],
+          "oklch": {
+            "l": 0.93,
+            "c": 0.07,
+            "h": 28
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(87.0% 0.110 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 150",
+        "$extensions": {
+          "hex": "#ffb8ac",
+          "srgb": [
+            255,
+            184,
+            172
+          ],
+          "oklch": {
+            "l": 0.87,
+            "c": 0.11,
+            "h": 28
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(80.0% 0.150 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 200",
+        "$extensions": {
+          "hex": "#ff9586",
+          "srgb": [
+            255,
+            149,
+            134
+          ],
+          "oklch": {
+            "l": 0.8,
+            "c": 0.15,
+            "h": 28
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(71.0% 0.185 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 300",
+        "$extensions": {
+          "hex": "#ff6a5d",
+          "srgb": [
+            255,
+            106,
+            93
+          ],
+          "oklch": {
+            "l": 0.71,
+            "c": 0.185,
+            "h": 28
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(62.0% 0.210 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 400",
+        "$extensions": {
+          "hex": "#ea3d35",
+          "srgb": [
+            234,
+            61,
+            53
+          ],
+          "oklch": {
+            "l": 0.62,
+            "c": 0.21,
+            "h": 28
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(52.0% 0.220 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 500",
+        "$extensions": {
+          "hex": "#c90002",
+          "srgb": [
+            201,
+            0,
+            2
+          ],
+          "oklch": {
+            "l": 0.52,
+            "c": 0.22,
+            "h": 28
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(44.0% 0.200 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 600",
+        "$extensions": {
+          "hex": "#a50000",
+          "srgb": [
+            165,
+            0,
+            0
+          ],
+          "oklch": {
+            "l": 0.44,
+            "c": 0.2,
+            "h": 28
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(36.0% 0.170 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 700",
+        "$extensions": {
+          "hex": "#7f0000",
+          "srgb": [
+            127,
+            0,
+            0
+          ],
+          "oklch": {
+            "l": 0.36,
+            "c": 0.17,
+            "h": 28
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(29.0% 0.135 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 800",
+        "$extensions": {
+          "hex": "#5d0000",
+          "srgb": [
+            93,
+            0,
+            0
+          ],
+          "oklch": {
+            "l": 0.29,
+            "c": 0.135,
+            "h": 28
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(22.0% 0.100 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 900",
+        "$extensions": {
+          "hex": "#3d0000",
+          "srgb": [
+            61,
+            0,
+            0
+          ],
+          "oklch": {
+            "l": 0.22,
+            "c": 0.1,
+            "h": 28
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(16.0% 0.065 28)",
+        "$type": "color",
+        "$description": "Danger (Crimson Red) ramp step 950",
+        "$extensions": {
+          "hex": "#230000",
+          "srgb": [
+            35,
+            0,
+            0
+          ],
+          "oklch": {
+            "l": 0.16,
+            "c": 0.065,
+            "h": 28
+          }
+        }
+      }
+    },
+    "info": {
+      "50": {
+        "$value": "oklch(97.0% 0.030 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 50",
+        "$extensions": {
+          "hex": "#e5f8ff",
+          "srgb": [
+            229,
+            248,
+            255
+          ],
+          "oklch": {
+            "l": 0.97,
+            "c": 0.03,
+            "h": 245
+          }
+        }
+      },
+      "100": {
+        "$value": "oklch(93.0% 0.060 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 100",
+        "$extensions": {
+          "hex": "#c7edff",
+          "srgb": [
+            199,
+            237,
+            255
+          ],
+          "oklch": {
+            "l": 0.93,
+            "c": 0.06,
+            "h": 245
+          }
+        }
+      },
+      "150": {
+        "$value": "oklch(87.5% 0.090 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 150",
+        "$extensions": {
+          "hex": "#a4ddff",
+          "srgb": [
+            164,
+            221,
+            255
+          ],
+          "oklch": {
+            "l": 0.875,
+            "c": 0.09,
+            "h": 245
+          }
+        }
+      },
+      "200": {
+        "$value": "oklch(81.0% 0.120 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 200",
+        "$extensions": {
+          "hex": "#7bc9ff",
+          "srgb": [
+            123,
+            201,
+            255
+          ],
+          "oklch": {
+            "l": 0.81,
+            "c": 0.12,
+            "h": 245
+          }
+        }
+      },
+      "300": {
+        "$value": "oklch(73.0% 0.140 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 300",
+        "$extensions": {
+          "hex": "#50aff9",
+          "srgb": [
+            80,
+            175,
+            249
+          ],
+          "oklch": {
+            "l": 0.73,
+            "c": 0.14,
+            "h": 245
+          }
+        }
+      },
+      "400": {
+        "$value": "oklch(64.0% 0.150 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 400",
+        "$extensions": {
+          "hex": "#2193e0",
+          "srgb": [
+            33,
+            147,
+            224
+          ],
+          "oklch": {
+            "l": 0.64,
+            "c": 0.15,
+            "h": 245
+          }
+        }
+      },
+      "500": {
+        "$value": "oklch(55.0% 0.150 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 500",
+        "$extensions": {
+          "hex": "#0077c2",
+          "srgb": [
+            0,
+            119,
+            194
+          ],
+          "oklch": {
+            "l": 0.55,
+            "c": 0.15,
+            "h": 245
+          }
+        }
+      },
+      "600": {
+        "$value": "oklch(46.0% 0.140 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 600",
+        "$extensions": {
+          "hex": "#005ca0",
+          "srgb": [
+            0,
+            92,
+            160
+          ],
+          "oklch": {
+            "l": 0.46,
+            "c": 0.14,
+            "h": 245
+          }
+        }
+      },
+      "700": {
+        "$value": "oklch(38.0% 0.120 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 700",
+        "$extensions": {
+          "hex": "#00457d",
+          "srgb": [
+            0,
+            69,
+            125
+          ],
+          "oklch": {
+            "l": 0.38,
+            "c": 0.12,
+            "h": 245
+          }
+        }
+      },
+      "800": {
+        "$value": "oklch(30.0% 0.095 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 800",
+        "$extensions": {
+          "hex": "#003059",
+          "srgb": [
+            0,
+            48,
+            89
+          ],
+          "oklch": {
+            "l": 0.3,
+            "c": 0.095,
+            "h": 245
+          }
+        }
+      },
+      "900": {
+        "$value": "oklch(23.0% 0.070 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 900",
+        "$extensions": {
+          "hex": "#001e3b",
+          "srgb": [
+            0,
+            30,
+            59
+          ],
+          "oklch": {
+            "l": 0.23,
+            "c": 0.07,
+            "h": 245
+          }
+        }
+      },
+      "950": {
+        "$value": "oklch(16.0% 0.045 245)",
+        "$type": "color",
+        "$description": "Info (Cerulean) ramp step 950",
+        "$extensions": {
+          "hex": "#000e1f",
+          "srgb": [
+            0,
+            14,
+            31
+          ],
+          "oklch": {
+            "l": 0.16,
+            "c": 0.045,
+            "h": 245
+          }
+        }
+      }
+    }
+  }
+}

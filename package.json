@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "npm run lint:tokens && npm run verify:contrast && npm run lint:eslint && tsc --noEmit",
     "lint:tokens": "node scripts/lint-tokens.mjs",
-    "verify:contrast": "node scripts/verify-contrast.mjs",
+    "verify:contrast": "node scripts/verify-contrast.mjs && node scripts/verify-contrast-matrix.mjs",
     "lint:eslint": "eslint src --max-warnings=0",
     "lint:prettier": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "test": "vitest run",

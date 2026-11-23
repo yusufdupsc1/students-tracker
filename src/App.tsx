@@ -57,6 +57,9 @@ const AdminDashboard = lazy(
 const TokenShowcase = lazy(
   safeLazyImport(() => import("./pages/TokenShowcase")),
 );
+const TypographyLab = lazy(
+  safeLazyImport(() => import("./pages/TypographyLab")),
+);
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
 function lazyPage(node: React.ReactNode) {
@@ -158,6 +161,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
+          <Route path="/typography-lab" element={lazyPage(<TypographyLab />)} />
           <Route
             path="app/*"
             element={

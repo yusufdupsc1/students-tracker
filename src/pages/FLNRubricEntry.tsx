@@ -175,8 +175,25 @@ export default function FLNRubricEntry() {
         }
       }
     }
-    setCellEdits(next);
-    setRowSaveStatus({});
+    setCellEdits((prev) => {
+      const merged: Record<string, Record<string, CellEdit>> = { ...next };
+      for (const [sId, row] of Object.entries(prev)) {
+        for (const [k, cell] of Object.entries(row)) {
+          if (cell?.isDirty) {
+            if (!merged[sId]) merged[sId] = {};
+            merged[sId]![k] = cell;
+          }
+        }
+      }
+      return merged;
+    });
+    setRowSaveStatus((prev) => {
+      const nextStatus: Record<string, RowSaveStatus> = {};
+      for (const [sId, status] of Object.entries(prev)) {
+        if (status.state === "dirty") nextStatus[sId] = status;
+      }
+      return nextStatus;
+    });
   }, [classId, clsStudents, students, flnRecords, activeSubject, phase]);
 
   useEffect(() => {

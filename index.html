@@ -12,21 +12,21 @@
     <meta name="description" content="অফলাইন স্কুল রেজাল্ট ও ট্র্যাকিং PWA — ফলাফল কার্ড, MTR, QR আইডি। সব ডেটা আপনার ব্রাউজারে।" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <!-- Fonts: Tiro Bangla (primary) → Hind Siliguri (fallback 1) → Nikosh Ban (fallback 2) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Self-hosted Hind Siliguri — 100% offline, zero cloud font dependency -->
     <link
       rel="preload"
-      as="style"
-      onload="this.onload=null;this.rel='stylesheet'"
-      href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
+      href="/src/assets/fonts/HindSiliguri-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap"
-      />
-    </noscript>
+    <link
+      rel="preload"
+      href="/src/assets/fonts/HindSiliguri-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <script>
       (function() {
         try {

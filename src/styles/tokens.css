@@ -29,6 +29,16 @@
   --touch-target-ideal: 48px;
   --touch-target-gap: 8px;
 
+  /* Density System: Comfortable (Default) */
+  --density-input-py: 12px;
+  --density-input-px: 16px;
+  --density-btn-py: 10px;
+  --density-btn-px: 16px;
+  --density-table-cell-py: 12px;
+  --density-table-cell-px: 12px;
+  --density-touch-min: 44px;
+  --density-touch-gap: 8px;
+
   /* Shape & Radius Tokens */
   --radius-none: 0px;
   --radius-sm: 4px;
@@ -37,6 +47,14 @@
   --radius-xl: 16px;
   --radius-2xl: 24px;
   --radius-full: 9999px;
+
+  /* Elevation System (Light Mode Shadows) */
+  --elevation-0: none;
+  --elevation-1: var(--shadow-xs);
+  --elevation-2: var(--shadow-md);
+  --elevation-3: var(--shadow-lg);
+  --elevation-4: var(--shadow-xl);
+  --elevation-5: 0 25px 30px -5px oklch(15% 0.01 150 / 0.20), 0 10px 15px -5px oklch(15% 0.01 150 / 0.15);
 
   /* Motion Timing & Curves */
   --duration-fast: 90ms;
@@ -81,7 +99,7 @@
 
   --color-text-primary: oklch(18% 0.015 150);   /* Contrast ~16.5:1 (AAA) */
   --color-text-secondary: oklch(40% 0.02 150);  /* Contrast ~8.4:1 (AAA) */
-  --color-text-tertiary: oklch(56% 0.02 150);   /* Contrast ~5.3:1 (AA) */
+  --color-text-tertiary: oklch(47% 0.02 150);   /* Contrast ~6.5:1 on surface, >4.7:1 on all bg (AA) */
   --color-text-inverse: oklch(99% 0 0);
 
   /* Authentic Bangladesh Flag Accents */
@@ -152,6 +170,40 @@
   --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.50);
   --shadow-lg: 0 10px 15px -3px oklch(0% 0 0 / 0.60);
   --shadow-xl: 0 20px 25px -5px oklch(0% 0 0 / 0.70);
+
+  /* Elevation System (Dark Mode: Lighter Surfaces = Higher Elevation) */
+  --elevation-0: none;
+  --elevation-1: var(--shadow-xs);
+  --elevation-2: var(--shadow-md);
+  --elevation-3: var(--shadow-lg);
+  --elevation-4: var(--shadow-xl);
+  --elevation-5: 0 25px 30px -5px oklch(0% 0 0 / 0.85);
+}
+
+/* ==========================================================================
+   Density System: Compact Mode
+   Maintains strict WCAG 2.2 44px minimum touch targets on mobile viewports.
+   ========================================================================== */
+[data-density="compact"],
+.density-compact {
+  --density-input-py: 8px;
+  --density-input-px: 12px;
+  --density-btn-py: 6px;
+  --density-btn-px: 12px;
+  --density-table-cell-py: 6px;
+  --density-table-cell-px: 8px;
+  --density-touch-min: 44px;
+}
+
+/* Ensure mobile touch targets never shrink below 44px regardless of density */
+@media (max-width: 600px) {
+  button,
+  a[role="button"],
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  [role="button"] {
+    min-height: max(var(--density-touch-min), 44px);
+  }
 }
 
 /* Metric-matched Bengali fallback to eliminate CLS */

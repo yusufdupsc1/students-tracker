@@ -146,7 +146,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-[#f8fafc] text-gray-900">
+    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-[#f8fafc] text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
       {/* Accessible skip link: first focusable element for keyboard and screen reader users */}
       <a
         id="skip-to-content"
@@ -165,7 +165,7 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar — refined, professional */}
-      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-[#052e16] text-white relative overflow-hidden">
+      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-[#052e16] text-white relative overflow-hidden dark:bg-[#052e16] dark:text-white">
         {/* Subtle mesh */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-600 rounded-full blur-[80px]" />
@@ -331,14 +331,14 @@ export default function Layout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc]">
         {/* Mobile top bar — enhanced */}
-        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print">
+        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
           <div className="flex items-center gap-2.5 min-w-0">
             <AppLogoMark size={32} />
             <div className="min-w-0">
-              <h1 className="font-heading font-bold text-gray-900 truncate text-sm leading-tight">
+              <h1 className="font-heading font-bold text-gray-900 dark:text-white truncate text-sm leading-tight">
                 {school?.name || "বেজখণ্ড"}
               </h1>
-              <p className="text-xs font-semibold text-emerald-900 truncate">
+              <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-400 truncate">
                 {pageTitle}
                 {contextBadge ? ` • ${contextBadge}` : ""}
               </p>
@@ -410,11 +410,11 @@ export default function Layout() {
           </div>
         )}
 
-        <div className="hidden md:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print">
+        <div className="hidden md:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
           <div className="flex items-center gap-2 text-sm text-slate-700">
             <span className="text-slate-600 font-medium">অ্যাপ</span>
             <span className="text-slate-400">/</span>
-            <span className="font-heading font-semibold text-gray-900">
+            <span className="font-heading font-semibold text-gray-900 dark:text-gray-100">
               {pageTitle}
             </span>
             {contextBadge && (
@@ -446,7 +446,7 @@ export default function Layout() {
         <main
           id="app-main"
           tabIndex={-1}
-          className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none"
+          className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
         >
           <Outlet />
         </main>

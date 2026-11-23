@@ -30,10 +30,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ show }}>
       {children}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none">
+      <div
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none"
+        aria-live="polite"
+        aria-atomic="true"
+        role="status"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
+            role="alert"
             className={`px-5 py-3 rounded-2xl text-sm font-medium shadow-xl backdrop-blur border pointer-events-auto animate-slide-up ${
               t.type === "success"
                 ? "bg-emerald-600 text-white border-emerald-700"

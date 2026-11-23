@@ -80,12 +80,12 @@ export function studentToForm(
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs";
+  "mt-1 w-full rounded-xl border border-gray-300 dm-input-bg px-3.5 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs dark:border-gray-600";
 
 const selectClass =
-  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs";
+  "mt-1 w-full rounded-xl border border-gray-300 dm-input-bg px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs dark:border-gray-600";
 
-const labelClass = "text-xs font-semibold text-gray-700";
+const labelClass = "text-xs font-semibold text-gray-700 dark:text-gray-300";
 
 export function StudentFormModal({
   form,

@@ -3,10 +3,126 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Fonts — Tiro Bangla (primary, Google Fonts, cached by PWA SW)
-              Hind Siliguri (fallback 1, self-hosted offline)
-              Nikosh Ban (fallback 2, self-hosted offline)
+   Unified Design Tokens — Light/Dark mode aware
+   All components should reference these tokens instead of hardcoded colors.
    ========================================================================== */
+:root {
+  /* Brand */
+  --bd-green-600: #059669;
+  --bd-green-700: #047857;
+  --bd-green-800: #065f46;
+  --bd-green-900: #064e3b;
+  --bd-green-50: #ecfdf5;
+  --bd-green-100: #d1fae5;
+  --bd-green-200: #a7f3d0;
+
+  /* Surface */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f8fafc;
+  --color-bg-tertiary: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-hover: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+  --color-text-inverse: #ffffff;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --color-shadow-lg: rgba(0, 0, 0, 0.12);
+  --color-focus-ring: rgba(5, 150, 105, 0.4);
+  --color-input-bg: #ffffff;
+  --color-placeholder: #94a3b8;
+
+  /* Semantic */
+  --color-success: #10b981;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fffbeb;
+  --color-error: #ef4444;
+  --color-error-bg: #fef2f2;
+  --color-info: #3b82f6;
+  --color-info-bg: #eff6ff;
+
+  /* Spacing & elevation */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --shadow-sm: 0 1px 2px 0 var(--color-shadow);
+  --shadow-md:
+    0 4px 6px -1px var(--color-shadow), 0 2px 4px -2px var(--color-shadow);
+  --shadow-lg:
+    0 10px 15px -3px var(--color-shadow-lg), 0 4px 6px -4px var(--color-shadow);
+  --shadow-glow: 0 0 20px var(--color-focus-ring);
+
+  /* Touch target minimum (WCAG 2.1 AA: 44x44 CSS px) */
+  --touch-target: 2.75rem;
+}
+
+/* Dark mode overrides */
+.dark {
+  --color-bg: #0a0f0a;
+  --color-bg-secondary: #0f172a;
+  --color-bg-tertiary: #1e293b;
+  --color-surface: #111827;
+  --color-surface-hover: #1f2937;
+  --color-border: #374151;
+  --color-border-hover: #4b5563;
+  --color-text: #f3f4f6;
+  --color-text-secondary: #d1d5db;
+  --color-text-muted: #9ca3af;
+  --color-text-inverse: #0f172a;
+  --color-shadow: rgba(0, 0, 0, 0.4);
+  --color-shadow-lg: rgba(0, 0, 0, 0.6);
+  --color-focus-ring: rgba(16, 185, 129, 0.5);
+  --color-input-bg: #1f2937;
+  --color-placeholder: #6b7280;
+
+  /* Semantic dark */
+  --color-success-bg: #064e3b;
+  --color-warning-bg: #451a03;
+  --color-error-bg: #450a0a;
+  --color-info-bg: #1e3a8a;
+}
+
+/* Apply design tokens to root elements */
+html,
+body,
+#root {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-track {
+  background: #111827;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
+/* ==========================================================================
+   Dark mode — custom override classes (avoid Tailwind utility name conflicts)
+   Add these classes alongside Tailwind utilities in components for dark mode.
+   ========================================================================== */
+html.dark .dm-surface { background-color: var(--color-surface) !important; }
+html.dark .dm-bg-secondary { background-color: var(--color-bg-secondary) !important; }
+html.dark .dm-bg-tertiary { background-color: var(--color-bg-tertiary) !important; }
+html.dark .dm-text-primary { color: var(--color-text) !important; }
+html.dark .dm-text-secondary { color: var(--color-text-secondary) !important; }
+html.dark .dm-text-muted { color: var(--color-text-muted) !important; }
+html.dark .dm-border { border-color: var(--color-border) !important; }
+html.dark .dm-input-bg { background-color: var(--color-input-bg) !important; }
+html.dark .dm-success-bg { background-color: var(--color-success-bg) !important; }
+html.dark .dm-warning-bg { background-color: var(--color-warning-bg) !important; }
+html.dark .dm-error-bg { background-color: var(--color-error-bg) !important; }
+html.dark .dm-success-text { color: var(--color-success) !important; }
+html.dark .dm-warning-text { color: var(--color-warning) !important; }
+html.dark .dm-error-text { color: var(--color-error) !important; }
 
 /* Hind Siliguri — self-hosted Bengali + Latin, offline-first */
 @font-face {
@@ -112,7 +228,8 @@ body,
 #root {
   height: 100%;
   -webkit-tap-highlight-color: transparent;
-  font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif;
+  font-family:
+    "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -334,15 +451,23 @@ svg {
   justify-content: space-around;
   height: 3.25rem;
   padding: 0.5rem 0.25rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-top: 1px solid var(--color-border);
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(20px) saturate(1.2);
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   box-shadow:
-    0 -16px 32px -12px rgba(0, 0, 0, 0.06),
-    0 0 0 1px rgba(0, 0, 0, 0.03);
+    0 -16px 32px -12px var(--color-shadow),
+    0 0 0 1px var(--color-border);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform, box-shadow;
+}
+
+.dark .bottom-nav-bar {
+  border-top-color: var(--color-border);
+  background: rgba(15, 23, 42, 0.88);
+  box-shadow:
+    0 -16px 32px -12px var(--color-shadow-lg),
+    0 0 0 1px var(--color-border);
 }
 
 .bottom-nav-item {
@@ -388,25 +513,25 @@ svg {
 }
 
 .bottom-nav-item:hover {
-  color: rgba(15, 23, 42, 0.85);
+  color: var(--color-text);
 }
 
 .bottom-nav-item:hover:not(.active) .nav-icon {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+  filter: drop-shadow(0 1px 2px var(--color-shadow));
 }
 
 .bottom-nav-item.active {
-  color: #059669;
+  color: var(--bd-green-600);
   font-weight: 700;
 }
 
 .bottom-nav-item.active .nav-icon {
-  color: #059669;
+  color: var(--bd-green-600);
   filter: drop-shadow(0 1px 3px rgba(5, 150, 105, 0.35));
 }
 
 .bottom-nav-item.active .nav-label {
-  color: #059669;
+  color: var(--bd-green-600);
   letter-spacing: 0.01em;
 }
 
@@ -420,7 +545,7 @@ svg {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #059669;
+  background: var(--bd-green-600);
   box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
 }
 
@@ -433,7 +558,7 @@ svg {
   height: 1.15rem;
   padding: 0 0.35rem;
   border-radius: 9999px;
-  background: #ef4444;
+  background: var(--color-error);
   color: #ffffff;
   font-size: 0.62rem;
   font-weight: 700;
@@ -450,8 +575,21 @@ select,
 textarea {
   font-family: inherit;
   font-size: 14px;
-  background-color: #ffffff;
-  color: #0f172a;
+  background-color: var(--color-input-bg);
+  color: var(--color-text);
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: var(--color-input-bg);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.dark input::placeholder,
+.dark select::placeholder,
+.dark textarea::placeholder {
+  color: var(--color-placeholder);
 }
 
 /* ==========================================================================
@@ -485,18 +623,27 @@ textarea {
 
 @media (min-width: 768px) {
   .glass-card {
-    @apply bg-white/80 backdrop-blur-sm border border-white/60 shadow-lg shadow-bd-green-900/5 rounded-2xl;
+    @apply rounded-2xl shadow-lg shadow-bd-green-900/5;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    backdrop-filter: blur(sm);
   }
 
   .glass-card-subtle {
-    @apply bg-white/60 backdrop-blur-sm border border-bd-green-100 shadow-sm rounded-2xl;
+    @apply rounded-2xl shadow-sm;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    backdrop-filter: blur(sm);
   }
 
   .glass-input {
-    @apply w-full rounded-xl border border-bd-green-200 bg-white/70 px-3.5 py-2.5 text-sm
-           placeholder:text-gray-400 transition-all duration-200
-           focus:border-bd-green-500 focus:bg-white focus:shadow-md focus:shadow-bd-green-900/5
-           focus:outline-none;
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 focus:border-bd-green-500 focus:shadow-md focus:shadow-bd-green-900/5 focus:outline-none;
+    background: var(--color-input-bg);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .glass-input::placeholder {
+    color: var(--color-placeholder);
   }
 }
 
@@ -506,18 +653,25 @@ textarea {
 
 @media (max-width: 767px) {
   .glass-card {
-    @apply bg-white border border-bd-green-100 shadow-sm rounded-2xl;
+    @apply rounded-2xl shadow-sm;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
   }
 
   .glass-card-subtle {
-    @apply bg-white border border-bd-green-100 shadow-sm rounded-2xl;
+    @apply rounded-2xl shadow-sm;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
   }
 
   .glass-input {
-    @apply w-full rounded-xl border border-bd-green-200 bg-white px-3.5 py-2.5 text-sm
-           placeholder:text-gray-400 transition-all duration-200
-           focus:border-bd-green-500 focus:shadow-md focus:shadow-bd-green-900/5
-           focus:outline-none;
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 focus:border-bd-green-500 focus:shadow-md focus:shadow-bd-green-900/5 focus:outline-none;
+    background: var(--color-input-bg);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .glass-input::placeholder {
+    color: var(--color-placeholder);
   }
 }
 
@@ -534,6 +688,8 @@ textarea {
          shadow-md shadow-bd-green-900/10
          transition-all duration-200 ease-out
          active:scale-[0.97];
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
   transform: translateY(0);
   will-change: transform, box-shadow;
 }
@@ -559,6 +715,8 @@ textarea {
          bg-transparent
          transition-all duration-200 ease-out
          active:scale-[0.97];
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
   will-change: transform, box-shadow;
 }
 .btn-secondary:hover {
@@ -575,11 +733,26 @@ textarea {
   transform: none;
 }
 
+/* Dark mode button overrides */
+.dark .btn-secondary {
+  @apply border-bd-red-500 text-bd-red-400;
+}
+.dark .btn-secondary:hover {
+  @apply bg-bd-red-900/20 border-bd-red-400;
+}
+.dark .tab-inactive {
+  @apply bg-gray-800/50 border-gray-700 text-gray-400;
+  &:hover {
+    @apply bg-gray-700 text-gray-200 border-gray-500;
+  }
+}
+
 /* Tab Pills */
 .tab-active {
   @apply bg-gradient-to-r from-bd-green-700 to-bd-green-600 text-white
          shadow-md shadow-bd-green-900/10 border-transparent
          transition-all duration-200 ease-out;
+  min-height: var(--touch-target);
 }
 .tab-active:hover {
   @apply shadow-lg shadow-bd-green-900/15 from-bd-green-800 to-bd-green-700;
@@ -589,6 +762,8 @@ textarea {
   @apply bg-white/70 border-bd-green-200 text-gray-600
          hover:bg-bd-green-50 hover:text-bd-green-800 hover:border-bd-green-300
          transition-all duration-200 ease-out;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
 }
 .tab-inactive:active {
   @apply scale-[0.97];

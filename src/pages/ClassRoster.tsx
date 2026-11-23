@@ -683,7 +683,7 @@ export default function ClassRoster() {
     <section>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-bd-green-900">
+          <h1 className="text-2xl font-heading font-bold text-bd-green-900 dark:text-bd-green-300">
             শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা
           </h1>
           <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
@@ -695,9 +695,9 @@ export default function ClassRoster() {
             to={`/app/report-card?classId=${classId}&term=${term}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 shadow-xs transition-all"
           >
-            <ReportCardIcon size={14} className="text-bd-green-800" />
+            <ReportCardIcon size={14} className="text-bd-green-800 dark:text-bd-green-400" />
             <span>সনদপত্র প্রিন্ট দেখুন</span>
-            <ArrowRightIcon size={12} className="text-slate-600" />
+            <ArrowRightIcon size={12} className="text-slate-600 dark:text-slate-400" />
           </Link>
         </div>
       </div>
@@ -741,14 +741,16 @@ export default function ClassRoster() {
                   : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/50"
               }`}
           >
-            {t.isAnnual && (
-              <ProgressIcon
-                size={13}
-                className={
-                  term === t.k ? "text-emerald-300" : "text-emerald-700"
-                }
-              />
-            )}
+              {t.isAnnual && (
+                <ProgressIcon
+                  size={13}
+                  className={
+                    term === t.k
+                      ? "text-emerald-300"
+                      : "text-emerald-700 dark:text-emerald-300"
+                  }
+                />
+              )}
             <span>{t.label}</span>
           </button>
         ))}
@@ -759,7 +761,7 @@ export default function ClassRoster() {
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
             মোট শিক্ষার্থী: {filteredStudents.length} | পাসের সীমা: {threshold}% |{" "}
-            <span className="text-bd-green-700 font-bold">
+            <span className="text-bd-green-700 dark:text-bd-green-400 font-bold">
               {term === "annual"
                 ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
                 : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক`}
@@ -790,7 +792,7 @@ export default function ClassRoster() {
               <button
                 onClick={copyFromPreviousTerm}
                 disabled={term === "term1" || !filteredStudents.length}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 <CopyIcon size={14} />
                 <span>গত প্রান্তিক থেকে কপি</span>
@@ -798,7 +800,7 @@ export default function ClassRoster() {
               <button
                 onClick={fillAbsentAsBlank}
                 disabled={!filteredStudents.length}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 <XCircleIcon size={14} />
                 <span>অনুপস্থিত = খালি</span>
@@ -825,7 +827,7 @@ export default function ClassRoster() {
             </button>
           )}
           {anyDirty && (
-            <span className="text-xs font-medium text-amber-700 flex items-center gap-1">
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
               <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
             </span>
           )}
@@ -875,7 +877,7 @@ export default function ClassRoster() {
                 <th className="no-print px-3 py-3 text-right">পদক্ষেপ</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {filteredStudents.map((s) => {
                 const ann = calculateAnnualSummary(
                   s,
@@ -999,7 +1001,7 @@ export default function ClassRoster() {
                   return (
                     <tr
                       key={s.id}
-                      className={`border-t border-bd-green-100 hover:bg-bd-green-50/40 transition-colors duration-150 ${
+                      className={`border-t border-bd-green-100 dark:border-slate-700 hover:bg-bd-green-50/40 transition-colors duration-150 ${
                         rowStatus.state === "error" ? "bg-rose-50" : ""
                       }`}
                     >
@@ -1072,8 +1074,8 @@ export default function ClassRoster() {
                               <div
                                 className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[9px] whitespace-nowrap ${
                                   validation.severity === "error"
-                                    ? "text-rose-600"
-                                    : "text-amber-600"
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-amber-600 dark:text-amber-400"
                                 }`}
                                 role="alert"
                               >
@@ -1138,15 +1140,15 @@ export default function ClassRoster() {
                         )}
                       </td>
                       <td className="no-print px-3 py-2 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => openEdit(s)}
-                          className="text-bd-green-700 text-xs font-semibold mr-2 hover:text-bd-green-900 transition-colors duration-200"
+                          <button
+                            onClick={() => openEdit(s)}
+                            className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
                         >
                           সম্পাদনা
                         </button>
-                        <button
-                          onClick={() => handleDelete(s)}
-                          className="text-bd-red-600 text-xs font-semibold hover:text-bd-red-800 transition-colors duration-200"
+                          <button
+                            onClick={() => handleDelete(s)}
+                            className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200"
                         >
                           মুছুন
                         </button>
@@ -1219,7 +1221,7 @@ export default function ClassRoster() {
                               m == null
                                 ? "text-slate-500 dark:text-slate-400"
                                 : low
-                                  ? "text-rose-700"
+                                  ? "text-rose-700 dark:text-rose-400"
                                   : "text-gray-900 dark:text-slate-200"
                             }`}
                           >
@@ -1232,35 +1234,35 @@ export default function ClassRoster() {
 
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
                     <span>
-                      মোট: <span className="text-bd-green-700">{total}</span>
+                      মোট:                       <span className="text-bd-green-700 dark:text-bd-green-400">{total}</span>
                     </span>
                     <span>
                       গড়:{" "}
-                      <span className="text-bd-green-700">
+                      <span className="text-bd-green-700 dark:text-bd-green-400">
                         {avg.toFixed(2)}%
                       </span>
                     </span>
                     <span>
                       GPA:{" "}
-                      <span className="text-bd-green-700">
+                      <span className="text-bd-green-700 dark:text-bd-green-400">
                         {gpa.toFixed(2)}
                       </span>
                     </span>
                     <span>
-                      গ্রেড: <span className="text-bd-green-700">{grade}</span>
+                      গ্রেড: <span className="text-bd-green-700 dark:text-bd-green-400">{grade}</span>
                     </span>
                   </div>
 
                   <div className="no-print mt-3 flex gap-2">
                     <button
                       onClick={() => openEdit(s)}
-                      className="flex-1 rounded-lg border border-bd-green-700 text-bd-green-700 py-2.5 text-sm font-semibold hover:bg-bd-green-50 transition-all duration-200"
+                      className="flex-1 rounded-lg border border-bd-green-700 dark:border-bd-green-500 text-bd-green-700 dark:text-bd-green-400 py-2.5 text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-bd-green-900/30 transition-all duration-200"
                     >
                       সম্পাদনা
                     </button>
                     <button
                       onClick={() => handleDelete(s)}
-                      className="flex-1 rounded-lg border border-bd-red-300 text-bd-red-700 py-2.5 text-sm font-semibold hover:bg-bd-red-50 transition-all duration-200"
+                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200"
                     >
                       মুছুন
                     </button>
@@ -1274,7 +1276,7 @@ export default function ClassRoster() {
 
       {/* Keyboard shortcuts hint */}
       {editMode && term !== "annual" && (
-        <div className="mt-3 no-print flex items-center justify-center gap-4 text-xs text-gray-500 bg-gray-50 p-2 rounded-xl border border-gray-200">
+        <div className="mt-3 no-print flex items-center justify-center gap-4 text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800 p-2 rounded-xl border border-gray-200 dark:border-slate-700">
           <KeyboardIcon size={13} />
           <span>
             Enter: নিচের সারি • Tab: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি

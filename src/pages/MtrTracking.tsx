@@ -65,7 +65,7 @@ function TriState({
     {
       v: "unassessed",
       label: "—",
-      active: "bg-gray-100 text-gray-600 font-bold border border-gray-200",
+      active: "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 font-bold border border-gray-200 dark:border-slate-600",
     },
     {
       v: "yes",
@@ -79,7 +79,7 @@ function TriState({
     },
   ];
   return (
-    <div className="inline-flex rounded-xl border border-bd-green-200 dark:border-slate-700 overflow-hidden bg-white/60">
+    <div className="inline-flex rounded-xl border border-bd-green-200 dark:border-slate-700 overflow-hidden bg-white/60 dark:bg-slate-800/40">
       {opts.map((o) => (
         <button
           key={o.v}
@@ -95,7 +95,7 @@ function TriState({
           className={`px-3 py-1.5 text-xs sm:text-sm min-w-[40px] sm:min-w-[48px] transition-all duration-200 ${
             value === o.v
               ? o.active
-              : "bg-transparent text-gray-500 hover:bg-bd-green-50"
+              : "bg-transparent text-gray-500 dark:text-slate-400 hover:bg-bd-green-50 dark:hover:bg-slate-800/50"
           }`}
         >
           {o.label}
@@ -259,7 +259,7 @@ export default function MTRTracking() {
     return () => window.removeEventListener("afterprint", onAfter);
   }, [printing]);
 
-  if (!school) return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
+  if (!school) return <p className="text-gray-500 dark:text-slate-400 p-4">লোড হচ্ছে…</p>;
 
   if (printing) {
     return <OfficialForm school={school} skillCounts={skillCounts} />;
@@ -393,7 +393,7 @@ export default function MTRTracking() {
 
       {tab === "summary" && (
         <div className="mt-5 glass-card p-6">
-          <h2 className="text-lg font-heading font-semibold mb-4 text-bd-green-900">
+          <h2 className="text-lg font-heading font-semibold mb-4 text-bd-green-900 dark:text-bd-green-300">
             ক্লাসভিত্তিক MTR সারসংক্ষেপ
           </h2>
           <div className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700" tabIndex={0} role="region" aria-label="ক্লাসভিত্তিক MTR সারসংক্ষেপ টেবিল">
@@ -485,7 +485,8 @@ function OfficialForm({
         </div>
       </div>
 
-      <table className="mt-4 w-full border-collapse text-sm">
+          <div tabIndex={0} role="region" aria-label="সরকারি এমটিআর ফর্ম টেবিল" className="overflow-x-auto">
+            <table className="mt-4 w-full border-collapse text-sm">
         <thead>
           <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
             <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
@@ -544,9 +545,10 @@ function OfficialForm({
             );
           })}
         </tbody>
-      </table>
+          </table>
+          </div>
 
-      <div className="mt-6 flex justify-between text-sm">
+          <div className="mt-6 flex justify-between text-sm">
         <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
           শিক্ষক
         </div>

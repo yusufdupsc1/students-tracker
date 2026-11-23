@@ -266,11 +266,11 @@ export default function FLNCommandCenter() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <AppLogoMark size={32} />
-              <p className="font-heading font-semibold text-sm text-emerald-800">
+              <p className="font-heading font-semibold text-sm text-emerald-800 dark:text-emerald-300">
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </p>
             </div>
-            <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 mb-1">
+            <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1">
               FLN COMMAND CENTER
             </h2>
             <h1 className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
@@ -477,29 +477,29 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Baseline Survey — opens real student profile */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm border border-emerald-100">
+            <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm border border-emerald-100 dark:border-emerald-900/50">
               <SearchIcon size={16} />
             </span>
             বেইজলাইন সার্ভে
           </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
             যেকোনো শ্রেণি · যেকোনো সময়
           </span>
         </div>
 
         <div className="grid md:grid-cols-3 gap-3">
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
               শ্রেণি নির্বাচন করুন
             </span>
             <div className="mt-1.5 relative">
               <select
                 value={surveyClass}
                 onChange={(e) => setSurveyClass(Number(e.target.value))}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 pr-10 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-4 py-3 pr-10 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
               >
                 {(classes ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -507,7 +507,7 @@ export default function FLNCommandCenter() {
                   </option>
                 ))}
               </select>
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none">
                 <ChevronDownIcon className="w-4 h-4" />
               </span>
             </div>
@@ -523,7 +523,7 @@ export default function FLNCommandCenter() {
               }}
               inputMode="numeric"
               placeholder="যেমন: ৭"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
             />
           </label>
           <div className="flex items-end">
@@ -536,7 +536,7 @@ export default function FLNCommandCenter() {
           </div>
         </div>
         {surveyError && (
-          <p className="mt-3 text-sm text-rose-600 font-medium" role="alert">
+          <p className="mt-3 text-sm text-rose-600 dark:text-rose-400 font-medium" role="alert">
             {surveyError}
           </p>
         )}
@@ -628,7 +628,7 @@ export default function FLNCommandCenter() {
                 }
                 className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
-                <div className="w-11 h-11 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
+                <div                 className="w-11 h-11 rounded-full bg-emerald-100/80 dark:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
                   {s.name.charAt(0)}
                 </div>
                 <div className="mt-2 font-medium text-slate-900 dark:text-slate-100 text-xs truncate">
@@ -667,14 +667,17 @@ export default function FLNCommandCenter() {
               !
             </span>
             অ্যাকশন ফিড
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 font-bold">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/20 text-amber-950 dark:text-amber-200 font-bold">
               {toBn(totalPendingInActionFeed)} টি বাকি
             </span>
           </h3>
           {totalPendingInActionFeed === 0 && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/50 px-3 py-1 rounded-full">
               <span>সকল শ্রেণির মূল্যায়ন সম্পন্ন</span>
-              <CheckIcon size={12} className="text-emerald-700" />
+              <CheckIcon
+                size={12}
+                className="text-emerald-700 dark:text-emerald-400"
+              />
             </span>
           )}
         </div>
@@ -691,7 +694,7 @@ export default function FLNCommandCenter() {
               }`}
             >
               <div>
-                <div className="font-semibold text-slate-900 text-sm flex items-center gap-2">
+                <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
                   <span>
                     {a.name} —{" "}
                     {a.pending > 0 ? "মূল্যায়ন প্রয়োজন" : "মূল্যায়ন সম্পন্ন"}
@@ -703,7 +706,7 @@ export default function FLNCommandCenter() {
                     />
                   )}
                 </div>
-                <div className="text-xs text-slate-700 font-medium mt-0.5">
+                <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
                   {a.pending > 0
                     ? "এখনও মার্ক এন্ট্রি শেষ হয়নি"
                     : "সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে"}
@@ -717,7 +720,7 @@ export default function FLNCommandCenter() {
             </button>
           ))}
           {actionFeed.length === 0 && (
-            <p className="text-sm text-slate-700 font-medium">
+            <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
               কোনো সক্রিয় শ্রেণি নেই
             </p>
           )}
@@ -771,9 +774,9 @@ export default function FLNCommandCenter() {
         </button>
         <button
           onClick={handleReset}
-          className="rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 py-3 px-4 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+          className="rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-900/20 text-rose-700 dark:text-rose-300 py-3 px-4 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
         >
-          <TrashIcon size={16} className="text-rose-600" />
+          <TrashIcon size={16} className="text-rose-600 dark:text-rose-400" />
           <span>ডেটা রিসেট</span>
         </button>
       </div>

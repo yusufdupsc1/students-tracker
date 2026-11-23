@@ -15,6 +15,7 @@ export interface LocalProfile {
 export interface LocalAuthUser {
   id: string;
   email: string;
+  lastAuth?: string; // set at login, used for session expiry
 }
 
 export interface GradingScaleRow {

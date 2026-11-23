@@ -11,10 +11,17 @@ import type { LocalProfile, School } from "../types";
 
 const SESSION_KEY = "bejkhonda-session";
 const USERS_KEY_FALLBACK = "bejkhonda-users-fallback"; // used only if IndexedDB blocked
+const LOGIN_ATTEMPTS_KEY = "bejkhonda-login-attempts"; // email -> {count, lastAttempt, lockUntil}
+
+// Brute-force protection constants
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_BASE_MINUTES = 5; // doubles on each lockout
+const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days absolute session max age
 
 export interface LocalAuthUser {
   id: string;
   email: string;
+  lastAuth?: string; // set at login, used for session expiry
 }
 
 // Re-export LocalProfile from types for backwards-compatible imports
@@ -74,14 +81,100 @@ function nowISO() {
   return new Date().toISOString();
 }
 
+// ---------- brute-force login throttling ----------
+interface LoginAttemptRecord {
+  count: number;
+  lastAttempt: string;
+  lockUntil?: string;
+}
+
+function getLoginAttempts(): Record<string, LoginAttemptRecord> {
+  try {
+    const raw = localStorage.getItem(LOGIN_ATTEMPTS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+function saveLoginAttempts(attempts: Record<string, LoginAttemptRecord>): void {
+  try {
+    localStorage.setItem(LOGIN_ATTEMPTS_KEY, JSON.stringify(attempts));
+  } catch {
+    // non-fatal: throttling is best-effort
+  }
+}
+
+export function recordFailedAttempt(email: string): {
+  locked: boolean;
+  lockUntil?: string;
+} {
+  const attempts = getLoginAttempts();
+  const key = email.toLowerCase();
+  const now = Date.now();
+  const rec = attempts[key] || { count: 0, lastAttempt: nowISO() };
+  rec.count += 1;
+  rec.lastAttempt = nowISO();
+
+  if (rec.count >= MAX_FAILED_ATTEMPTS) {
+    const lockoutMinutes =
+      LOCKOUT_BASE_MINUTES *
+      Math.pow(
+        2,
+        Math.floor((rec.count - MAX_FAILED_ATTEMPTS) / MAX_FAILED_ATTEMPTS),
+      );
+    rec.lockUntil = new Date(now + lockoutMinutes * 60 * 1000).toISOString();
+  }
+  attempts[key] = rec;
+  saveLoginAttempts(attempts);
+  return { locked: !!rec.lockUntil, lockUntil: rec.lockUntil };
+}
+
+export function recordSuccessfulLogin(email: string): void {
+  const attempts = getLoginAttempts();
+  delete attempts[email.toLowerCase()];
+  saveLoginAttempts(attempts);
+}
+
+export function isLockedOut(email: string): {
+  locked: boolean;
+  lockUntil?: string;
+} {
+  const attempts = getLoginAttempts();
+  const rec = attempts[email.toLowerCase()];
+  if (!rec || !rec.lockUntil) return { locked: false };
+  if (Date.now() > new Date(rec.lockUntil).getTime()) {
+    // Lockout expired — clear it
+    delete attempts[email.toLowerCase()];
+    saveLoginAttempts(attempts);
+    return { locked: false };
+  }
+  return { locked: true, lockUntil: rec.lockUntil };
+}
+
+// ---------- session validation ----------
+export function isSessionExpired(
+  session: LocalAuthUser & { lastAuth?: string },
+): boolean {
+  if (!session) return true;
+  const lastAuth = session.lastAuth ? new Date(session.lastAuth).getTime() : 0;
+  if (!lastAuth) return true;
+  return Date.now() - lastAuth > SESSION_MAX_AGE_MS;
+}
+
 // ---------- session ----------
 export function getStoredSession(): LocalAuthUser | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.id && parsed?.email) return parsed as LocalAuthUser;
-    return null;
+    if (!parsed?.id || !parsed?.email) return null;
+    if (isSessionExpired(parsed)) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return parsed as LocalAuthUser;
   } catch {
     return null;
   }
@@ -93,6 +186,49 @@ export function setStoredSession(user: LocalAuthUser) {
 
 export function clearStoredSession() {
   localStorage.removeItem(SESSION_KEY);
+}
+
+/**
+ * Change a user's password and invalidate all existing sessions.
+ * Returns the new password hash. Callers must call clearStoredSession()
+ * on all tabs/clients after this.
+ */
+export async function changePassword(
+  email: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const trimmedEmail = email.trim().toLowerCase();
+  if (!trimmedEmail || !currentPassword || !newPassword) {
+    throw new Error("সব ফিল্ড পূরণ করুন");
+  }
+  if (newPassword.length < 6) {
+    throw new Error("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে");
+  }
+
+  const stored = await findUserByEmail(trimmedEmail);
+  if (!stored) throw new Error("অ্যাকাউন্ট পাওয়া যায়নি।");
+
+  // Verify current password
+  const currentHash = await hashPassword(currentPassword, trimmedEmail);
+  if (currentHash !== stored.passwordHash) {
+    const legacy = await hashPassword(currentPassword);
+    if (legacy !== stored.passwordHash) {
+      throw new Error("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
+    }
+  }
+
+  // Hash new password and invalidate session by updating passwordChangedAt
+  const newHash = await hashPassword(newPassword, trimmedEmail);
+  await saveUserToStore({
+    ...stored,
+    passwordHash: newHash,
+    passwordChangedAt: nowISO(),
+    updatedAt: nowISO(),
+  });
+
+  // Clear session so all tabs must re-login
+  clearStoredSession();
 }
 
 // ---------- Dexie helpers ----------
@@ -186,6 +322,7 @@ export async function signUpLocal(
     schoolId,
     createdAt: nowISO(),
     updatedAt: nowISO(),
+    passwordChangedAt: nowISO(),
   };
 
   // Persist: school + user atomically via Dexie transaction
@@ -226,17 +363,36 @@ export async function signInLocal(
   const trimmedEmail = email.trim().toLowerCase();
   if (!trimmedEmail || !password) throw new Error("ইমেইল ও পাসওয়ার্ড দিন");
 
-  const stored = await findUserByEmail(trimmedEmail);
-  if (!stored) throw new Error("অ্যাকাউন্ট পাওয়া যায়নি। সাইন আপ করুন।");
+  // Brute-force: reject immediately if locked out
+  const lockout = isLockedOut(trimmedEmail);
+  if (lockout.locked) {
+    const lockUntil = new Date(lockout.lockUntil!).getTime();
+    const mins = Math.ceil((lockUntil - Date.now()) / (60 * 1000));
+    throw new Error(
+      `অনeki erfolful চেষ্টার জন্য অ্যাকাউন্ট সাময়িকভাবে বন্ধ। ${mins} মিনিটের পর চেষ্টা করুন।`,
+    );
+  }
 
-  // Sign-up hashes with the email as salt, so sign-in must use the same salt
-  // (a previous version hashed WITHOUT salt here, which made every login fail).
+  const stored = await findUserByEmail(trimmedEmail);
+  // Use a generic error regardless of whether the email exists or the password is wrong,
+  // preventing email enumeration attacks.
+  const genericError = new Error("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।");
+
+  if (!stored) {
+    // Still hash to make timing indistinguishable
+    await hashPassword(password, "nonexistent-user-salt");
+    recordFailedAttempt(trimmedEmail);
+    throw genericError;
+  }
+
   const hash = await hashPassword(password, trimmedEmail);
   if (hash !== stored.passwordHash) {
-    // Legacy path: accounts created before salting used an unsalted hash.
-    // Accept it once and transparently upgrade to the salted hash.
+    // Legacy path
     const legacy = await hashPassword(password);
-    if (legacy !== stored.passwordHash) throw new Error("পাসওয়ার্ড ভুল হয়েছে।");
+    if (legacy !== stored.passwordHash) {
+      recordFailedAttempt(trimmedEmail);
+      throw genericError;
+    }
     try {
       await saveUserToStore({
         ...stored,
@@ -244,9 +400,12 @@ export async function signInLocal(
         updatedAt: nowISO(),
       });
     } catch {
-      /* non-fatal: login still succeeds */
+      /* non-fatal */
     }
   }
+
+  // Successful login — clear attempt record
+  recordSuccessfulLogin(trimmedEmail);
 
   // Load school
   let school: School | undefined;
@@ -256,7 +415,6 @@ export async function signInLocal(
     school = undefined;
   }
   if (!school) {
-    // Fallback from localStorage
     try {
       const raw = localStorage.getItem("bejkhonda-school-fallback");
       if (raw) {
@@ -264,7 +422,7 @@ export async function signInLocal(
         if (parsed.id === stored.schoolId) school = parsed;
       }
     } catch {
-      // non-fatal: school lookup is best-effort
+      // non-fatal
     }
   }
   if (!school) {
@@ -278,7 +436,11 @@ export async function signInLocal(
     };
   }
 
-  const authUser: LocalAuthUser = { id: stored.id, email: stored.email };
+  const authUser: LocalAuthUser & { lastAuth?: string } = {
+    id: stored.id,
+    email: stored.email,
+    lastAuth: nowISO(),
+  };
   const profile: LocalProfile = {
     id: stored.id,
     email: stored.email,

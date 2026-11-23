@@ -3,7 +3,13 @@ import { useAuth } from "../contexts/AuthContext";
 
 import PageLoader from "./PageLoader";
 
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+export function ProtectedRoute({
+  children,
+  requireAdmin = false,
+}: {
+  children: React.ReactNode;
+  requireAdmin?: boolean;
+}) {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
 
@@ -24,6 +30,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
         replace
       />
     );
+  }
+
+  // Admin-only routes: enforce role-based access server-side equivalent
+  if (requireAdmin && profile?.role !== "admin") {
+    return <Navigate to="/app" replace state={{ from: location }} />;
   }
 
   // In local lite mode every authenticated user has trialing access.

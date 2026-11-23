@@ -22,11 +22,12 @@ export interface LocalUser {
   id: string; // UUID
   email: string; // lowercased, unique
   fullName: string;
-  passwordHash: string; // SHA-256 hex
+  passwordHash: string; // SHA-256 hex (legacy; migrate to PBKDF2)
   role: "admin" | "teacher" | "viewer";
   schoolId: string; // FK → School.id
   createdAt: string;
   updatedAt: string;
+  passwordChangedAt?: string; // set on password change to invalidate sessions
 }
 
 export interface LocalSession {

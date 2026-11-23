@@ -23,7 +23,6 @@ export default function AdminDashboard() {
   const [searchParams] = useSearchParams();
 
   const adminEmail = searchParams.get("adminEmail") || "admin";
-  const adminPassword = "19191919";
 
   const users = useLiveQuery(() => db.users.toArray(), []);
   const school = useLiveQuery(() => db.school.get("school"));
@@ -140,7 +139,8 @@ export default function AdminDashboard() {
               ডিফল্ট অ্যাডমিন অ্যাকাউন্ট
             </h2>
             <p className="text-xs text-bd-green-700 mt-0.5">
-              সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ব্যবহার করে পাসওয়ার্ড পরিবর্তন করুন
+              সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ডাটাবেসে সেভ করা আছে, প্রথম লগইনের পর
+              পাসওয়ার্ড পরিবর্তন করুন
             </p>
           </div>
         </div>
@@ -155,10 +155,10 @@ export default function AdminDashboard() {
           </div>
           <div className="bg-white p-3 rounded-xl border border-gray-100">
             <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
-              পাসওয়ার্ড
+              পাসওয়ার্ড স্ট্যাটাস
             </div>
-            <div className="text-sm font-mono font-bold text-gray-900">
-              {adminPassword}
+            <div className="text-sm font-mono font-bold text-emerald-700">
+              ডাটাবেসে সেভ করা আছে (হ্যাশ করা)
             </div>
           </div>
         </div>

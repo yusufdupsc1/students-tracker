@@ -14,6 +14,8 @@ import {
   signUpLocal,
   loadProfileLocal,
   signOutLocal,
+  changePassword,
+  isSessionExpired,
   type LocalAuthUser,
   type LocalProfile,
 } from "../lib/localAuth";
@@ -32,6 +34,11 @@ interface AuthContextType {
     schoolName: string,
   ) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  changePassword: (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -88,6 +95,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const session = getStoredSession();
         if (!session) {
+          if (!cancelled) {
+            setUser(null);
+            setProfile(null);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // Session expired (7-day max age) → clear
+        if (isSessionExpired(session)) {
+          clearStoredSession();
           if (!cancelled) {
             setUser(null);
             setProfile(null);
@@ -193,9 +211,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }
 
+  async function changePasswordWrapper(
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    await changePassword(email, currentPassword, newPassword);
+    setUser(null);
+    setProfile(null);
+  }
+
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signIn, signUp, signOut }}
+      value={{
+        user,
+        profile,
+        loading,
+        signIn,
+        signUp,
+        signOut,
+        changePassword: changePasswordWrapper,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -444,15 +444,23 @@ export async function exportCsv(): Promise<string> {
   return rows.join("\n");
 }
 
-function escapeCsvField(field: string): string {
+export function escapeCsvField(field: string): string {
   if (field == null) return "";
+  // CSV Formula Injection (CSV Injection): prefix fields that start with
+  // dangerous characters (=, +, -, @, tab, carriage return) with a tab so
+  // spreadsheet applications treat them as literal text, not formulas.
+  const DANGEROUS_PREFIX = /^[=+\-@\t\r]/;
+  let safe = String(field);
+  if (DANGEROUS_PREFIX.test(safe)) {
+    safe = "\t" + safe;
+  }
   const needsQuote =
-    field.includes(",") ||
-    field.includes('"') ||
-    field.includes("\n") ||
-    field.includes("\r");
-  if (!needsQuote) return field;
-  return `"${field.replace(/"/g, '""')}"`;
+    safe.includes(",") ||
+    safe.includes('"') ||
+    safe.includes("\n") ||
+    safe.includes("\r");
+  if (!needsQuote) return safe;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export function downloadCsv(csvText: string, filename?: string) {

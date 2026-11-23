@@ -141,8 +141,17 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             <Route path="qr-ids" element={lazyPage(<QrIds />)} />
             <Route path="fln" element={lazyPage(<FLNCommandCenter />)} />
             <Route path="fln-entry" element={lazyPage(<FLNRubricEntry />)} />
-            <Route path="admin" element={lazyPage(<AdminDashboard />)} />
             <Route path="*" element={lazyPage(<NotFound />)} />
+          </Route>
+          <Route
+            path="app/admin"
+            element={
+              <ProtectedRoute requireAdmin>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={lazyPage(<AdminDashboard />)} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

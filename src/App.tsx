@@ -54,6 +54,9 @@ const FLNRubricEntry = lazy(
 const AdminDashboard = lazy(
   safeLazyImport(() => import("./pages/AdminDashboard")),
 );
+const TokenShowcase = lazy(
+  safeLazyImport(() => import("./pages/TokenShowcase")),
+);
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
 function lazyPage(node: React.ReactNode) {
@@ -124,7 +127,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
 
   if (!initDone) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] text-gray-900 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-surface text-gray-900 p-4">
         <div className="text-center max-w-xs w-full">
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-900 text-white font-heading font-bold text-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bd-green-900/15 border border-bd-green-700/40">
             বে
@@ -136,7 +139,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           <p className="text-xs text-gray-500 mt-1 font-medium">
             ডাটাবেস চালু হচ্ছে…
           </p>
-          <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-medium text-emerald-800">
+          <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-overline font-medium text-emerald-800">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             ১০০% অফলাইন • IndexedDB
           </div>
@@ -154,6 +157,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
           <Route
             path="app/*"
             element={

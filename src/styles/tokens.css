@@ -1,0 +1,197 @@
+/* ==========================================================================
+   FLAGSHIP DESIGN SYSTEM TOKENS (OKLCH, 4px Grid, Fluid Typography)
+   Adheres to ADR 0003 & The Flagship Design Constitution
+   ========================================================================== */
+
+:root {
+  /* Color Scheme declaration */
+  color-scheme: light dark;
+
+  /* 4px Base Spacing Scale */
+  --space-0: 0px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --layout-max-width: 1280px;
+
+  /* Touch & Ergonomics (WCAG 2.2 AA / AAA thumb-zone targets) */
+  --touch-target-min: 44px;
+  --touch-target-ideal: 48px;
+  --touch-target-gap: 8px;
+
+  /* Shape & Radius Tokens */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* Motion Timing & Curves */
+  --duration-fast: 90ms;
+  --duration-normal: 150ms;
+  --duration-slow: 220ms;
+  --duration-deliberate: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Fluid Typography Scale (clamp() modular ratio: 1.200 mobile → 1.250 desktop) */
+  --font-size-display: clamp(2.25rem, 1.8rem + 2.25vw, 3.5rem);
+  --font-size-h1: clamp(1.75rem, 1.45rem + 1.5vw, 2.5rem);
+  --font-size-h2: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
+  --font-size-h3: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --font-size-title: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --font-size-body-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --font-size-body: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  --font-size-body-sm: clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+  --font-size-caption: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
+  --font-size-overline: clamp(0.6875rem, 0.65rem + 0.1vw, 0.75rem);
+
+  /* Line Heights: Bangla conjunct safety requires 1.65 min */
+  --line-height-body-latin: 1.5;
+  --line-height-body-bangla: 1.65;
+  --line-height-heading: 1.25;
+
+  /* ========================================================================
+     Light Mode Semantic Colors (OKLCH, AAA text contrast target)
+     ======================================================================== */
+  --color-surface: oklch(100% 0 0);
+  --color-surface-raised: oklch(98.5% 0.005 150);
+  --color-surface-sunlight: oklch(100% 0 0);
+  --color-bg: oklch(98.5% 0.004 150);
+  --color-bg-secondary: oklch(96% 0.006 150);
+  --color-bg-tertiary: oklch(93% 0.008 150);
+
+  --color-border: oklch(88% 0.01 150);
+  --color-border-hairline: oklch(92% 0.006 150);
+  --color-border-hover: oklch(75% 0.02 150);
+
+  --color-text-primary: oklch(18% 0.015 150);   /* Contrast ~16.5:1 (AAA) */
+  --color-text-secondary: oklch(40% 0.02 150);  /* Contrast ~8.4:1 (AAA) */
+  --color-text-tertiary: oklch(56% 0.02 150);   /* Contrast ~5.3:1 (AA) */
+  --color-text-inverse: oklch(99% 0 0);
+
+  /* Authentic Bangladesh Flag Accents */
+  --color-accent: oklch(44% 0.14 152);          /* #047857 Bottle Green */
+  --color-accent-hover: oklch(39% 0.14 152);
+  --color-accent-subtle: oklch(96% 0.04 152);
+
+  --color-success: oklch(55% 0.16 148);
+  --color-success-subtle: oklch(96% 0.04 148);
+  --color-warning: oklch(65% 0.16 75);
+  --color-warning-subtle: oklch(96% 0.05 75);
+  --color-danger: oklch(52% 0.22 28);           /* #dc2626 National Red */
+  --color-danger-subtle: oklch(96% 0.05 28);
+  --color-info: oklch(55% 0.15 245);
+  --color-info-subtle: oklch(96% 0.04 245);
+
+  --color-focus-ring: oklch(44% 0.14 152 / 0.45);
+  --color-focus-outline: oklch(44% 0.14 152);
+
+  /* Shadows (Light Mode) */
+  --shadow-xs: 0 1px 2px 0 oklch(15% 0.01 150 / 0.05);
+  --shadow-sm: 0 1px 3px 0 oklch(15% 0.01 150 / 0.08), 0 1px 2px -1px oklch(15% 0.01 150 / 0.08);
+  --shadow-md: 0 4px 6px -1px oklch(15% 0.01 150 / 0.08), 0 2px 4px -2px oklch(15% 0.01 150 / 0.08);
+  --shadow-lg: 0 10px 15px -3px oklch(15% 0.01 150 / 0.10), 0 4px 6px -4px oklch(15% 0.01 150 / 0.08);
+  --shadow-xl: 0 20px 25px -5px oklch(15% 0.01 150 / 0.12), 0 8px 10px -6px oklch(15% 0.01 150 / 0.08);
+}
+
+/* ==========================================================================
+   Dark Mode Semantic Colors (Elevation Model: Higher Elevation = Lighter Surface)
+   ========================================================================== */
+.dark {
+  --color-bg: oklch(13% 0.012 150);
+  --color-surface: oklch(17% 0.014 150);
+  --color-surface-raised: oklch(22% 0.016 150);
+  --color-surface-sunlight: oklch(22% 0.016 150);
+  --color-bg-secondary: oklch(15% 0.013 150);
+  --color-bg-tertiary: oklch(20% 0.015 150);
+
+  --color-border: oklch(28% 0.018 150);
+  --color-border-hairline: oklch(24% 0.015 150);
+  --color-border-hover: oklch(38% 0.02 150);
+
+  --color-text-primary: oklch(96% 0.005 150);   /* Contrast ~15.3:1 (AAA) */
+  --color-text-secondary: oklch(80% 0.01 150);  /* Contrast ~10.8:1 (AAA) */
+  --color-text-tertiary: oklch(64% 0.012 150);  /* Contrast ~6.6:1 (AA) */
+  --color-text-inverse: oklch(14% 0.01 150);
+
+  /* Accents Desaturated for Reduced Glare */
+  --color-accent: oklch(62% 0.13 152);
+  --color-accent-hover: oklch(67% 0.13 152);
+  --color-accent-subtle: oklch(24% 0.06 152);
+
+  --color-success: oklch(66% 0.14 148);
+  --color-success-subtle: oklch(24% 0.05 148);
+  --color-warning: oklch(74% 0.15 75);
+  --color-warning-subtle: oklch(25% 0.06 75);
+  --color-danger: oklch(64% 0.20 28);
+  --color-danger-subtle: oklch(24% 0.06 28);
+  --color-info: oklch(68% 0.13 245);
+  --color-info-subtle: oklch(24% 0.05 245);
+
+  --color-focus-ring: oklch(62% 0.13 152 / 0.5);
+  --color-focus-outline: oklch(62% 0.13 152);
+
+  /* Shadows (Dark Mode Elevation & Deep Occlusion) */
+  --shadow-xs: 0 1px 2px 0 oklch(0% 0 0 / 0.35);
+  --shadow-sm: 0 1px 3px 0 oklch(0% 0 0 / 0.45);
+  --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.50);
+  --shadow-lg: 0 10px 15px -3px oklch(0% 0 0 / 0.60);
+  --shadow-xl: 0 20px 25px -5px oklch(0% 0 0 / 0.70);
+}
+
+/* Metric-matched Bengali fallback to eliminate CLS */
+@font-face {
+  font-family: "HindSiliguri-Fallback";
+  src: local("Arial"), local("sans-serif");
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+/* Tabular numerals for academic calculations & MTR tables */
+.tabular-nums,
+table,
+input[inputmode="decimal"],
+.mono-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reduced Motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High Contrast & Forced Colors Support */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: oklch(35% 0.02 150);
+    --color-text-secondary: oklch(20% 0.02 150);
+  }
+  .dark {
+    --color-border: oklch(85% 0.01 150);
+    --color-text-secondary: oklch(95% 0.01 150);
+  }
+}

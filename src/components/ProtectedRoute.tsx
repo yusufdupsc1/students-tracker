@@ -15,7 +15,7 @@ export function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+      <div className="min-h-screen flex items-center justify-center bg-surface">
         <PageLoader text="ব্যবহারকারী যাচাই হচ্ছে…" />
       </div>
     );

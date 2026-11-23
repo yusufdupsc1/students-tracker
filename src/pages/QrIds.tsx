@@ -173,7 +173,7 @@ export default function QrIds() {
                           QR…
                         </div>
                       )}
-                      <div className="text-[9px] text-gray-400 text-center mt-1">
+                      <div className="text-micro text-gray-400 text-center mt-1">
                         /app/report-card?studentId={s.id}
                       </div>
                     </div>

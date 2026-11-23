@@ -743,8 +743,8 @@ export default function FLNRubricEntry() {
                     className="py-3 px-2 font-semibold min-w-[90px]"
                     scope="col"
                   >
-                    <div className="text-[10px]">{st.label}</div>
-                    <div className="text-[9px] opacity-80 mt-0.5">
+                    <div className="text-micro">{st.label}</div>
+                    <div className="text-micro opacity-80 mt-0.5">
                       ↻{st.maxScore}
                     </div>
                   </th>
@@ -800,7 +800,7 @@ export default function FLNRubricEntry() {
                       />
                       {validation.severity !== "info" && (
                         <div
-                          className={`text-[9px] mt-0.5 ${
+                          className={`text-micro mt-0.5 ${
                             validation.severity === "error"
                               ? "text-rose-600"
                               : "text-amber-600"
@@ -826,12 +826,12 @@ export default function FLNRubricEntry() {
                   >
                     <td className="py-2 px-3 text-left font-medium text-gray-900 relative">
                       <div>{s.name}</div>
-                      <div className="text-[11px] text-gray-500">
+                      <div className="text-overline text-gray-500">
                         রোল {s.roll}
                       </div>
                       {rowStatus.state !== "idle" && (
                         <div
-                          className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[10px] font-medium ${
+                          className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-micro font-medium ${
                             rowStatus.state === "saving"
                               ? "text-blue-600"
                               : rowStatus.state === "saved"

@@ -68,9 +68,9 @@ export default function Landing() {
   return (
     <div className="min-h-full bg-white">
       {/* Hero — refined, professional, trending mesh gradient */}
-      <header className="relative overflow-hidden bg-[#052e16]">
+      <header className="relative overflow-hidden bg-emerald-950">
         {/* Mesh gradient — trending 2024-2025 */}
-        <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-[#052e16] to-emerald-900" />
+        <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-emerald-950 to-emerald-900" />
         <div className="absolute inset-0 opacity-30">
           <div className="absolute -top-24 -right-24 w-[600px] h-[600px] bg-emerald-600 rounded-full blur-[120px] opacity-20" />
           <div className="absolute -bottom-32 -left-32 w-[700px] h-[700px] bg-teal-600 rounded-full blur-[130px] opacity-15" />
@@ -175,7 +175,7 @@ export default function Landing() {
                   </span>
                 </div>
               </div>
-              <p className="text-[10px] text-white/50 mt-2">
+              <p className="text-micro text-white/50 mt-2">
                 অ্যাডমিন ড্যাশবোর্ডে যেতে অ্যাডমিন লগইন বাটনে ক্লিক করুন
               </p>
             </div>

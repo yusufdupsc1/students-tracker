@@ -698,7 +698,7 @@ function ReportCardView({
                       }}
                     />
                   </div>
-                  <div className="mt-1 flex gap-4 text-[10px] text-slate-600">
+                  <div className="mt-1 flex gap-4 text-micro text-slate-600">
                     <span>
                       বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}
                     </span>
@@ -824,14 +824,14 @@ function ReportCardView({
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
             শ্রেণি শিক্ষক
             <br />
-            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
             প্রধান শিক্ষক
             <br />
-            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
@@ -878,7 +878,7 @@ function ReportCardView({
                 <span>{subjectLabel} - ১০টি দক্ষতা</span>
               </div>
               <div className="overflow-x-auto print:block print:overflow-visible">
-                <table className="w-full text-center border-collapse text-[10px]">
+                <table className="w-full text-center border-collapse text-micro">
                   <thead className="bg-bd-green-50 border-b border-bd-green-200">
                     <tr>
                       <th className="px-1 py-1 text-left font-semibold text-slate-700">
@@ -944,27 +944,27 @@ function ReportCardView({
                           key={skill.key}
                           className="hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-1 py-1 text-left text-[10px] font-medium text-gray-800">
+                          <td className="px-1 py-1 text-left text-micro font-medium text-gray-800">
                             {skill.label}
                           </td>
-                          <td className="px-1 py-1 text-[10px] text-slate-500">
+                          <td className="px-1 py-1 text-micro text-slate-500">
                             {skill.maxScore}
                           </td>
-                          <td className="px-1 py-1 text-[10px]">
+                          <td className="px-1 py-1 text-micro">
                             <span
                               className={`font-semibold ${bVal == null ? "text-gray-400" : isBRisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
                               {bVal == null ? "—" : `${bVal} (${bPct})`}
                             </span>
                           </td>
-                          <td className="px-1 py-1 text-[10px]">
+                          <td className="px-1 py-1 text-micro">
                             <span
                               className={`font-semibold ${mVal == null ? "text-gray-400" : isMRisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
                               {mVal == null ? "—" : `${mVal} (${mPct})`}
                             </span>
                           </td>
-                          <td className="px-1 py-1 text-[10px]">
+                          <td className="px-1 py-1 text-micro">
                             <span
                               className={`font-semibold ${eVal == null ? "text-gray-400" : isERisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
@@ -981,7 +981,7 @@ function ReportCardView({
           );
         })}
 
-        <p className="mt-2.5 text-[10px] text-gray-500 text-center">
+        <p className="mt-2.5 text-micro text-gray-500 text-center">
           লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত ত্রিবিধ নিরীক্ষা প্রয়োজন) • সবুজ →
           কাটঅফ উপরে
         </p>
@@ -991,14 +991,14 @@ function ReportCardView({
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
             শ্রেণি শিক্ষক
             <br />
-            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
             প্রধান শিক্ষক
             <br />
-            <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
+            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
@@ -1347,7 +1347,7 @@ export default function ReportCard() {
                 onClick={() => setShowWaModal(true)}
                 className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-semibold"
               >
-                <WhatsAppIcon size={15} className="text-[#25D366]" />
+                <WhatsAppIcon size={15} className="text-whatsapp" />
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
@@ -1418,7 +1418,7 @@ export default function ReportCard() {
           >
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <WhatsAppIcon size={18} className="text-[#25D366]" />
+                <WhatsAppIcon size={18} className="text-whatsapp" />
                 <h3
                   id="wa-modal-title"
                   className="font-heading font-bold text-gray-900 text-base sm:text-lg"
@@ -1573,7 +1573,7 @@ export default function ReportCard() {
                       editableMessage.trim()
                     )
                   }
-                  className={`btn-primary text-xs sm:text-sm flex items-center gap-1.5 ${phoneVal.valid && consentChecked && editableMessage.trim() ? "bg-[#25D366] hover:bg-[#20bd5a] text-white border-transparent" : "opacity-50 pointer-events-none bg-gray-300 text-gray-600 border-gray-300 cursor-not-allowed"}`}
+                  className={`btn-primary text-xs sm:text-sm flex items-center gap-1.5 ${phoneVal.valid && consentChecked && editableMessage.trim() ? "bg-whatsapp hover:bg-emerald-600 text-white border-transparent" : "opacity-50 pointer-events-none bg-gray-300 text-gray-600 border-gray-300 cursor-not-allowed"}`}
                 >
                   <WhatsAppIcon size={14} />
                   <span>WhatsApp-এ খুলুন</span>

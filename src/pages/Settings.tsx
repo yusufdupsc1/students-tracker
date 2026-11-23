@@ -635,7 +635,7 @@ export default function Settings() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
                 ১
               </span>
               <div>
@@ -647,7 +647,7 @@ export default function Settings() {
               </div>
             </div>
             <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
                 ২
               </span>
               <div>
@@ -659,7 +659,7 @@ export default function Settings() {
               </div>
             </div>
             <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৩
               </span>
               <div>
@@ -671,7 +671,7 @@ export default function Settings() {
               </div>
             </div>
             <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৪
               </span>
               <div>
@@ -683,7 +683,7 @@ export default function Settings() {
               </div>
             </div>
             <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60 md:col-span-2">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৫
               </span>
               <div>

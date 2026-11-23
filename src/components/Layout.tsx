@@ -184,7 +184,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-[#f8fafc] text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
+    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-surface text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
       {/* Accessible skip link: first focusable element for keyboard and screen reader users */}
       <a
         id="skip-to-content"
@@ -203,7 +203,7 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar — refined, professional */}
-      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-[#052e16] text-white relative overflow-hidden dark:bg-[#052e16] dark:text-white">
+      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-emerald-950 text-white relative overflow-hidden dark:bg-emerald-950 dark:text-white">
         {/* Subtle mesh */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-600 rounded-full blur-[80px]" />
@@ -215,7 +215,7 @@ export default function Layout() {
           <div className="flex items-center gap-3">
             <AppLogoMark size={42} />
             <div className="min-w-0">
-              <h1 className="text-[15px] font-heading font-bold tracking-tight leading-tight truncate">
+              <h1 className="text-body font-heading font-bold tracking-tight leading-tight truncate">
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </h1>
               <p className="text-xs text-emerald-200/75 truncate">
@@ -367,7 +367,7 @@ export default function Layout() {
       </aside>
 
       {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc] dark:bg-gray-900">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-surface dark:bg-gray-900">
         {/* Mobile top bar — enhanced */}
         <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
           <div className="flex items-center gap-2.5 min-w-0">

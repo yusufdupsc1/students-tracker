@@ -316,7 +316,7 @@ export default function FLNCommandCenter() {
         <div className="relative z-10 flex flex-col items-center">
           {/* BD Flag Thematic Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f42a41] shadow-[0_0_10px_#f42a41] animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
             <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • FLN সার্বিক মানদণ্ড</span>
           </div>
 
@@ -420,7 +420,7 @@ export default function FLNCommandCenter() {
                       </>
                     )}
                   </div>
-                  <span className="mt-1 text-[10px] md:text-[11px] font-semibold text-emerald-100/90 tracking-wide drop-shadow-xs">
+                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 tracking-wide drop-shadow-xs">
                     জাতীয় মানদণ্ড সূচক
                   </span>
                 </>

@@ -246,7 +246,7 @@ export function CommandPalette() {
           />
           <button
             onClick={close}
-            className="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 text-[11px] font-mono font-medium text-gray-500"
+            className="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 text-overline font-mono font-medium text-gray-500"
             aria-label="বন্ধ করুন"
           >
             ESC

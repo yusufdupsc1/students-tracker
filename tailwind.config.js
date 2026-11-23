@@ -4,13 +4,23 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
     extend: {
+      screens: {
+        xs: "320px",
+        sm: "360px",
+        md: "412px",
+        lg: "600px",
+        xl: "768px",
+        "2xl": "1024px",
+        "3xl": "1280px",
+        "4xl": "1536px",
+      },
       fontFamily: {
-        heading: ["Tiro Bangla", "Hind Siliguri", "Nikosh Ban", "system-ui", "sans-serif"],
-        body: ["Tiro Bangla", "Hind Siliguri", "Nikosh Ban", "system-ui", "sans-serif"],
+        heading: ["Hind Siliguri", "HindSiliguri-Fallback", "Noto Sans Bengali", "system-ui", "sans-serif"],
+        body: ["Hind Siliguri", "HindSiliguri-Fallback", "Noto Sans Bengali", "system-ui", "sans-serif"],
         sans: [
-          "Tiro Bangla",
           "Hind Siliguri",
-          "Nikosh Ban",
+          "HindSiliguri-Fallback",
+          "Noto Sans Bengali",
           "system-ui",
           "-apple-system",
           "Segoe UI",
@@ -22,7 +32,31 @@ export default {
         mono: ["JetBrains Mono", "Fira Code", "monospace"],
       },
       colors: {
-        // Original BD Green (kept for compatibility)
+        // Semantic Flagship Design Tokens
+        surface: "var(--color-surface)",
+        "surface-raised": "var(--color-surface-raised)",
+        "surface-sunlight": "var(--color-surface-sunlight)",
+        border: "var(--color-border)",
+        "border-hairline": "var(--color-border-hairline)",
+        "border-hover": "var(--color-border-hover)",
+        "text-primary": "var(--color-text-primary)",
+        "text-secondary": "var(--color-text-secondary)",
+        "text-tertiary": "var(--color-text-tertiary)",
+        "text-inverse": "var(--color-text-inverse)",
+        accent: "var(--color-accent)",
+        "accent-hover": "var(--color-accent-hover)",
+        "accent-subtle": "var(--color-accent-subtle)",
+        danger: "var(--color-danger)",
+        "danger-subtle": "var(--color-danger-subtle)",
+        warning: "var(--color-warning)",
+        "warning-subtle": "var(--color-warning-subtle)",
+        success: "var(--color-success)",
+        "success-subtle": "var(--color-success-subtle)",
+        info: "var(--color-info)",
+        "info-subtle": "var(--color-info-subtle)",
+        whatsapp: "#25D366",
+
+        // Original BD Green (kept for backwards compatibility)
         "bd-green": {
           50: "#ecfdf5",
           100: "#d1fae5",
@@ -54,10 +88,26 @@ export default {
           dark: "#A6851F",
         },
       },
+      borderRadius: {
+        none: "var(--radius-none, 0px)",
+        sm: "var(--radius-sm, 4px)",
+        md: "var(--radius-md, 8px)",
+        lg: "var(--radius-lg, 12px)",
+        xl: "var(--radius-xl, 16px)",
+        "2xl": "var(--radius-2xl, 24px)",
+        full: "var(--radius-full, 9999px)",
+      },
       borderWidth: {
         3: "3px",
       },
       fontSize: {
+        micro: ["0.625rem", { lineHeight: "0.75rem" }],
+        overline: ["var(--font-size-overline, 0.6875rem)", { lineHeight: "0.875rem" }],
+        caption: ["var(--font-size-caption, 0.75rem)", { lineHeight: "1rem" }],
+        "body-sm": ["var(--font-size-body-sm, 0.875rem)", { lineHeight: "1.25rem" }],
+        body: ["var(--font-size-body, 1rem)", { lineHeight: "1.5rem" }],
+        "body-lg": ["var(--font-size-body-lg, 1.0625rem)", { lineHeight: "1.65rem" }],
+        title: ["var(--font-size-title, 1.125rem)", { lineHeight: "1.75rem" }],
         xs: ["0.75rem", { lineHeight: "1rem" }],
         sm: ["0.875rem", { lineHeight: "1.25rem" }],
         base: ["1rem", { lineHeight: "1.5rem" }],
@@ -67,7 +117,18 @@ export default {
         "2xl": ["1.875rem", { lineHeight: "2.25rem" }],
         "3xl": ["2.25rem", { lineHeight: "2.5rem" }],
       },
+      transitionDuration: {
+        fast: "var(--duration-fast, 90ms)",
+        normal: "var(--duration-normal, 150ms)",
+        slow: "var(--duration-slow, 220ms)",
+        deliberate: "var(--duration-deliberate, 320ms)",
+      },
       boxShadow: {
+        xs: "var(--shadow-xs)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
+        xl: "var(--shadow-xl)",
         soft: "0 2px 15px -3px rgba(6, 78, 59, 0.08), 0 10px 20px -2px rgba(6, 78, 59, 0.04)",
         "soft-lg":
           "0 10px 25px -5px rgba(6, 78, 59, 0.1), 0 8px 10px -6px rgba(6, 78, 59, 0.04)",

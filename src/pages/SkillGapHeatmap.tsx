@@ -376,7 +376,7 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Heatmap Legend */}
-      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-[10px] font-medium text-gray-600 px-1 print:py-0">
+      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-micro font-medium text-gray-600 px-1 print:py-0">
         <span className="font-semibold text-gray-700">ব্যান্ড নির্দেশিকা:</span>
         <div className="flex items-center gap-1.5">
           <CheckCircleIcon className="w-4 h-4 text-emerald-600" />
@@ -398,21 +398,21 @@ export default function SkillGapHeatmap() {
           <table className="w-full text-center border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-700">
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-[10px]">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-micro">
                   শ্রেণি
                 </th>
                 {subtasks.map((st) => (
                   <th
                     key={st.key}
-                    className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[100px] print:min-w-0 print:text-[9.5px]"
+                    className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[100px] print:min-w-0 print:text-micro"
                   >
                     <div>{st.label}</div>
-                    <div className="text-[10px] print:text-[8.5px] text-gray-400 font-normal mt-0.5">
+                    <div className="text-micro print:text-micro text-gray-400 font-normal mt-0.5">
                       পূর্ণমান: {st.maxScore}
                     </div>
                   </th>
                 ))}
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 bg-gray-100/80 min-w-[100px] print:min-w-0 print:text-[10px]">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 bg-gray-100/80 min-w-[100px] print:min-w-0 print:text-micro">
                   গড় ঝুঁকিপূর্ণ %
                 </th>
               </tr>
@@ -423,9 +423,9 @@ export default function SkillGapHeatmap() {
                   key={row.cls.id}
                   className="hover:bg-gray-50/40 transition-colors"
                 >
-                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 print:text-[10.5px]">
+                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 print:text-caption">
                     {row.cls.name} শ্রেণি
-                    <div className="text-[11px] print:text-[9px] font-normal text-gray-400">
+                    <div className="text-overline print:text-micro font-normal text-gray-400">
                       {toBn(row.count)} শিক্ষার্থী
                     </div>
                   </td>
@@ -442,7 +442,7 @@ export default function SkillGapHeatmap() {
                           <div className="text-sm print:text-xs font-heading font-semibold">
                             {toBn(pct)}%
                           </div>
-                          <div className="text-[10px] print:text-[8.5px] opacity-80 mt-0.5">
+                          <div className="text-micro print:text-micro opacity-80 mt-0.5">
                             {toBn(taskStat?.atRiskCount ?? 0)} জন
                           </div>
                         </div>
@@ -472,7 +472,7 @@ export default function SkillGapHeatmap() {
                   return (
                     <td key={st.key} className="p-2 print:p-0.5">
                       <div
-                        className={`py-1 px-1.5 print:py-0.5 print:px-1 rounded-lg text-xs print:text-[10px] ${getHeatColor(avg)}`}
+                        className={`py-1 px-1.5 print:py-0.5 print:px-1 rounded-lg text-xs print:text-micro ${getHeatColor(avg)}`}
                       >
                         {toBn(avg)}%
                       </div>
@@ -499,7 +499,7 @@ export default function SkillGapHeatmap() {
               <h2 className="text-sm sm:text-base print:text-xs font-heading font-bold text-amber-950">
                 শিক্ষক পরামর্শ ও রিমিডিয়াল ইন্টারভেনশন অ্যাকশন প্ল্যান
               </h2>
-              <p className="text-xs print:text-[9.5px] text-amber-800/80 mt-0.5">
+              <p className="text-xs print:text-micro text-amber-800/80 mt-0.5">
                 হিটম্যাপ অ্যানালিটিক্স থেকে শনাক্তকৃত অগ্রাধিকার দুর্বলতা ও শ্রেণিকক্ষ
                 সমাধান:
               </p>
@@ -512,14 +512,14 @@ export default function SkillGapHeatmap() {
                   className="bg-white/80 border border-amber-200/80 p-2.5 print:p-1.5 rounded-xl print:rounded-md shadow-2xs print:shadow-none"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs print:text-[10px] font-bold text-gray-900">
+                    <span className="text-xs print:text-micro font-bold text-gray-900">
                       {v.className} শ্রেণি • {v.skill}
                     </span>
-                    <span className="text-xs print:text-[9px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 print:py-0 rounded-full border border-rose-200">
+                    <span className="text-xs print:text-micro font-bold text-rose-700 bg-rose-50 px-2 py-0.5 print:py-0 rounded-full border border-rose-200">
                       {toBn(v.pct)}% ঝুঁকিপূর্ণ
                     </span>
                   </div>
-                  <p className="text-xs print:text-[9px] text-gray-600 mt-1 print:mt-0.5 leading-snug">
+                  <p className="text-xs print:text-micro text-gray-600 mt-1 print:mt-0.5 leading-snug">
                     {v.skill.includes("ধ্বনি") || v.skill.includes("Letter")
                       ? "ফ্ল্যাশ কার্ড ও ধ্বনি-ভিত্তিক খেলায় প্রতিদিন প্রথম ১৫ মিনিট জোর দিন।"
                       : v.skill.includes("স্থানীয় মান")

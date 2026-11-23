@@ -1084,7 +1084,7 @@ export default function ClassRoster() {
                             )}
                             {validation.severity !== "info" && editMode && (
                               <div
-                                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[9px] whitespace-nowrap ${
+                                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-micro whitespace-nowrap ${
                                   validation.severity === "error"
                                     ? "text-rose-600 dark:text-rose-400"
                                     : "text-amber-600 dark:text-amber-400"
@@ -1115,7 +1115,7 @@ export default function ClassRoster() {
                       <td className="no-print px-3 py-2 text-center">
                         {rowStatus.state !== "idle" && (
                           <div
-                            className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                            className={`inline-flex items-center gap-1 text-micro font-medium ${
                               rowStatus.state === "saving"
                                 ? "text-blue-600"
                                 : rowStatus.state === "saved"

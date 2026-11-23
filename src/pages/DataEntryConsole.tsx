@@ -453,7 +453,7 @@ export default function DataEntryConsole() {
                 {active.map((sub) => (
                   <th key={sub.name} className="px-3 py-2 text-center">
                     <div className="font-semibold">{sub.name}</div>
-                    <div className="text-[10px] font-medium opacity-90">
+                    <div className="text-micro font-medium opacity-90">
                       / {sub.fullMarks}
                     </div>
                   </th>
@@ -552,7 +552,7 @@ export default function DataEntryConsole() {
                           />
                           {validation.isError && edit != null && (
                             <div
-                              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[9px] text-rose-600 whitespace-nowrap"
+                              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-micro text-rose-600 whitespace-nowrap"
                               role="alert"
                             >
                               {validation.message}
@@ -574,7 +574,7 @@ export default function DataEntryConsole() {
                     <td className="no-print px-3 py-2 text-center">
                       {rowStatus.state !== "idle" && (
                         <div
-                          className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                          className={`inline-flex items-center gap-1 text-micro font-medium ${
                             rowStatus.state === "saving"
                               ? "text-blue-600"
                               : rowStatus.state === "saved"

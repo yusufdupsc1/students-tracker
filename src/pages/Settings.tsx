@@ -13,6 +13,7 @@ import { DarkModeToggle } from "../components/DarkModeToggle";
 import { stampSchoolId } from "../lib/schoolScope";
 import { manualFactoryReset } from "../lib/factoryReset";
 import { downloadBackup } from "../lib/backup";
+import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/Icons";
 
@@ -46,6 +47,16 @@ export default function Settings() {
   const { profile } = useAuth();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [savedAt, setSavedAt] = useState(0);
+  const [storage, setStorage] = useState<{
+    usage: number;
+    quota: number;
+    persisted: boolean;
+  } | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const studentCount = useLiveQuery(() => db.students.count(), [], 0);
+  const flnPhaseCount = useLiveQuery(() => db.flnPhases.count(), [], 0);
+  const mtrRecordCount = useLiveQuery(() => db.mtrRecords.count(), [], 0);
+  const snapshotCount = useLiveQuery(() => db.snapshots.count(), [], 0);
 
   // --- School (single row) — 100% local IndexedDB, no Supabase ---
   const schoolLive = useLiveQuery(() => db.school.get("school"));
@@ -210,6 +221,11 @@ export default function Settings() {
     const t = setTimeout(() => setSavedAt(0), 1500);
     return () => clearTimeout(t);
   }, [savedAt]);
+
+  useEffect(() => {
+    void storageStatus().then(setStorage);
+    void getStorageWarning().then(setStorageWarning);
+  }, []);
 
   const scaleSorted = [...scale].sort((a, b) => b.minPercent - a.minPercent);
 
@@ -683,6 +699,53 @@ export default function Settings() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Storage health & record counts */}
+      <section className="glass-card p-6 border border-emerald-200 bg-white/90 shadow-soft">
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">
+            <ShieldCheckIcon size={18} />
+          </div>
+          <h2 className="text-lg font-heading font-bold text-gray-950">
+            স্টোরেজ স্বাস্থ্য ও রেকর্ড হিসাব
+          </h2>
+        </div>
+        {storage === null ? (
+          <p className="text-sm text-slate-700 font-medium">
+            স্টোরেজ তথ্য উপলব্ধ নয়।
+          </p>
+        ) : (
+          <div className="text-sm space-y-2 mt-3">
+            <div>
+              স্থায়ী স্টোরেজ:
+              {storage.persisted ? (
+                <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">
+                  হ্যাঁ <CheckIcon size={12} />
+                </span>
+              ) : (
+                <span className="text-amber-950 font-bold">
+                  না — ব্রাউজার চাপে ডেটা মুছে ফেলতে পারে
+                </span>
+              )}
+            </div>
+            {storageWarning && (
+              <p className="text-xs text-amber-950 font-semibold">
+                {storageWarning}
+              </p>
+            )}
+            {storage.quota > 0 && (
+              <div className="text-slate-700 font-medium">
+                ব্যবহার: {(storage.usage / 1048576).toFixed(2)} MB / মোট{" "}
+                {(storage.quota / 1048576).toFixed(0)} MB
+              </div>
+            )}
+            <div className="text-slate-700 font-medium">
+              রেকর্ড: শিক্ষার্থী {studentCount} • ফ্লন ফেজ {flnPhaseCount} • মটর{" "}
+              {mtrRecordCount} • স্ন্যাপশট {snapshotCount}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Factory Reset — local lite DB */}

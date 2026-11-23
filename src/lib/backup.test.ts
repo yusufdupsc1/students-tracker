@@ -18,6 +18,7 @@ describe("backup", () => {
     await db.students.clear();
     await db.gradingScale.clear();
     await db.mtrRecords.clear();
+    await db.flnPhases.clear();
     await db.snapshots.clear();
     const { DEFAULT_SCHOOL, DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } =
       await import("../db/seed");
@@ -82,5 +83,42 @@ describe("backup", () => {
     expect(stale.needsBackup).toBe(true);
     expect(stale.daysAgo).toBe(8);
     expect(stale.message).toContain("8 দিন আগের");
+  });
+
+  it("round-trips flnPhases and mtrRecords identically through applyBackup", async () => {
+    await db.flnPhases.put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: { odd: 3, even: null },
+    });
+    await db.mtrRecords.put({
+      id: "m1",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      banglaReading: "yes",
+      mathFourRules: "no",
+      englishReading: "yes",
+      phase: "baseline",
+    });
+    const backup = await buildBackup();
+    expect(backup.flnPhases.length).toBe(1);
+    expect(backup.mtrRecords.length).toBe(1);
+    await db.flnPhases.clear();
+    await db.mtrRecords.clear();
+    await applyBackup(JSON.stringify(backup));
+    const phases = await db.flnPhases.toArray();
+    const mtrs = await db.mtrRecords.toArray();
+    expect(phases.length).toBe(1);
+    expect(phases[0].subject).toBe("bangla");
+    expect(phases[0].scores).toEqual({ odd: 3, even: null });
+    expect(mtrs.length).toBe(1);
+    expect(mtrs[0].banglaReading).toBe("yes");
   });
 });

@@ -16,11 +16,13 @@ import {
 import {
   encryptBackup,
   decryptBackup,
+  validatePasswordStrength,
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
+import { computeImportDiff, type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { useToast } from "../components/Toast";
 import { getActiveSubjects } from "../lib/calculations";
@@ -45,6 +47,7 @@ export default function Import() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [fileType, setFileType] = useState<"xlsx" | "csv" | "json" | "">("");
+  const [diff, setDiff] = useState<ImportDiff | null>(null);
 
   // Encrypted Backup States (Primary & Default)
   const [encExportPassword, setEncExportPassword] = useState("");
@@ -53,6 +56,11 @@ export default function Import() {
   const [encError, setEncError] = useState("");
   const [encSuccess, setEncSuccess] = useState("");
   const [encBusy, setEncBusy] = useState(false);
+
+  const encPasswordStrength = useMemo(
+    () => validatePasswordStrength(encExportPassword),
+    [encExportPassword],
+  );
 
   // Plaintext Export Warning Modal States
   const [pendingExport, setPendingExport] = useState<
@@ -111,6 +119,10 @@ export default function Import() {
     [],
     [] as { id?: number; createdAt: string; reason: string }[],
   );
+  const studentCount = useLiveQuery(() => db.students.count(), [], 0);
+  const flnPhaseCount = useLiveQuery(() => db.flnPhases.count(), [], 0);
+  const mtrRecordCount = useLiveQuery(() => db.mtrRecords.count(), [], 0);
+  const snapshotCount = useLiveQuery(() => db.snapshots.count(), [], 0);
 
   useEffect(() => {
     void storageStatus().then(setStorage);
@@ -189,7 +201,9 @@ export default function Import() {
         return;
       }
       setResult(parsed);
+      void computeImportDiff(parsed).then(setDiff);
     } catch (e) {
+      setDiff(null);
       const msg = e instanceof Error ? e.message : "ফাইল পড়া যায়নি";
       setError(msg);
     }
@@ -202,7 +216,11 @@ export default function Import() {
     if (
       !window.confirm(
         `${typeLabel} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`,
-      )
+      ) ||
+      (diff &&
+        !window.confirm(
+          `পার্থক্য সারಾಂশ: নতুন ${diff.added.length}, আপডেট ${diff.updated.length}, অপরিবর্তিত ${diff.unchanged}, বাদ ${diff.skipped}। লিখন পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে। চালিয়ে যাবেন?`,
+        ))
     ) {
       return;
     }
@@ -226,6 +244,13 @@ export default function Import() {
   async function onEncryptedExport() {
     if (!encExportPassword.trim()) {
       setEncError("দয়া করে একটি পাসওয়ার্ড দিন।");
+      return;
+    }
+    if (encPasswordStrength.score < 2) {
+      setEncError(
+        "দয়া করে আরও শক্তিশালী পাসওয়ার্ড দিন: " +
+          encPasswordStrength.feedback.join(", "),
+      );
       return;
     }
     setEncBusy(true);
@@ -573,6 +598,20 @@ export default function Import() {
                 className="glass-input text-sm w-full font-mono mb-3"
                 aria-label="এনক্রিপ্টেড ব্যাকআপ এক্সপোর্ট পাসওয়ার্ড"
               />
+              {encExportPassword.trim() && (
+                <div className="text-xs mt-1.5">
+                  <span className="font-medium">
+                    শক্তি: {encPasswordStrength.score}/{encPasswordStrength.max}
+                  </span>
+                  {encPasswordStrength.feedback.length > 0 && (
+                    <ul className="list-disc pl-3 mt-1 text-xs text-amber-700 font-medium">
+                      {encPasswordStrength.feedback.map((f, i) => (
+                        <li key={i}>{f}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
             <button
               onClick={onEncryptedExport}
@@ -743,6 +782,69 @@ export default function Import() {
                   ))}
                 </ul>
               </details>
+            )}
+
+            {diff && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-amber-700">📋</span>
+                  <h3 className="font-heading font-bold text-amber-900 text-sm">
+                    ইমপোর্ট পার্থক্য সারಾಂশ (Diff Preview)
+                  </h3>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
+                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
+                    <span className="text-slate-700 text-xs font-medium block">
+                      প্রਭাবিত ক্লাস
+                    </span>
+                    <b className="text-gray-900 block">
+                      {diff.classesAffected
+                        .map((c) => CLASS_NAMES[c])
+                        .join("、")}
+                    </b>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
+                    <span className="text-slate-700 text-xs font-medium block">
+                      নতুন শিক্ষার্থী
+                    </span>
+                    <b className="text-bd-green-700 block">
+                      {diff.added.length} জন
+                    </b>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
+                    <span className="text-slate-700 text-xs font-medium block">
+                      আপডেট হবে
+                    </span>
+                    <b className="text-blue-700 block">
+                      {diff.updated.length} জন
+                    </b>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
+                    <span className="text-slate-700 text-xs font-medium block">
+                      অপরিবর্তিত / বাদ
+                    </span>
+                    <b className="text-gray-900 block">
+                      {diff.unchanged} / {diff.skipped}
+                    </b>
+                  </div>
+                </div>
+                {diff.duplicateRollWarnings.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-xs text-amber-800 font-medium mb-1">
+                      ডুপ্লিকেট রোল সতর্কতা
+                    </p>
+                    <ul className="list-disc pl-4 text-xs text-amber-700 font-medium space-y-1">
+                      {diff.duplicateRollWarnings.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-xs text-slate-700 font-medium">
+                  লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি স্ন্যাপশট নেওয়া হবে — späteren
+                  যেকোনো সময় "স্ন্যাপশট (Undo)" থেকে ফিরে আসা যাবে।
+                </p>
+              </div>
             )}
 
             <button
@@ -926,6 +1028,10 @@ export default function Import() {
                   {(storage.quota / 1048576).toFixed(0)} MB
                 </div>
               )}
+              <div className="text-slate-700 font-medium">
+                রেকর্ড: শিক্ষার্থী {studentCount} • ফ্লন ফেজ {flnPhaseCount} • মটর{" "}
+                {mtrRecordCount} • স্ন্যাপশট {snapshotCount}
+              </div>
             </div>
           )}
         </div>

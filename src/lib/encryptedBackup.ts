@@ -11,6 +11,38 @@ export interface EncryptedBackupMetadata {
   classCount?: number;
 }
 
+export interface PasswordStrength {
+  score: number;
+  max: number;
+  feedback: string[];
+}
+
+export function validatePasswordStrength(password: string): PasswordStrength {
+  const feedback: string[] = [];
+  let score = 0;
+  if (password.length >= 8) {
+    score += 1;
+  } else {
+    feedback.push("পাসওয়ার্ড কমপক্ষে ৮ অক্ষর লাগবে");
+  }
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) {
+    score += 1;
+  } else {
+    feedback.push("বড় এবং ছোট অক্ষর উভয়ই ব্যবহার করুন");
+  }
+  if (/\d/.test(password)) {
+    score += 1;
+  } else {
+    feedback.push("একটি সংখ্যা যোগ করুন");
+  }
+  if (/[^a-zA-Z0-9]/.test(password)) {
+    score += 1;
+  } else {
+    feedback.push("একটি প্রতীক (!@#$&*) যোগ করুন");
+  }
+  return { score, max: 4, feedback };
+}
+
 export interface EncryptedBackup {
   formatVersion?: number;
   appVersion?: string;

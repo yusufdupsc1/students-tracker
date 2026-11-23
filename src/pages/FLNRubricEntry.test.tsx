@@ -1,20 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import FLNRubricEntry from "./FLNRubricEntry";
 import { AuthProvider } from "../contexts/AuthContext";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
+import { ToastProvider } from "../components/Toast";
 import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <MemoryRouter
-      initialEntries={[
-        "/app/fln-entry?classId=1&subject=bangla&phase=baseline",
-      ]}
-    >
-      <AuthProvider>{children}</AuthProvider>
+    <MemoryRouter initialEntries={["/app/fln-entry?classId=1&subject=bangla&phase=baseline"]}>
+      <AuthProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </AuthProvider>
     </MemoryRouter>
   );
 }
@@ -44,7 +43,9 @@ async function seedTestData() {
       schoolId: "school",
       id: 1,
       name: "প্রথম",
-      subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
+      subjects: [
+        { id: "bn", name: "বাংলা", fullMarks: 50 },
+      ],
     },
   ]);
   await db.students.bulkPut([
@@ -94,6 +95,7 @@ describe("FLNRubricEntry page", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -145,11 +147,15 @@ describe("FLNRubricEntry page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
-    const inputs = screen.getAllByRole("textbox");
-    expect(inputs.length).toBeGreaterThan(0);
-    fireEvent.change(inputs[0], { target: { value: "৪৫" } });
+    const markInputs = screen
+      .getAllByRole("textbox")
+      .filter(
+        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
+      );
+    expect(markInputs.length).toBeGreaterThan(0);
+    fireEvent.change(markInputs[0], { target: { value: "৪৫" } });
     await waitFor(() => {
-      expect(inputs[0]).toHaveValue("৪৫");
+      expect(markInputs[0]).toHaveValue("৪৫");
     });
   });
 
@@ -173,10 +179,15 @@ describe("FLNRubricEntry page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
-    const inputs = screen.getAllByRole("textbox");
-    fireEvent.change(inputs[0], { target: { value: "45" } });
+    const markInputs = screen
+      .getAllByRole("textbox")
+      .filter(
+        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
+      );
+    expect(markInputs.length).toBeGreaterThan(0);
+    fireEvent.change(markInputs[0], { target: { value: "45" } });
     await waitFor(() => {
-      expect(inputs[0]).toHaveValue("45");
+      expect(markInputs[0]).toHaveValue("45");
     });
   });
 
@@ -200,13 +211,18 @@ describe("FLNRubricEntry page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
-    const inputs = screen.getAllByRole("textbox");
-    fireEvent.change(inputs[0], { target: { value: "১৫০" } });
+    const markInputs = screen
+      .getAllByRole("textbox")
+      .filter(
+        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
+      );
+    expect(markInputs.length).toBeGreaterThan(0);
+    fireEvent.change(markInputs[0], { target: { value: "১৫০" } });
     await waitFor(() => {
-      expect(inputs[0]).toHaveValue("১৫০");
+      expect(markInputs[0]).toHaveValue("১৫০");
     });
     await waitFor(() => {
-      expect(document.body.innerHTML).toContain("১৫০-এর বেশি হতে পারবে না");
+      expect(document.body.innerHTML).toContain("নম্বর 10-এর বেশি হতে পারবে না");
     });
   });
 
@@ -287,9 +303,7 @@ describe("FLNRubricEntry page", () => {
     );
     const filterLabel = screen.getByText(/অসম্পূর্ণ শিক্ষার্থী/);
     expect(filterLabel).toBeInTheDocument();
-    const checkbox = filterLabel
-      .closest("label")
-      ?.querySelector('input[type="checkbox"]');
+    const checkbox = filterLabel.closest("label")?.querySelector('input[type="checkbox"]');
     expect(checkbox).toBeInTheDocument();
     fireEvent.click(checkbox!);
     await waitFor(() => {

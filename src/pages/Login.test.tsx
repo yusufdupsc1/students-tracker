@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Login from "./Login";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -38,6 +38,7 @@ describe("Login page", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -49,7 +50,7 @@ describe("Login page", () => {
     );
     expect(screen.getByRole("heading", { name: "স্বাগতম" })).toBeInTheDocument();
     expect(screen.getByLabelText(/ইমেইল/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/পাসওয়ার্ড/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/•/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /লগইন/ })).toBeInTheDocument();
   });
 
@@ -84,7 +85,7 @@ describe("Login page", () => {
       </TestWrapper>,
     );
     const emailInput = screen.getByLabelText(/ইমেইল/);
-    const passInput = screen.getByLabelText(/পাসওয়ার্ড/);
+    const passInput = screen.getByPlaceholderText(/•/);
     fireEvent.change(emailInput, { target: { value: "a@b.c" } });
     fireEvent.change(passInput, { target: { value: "secret123" } });
     fireEvent.click(screen.getByRole("button", { name: /লগইন/ }));
@@ -102,7 +103,7 @@ describe("Login page", () => {
     fireEvent.change(screen.getByLabelText(/ইমেইল/), {
       target: { value: "a@b.c" },
     });
-    fireEvent.change(screen.getByLabelText(/পাসওয়ার্ড/), {
+    fireEvent.change(screen.getByPlaceholderText(/•/), {
       target: { value: "wrong" },
     });
     fireEvent.click(screen.getByRole("button", { name: /লগইন/ }));

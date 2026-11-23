@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Settings from "./Settings";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -33,6 +39,7 @@ describe("Settings page", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -53,7 +60,9 @@ describe("Settings page", () => {
       </TestWrapper>,
     );
     expect(screen.getByRole("heading", { name: "সেটিংস" })).toBeInTheDocument();
-    expect(screen.getByText(/গ্রেড স্কেল/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /গ্রেড স্কেল/ }),
+    ).toBeInTheDocument();
   });
 
   it("shows validation message when grading scale is empty", async () => {
@@ -100,6 +109,11 @@ describe("Settings page", () => {
         <Settings />
       </TestWrapper>,
     );
+    await waitFor(() =>
+      expect(screen.getAllByLabelText(/ন্যূনতম %/).length).toBeGreaterThan(0),
+    );
+    const minPercentInput = screen.getAllByLabelText(/ন্যূনতম %/)[0];
+    fireEvent.change(minPercentInput, { target: { value: "35" } });
     await waitFor(() => expect(putSpy).toHaveBeenCalled());
     expect(await db.gradingScale.count()).toBeGreaterThan(0);
     putSpy.mockRestore();

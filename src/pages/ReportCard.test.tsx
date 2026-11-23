@@ -1,16 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
+import { ToastProvider } from "../components/Toast";
 import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
     <MemoryRouter initialEntries={["/app/report-card?classId=1&roll=1"]}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </AuthProvider>
     </MemoryRouter>
   );
 }
@@ -87,6 +90,7 @@ describe("ReportCard page", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -111,9 +115,9 @@ describe("ReportCard page", () => {
       expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument(),
     );
     await waitFor(() =>
-      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
     );
-    const body = document.body.innerText;
+    const body = document.body.textContent;
     expect(body).not.toContain("NaN");
   });
 
@@ -141,8 +145,17 @@ describe("ReportCard page", () => {
       name: /অভিভাবক বার্তা \(WhatsApp\)/,
     });
     fireEvent.click(waBtn);
+    await waitFor(() =>
+      expect(screen.getByLabelText(/অভিভাবকের ফোন নম্বর/)).toBeInTheDocument(),
+    );
+    fireEvent.change(screen.getByLabelText(/অভিভাবকের ফোন নম্বর/), {
+      target: { value: "01712345678" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /পাঠানোর অনুমতি/ }),
+    );
     await waitFor(() => {
-      const sendBtn = screen.getByRole("button", { name: /WhatsApp এ পাঠান/ });
+      const sendBtn = screen.getByRole("link", { name: /WhatsApp-এ খুলুন/ });
       expect(sendBtn).not.toBeDisabled();
     });
   });

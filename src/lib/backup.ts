@@ -6,6 +6,7 @@ import type {
   ClassConfig,
   Student,
   MTRRecord,
+  FLNPhaseRecord,
 } from "../types";
 
 export interface Backup {
@@ -16,16 +17,18 @@ export interface Backup {
   classes: ClassConfig[];
   students: Student[];
   mtrRecords: MTRRecord[];
+  flnPhases: FLNPhaseRecord[];
 }
 
 export async function buildBackup(): Promise<Backup> {
-  const [school, gradingScale, classes, students, mtrRecords] =
+  const [school, gradingScale, classes, students, mtrRecords, flnPhases] =
     await Promise.all([
       db.school.get("school"),
       db.gradingScale.toArray(),
       db.classes.toArray(),
       db.students.toArray(),
       db.mtrRecords.toArray(),
+      db.flnPhases.toArray(),
     ]);
   return {
     version: 1,
@@ -35,6 +38,7 @@ export async function buildBackup(): Promise<Backup> {
     classes,
     students,
     mtrRecords,
+    flnPhases,
   };
 }
 
@@ -125,6 +129,7 @@ export async function applyBackup(json: string): Promise<void> {
     throw new Error("ব্যাকআপ ফাইল সঠিক JSON নয়");
   }
   const data = parsed as Backup;
+  const school = data.school;
   if (
     !data ||
     typeof data !== "object" ||
@@ -132,6 +137,7 @@ export async function applyBackup(json: string): Promise<void> {
     !Array.isArray(data.classes) ||
     !Array.isArray(data.students) ||
     !Array.isArray((data as Backup).mtrRecords ?? []) ||
+    !Array.isArray((data as Backup).flnPhases ?? []) ||
     ((data as Backup).school !== undefined &&
       typeof (data as Backup).school !== "object")
   ) {
@@ -197,16 +203,19 @@ export async function applyBackup(json: string): Promise<void> {
     db.students,
     db.mtrRecords,
     async () => {
-      await db.school.clear();
+      if (school) await db.school.put(school);
       await db.gradingScale.clear();
-      await db.classes.clear();
-      await db.students.clear();
-      await db.mtrRecords.clear();
-      if (data.school) await db.school.put(data.school);
       await db.gradingScale.bulkPut(stampSchoolId(data.gradingScale));
-      await db.classes.bulkPut(stampSchoolId(classes));
+      await db.classes.clear();
+      await db.classes.bulkPut(stampSchoolId(data.classes));
+      await db.students.clear();
       await db.students.bulkPut(stampSchoolId(students));
+      await db.mtrRecords.clear();
       await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords));
     },
   );
+  await db.transaction("rw", db.flnPhases, async () => {
+    await db.flnPhases.clear();
+    await db.flnPhases.bulkPut(stampSchoolId(data.flnPhases ?? []));
+  });
 }

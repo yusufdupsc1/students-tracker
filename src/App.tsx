@@ -12,21 +12,49 @@ import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 
+function safeLazyImport(
+  loader: () => Promise<{ default?: unknown }>,
+): () => Promise<{ default: React.ComponentType }> {
+  return () =>
+    loader()
+      .then((mod) => ({
+        default: (mod.default ?? mod) as React.ComponentType,
+      }))
+      .catch((err) => {
+        const Failed = () => {
+          throw err instanceof Error ? err : new Error(String(err));
+        };
+        return { default: Failed as unknown as React.ComponentType };
+      });
+}
+
 // FLN Command Center — 100% from screenshots, now the main dashboard
-const FLNCommandCenter = lazy(() => import("./pages/FLNCommandCenter"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const ClassRoster = lazy(() => import("./pages/ClassRoster"));
-const ReportCard = lazy(() => import("./pages/ReportCard"));
-const MtrTracking = lazy(() => import("./pages/MtrTracking"));
-const StudentSearch = lazy(() => import("./pages/StudentSearch"));
-const Import = lazy(() => import("./pages/Import"));
-const Settings = lazy(() => import("./pages/Settings"));
-const QrIds = lazy(() => import("./pages/QrIds"));
-const DataEntryConsole = lazy(() => import("./pages/DataEntryConsole"));
-const SkillGapHeatmap = lazy(() => import("./pages/SkillGapHeatmap"));
-const FLNRubricEntry = lazy(() => import("./pages/FLNRubricEntry"));
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const FLNCommandCenter = lazy(
+  safeLazyImport(() => import("./pages/FLNCommandCenter")),
+);
+const Dashboard = lazy(safeLazyImport(() => import("./pages/Dashboard")));
+const ClassRoster = lazy(safeLazyImport(() => import("./pages/ClassRoster")));
+const ReportCard = lazy(safeLazyImport(() => import("./pages/ReportCard")));
+const MtrTracking = lazy(safeLazyImport(() => import("./pages/MtrTracking")));
+const StudentSearch = lazy(
+  safeLazyImport(() => import("./pages/StudentSearch")),
+);
+const Import = lazy(safeLazyImport(() => import("./pages/Import")));
+const Settings = lazy(safeLazyImport(() => import("./pages/Settings")));
+const QrIds = lazy(safeLazyImport(() => import("./pages/QrIds")));
+const DataEntryConsole = lazy(
+  safeLazyImport(() => import("./pages/DataEntryConsole")),
+);
+const SkillGapHeatmap = lazy(
+  safeLazyImport(() => import("./pages/SkillGapHeatmap")),
+);
+const FLNRubricEntry = lazy(
+  safeLazyImport(() => import("./pages/FLNRubricEntry")),
+);
+const AdminDashboard = lazy(
+  safeLazyImport(() => import("./pages/AdminDashboard")),
+);
+const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
 function lazyPage(node: React.ReactNode) {
   return (

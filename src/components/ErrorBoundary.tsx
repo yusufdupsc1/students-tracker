@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { downloadBackup } from "../lib/backup";
 
 interface Props {
   children: ReactNode;
@@ -6,24 +7,35 @@ interface Props {
 
 interface State {
   error: Error | null;
+  backupMessage: string;
 }
 
-/** Catches render-time errors so a crash in one page doesn't blank the whole app. */
 export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  state: State = { error: null, backupMessage: "" };
 
   static getDerivedStateFromError(error: Error): State {
-    return { error };
+    return { error, backupMessage: "" };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // No external reporting (privacy): log locally only.
     console.error("App error:", error, info.componentStack);
   }
 
-  handleReload = () => {
-    this.setState({ error: null });
-    window.location.reload();
+  handleRetry = () => {
+    this.setState({ error: null, backupMessage: "" });
+  };
+
+  handleDashboard = () => {
+    window.location.href = "/app";
+  };
+
+  handleBackupDownload = async () => {
+    try {
+      await downloadBackup();
+      this.setState({ backupMessage: "ব্যাকআপ ডাউনলোড করা হলো ✓" });
+    } catch {
+      this.setState({ backupMessage: "ব্যাকআপ ডাউনলোড ব্যর্থ হয়েছে" });
+    }
   };
 
   render() {
@@ -51,11 +63,40 @@ export default class ErrorBoundary extends Component<Props, State> {
               কিছু একটা ভুল হয়েছে
             </h1>
             <p className="text-sm text-gray-600 mt-3 font-medium">
-              পৃষ্ঠাটি লোড করা যায়নি। পুনরায় চেষ্টা করুন।
+              পৃষ্ঠাটি লোড করা যায়নি। {this.state.error?.message ?? ""}
             </p>
-            <button onClick={this.handleReload} className="btn-primary mt-6">
-              পুনরায় চেষ্টা করুন
-            </button>
+            {this.state.backupMessage && (
+              <p
+                className={`mt-3 text-sm font-medium ${
+                  this.state.backupMessage.includes("ব্যর্থ")
+                    ? "text-bd-red-700"
+                    : "text-bd-green-700"
+                }`}
+              >
+                {this.state.backupMessage}
+              </p>
+            )}
+            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={this.handleRetry}
+                className="btn-primary w-full sm:w-auto"
+              >
+                পুনরায় চেষ্টা করুন
+              </button>
+              <button
+                onClick={this.handleDashboard}
+                className="btn-secondary w-full sm:w-auto"
+              >
+                ড্যাশবোর্ডে ফিরুন
+              </button>
+              <button
+                onClick={this.handleBackupDownload}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-bd-green-600 text-bd-green-700 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 transition-colors"
+              >
+                <span>⤓</span>
+                <span>ব্যাকআপ ডাউনলোড করুন</span>
+              </button>
+            </div>
           </div>
         </div>
       );

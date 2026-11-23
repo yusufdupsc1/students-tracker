@@ -1,16 +1,28 @@
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
 
-// Mock navigator.storage for persistence tests
+// jsdom test environment defaults
 Object.defineProperty(globalThis, "navigator", {
   value: {
+    userAgent: "jsdom",
     storage: {
-      persist: vi.fn().mockResolvedValue(true),
-      persisted: vi.fn().mockResolvedValue(true),
-      estimate: vi.fn().mockResolvedValue({ usage: 0, quota: 1000000 }),
+      persist: async () => true,
+      persisted: async () => true,
+      estimate: async () => ({ usage: 0, quota: 1000000 }),
     },
   },
   writable: true,
   configurable: true,
+});
+
+// jsdom does not implement matchMedia; DarkModeToggle reads it on mount.
+window.matchMedia = () => ({
+  matches: false,
+  media: "",
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
 });

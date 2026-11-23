@@ -10,7 +10,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { storageStatus } from "../lib/persistence";
-import { getBackupFreshness } from "../lib/backup";
+import { getBackupFreshness, downloadBackup } from "../lib/backup";
 import { APP_VERSION } from "../lib/factoryReset";
 import { CommandPalette } from "./CommandPalette";
 import { getAppRouteTitle, TERM_LABELS } from "../lib/navigation";
@@ -85,6 +85,7 @@ export default function Layout() {
     daysAgo: number | null;
     message: string;
   }>({ needsBackup: false, daysAgo: null, message: "" });
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const pageTitle = getAppRouteTitle(location.pathname);
 
@@ -140,9 +141,45 @@ export default function Layout() {
     };
   }, []);
 
+  useEffect(() => {
+    try {
+      setBannerDismissed(
+        localStorage.getItem("bejkhonda-sla-banner-dismissed") === "1",
+      );
+    } catch {
+      setBannerDismissed(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "bejkhonda-last-backup") {
+        setBackupFreshness(getBackupFreshness());
+        setBannerDismissed(false);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/login", { replace: true });
+  };
+
+  const handleBackupNow = async () => {
+    try {
+      await downloadBackup();
+      setBackupFreshness(getBackupFreshness());
+      setBannerDismissed(true);
+      try {
+        localStorage.setItem("bejkhonda-sla-banner-dismissed", "1");
+      } catch {
+        // non-fatal
+      }
+    } catch {
+      // banner stays visible so the user can retry
+    }
   };
 
   return (
@@ -362,26 +399,6 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Mobile backup warning banner */}
-        {backupFreshness.needsBackup && (
-          <div className="md:hidden bg-amber-50 border-b border-amber-300 px-4 py-2 flex items-center justify-between text-xs text-amber-950 no-print font-medium">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse shrink-0" />
-              <span className="truncate font-medium">
-                {backupFreshness.daysAgo !== null
-                  ? `শেষ ব্যাকআপ ${backupFreshness.daysAgo} দিন আগের`
-                  : "ডেটা সুরক্ষায় ব্যাকআপ নিন"}
-              </span>
-            </div>
-            <NavLink
-              to="/app/import"
-              className="shrink-0 font-bold text-amber-900 underline ml-2"
-            >
-              ব্যাকআপ →
-            </NavLink>
-          </div>
-        )}
-
         {/* Mobile user menu */}
         {userMenuOpen && (
           <div
@@ -424,22 +441,6 @@ export default function Layout() {
             )}
           </div>
           <div className="flex items-center gap-3">
-            {backupFreshness.needsBackup && (
-              <NavLink
-                to="/app/import"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition-all shadow-sm"
-                title="ব্রাউজার ক্যাশ সাফ হলে ডেটা সুরক্ষিত রাখতে ব্যাকআপ নিন"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
-                <span>
-                  ব্যাকআপ প্রয়োজন{" "}
-                  {backupFreshness.daysAgo !== null
-                    ? `(${backupFreshness.daysAgo} দিন পুরানো)`
-                    : "(নতুন)"}
-                </span>
-                <span className="font-bold text-amber-900">→</span>
-              </NavLink>
-            )}
             <CommandPalette />
           </div>
         </div>
@@ -448,6 +449,38 @@ export default function Layout() {
           tabIndex={-1}
           className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
         >
+          {backupFreshness.needsBackup && !bannerDismissed && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-center justify-between gap-3 font-medium mb-4 no-print">
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse shrink-0" />
+                {backupFreshness.message}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleBackupNow}
+                  className="btn-primary text-xs sm:text-sm px-3 py-1.5"
+                >
+                  এখনই ব্যাকআপ নিন
+                </button>
+                <button
+                  onClick={() => {
+                    setBannerDismissed(true);
+                    try {
+                      localStorage.setItem(
+                        "bejkhonda-sla-banner-dismissed",
+                        "1",
+                      );
+                    } catch {
+                      // non-fatal
+                    }
+                  }}
+                  className="text-amber-600 hover:underline text-xs sm:text-sm font-medium"
+                >
+                  বন্ধ করুন
+                </button>
+              </div>
+            </div>
+          )}
           <Outlet />
         </main>
 

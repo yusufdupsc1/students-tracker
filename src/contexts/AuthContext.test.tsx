@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import * as localAuth from "../lib/localAuth";
@@ -46,6 +46,7 @@ vi.mock("../lib/localAuth", async (importOriginal) => {
     getStoredSession: vi.fn(),
     setStoredSession: vi.fn(),
     clearStoredSession: vi.fn(),
+    signOutLocal: vi.fn(),
   };
 });
 
@@ -56,6 +57,7 @@ describe("AuthContext", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -68,7 +70,9 @@ describe("AuthContext", () => {
     );
     expect(screen.getByTestId("user").textContent).toBe("none");
     expect(screen.getByTestId("profile").textContent).toBe("none");
-    expect(screen.getByTestId("loading").textContent).toBe("false");
+    await waitFor(() =>
+      expect(screen.getByTestId("loading").textContent).toBe("false"),
+    );
   });
 
   it("init with valid stored session loads profile", async () => {

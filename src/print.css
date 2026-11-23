@@ -67,9 +67,18 @@ svg {
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  /* break-before handled by .page-front so single-print starts at page 1 */
+}
+
+/* First card starts on page 1 — no blank leading page */
+.report-card-two-page:first-of-type {
   break-before: auto !important;
   page-break-before: auto !important;
+}
+
+/* Every subsequent card starts cleanly on a new A4 page */
+.report-card-two-page:not(:first-of-type) {
+  break-before: page !important;
+  page-break-before: page !important;
 }
 
 /* Page 1 — FRONT: Scholastic results */

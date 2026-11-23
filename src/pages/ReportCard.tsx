@@ -1129,6 +1129,14 @@ export default function ReportCard() {
     [students, classConfig],
   );
 
+  const batchIncomplete = useMemo(() => {
+    if (!batch || !classConfig || !scale || !sorted) return [];
+    const termKey: TermKey = term === "annual" ? "term1" : term;
+    return sorted.filter(
+      (s) => calculateResult(s, classConfig, scale, termKey) === "Incomplete",
+    );
+  }, [batch, classConfig, scale, sorted, term]);
+
   const selected = useMemo(() => {
     if (!sorted || sorted.length === 0) return undefined;
     if (studentId) {
@@ -1343,15 +1351,20 @@ export default function ReportCard() {
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={batch}
-                onChange={(e) => setBatch(e.target.checked)}
-                className="rounded border-bd-green-300 text-bd-green-700 focus:ring-bd-green-500"
-              />
-              ব্যাচ প্রিন্ট (পুরো ক্লাস)
-            </label>
+            <div className="inline-flex rounded-xl border border-gray-200 bg-gray-50">
+              <button
+                onClick={() => setBatch(false)}
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${!batch ? "bg-white text-bd-green-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                একক শিক্ষার্থী
+              </button>
+              <button
+                onClick={() => setBatch(true)}
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${batch ? "bg-white text-bd-green-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                পুরো শ্রেণি প্রিন্ট
+              </button>
+            </div>
             <button
               className="btn-primary inline-flex items-center gap-1.5"
               onClick={handlePrint}
@@ -1366,6 +1379,31 @@ export default function ReportCard() {
             ব্যাচ মোড: এই ক্লাসের {sorted.length} জন শিক্ষার্থীর জন্য ২-পৃষ্ঠা করে তৈরি
             হবে ({termLabel})।
           </p>
+        )}
+        {batch && batchIncomplete.length > 0 && (
+          <div
+            className="no-print rounded-lg border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-3"
+          >
+            <AlertCircleIcon
+              size={20}
+              className="text-amber-600 shrink-0 mt-0.5"
+            />
+            <div className="text-sm">
+              <p className="font-semibold text-amber-900">
+                ⚠️ {batchIncomplete.length} জন শিক্ষার্থীর নম্বর অসম্পূর্ণ রয়েছে
+              </p>
+              <p className="mt-1 text-amber-800">
+                নম্বর পূরণের জন্য{" "}
+                <a
+                  href="/app/marks-entry"
+                  className="underline font-medium text-bd-green-800 hover:text-bd-green-700"
+                >
+                  নম্বর এন্ট্রি পেজে যান
+                </a>
+                。
+              </p>
+            </div>
+          </div>
         )}
       </div>
 

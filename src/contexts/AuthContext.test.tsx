@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import * as localAuth from "../lib/localAuth";
@@ -79,6 +85,7 @@ describe("AuthContext", () => {
     vi.mocked(localAuth.getStoredSession).mockReturnValue({
       id: "u1",
       email: "a@b.c",
+      lastAuth: new Date().toISOString(),
     });
     vi.mocked(localAuth.loadProfileLocal).mockResolvedValue({
       id: "u1",

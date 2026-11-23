@@ -144,7 +144,7 @@ export default function Layout() {
   useEffect(() => {
     try {
       setBannerDismissed(
-        localStorage.getItem("bejkhonda-sla-banner-dismissed") === "1",
+        sessionStorage.getItem("backup-banner-dismissed") === "1",
       );
     } catch {
       setBannerDismissed(false);
@@ -173,7 +173,7 @@ export default function Layout() {
       setBackupFreshness(getBackupFreshness());
       setBannerDismissed(true);
       try {
-        localStorage.setItem("bejkhonda-sla-banner-dismissed", "1");
+        sessionStorage.setItem("backup-banner-dismissed", "1");
       } catch {
         // non-fatal
       }
@@ -460,23 +460,21 @@ export default function Layout() {
                   onClick={handleBackupNow}
                   className="btn-primary text-xs sm:text-sm px-3 py-1.5"
                 >
-                  এখনই ব্যাকআপ নিন
+                  এখনই ব্যাকাশ
                 </button>
                 <button
                   onClick={() => {
                     setBannerDismissed(true);
                     try {
-                      localStorage.setItem(
-                        "bejkhonda-sla-banner-dismissed",
-                        "1",
-                      );
+                      sessionStorage.setItem("backup-banner-dismissed", "1");
                     } catch {
                       // non-fatal
                     }
                   }}
                   className="text-amber-600 hover:underline text-xs sm:text-sm font-medium"
+                  aria-label="ব্যাকাশ বার্তা বন্ধ করুন"
                 >
-                  বন্ধ করুন
+                  ×
                 </button>
               </div>
             </div>

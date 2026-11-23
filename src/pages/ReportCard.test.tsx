@@ -121,6 +121,57 @@ describe("ReportCard page", () => {
     expect(body).not.toContain("NaN");
   });
 
+  it("renders one .report-card-two-page per student in whole-class mode without NaN", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    await db.students.bulkPut([
+      {
+        schoolId: "school",
+        id: "1_2",
+        classId: 1,
+        roll: 2,
+        name: "শিক্ষার্থী দুই",
+        marks: { বাংলা: 45, English: 45 },
+        attendance: 85,
+      },
+      {
+        schoolId: "school",
+        id: "1_3",
+        classId: 1,
+        roll: 3,
+        name: "শিক্ষার্থী তিন",
+        marks: { বাংলা: 35, English: 42 },
+        attendance: 80,
+      },
+    ]);
+    render(
+      <TestWrapper>
+        <ReportCard />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /পুরো শ্রেণি প্রিন্ট/ }));
+    await waitFor(() => {
+      expect(document.querySelectorAll(".report-card-two-page").length).toBe(3);
+    });
+    expect(document.body.textContent).not.toContain("NaN");
+  });
+
   it("sends WhatsApp message when valid phone and consent given", async () => {
     loadProfileMock.mockResolvedValue({
       id: "u1",

@@ -32,7 +32,7 @@ export function validateCellValue(
   }
 
   const parsed = parseLocalizedNumber(value);
-  if (Number.isNaN(parsed)) {
+  if (parsed == null || Number.isNaN(parsed)) {
     return { isValid: false, message: "সঠিক সংখ্যা দিন", severity: "error" };
   }
 

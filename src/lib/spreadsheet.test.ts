@@ -23,16 +23,16 @@ describe("Spreadsheet utilities", () => {
       expect(parseLocalizedNumber("৪৫.৫")).toBe(45.5);
     });
 
-    it("parses mixed Bengali digits with text", () => {
-      expect(parseLocalizedNumber(" roll ১২ ")).toBe(12);
+    it("rejects mixed digits with text", () => {
+      expect(parseLocalizedNumber(" roll ১২ ")).toBeNull();
     });
 
-    it("returns NaN for non-numeric input", () => {
-      expect(Number.isNaN(parseLocalizedNumber("abc"))).toBe(true);
+    it("returns null for non-numeric input", () => {
+      expect(parseLocalizedNumber("abc")).toBeNull();
     });
 
-    it("returns NaN for empty string", () => {
-      expect(Number.isNaN(parseLocalizedNumber(""))).toBe(true);
+    it("returns null for empty string", () => {
+      expect(parseLocalizedNumber("")).toBeNull();
     });
   });
 

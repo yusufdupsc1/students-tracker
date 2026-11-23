@@ -29,10 +29,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: TypeScript strict typecheck
-        run: npm run typecheck
-      - name: ESLint (zero warnings allowed)
-        run: npm run lint:eslint -- --max-warnings=0
+      - name: Lint (zero warnings) + strict typecheck
+        run: npm run lint
       - name: Prettier check
         run: npm run lint:prettier
 
@@ -86,7 +84,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run full E2E suite
-        run: npm run e2e
+        run: npx playwright test
         env:
           CI: true
       - name: Upload Playwright HTML report

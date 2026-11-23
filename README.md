@@ -17,19 +17,20 @@
 
 ## 🎯 Why This Project Matters
 
-| Problem | Solution |
-|---------|----------|
-| Schools in low-connectivity areas need digital tools | **Offline-first PWA** — works without internet after first load |
-| Student data privacy concerns | **Client-side only** — all data in IndexedDB, never leaves the device |
-| Excel sheets are error-prone and hard to maintain | **Bulk import from .xlsx** with validation, preview, and undo |
-| No budget for servers or hosting | **Zero infrastructure cost** — deploy to Vercel/Netlify for free |
-| Teachers need print-ready report cards | **Professional print layout** with batch printing support |
+| Problem                                              | Solution                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| Schools in low-connectivity areas need digital tools | **Offline-first PWA** — works without internet after first load       |
+| Student data privacy concerns                        | **Client-side only** — all data in IndexedDB, never leaves the device |
+| Excel sheets are error-prone and hard to maintain    | **Bulk import from .xlsx** with validation, preview, and undo         |
+| No budget for servers or hosting                     | **Zero infrastructure cost** — deploy to Vercel/Netlify for free      |
+| Teachers need print-ready report cards               | **Professional print layout** with batch printing support             |
 
 ---
 
 ## ✨ Key Features
 
 ### Cutting-Edge Features & v9 A4 Matrix
+
 - 🇧🇩 **Bangladesh Flag Themed FLN Live Cockpit** (`/app/fln`) — Real-time Foundational Literacy & Numeracy (FLN) monitoring cockpit featuring a bottle-green animated gradient mesh (`#006a4e`), a radiant crimson red sun gauge (`#f42a41`), and 0ms client-side aggregation across 1,269 diagnostic records.
 - 🎯 **Pedagogical Skill-Gap Heatmap & Remedial Action Matrix** (`/app/skill-gap`) — Micro-competency matrix tracking 14 specific skills across Bangla, Math, and English (Phonics, CWPM Fluency, Number Identification, 4 Basic Math Rules) with an interactive risk cutoff slider and 1-click printable remedial intervention lists.
 - 📋 **Teacher Data Entry Console & Progress Cockpit** (`/app/data-entry`) — Centralized command center providing completion tracking across all 5 classes, with actionable `Done` / `In Progress` / `Pending` status badges and instant table navigation.
@@ -38,6 +39,7 @@
 - 🎨 **Royal Academic Logo & Zero-Dependency Vector Suite** — Bespoke vector brand identity (`AppLogoMark`, `AppLogo`), matching browser favicon, and 35+ theme-harmonized SVG icons eliminating all platform-dependent unicode glyphs.
 
 ### Core Functionality
+
 - 📊 **Dashboard** — Real-time class performance analytics with Recharts visualizations
 - 👥 **Class Roster** — Full CRUD for students with roll numbers, marks, attendance, auto-grading
 - 📝 **Result Cards** — Print-ready individual/batch report cards with official formatting
@@ -49,6 +51,7 @@
 - 🔒 **Privacy-first** — No tracking, no cookies, no external API calls
 
 ### Technical Excellence
+
 - **Type-safe** — Full TypeScript coverage with strict mode (0 errors across entire codebase)
 - **Tested** — 101 automated Vitest unit/integration tests across 13 test suites + 44 Playwright E2E & WCAG 2.1 AA audits across Desktop & Mobile viewports with a 1-command release gate (`npm run gate`)
 - **CI/CD** — GitHub Actions pipeline with typecheck → test → build → deploy
@@ -58,39 +61,37 @@
 - **Resilient** — Error boundaries, snapshot-based undo system, persistent storage
 - **Data Protection** — PBKDF2 + AES-GCM 256-bit client-side encrypted backup with SLA monitoring
 
-
-
 ---
 
 ## 🛠 Tech Stack & Architecture Decisions
 
 ### Frontend Stack
 
-| Technology | Version | Why |
-|------------|---------|-----|
-| **React** | 18.3 | Component architecture, hooks, Suspense for code splitting |
-| **TypeScript** | 5.5 | Type safety, IDE support, fewer runtime errors |
-| **Vite** | 5.4 | Lightning-fast HMR, optimized production builds |
-| **Tailwind CSS** | 3.4 | Utility-first styling, glassmorphism design system |
-| **Recharts** | 2.12 | Declarative charting, responsive by default |
-| **SheetJS** | 0.18 | Excel parsing with validation and normalization |
+| Technology       | Version | Why                                                        |
+| ---------------- | ------- | ---------------------------------------------------------- |
+| **React**        | 18.3    | Component architecture, hooks, Suspense for code splitting |
+| **TypeScript**   | 5.5     | Type safety, IDE support, fewer runtime errors             |
+| **Vite**         | 5.4     | Lightning-fast HMR, optimized production builds            |
+| **Tailwind CSS** | 3.4     | Utility-first styling, glassmorphism design system         |
+| **Recharts**     | 2.12    | Declarative charting, responsive by default                |
+| **SheetJS**      | 0.18    | Excel parsing with validation and normalization            |
 
 ### Data Layer
 
-| Technology | Purpose |
-|------------|---------|
-| **Dexie.js** | IndexedDB wrapper with reactive queries (`useLiveQuery`) |
-| **IndexedDB** | Browser-native, origin-scoped, persists across sessions |
-| **Workbox** | Service worker precaching for offline-first PWA |
+| Technology    | Purpose                                                  |
+| ------------- | -------------------------------------------------------- |
+| **Dexie.js**  | IndexedDB wrapper with reactive queries (`useLiveQuery`) |
+| **IndexedDB** | Browser-native, origin-scoped, persists across sessions  |
+| **Workbox**   | Service worker precaching for offline-first PWA          |
 
 ### DevOps & Deployment
 
-| Tool | Purpose |
-|------|---------|
+| Tool               | Purpose                                            |
+| ------------------ | -------------------------------------------------- |
 | **GitHub Actions** | CI/CD pipeline (typecheck → test → build → deploy) |
-| **Vercel** | Serverless deployment with edge caching |
-| **Docker** | Multi-stage containerization for self-hosting |
-| **Nginx** | Production web server with security headers |
+| **Vercel**         | Serverless deployment with edge caching            |
+| **Docker**         | Multi-stage containerization for self-hosting      |
+| **Nginx**          | Production web server with security headers        |
 
 ### Architecture Highlights
 
@@ -132,25 +133,25 @@
 
 ### Bundle Size (Production)
 
-| Chunk | Size | Gzipped |
-|-------|------|---------|
-| App shell (`index`) | ~14 KB | ~5 KB |
-| Vendor (React + Router) | ~152 KB | ~49 KB |
-| Dexie (IndexedDB) | ~98 KB | ~33 KB |
-| Recharts | ~299 KB | ~77 KB |
-| XLSX (SheetJS) | ~429 KB | ~143 KB |
-| **Total** | **~2.8 MB** | **~307 KB** |
+| Chunk                   | Size        | Gzipped     |
+| ----------------------- | ----------- | ----------- |
+| App shell (`index`)     | ~14 KB      | ~5 KB       |
+| Vendor (React + Router) | ~152 KB     | ~49 KB      |
+| Dexie (IndexedDB)       | ~98 KB      | ~33 KB      |
+| Recharts                | ~299 KB     | ~77 KB      |
+| XLSX (SheetJS)          | ~429 KB     | ~143 KB     |
+| **Total**               | **~2.8 MB** | **~307 KB** |
 
 ### Build Performance
 
-| Metric | Value |
-|--------|-------|
-| TypeScript check | < 2s (strict mode, zero errors) |
-| Unit & Integration tests | 64 tests across 11 suites in ~3s |
-| Playwright E2E tests | 18 tests across 2 suites (8 print parity + 10 smoke tests) |
-| Total Automated Tests | **82 automated tests (100% green)** |
-| Production build | ~9s (Vite + Workbox SW precache generation) |
-| PWA precache | 44 assets, ~2.0 MB |
+| Metric                   | Value                                                      |
+| ------------------------ | ---------------------------------------------------------- |
+| TypeScript check         | < 2s (strict mode, zero errors)                            |
+| Unit & Integration tests | 64 tests across 11 suites in ~3s                           |
+| Playwright E2E tests     | 18 tests across 2 suites (8 print parity + 10 smoke tests) |
+| Total Automated Tests    | **82 automated tests (100% green)**                        |
+| Production build         | ~9s (Vite + Workbox SW precache generation)                |
+| PWA precache             | 44 assets, ~2.0 MB                                         |
 
 ### Quality Gates
 
@@ -189,27 +190,30 @@ npm run dev
 
 ### Available Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server with HMR |
-| `npm run build` | Production build (typecheck + Vite) |
-| `npm run preview` | Preview production build locally |
-| `npm run typecheck` | TypeScript strict type checking (0 errors) |
-| `npm run test` | Run 64 unit & integration tests (Vitest) |
-| `npm run e2e` | Run 18 Playwright E2E & print-parity tests |
-| `npm run test:print` | Run 8 Playwright print-parity browser tests |
-| `npm run audit:ui` | Run automated headless UI inspection across 12 routes |
-| `npm run verify` | **CI gate**: typecheck → tests (64 unit + 18 E2E) → build |
-| `npm run seed` | Seed database from Excel spreadsheet (`v9_A4`) |
+| Command                 | Description                                               |
+| ----------------------- | --------------------------------------------------------- |
+| `npm run dev`           | Start dev server with HMR                                 |
+| `npm run build`         | Production build (typecheck + Vite)                       |
+| `npm run preview`       | Preview production build locally                          |
+| `npm run typecheck`     | TypeScript strict type checking (0 errors)                |
+| `npm run test`          | Run 64 unit & integration tests (Vitest)                  |
+| `npm run gate`          | **Full CI gate**: typecheck → lint → test → build → E2E   |
+| `npm run e2e`           | Run Playwright E2E + golden journey + accessibility tests |
+| `npm run test:print`    | Run 8 Playwright print-parity browser tests               |
+| `npm run test:coverage` | Run tests with coverage thresholds enforced               |
+| `npm run lint:prettier` | Prettier formatting check                                 |
 
 ### Verification
 
 ```bash
 # Run the full verification suite (CI gate)
-npm run verify
+npm run gate
 
-# Run Playwright E2E tests
-npm run test:print
+# Run Playwright E2E tests (smoke, navigation, accessibility, print parity, golden journey)
+npx playwright test
+
+# Run just the flagship golden journey
+npx playwright test tests/e2e/golden-journey.spec.ts
 
 # Run automated headless UI audit
 npm run audit:ui
@@ -331,6 +335,7 @@ npm run test
 ```
 
 **Coverage (63 tests across 11 suites):**
+
 - Calculation logic (averages, GPA lookup, merit ranking, subject grading)
 - Threshold rules (pass/fail/incomplete status determination)
 - Local authentication flow & scoped multi-school data isolation
@@ -344,6 +349,7 @@ npm run test:print
 ```
 
 **E2E Coverage (8 tests across Desktop & Mobile Chrome):**
+
 - Real browser signup flow with IndexedDB seeding
 - Dashboard metric rendering & active class derivation
 - Roster rendering with zero infinite loading state
@@ -360,39 +366,91 @@ Automated browser crawler inspecting all 12 application routes in both mobile (3
 
 ### Quality Gates (CI/CD)
 
-Every push/PR runs:
-1. `npm run typecheck` — TypeScript strict mode (0 errors)
-2. `npm run test` — 63 Vitest tests (100% pass)
-3. `npm run build` — Production Vite bundle + Service Worker generation
-4. `npm run test:print` — 8 Playwright E2E browser tests
-5. Vercel deployment on push to `main`
+Every push/PR runs the **Release Gate** in `.github/workflows/ci.yml`:
+
+| Step | Command                                   | Purpose                                         |
+| ---- | ----------------------------------------- | ----------------------------------------------- |
+| 1    | `npm ci`                                  | Clean install from lockfile (reproducible)      |
+| 2    | `npm run typecheck`                       | TypeScript strict mode — 0 errors               |
+| 3    | `npm run lint:eslint -- --max-warnings=0` | ESLint — 0 errors, 0 warnings                   |
+| 4    | `npm run lint:prettier`                   | Prettier formatting check                       |
+| 5    | `npm run test:coverage`                   | Vitest — coverage thresholds enforced           |
+| 6    | `npm run build`                           | Production Vite build + PWA Service Worker      |
+| 7    | `npm run e2e`                             | Playwright E2E + golden journey + accessibility |
+| 8    | Lighthouse CI                             | Performance audit on preview server             |
+
+On failure, Playwright HTML traces and screenshots are uploaded as workflow artifacts.
+
+#### Local Release Gate
+
+```bash
+# Run the complete gate locally before pushing
+npm run lint:eslint -- --max-warnings=0 && \
+npm run lint:prettier && \
+npm run test:coverage && \
+npm run build && \
+npx playwright test
+
+# Or use the convenience alias
+npm run gate
+```
+
+### Golden Journey E2E (Flagship Golden Path)
+
+`tests/e2e/golden-journey.spec.ts` covers the complete teacher workflow:
+
+1. **Sign up** — new admin account at `/signup`
+2. **Add student** — roster CRUD at `/app/roster`
+3. **Enter term marks + FLN rubric** — `/app/data-entry` + `/app/fln-entry`
+4. **Verify Dashboard / Heatmap** — `/app/dashboard` + `/app/skill-gap`
+5. **Report Card (screen + print)** — `/app/report-card` with `@media print`
+6. **Export JSON backup** — `/app/import`
+7. **Factory reset wipe & restore** — Settings → Danger Zone
+8. **Offline reload** — service worker cache preserves all records
+
+```bash
+npx playwright test tests/e2e/golden-journey.spec.ts
+```
+
+### Troubleshooting for Teachers & Developers
+
+| Symptom                           | Cause                                         | Fix                                                         |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
+| Login fails with correct password | Session expired (>7 days) or password changed | Clear `bejkhonda-session` from localStorage, re-login       |
+| Data missing after browser clear  | IndexedDB wiped by "Clear site data"          | Restore from `.enc.json` backup at `/app/import`            |
+| Horizontal scroll on mobile       | Unfixed layout regression                     | Run `npm run audit:ui` to identify offending route          |
+| Report card spills to 2nd page    | Print margins too wide                        | Verify `@page { size: A4; margin: 8mm }` in `src/print.css` |
+| PWA update not appearing          | Service worker cached old version             | Click "আপডেট করুন" toast or hard-refresh (Ctrl+Shift+R)      |
+| Import file too large (>10 MB)    | `MAX_IMPORT_SIZE_BYTES` guard                 | Split file or reduce image assets before import             |
+| WhatsApp button disabled          | No guardian consent or invalid phone          | Check consent box + valid Bangladeshi mobile (013-019)      |
 
 ---
 
 ## 🔒 Security & Privacy
 
-| Concern | Mitigation |
-|---------|------------|
-| Data exfiltration | **No external API calls** — zero network requests after first load |
-| Tracking | **No cookies, no analytics, no telemetry** |
-| XSS | React JSX escaping + no `dangerouslySetInnerHTML` |
-| IndexedDB security | Origin-scoped, no cross-origin access |
-| Service worker | Serves only local assets, no remote code execution |
-| Backup files | Plain JSON, user-controlled, no cloud sync |
+| Concern            | Mitigation                                                         |
+| ------------------ | ------------------------------------------------------------------ |
+| Data exfiltration  | **No external API calls** — zero network requests after first load |
+| Tracking           | **No cookies, no analytics, no telemetry**                         |
+| XSS                | React JSX escaping + no `dangerouslySetInnerHTML`                  |
+| IndexedDB security | Origin-scoped, no cross-origin access                              |
+| Service worker     | Serves only local assets, no remote code execution                 |
+| Backup files       | Plain JSON, user-controlled, no cloud sync                         |
 
 ---
 
 ## 📊 Browser Support
 
-| Browser | Minimum Version |
-|---------|----------------|
-| Chrome / Edge | 90+ |
-| Firefox | 88+ |
-| Safari | 14+ |
-| iOS Safari | 14+ |
-| Android Chrome | 90+ |
+| Browser        | Minimum Version |
+| -------------- | --------------- |
+| Chrome / Edge  | 90+             |
+| Firefox        | 88+             |
+| Safari         | 14+             |
+| iOS Safari     | 14+             |
+| Android Chrome | 90+             |
 
 **PWA Requirements:**
+
 - HTTPS required for service worker (except `localhost`)
 - IndexedDB support (all modern browsers)
 - `font-display: swap` for instant text rendering
@@ -424,14 +482,14 @@ git push origin feat/amazing-feature
 
 ### Commit Convention
 
-| Type | Description | Example |
-|------|-------------|---------|
-| `feat` | New feature | `feat(search): add cross-class student search` |
-| `fix` | Bug fix | `fix(import): prevent MTR data loss during xlsx import` |
-| `docs` | Documentation | `docs(readme): add deployment guide for Vercel` |
-| `refactor` | Code change | `refactor(calculations): extract merit ranking logic` |
-| `test` | Tests | `test(calculations): add edge case for empty scale` |
-| `chore` | Maintenance | `chore(deps): upgrade Vite to 5.4` |
+| Type       | Description   | Example                                                 |
+| ---------- | ------------- | ------------------------------------------------------- |
+| `feat`     | New feature   | `feat(search): add cross-class student search`          |
+| `fix`      | Bug fix       | `fix(import): prevent MTR data loss during xlsx import` |
+| `docs`     | Documentation | `docs(readme): add deployment guide for Vercel`         |
+| `refactor` | Code change   | `refactor(calculations): extract merit ranking logic`   |
+| `test`     | Tests         | `test(calculations): add edge case for empty scale`     |
+| `chore`    | Maintenance   | `chore(deps): upgrade Vite to 5.4`                      |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
@@ -442,28 +500,32 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 This project was engineered to solve real institutional constraints in low-connectivity, emerging-market environments without compromising security, speed, or UX. Below is the decision framework:
 
 ### 1. Storage Architecture: IndexedDB (Dexie) vs. SQLite in WASM vs. Cloud Database
-* **The Dilemma**: Should an offline school app run a cloud database (Postgres/Supabase), SQLite compiled to WASM via OPFS, or browser-native IndexedDB?
-* **Tradeoff Analysis**:
-  - *Cloud DB (Supabase/Firebase)*: Failed the non-negotiable zero-connectivity mandate. Schools in rural Bangladesh cannot rely on uninterrupted 4G/LTE.
-  - *SQLite WASM*: Offers relational SQL power, but carries a heavy WASM download tax (~1.5–2.5 MB) and high initialization latency on budget Android phones (common among teachers).
-* **The Decision**: **IndexedDB with Dexie.js**. Native browser support, zero initialization latency, sub-10ms query times, and full reactive hook integration (`useLiveQuery`). All 106 student records and thousands of competency marks load instantly on cold start.
+
+- **The Dilemma**: Should an offline school app run a cloud database (Postgres/Supabase), SQLite compiled to WASM via OPFS, or browser-native IndexedDB?
+- **Tradeoff Analysis**:
+  - _Cloud DB (Supabase/Firebase)_: Failed the non-negotiable zero-connectivity mandate. Schools in rural Bangladesh cannot rely on uninterrupted 4G/LTE.
+  - _SQLite WASM_: Offers relational SQL power, but carries a heavy WASM download tax (~1.5–2.5 MB) and high initialization latency on budget Android phones (common among teachers).
+- **The Decision**: **IndexedDB with Dexie.js**. Native browser support, zero initialization latency, sub-10ms query times, and full reactive hook integration (`useLiveQuery`). All 106 student records and thousands of competency marks load instantly on cold start.
 
 ### 2. Print Parity: Sub-Millimeter Single-Page A4 Engine
-* **The Dilemma**: Web-to-print frequently breaks onto a blank second page due to fluid flex layouts, box-model overflows, and browser header/footer insertions.
-* **Tradeoff Analysis**:
-  - *PDF Generation Libraries (jsPDF/html2canvas)*: Bloats the client bundle by ~400 KB and rasterizes Bengali fonts into blurry bitmap images.
-* **The Decision**: **Pure `@media print` CSS engine**. We established strict dimensional constraints (`size: A4 portrait; margin: 8mm`), silenced background noise, suppressed interactive controls, and clamped typography leading. Every single student card renders with crisp native vectors and prints on exactly one physical A4 sheet. Verified via automated Playwright headless print tests.
+
+- **The Dilemma**: Web-to-print frequently breaks onto a blank second page due to fluid flex layouts, box-model overflows, and browser header/footer insertions.
+- **Tradeoff Analysis**:
+  - _PDF Generation Libraries (jsPDF/html2canvas)_: Bloats the client bundle by ~400 KB and rasterizes Bengali fonts into blurry bitmap images.
+- **The Decision**: **Pure `@media print` CSS engine**. We established strict dimensional constraints (`size: A4 portrait; margin: 8mm`), silenced background noise, suppressed interactive controls, and clamped typography leading. Every single student card renders with crisp native vectors and prints on exactly one physical A4 sheet. Verified via automated Playwright headless print tests.
 
 ### 3. Zero-Trust Spreadsheet Ingestion & Prototype Defense
-* **The Dilemma**: Ingesting messy Excel sheets (`.xlsx`) uploaded by different teachers poses data corruption and prototype pollution vulnerabilities.
-* **The Decision**: Built a dual-stage ingestion pipeline with explicit sanitization:
+
+- **The Dilemma**: Ingesting messy Excel sheets (`.xlsx`) uploaded by different teachers poses data corruption and prototype pollution vulnerabilities.
+- **The Decision**: Built a dual-stage ingestion pipeline with explicit sanitization:
   - Strips `__proto__`, `constructor`, and `prototype` keys during workbook parsing.
   - Normalizes class names, fuzzy-matches Bengali subject aliases, and parses compound geographic strings (`Village / PO / Upazila / District`).
   - Automatically captures an atomic database snapshot prior to commit, enabling single-click rollback.
 
 ### 4. Client-Side Cryptographic Data Portability & Freshness SLA
-* **The Dilemma**: Without a central server, device loss or browser cache purging means total data loss unless teachers manually back up.
-* **The Decision**:
+
+- **The Dilemma**: Without a central server, device loss or browser cache purging means total data loss unless teachers manually back up.
+- **The Decision**:
   - **Military-Grade Local Encryption**: Utilizes native `crypto.subtle` with PBKDF2 (100,000 iterations) + AES-GCM (256-bit) to produce password-protected `.enc` backups that teachers can safely share over WhatsApp/email.
   - **Backup Freshness SLA**: Tracks elapsed days since last backup (`students_tracker_last_backup_at`). Displays an automated non-intrusive warning badge on the dashboard when data is > 7 days old, turning backup discipline into an operational habit.
 

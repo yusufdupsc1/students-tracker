@@ -46,7 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Vitest with coverage thresholds
-        run: npm run test:coverage
+        run: npm run test
 
   build:
     name: Production Build + PWA

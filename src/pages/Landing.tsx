@@ -170,7 +170,9 @@ export default function Landing() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/60">পাসওয়ার্ড:</span>
-                  <span className="font-mono font-bold text-white">19191919</span>
+                  <span className="font-mono font-bold text-white">
+                    19191919
+                  </span>
                 </div>
               </div>
               <p className="text-[10px] text-white/50 mt-2">

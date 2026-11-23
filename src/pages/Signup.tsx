@@ -25,7 +25,11 @@ export default function Signup() {
   const location = useLocation();
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
-  const stateFrom = (location.state as { from?: { pathname: string; search?: string; hash?: string } })?.from;
+  const stateFrom = (
+    location.state as {
+      from?: { pathname: string; search?: string; hash?: string };
+    }
+  )?.from;
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;

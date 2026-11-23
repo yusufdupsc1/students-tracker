@@ -155,7 +155,9 @@ export default function QrIds() {
                       </div>
                       <div className="text-xs text-gray-600 text-center mb-1">
                         রোল {s.roll} ·
-                        <span className="font-medium">{CLASS_NAMES[s.classId]}</span>
+                        <span className="font-medium">
+                          {CLASS_NAMES[s.classId]}
+                        </span>
                       </div>
                       <div className="text-xs text-gray-700 text-center mb-2">
                         ফোন: {s.phone || s.guardianPhone || "—"}

@@ -9,7 +9,11 @@ import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <MemoryRouter initialEntries={["/app/fln-entry?classId=1&subject=bangla&phase=baseline"]}>
+    <MemoryRouter
+      initialEntries={[
+        "/app/fln-entry?classId=1&subject=bangla&phase=baseline",
+      ]}
+    >
       <AuthProvider>{children}</AuthProvider>
     </MemoryRouter>
   );
@@ -40,9 +44,7 @@ async function seedTestData() {
       schoolId: "school",
       id: 1,
       name: "প্রথম",
-      subjects: [
-        { id: "bn", name: "বাংলা", fullMarks: 50 },
-      ],
+      subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
     },
   ]);
   await db.students.bulkPut([
@@ -285,7 +287,9 @@ describe("FLNRubricEntry page", () => {
     );
     const filterLabel = screen.getByText(/অসম্পূর্ণ শিক্ষার্থী/);
     expect(filterLabel).toBeInTheDocument();
-    const checkbox = filterLabel.closest("label")?.querySelector('input[type="checkbox"]');
+    const checkbox = filterLabel
+      .closest("label")
+      ?.querySelector('input[type="checkbox"]');
     expect(checkbox).toBeInTheDocument();
     fireEvent.click(checkbox!);
     await waitFor(() => {

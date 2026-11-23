@@ -32,7 +32,10 @@ describe("importXlsx", () => {
 
   describe("parseWorkbook", () => {
     it("missing Settings sheet adds an issue but still returns structure", async () => {
-      const wb: WorkBook = { Sheets: { প্রথম: makeSheet([]) }, SheetNames: ["প্রথম"] };
+      const wb: WorkBook = {
+        Sheets: { প্রথম: makeSheet([]) },
+        SheetNames: ["প্রথম"],
+      };
       const result = await parseWorkbook(wb as unknown as WorkBook);
       expect(result.issues.some((i) => i.includes("Settings"))).toBe(true);
       expect(Array.isArray(result.classes)).toBe(true);

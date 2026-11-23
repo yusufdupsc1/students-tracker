@@ -34,7 +34,10 @@ const HEATMAP_SUBJECTS: { id: SubjectTab; label: string }[] = [
   { id: "english", label: "ইংরেজি রুব্রিক" },
 ];
 
-const HEATMAP_PHASES: { id: "baseline" | "midline" | "endline"; label: string }[] = [
+const HEATMAP_PHASES: {
+  id: "baseline" | "midline" | "endline";
+  label: string;
+}[] = [
   { id: "baseline", label: "১ম / বেইজলাইন" },
   { id: "midline", label: "২য় / মিডলাইন" },
   { id: "endline", label: "৩য় / এন্ডলাইন" },
@@ -79,7 +82,10 @@ export default function SkillGapHeatmap() {
     [schoolId],
   );
 
-  const subtasks = useMemo(() => getFLSkills(activeSubject as FLNSubject), [activeSubject]);
+  const subtasks = useMemo(
+    () => getFLSkills(activeSubject as FLNSubject),
+    [activeSubject],
+  );
 
   // Compute at-risk % per class per subtask from saved FLN rubric records
   const heatmapData = useMemo(() => {

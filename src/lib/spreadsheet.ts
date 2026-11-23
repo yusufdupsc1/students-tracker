@@ -115,10 +115,18 @@ export function handleKeyboardNavigation(
     const next = shiftKey
       ? getNextCellCoordinate(current, dims, "left")
       : getNextCellCoordinate(current, dims, "right");
-    if (next.colIndex === 0 && !shiftKey && current.colIndex === dims.colCount - 1) {
+    if (
+      next.colIndex === 0 &&
+      !shiftKey &&
+      current.colIndex === dims.colCount - 1
+    ) {
       const nextRow = getNextCellCoordinate(current, dims, "down");
       onNavigate(nextRow);
-    } else if (next.colIndex === dims.colCount - 1 && shiftKey && current.colIndex === 0) {
+    } else if (
+      next.colIndex === dims.colCount - 1 &&
+      shiftKey &&
+      current.colIndex === 0
+    ) {
       const prevRow = getNextCellCoordinate(current, dims, "up");
       onNavigate(prevRow);
     } else {
@@ -163,7 +171,11 @@ export function handleKeyboardNavigation(
   return false;
 }
 
-export function createCellId(rowIndex: number, colIndex: number, prefix = "cell"): string {
+export function createCellId(
+  rowIndex: number,
+  colIndex: number,
+  prefix = "cell",
+): string {
   return `${prefix}-${rowIndex}-${colIndex}`;
 }
 
@@ -210,7 +222,7 @@ export function useDirtyTracking(
 export function setupBeforeUnloadWarning(
   isDirty: boolean,
   message = "আপনার অনসংরক্ষিত পরিবর্তন রয়েছে। পৃষ্ঠা ছেড়ে যেতে চান?",
-): (() => void) {
+): () => void {
   const handler = (e: BeforeUnloadEvent) => {
     if (isDirty) {
       e.preventDefault();

@@ -111,8 +111,7 @@ export async function seedDatabase(): Promise<boolean> {
 
   // Detect v3/v4 corruption: schoolId was the primary key, collapsing each
   // table to a single row. If classes or students collapsed to 1 row, heal.
-  const isCorrupted =
-    existing === 1 || studentCount === 1 || existing === 0;
+  const isCorrupted = existing === 1 || studentCount === 1 || existing === 0;
 
   if (existing >= 3 && !isCorrupted) {
     await ensureAdminUser();
@@ -193,23 +192,20 @@ export async function seedDatabase(): Promise<boolean> {
  */
 export async function ensureAdminUser(): Promise<void> {
   try {
-    const existingAdmin = await db.users
-        .where("email")
-        .equals("admin")
-        .first();
-      if (!existingAdmin) {
-        const adminPasswordHash = await hashPassword("19191919");
-        await db.users.put({
-          id: "admin-001",
-          email: "admin",
-          fullName: "সিস্টিম অ্যাডমিন",
-          passwordHash: adminPasswordHash,
-          role: "admin",
-          schoolId: "school",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
+    const existingAdmin = await db.users.where("email").equals("admin").first();
+    if (!existingAdmin) {
+      const adminPasswordHash = await hashPassword("19191919");
+      await db.users.put({
+        id: "admin-001",
+        email: "admin",
+        fullName: "সিস্টিম অ্যাডমিন",
+        passwordHash: adminPasswordHash,
+        role: "admin",
+        schoolId: "school",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
   } catch {
     // non-fatal: admin creation is best-effort
   }

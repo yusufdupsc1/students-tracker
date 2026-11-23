@@ -5,7 +5,13 @@ import { db } from "../db/schema";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import type { Student, MTRRecord, MTRSkillStatus, School, ClassConfig } from "../types";
+import type {
+  Student,
+  MTRRecord,
+  MTRSkillStatus,
+  School,
+  ClassConfig,
+} from "../types";
 import {
   SkillGapIcon,
   DataEntryIcon,

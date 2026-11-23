@@ -27,9 +27,9 @@ describe("seedDatabase", () => {
     expect(await db.students.count()).toBe(0);
     expect(await db.gradingScale.count()).toBe(7);
     expect(await db.users.count()).toBe(1);
-    expect(
-      (await db.users.where("email").equals("admin").first())?.role,
-    ).toBe("admin");
+    expect((await db.users.where("email").equals("admin").first())?.role).toBe(
+      "admin",
+    );
   }, 15000);
 
   it("heals a collapsed pre-v5 database and preserves the school name", async () => {

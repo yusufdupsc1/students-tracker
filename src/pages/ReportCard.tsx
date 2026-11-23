@@ -88,11 +88,18 @@ function incompleteStudents(
   flnRecords: FLNPhaseRecord[],
 ): { id: string; name: string; roll: number; missing: string[] }[] {
   const active = getActiveSubjects(classConfig);
-  const result: { id: string; name: string; roll: number; missing: string[] }[] =
-    [];
+  const result: {
+    id: string;
+    name: string;
+    roll: number;
+    missing: string[];
+  }[] = [];
   for (const s of students) {
     const missing: string[] = [];
-    const termMarks = getStudentTermMarks(s, term === "annual" ? "term1" : term);
+    const termMarks = getStudentTermMarks(
+      s,
+      term === "annual" ? "term1" : term,
+    );
     for (const sub of active) {
       if (termMarks[sub.name] == null) missing.push(sub.name);
     }
@@ -103,9 +110,7 @@ function incompleteStudents(
       for (const phase of ["baseline", "midline", "endline"] as const) {
         const rec = flnRecords.find(
           (r) =>
-            r.studentId === s.id &&
-            r.subject === subject &&
-            r.phase === phase,
+            r.studentId === s.id && r.subject === subject && r.phase === phase,
         );
         if (rec && rec.scores) {
           for (const skill of skills) {
@@ -345,11 +350,8 @@ function ReportCardView({
           )}
           <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
             শিক্ষাবর্ষ:{" "}
-            <b className="text-bd-green-900">
-              {school.academicYear || "২০২৬"}
-            </b>
-            &nbsp;•&nbsp;
-            মেয়াদ:{" "}
+            <b className="text-bd-green-900">{school.academicYear || "২০২৬"}</b>
+            &nbsp;•&nbsp; মেয়াদ:{" "}
             <b className="text-bd-green-900">{school.session || "২০২৬-২০২৭"}</b>
           </div>
           <div className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
@@ -487,7 +489,7 @@ function ReportCardView({
         )}
 
         {/* Scholastic Area Table */}
-          <div className="mt-2.5">
+        <div className="mt-2.5">
           <div className="text-sm font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-1.5">
             <span className="text-bd-green-700">■</span>
             <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
@@ -606,18 +608,20 @@ function ReportCardView({
             <span className="text-slate-700 font-bold block text-sm">
               গড় শতকরা
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">{avg.toFixed(2)}%</b>
+            <b className="text-bd-green-900 text-sm font-bold">
+              {avg.toFixed(2)}%
+            </b>
           </div>
           <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
             <span className="text-slate-700 font-bold block text-sm">
               সামগ্রিক GPA
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">{gpa.toFixed(2)}</b>
+            <b className="text-bd-green-900 text-sm font-bold">
+              {gpa.toFixed(2)}
+            </b>
           </div>
           <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
-              গ্রেড
-            </span>
+            <span className="text-slate-700 font-bold block text-sm">গ্রেড</span>
             <b className="text-bd-green-900 text-sm font-bold">{grade}</b>
           </div>
           <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
@@ -818,13 +822,15 @@ function ReportCardView({
         {/* Signatures */}
         <div className="mt-3 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
-            শ্রেণি শিক্ষক<br />
+            শ্রেণি শিক্ষক
+            <br />
             <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
-            প্রধান শিক্ষক<br />
+            প্রধান শিক্ষক
+            <br />
             <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
@@ -983,13 +989,15 @@ function ReportCardView({
         {/* Signatures on back page too */}
         <div className="mt-5 flex justify-between text-xs text-slate-700 font-medium">
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
-            শ্রেণি শিক্ষক<br />
+            শ্রেণি শিক্ষক
+            <br />
             <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
           <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
-            প্রধান শিক্ষক<br />
+            প্রধান শিক্ষক
+            <br />
             <span className="text-[9px] font-normal text-gray-500 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
@@ -1541,9 +1549,7 @@ export default function ReportCard() {
       {/* Pre-flight warning dialog */}
       {preflightIncomplete && preflightIncomplete.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm no-print">
-          <div
-            className="bg-rose-50 border border-rose-200 rounded-2xl shadow-xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95 duration-150"
-          >
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl shadow-xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-start gap-3 mb-4">
               <AlertCircleIcon size={24} className="text-rose-600 shrink-0" />
               <div>
@@ -1551,7 +1557,8 @@ export default function ReportCard() {
                   প쇄-পূর্ব সতর্কতা (Pre-flight Check)
                 </h3>
                 <p className="text-sm text-slate-700">
-                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা अधูरा আছে — প্রিন্ট করা যাবে না যতক্ষণ পর্যন্ত পূরণ না করেন:
+                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা अधูरा আছে — প্রিন্ট করা যাবে
+                  না যতক্ষণ পর্যন্ত পূরণ না করেন:
                 </p>
               </div>
             </div>

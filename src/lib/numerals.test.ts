@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseLocalizedNumber,
-  toBn,
-  bnToEn,
-  enToBn,
-} from "./numerals";
+import { parseLocalizedNumber, toBn, bnToEn, enToBn } from "./numerals";
 
 describe("parseLocalizedNumber", () => {
   it("parses Bengali digits", () => {

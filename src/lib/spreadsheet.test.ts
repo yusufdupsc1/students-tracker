@@ -56,12 +56,20 @@ describe("Spreadsheet utilities", () => {
 
   describe("validateCellValue", () => {
     it("allows empty when allowEmpty is true", () => {
-      const result = validateCellValue("", { min: 0, max: 100, allowEmpty: true });
+      const result = validateCellValue("", {
+        min: 0,
+        max: 100,
+        allowEmpty: true,
+      });
       expect(result.isValid).toBe(true);
     });
 
     it("rejects empty when allowEmpty is false", () => {
-      const result = validateCellValue("", { min: 0, max: 100, allowEmpty: false });
+      const result = validateCellValue("", {
+        min: 0,
+        max: 100,
+        allowEmpty: false,
+      });
       expect(result.isValid).toBe(false);
     });
 
@@ -95,35 +103,51 @@ describe("Spreadsheet utilities", () => {
     const dims: SpreadsheetDimensions = { rowCount: 5, colCount: 3 };
 
     it("moves down", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "down")).toEqual({ rowIndex: 1, colIndex: 1 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "down"),
+      ).toEqual({ rowIndex: 1, colIndex: 1 });
     });
 
     it("moves up", () => {
-      expect(getNextCellCoordinate({ rowIndex: 2, colIndex: 1 }, dims, "up")).toEqual({ rowIndex: 1, colIndex: 1 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 2, colIndex: 1 }, dims, "up"),
+      ).toEqual({ rowIndex: 1, colIndex: 1 });
     });
 
     it("moves right", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 0 }, dims, "right")).toEqual({ rowIndex: 0, colIndex: 1 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 0 }, dims, "right"),
+      ).toEqual({ rowIndex: 0, colIndex: 1 });
     });
 
     it("moves left", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "left")).toEqual({ rowIndex: 0, colIndex: 0 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "left"),
+      ).toEqual({ rowIndex: 0, colIndex: 0 });
     });
 
     it("clamps row at bottom", () => {
-      expect(getNextCellCoordinate({ rowIndex: 4, colIndex: 1 }, dims, "down")).toEqual({ rowIndex: 4, colIndex: 1 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 4, colIndex: 1 }, dims, "down"),
+      ).toEqual({ rowIndex: 4, colIndex: 1 });
     });
 
     it("clamps row at top", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "up")).toEqual({ rowIndex: 0, colIndex: 1 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 1 }, dims, "up"),
+      ).toEqual({ rowIndex: 0, colIndex: 1 });
     });
 
     it("clamps col at right edge", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 2 }, dims, "right")).toEqual({ rowIndex: 0, colIndex: 2 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 2 }, dims, "right"),
+      ).toEqual({ rowIndex: 0, colIndex: 2 });
     });
 
     it("clamps col at left edge", () => {
-      expect(getNextCellCoordinate({ rowIndex: 0, colIndex: 0 }, dims, "left")).toEqual({ rowIndex: 0, colIndex: 0 });
+      expect(
+        getNextCellCoordinate({ rowIndex: 0, colIndex: 0 }, dims, "left"),
+      ).toEqual({ rowIndex: 0, colIndex: 0 });
     });
   });
 
@@ -141,7 +165,10 @@ describe("Spreadsheet utilities", () => {
   });
 });
 
-function makeKeyEvent(key: string, shiftKey = false): React.KeyboardEvent<HTMLInputElement> {
+function makeKeyEvent(
+  key: string,
+  shiftKey = false,
+): React.KeyboardEvent<HTMLInputElement> {
   return {
     key,
     shiftKey,

@@ -46,7 +46,10 @@ export default function DataEntryConsole() {
   const [filter, setFilter] = useState<
     "all" | "in_progress" | "not_started" | "completed" | "incomplete"
   >("all");
-  const [focusedTaskIndex, setFocusedTaskIndex] = useState<{ classIdx: number; taskIdx: number } | null>(null);
+  const [focusedTaskIndex, setFocusedTaskIndex] = useState<{
+    classIdx: number;
+    taskIdx: number;
+  } | null>(null);
   const taskRowsRef = useRef<Record<string, HTMLTableRowElement>>({});
 
   const students = useLiveQuery(
@@ -285,7 +288,8 @@ export default function DataEntryConsole() {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      const allTasks: { classIdx: number; taskIdx: number; task: EntryTask }[] = [];
+      const allTasks: { classIdx: number; taskIdx: number; task: EntryTask }[] =
+        [];
       classTasks.forEach((ct, classIdx) => {
         const filteredTasks = ct.tasks.filter((t) => {
           if (filter === "all") return true;
@@ -379,7 +383,8 @@ export default function DataEntryConsole() {
   );
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(e as unknown as React.KeyboardEvent);
+    const onKeyDown = (e: KeyboardEvent) =>
+      handleKeyDown(e as unknown as React.KeyboardEvent);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleKeyDown]);
@@ -530,7 +535,9 @@ export default function DataEntryConsole() {
           >
             <ClockIcon
               size={13}
-              className={filter === "in_progress" ? "text-white" : "text-amber-600"}
+              className={
+                filter === "in_progress" ? "text-white" : "text-amber-600"
+              }
             />
             <span>চলমান</span>
           </button>
@@ -544,7 +551,9 @@ export default function DataEntryConsole() {
           >
             <CheckCircleIcon
               size={13}
-              className={filter === "completed" ? "text-white" : "text-emerald-600"}
+              className={
+                filter === "completed" ? "text-white" : "text-emerald-600"
+              }
             />
             <span>সম্পন্ন</span>
           </button>
@@ -558,7 +567,9 @@ export default function DataEntryConsole() {
           >
             <AlertCircleIcon
               size={13}
-              className={filter === "not_started" ? "text-white" : "text-slate-600"}
+              className={
+                filter === "not_started" ? "text-white" : "text-slate-600"
+              }
             />
             <span>শুরু হয়নি</span>
           </button>
@@ -570,7 +581,12 @@ export default function DataEntryConsole() {
                 : "text-slate-700 hover:bg-gray-100 border border-rose-200"
             }`}
           >
-            <FilterIcon size={13} className={filter === "incomplete" ? "text-white" : "text-rose-600"} />
+            <FilterIcon
+              size={13}
+              className={
+                filter === "incomplete" ? "text-white" : "text-rose-600"
+              }
+            />
             <span>অসম্পূর্ণ (বাকি)</span>
           </button>
         </div>
@@ -609,7 +625,8 @@ export default function DataEntryConsole() {
                     <p className="text-xs text-slate-700 font-medium">
                       মোট শিক্ষার্থী:{" "}
                       {toBn(
-                        students?.filter((s) => s.classId === cls.id).length ?? 0,
+                        students?.filter((s) => s.classId === cls.id).length ??
+                          0,
                       )}{" "}
                       জন
                     </p>
@@ -739,7 +756,10 @@ export default function DataEntryConsole() {
                             )}
                             {t.status === "in_progress" && (
                               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200">
-                                <ClockIcon size={13} className="text-amber-700" />
+                                <ClockIcon
+                                  size={13}
+                                  className="text-amber-700"
+                                />
                                 <span>চলমান</span>
                               </span>
                             )}

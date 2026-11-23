@@ -62,7 +62,11 @@ const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Incomplete: "অসম্পূর্ণ",
 };
 
-const TERM_TABS: { k: TermKey | "annual"; label: string; isAnnual?: boolean }[] = [
+const TERM_TABS: {
+  k: TermKey | "annual";
+  label: string;
+  isAnnual?: boolean;
+}[] = [
   { k: "term1", label: "১ম প্রান্তিক" },
   { k: "term2", label: "২য় প্রান্তিক" },
   { k: "term3", label: "৩য় প্রান্তিক" },
@@ -111,8 +115,12 @@ export default function ClassRoster() {
   const [modal, setModal] = useState<FormState | null>(null);
   const [error, setError] = useState("");
   const [editMode, setEditMode] = useState(false);
-  const [cellEdits, setCellEdits] = useState<Record<string, Record<string, CellEdit>>>({});
-  const [rowSaveStatus, setRowSaveStatus] = useState<Record<string, RowSaveStatus>>({});
+  const [cellEdits, setCellEdits] = useState<
+    Record<string, Record<string, CellEdit>>
+  >({});
+  const [rowSaveStatus, setRowSaveStatus] = useState<
+    Record<string, RowSaveStatus>
+  >({});
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
 
@@ -553,7 +561,13 @@ export default function ClassRoster() {
   }
 
   async function copyFromPreviousTerm() {
-    if (!classConfig || term === "term1" || term === "annual" || !filteredStudents.length) return;
+    if (
+      !classConfig ||
+      term === "term1" ||
+      term === "annual" ||
+      !filteredStudents.length
+    )
+      return;
     const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
     await captureSnapshot(`${term} এর আগে ${prevTerm} থেকে নম্বর কপি`);
     const snap = await db.snapshots.orderBy("createdAt").last();
@@ -599,7 +613,10 @@ export default function ClassRoster() {
         [s.id]: { state: "saved", lastSavedAt: new Date() },
       }));
     }
-    show(`${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`, "success");
+    show(
+      `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
+      "success",
+    );
   }
 
   async function fillAbsentAsBlank() {
@@ -727,7 +744,9 @@ export default function ClassRoster() {
             {t.isAnnual && (
               <ProgressIcon
                 size={13}
-                className={term === t.k ? "text-emerald-300" : "text-emerald-700"}
+                className={
+                  term === t.k ? "text-emerald-300" : "text-emerald-700"
+                }
               />
             )}
             <span>{t.label}</span>
@@ -992,11 +1011,24 @@ export default function ClassRoster() {
                       {active.map((sub, colIndex) => {
                         const edit = studentEdits[sub.name];
                         const rawValue = edit?.value ?? "";
-                        const validation = edit?.validation ?? { isValid: true, severity: "info" };
-                        const displayValue = rawValue !== "" ? rawValue : (studentMarks[sub.name] ?? "");
-                        const cellId = createCellId(rowIndex, colIndex, "roster");
+                        const validation = edit?.validation ?? {
+                          isValid: true,
+                          severity: "info",
+                        };
+                        const displayValue =
+                          rawValue !== ""
+                            ? rawValue
+                            : (studentMarks[sub.name] ?? "");
+                        const cellId = createCellId(
+                          rowIndex,
+                          colIndex,
+                          "roster",
+                        );
                         return (
-                          <td key={sub.name} className="px-3 py-2 text-center relative">
+                          <td
+                            key={sub.name}
+                            className="px-3 py-2 text-center relative"
+                          >
                             {editMode ? (
                               <input
                                 ref={(el) => {
@@ -1006,9 +1038,16 @@ export default function ClassRoster() {
                                 inputMode="numeric"
                                 value={displayValue}
                                 onChange={(e) =>
-                                  handleCellChange(s.id, sub.name, e.target.value, sub.fullMarks)
+                                  handleCellChange(
+                                    s.id,
+                                    sub.name,
+                                    e.target.value,
+                                    sub.fullMarks,
+                                  )
                                 }
-                                onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+                                onKeyDown={(e) =>
+                                  handleKeyDown(e, rowIndex, colIndex)
+                                }
                                 onBlur={() => saveRowEdits(s.id)}
                                 onFocus={() => {
                                   focusedCell.current = { rowIndex, colIndex };
@@ -1017,10 +1056,10 @@ export default function ClassRoster() {
                                   validation.severity === "error"
                                     ? "border-rose-400 bg-rose-50 text-rose-900"
                                     : validation.severity === "warning"
-                                    ? "border-amber-400 bg-amber-50 text-amber-900"
-                                    : rawValue !== "" && edit?.isDirty
-                                    ? "border-bd-green-400 bg-bd-green-50 text-bd-green-900"
-                                    : "border-gray-300 bg-white text-gray-900"
+                                      ? "border-amber-400 bg-amber-50 text-amber-900"
+                                      : rawValue !== "" && edit?.isDirty
+                                        ? "border-bd-green-400 bg-bd-green-50 text-bd-green-900"
+                                        : "border-gray-300 bg-white text-gray-900"
                                 }`}
                                 aria-label={`${s.name} — ${sub.name}`}
                                 aria-invalid={validation.severity === "error"}
@@ -1066,10 +1105,10 @@ export default function ClassRoster() {
                               rowStatus.state === "saving"
                                 ? "text-blue-600"
                                 : rowStatus.state === "saved"
-                                ? "text-emerald-600"
-                                : rowStatus.state === "dirty"
-                                ? "text-amber-600"
-                                : "text-rose-600"
+                                  ? "text-emerald-600"
+                                  : rowStatus.state === "dirty"
+                                    ? "text-amber-600"
+                                    : "text-rose-600"
                             }`}
                             aria-live="polite"
                           >
@@ -1180,8 +1219,8 @@ export default function ClassRoster() {
                               m == null
                                 ? "text-slate-500"
                                 : low
-                                ? "text-rose-700"
-                                : "text-gray-900"
+                                  ? "text-rose-700"
+                                  : "text-gray-900"
                             }`}
                           >
                             {m == null ? "—" : m}
@@ -1237,7 +1276,10 @@ export default function ClassRoster() {
       {editMode && term !== "annual" && (
         <div className="mt-3 no-print flex items-center justify-center gap-4 text-xs text-gray-500 bg-gray-50 p-2 rounded-xl border border-gray-200">
           <KeyboardIcon size={13} />
-          <span>Enter: নিচের সারি • Tab: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি সংখ্যা উভয়ই • Esc: বাতিল</span>
+          <span>
+            Enter: নিচের সারি • Tab: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি
+            সংখ্যা উভয়ই • Esc: বাতিল
+          </span>
         </div>
       )}
 

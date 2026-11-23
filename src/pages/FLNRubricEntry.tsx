@@ -88,9 +88,7 @@ export default function FLNRubricEntry() {
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
   const focusedCell = useRef<CellCoordinate | null>(null);
-  const inputRefs = useRef<
-    Record<string, HTMLInputElement>
-  >({});
+  const inputRefs = useRef<Record<string, HTMLInputElement>>({});
 
   const school = useLiveQuery(() => db.school.get("school"));
   const classes = useLiveQuery(
@@ -138,7 +136,16 @@ export default function FLNRubricEntry() {
         return editVal === undefined && savedVal == null;
       });
     });
-  }, [clsStudents, cellEdits, flnRecords, classId, phase, activeSubject, subtasks, showIncompleteOnly]);
+  }, [
+    clsStudents,
+    cellEdits,
+    flnRecords,
+    classId,
+    phase,
+    activeSubject,
+    subtasks,
+    showIncompleteOnly,
+  ]);
 
   const dims: SpreadsheetDimensions = useMemo(
     () => ({
@@ -237,7 +244,15 @@ export default function FLNRubricEntry() {
     } finally {
       setSaving(false);
     }
-  }, [classId, schoolId, clsStudents, cellEdits, flnRecords, phase, activeSubject]);
+  }, [
+    classId,
+    schoolId,
+    clsStudents,
+    cellEdits,
+    flnRecords,
+    phase,
+    activeSubject,
+  ]);
 
   useEffect(() => {
     if (!isMounted.current) return;
@@ -541,7 +556,8 @@ export default function FLNRubricEntry() {
           <div className="text-2xl font-heading font-bold text-blue-900 mt-1">
             {totalExpected > 0
               ? toBn(Math.round((enteredCount / totalExpected) * 100))
-              : "0"}%
+              : "0"}
+            %
           </div>
           <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
             <div
@@ -745,7 +761,10 @@ export default function FLNRubricEntry() {
                 const subtaskRows = subtasks.map((st, colIndex) => {
                   const edit = studentEdits[st.key];
                   const val = edit?.value ?? "";
-                  const validation = edit?.validation ?? { isValid: true, severity: "info" };
+                  const validation = edit?.validation ?? {
+                    isValid: true,
+                    severity: "info",
+                  };
                   const cellId = createCellId(rowIndex, colIndex, "fln");
                   return (
                     <td key={st.key} className="py-2 px-1">
@@ -757,7 +776,12 @@ export default function FLNRubricEntry() {
                         inputMode="numeric"
                         value={val}
                         onChange={(e) =>
-                          handleCellChange(s.id, st.key, e.target.value, st.maxScore)
+                          handleCellChange(
+                            s.id,
+                            st.key,
+                            e.target.value,
+                            st.maxScore,
+                          )
                         }
                         onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
                         onFocus={() => {
@@ -767,8 +791,8 @@ export default function FLNRubricEntry() {
                           validation.severity === "error"
                             ? "border-rose-400 bg-rose-50 text-rose-900"
                             : validation.severity === "warning"
-                            ? "border-amber-400 bg-amber-50 text-amber-900"
-                            : "border-gray-300 bg-white text-gray-900"
+                              ? "border-amber-400 bg-amber-50 text-amber-900"
+                              : "border-gray-300 bg-white text-gray-900"
                         }`}
                         aria-label={`${s.name} — ${st.label}`}
                         aria-invalid={validation.severity === "error"}
@@ -811,10 +835,10 @@ export default function FLNRubricEntry() {
                             rowStatus.state === "saving"
                               ? "text-blue-600"
                               : rowStatus.state === "saved"
-                              ? "text-emerald-600"
-                              : rowStatus.state === "dirty"
-                              ? "text-amber-600"
-                              : "text-rose-600"
+                                ? "text-emerald-600"
+                                : rowStatus.state === "dirty"
+                                  ? "text-amber-600"
+                                  : "text-rose-600"
                           }`}
                           aria-live="polite"
                         >

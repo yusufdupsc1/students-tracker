@@ -24,13 +24,17 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
-  const stateFrom = (location.state as { from?: { pathname: string; search?: string; hash?: string } })?.from;
+  const stateFrom = (
+    location.state as {
+      from?: { pathname: string; search?: string; hash?: string };
+    }
+  )?.from;
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;
   const destination = sanitizeReturnUrl(
     rawReturn || statePath || (isAdminRoute ? "/app/admin" : ""),
-    "/app"
+    "/app",
   );
 
   async function onSubmit(e: React.FormEvent) {

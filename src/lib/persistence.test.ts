@@ -22,7 +22,7 @@ describe("persistence", () => {
   describe("requestPersistentStorage", () => {
     it("returns false when persist not available", async () => {
       Object.defineProperty(globalThis, "navigator", {
-        value: ({} as unknown) as Partial<Navigator>,
+        value: {} as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -66,7 +66,7 @@ describe("persistence", () => {
   describe("storageStatus", () => {
     it("returns null when estimate not available", async () => {
       Object.defineProperty(globalThis, "navigator", {
-        value: ({} as unknown) as Partial<Navigator>,
+        value: {} as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });
@@ -123,7 +123,7 @@ describe("persistence", () => {
       (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
       // Need to mock window as well for check
       Object.defineProperty(globalThis, "window", {
-        value: ({} as unknown) as Partial<Navigator>,
+        value: {} as unknown as Partial<Navigator>,
         writable: true,
         configurable: true,
       });

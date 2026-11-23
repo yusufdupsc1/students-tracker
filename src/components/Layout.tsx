@@ -454,9 +454,7 @@ export default function Layout() {
         {/* Footer — subtle, professional */}
         <footer className="hidden md:block border-t border-gray-200 bg-transparent text-slate-700 py-4 no-print">
           <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs font-medium">
-            <span>
-              © {new Date().getFullYear()} bdgps • লোকাল DB • PWA
-            </span>
+            <span>© {new Date().getFullYear()} bdgps • লোকাল DB • PWA</span>
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse" />
               অফলাইন রেডি

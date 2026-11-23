@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Flagship 5-Member Engineering Squad Enhancements**:
+  - **Core Systems & Curriculum**: Full primary curriculum alignment for Classes 3 and 4 with 6 active NCTB subjects (Bangla, English, Math, Science, BGS, Religion @ 70 full marks) in `DEFAULT_CLASSES` (`src/db/seed.ts`), matching Class 5 and real national standards.
+  - **Omnipresent Dark Mode**: Added `<DarkModeToggle />` directly to the desktop topbar (next to `CommandPalette`) and mobile more-sheet for 1-click day/night mode switching anywhere in the app.
+  - **Pedagogical Skill-Gap Matrix**: Full 5-class support (Classes 1–5) in `SkillGapHeatmap.tsx`, enabling foundational competency and remedial tracking across all primary grades.
+  - **Government MTR Longitudinal Matrix**: Full 5-class competency tracking in `MtrTracking.tsx` across Bangla reading, 4 basic math operations, and English reading.
+  - **Typography & Font Optimization**: Cleaned orphaned `@font-face` definitions in `src/index.css` and added self-hosted `Noto Sans Bengali` fallback, achieving 0 build warnings.
+  - **Unit Test Coverage**: Added `src/lib/classes.test.ts` for 100% coverage on class helpers, and expanded `seed.test.ts` and `flnSkills.test.ts` to assert all 5 classes and 6-subject configurations.
+  - **Bengali UX Polish**: Corrected Bengali typo in backup alert ("ব্যাকাশ" → "ব্যাকআপ").
+
 - GitHub Actions release gate (`.github/workflows/ci.yml`) — lint with `--max-warnings=0`, test coverage thresholds, production build, Playwright E2E, Lighthouse CI, HTML trace artifacts on failure
 - Flagship golden journey E2E spec (`tests/e2e/golden-journey.spec.ts`) — full teacher workflow: signup → student → marks → FLN → dashboard → report card → backup → wipe → offline
 - Brute-force login throttling with exponential backoff lockout (`src/lib/localAuth.ts`)

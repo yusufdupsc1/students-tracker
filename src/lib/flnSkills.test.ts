@@ -60,6 +60,8 @@ describe("flnSkills", () => {
   it("class names are defined", () => {
     expect(CLASS_NAMES_FLN[1]).toBe("প্রথম");
     expect(CLASS_NAMES_FLN[2]).toBe("দ্বিতীয়");
+    expect(CLASS_NAMES_FLN[3]).toBe("তৃতীয়");
+    expect(CLASS_NAMES_FLN[4]).toBe("চতুর্থ");
     expect(CLASS_NAMES_FLN[5]).toBe("পঞ্চম");
   });
 });

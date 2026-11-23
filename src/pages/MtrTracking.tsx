@@ -26,9 +26,19 @@ const SKILLS: { key: SkillKey; label: string }[] = [
   { key: "englishReading", label: "English সাবলীল পঠন" },
 ];
 
-// Government MTR official form: one row per (class, subject) pair.
+// Government MTR official form: one row per (class, subject) pair across all primary classes.
 const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
-  { classId: 5, skill: "englishReading", label: "৫ম শ্রেণি (ইংরেজি)" },
+  { classId: 1, skill: "banglaReading", label: "১ম শ্রেণি (বাংলা পঠন)" },
+  { classId: 1, skill: "mathFourRules", label: "১ম শ্রেণি (গণিত চার নিয়ম)" },
+  { classId: 2, skill: "banglaReading", label: "২য় শ্রেণি (বাংলা পঠন)" },
+  { classId: 2, skill: "mathFourRules", label: "২য় শ্রেণি (গণিত চার নিয়ম)" },
+  { classId: 3, skill: "banglaReading", label: "৩য় শ্রেণি (বাংলা পঠন)" },
+  { classId: 3, skill: "mathFourRules", label: "৩য় শ্রেণি (গণিত চার নিয়ম)" },
+  { classId: 4, skill: "banglaReading", label: "৪র্থ শ্রেণি (বাংলা পঠন)" },
+  { classId: 4, skill: "mathFourRules", label: "৪র্থ শ্রেণি (গণিত চার নিয়ম)" },
+  { classId: 5, skill: "banglaReading", label: "৫ম শ্রেণি (বাংলা পঠন)" },
+  { classId: 5, skill: "mathFourRules", label: "৫ম শ্রেণি (গণিত চার নিয়ম)" },
+  { classId: 5, skill: "englishReading", label: "৫ম শ্রেণি (English সাবলীল পঠন)" },
 ];
 
 const FLN_PHASES: { p: "baseline" | "midline" | "endline"; label: string }[] = [

@@ -180,10 +180,10 @@ export function StudentFormModal({
     >
       <div
         ref={modalRef}
-        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[92vh] overflow-hidden my-auto"
+        className="bg-white dark:bg-gray-850 dark:bg-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col max-h-[92vh] overflow-hidden my-auto"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gradient-to-r from-bd-green-50/70 via-white to-white">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-bd-green-50/70 via-white to-white dark:from-bd-green-950/40 dark:via-gray-800 dark:to-gray-800">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-bd-green-100 text-bd-green-800 flex items-center justify-center shrink-0 border border-bd-green-200">
               <UserPlusIcon size={16} />
@@ -525,10 +525,10 @@ export function StudentFormModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-end gap-2.5 px-5 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0">
+        <div className="flex items-center justify-end gap-2.5 px-5 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50/90 dark:bg-gray-800/90 shrink-0">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100 transition-colors shadow-2xs"
+            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shadow-2xs"
           >
             বাতিল
           </button>

@@ -85,13 +85,13 @@ export const DEFAULT_CLASSES: ClassConfig[] = [
     schoolId: "school",
     id: 3,
     name: "তৃতীয়",
-    subjects: subjects(SUBJECTS_3, 50),
+    subjects: subjects(SUBJECTS_6, 70),
   },
   {
     schoolId: "school",
     id: 4,
     name: "চতুর্থ",
-    subjects: subjects(SUBJECTS_3, 50),
+    subjects: subjects(SUBJECTS_6, 70),
   },
   {
     schoolId: "school",
@@ -125,7 +125,7 @@ export async function seedDatabase(): Promise<boolean> {
   // table to a single row. If classes or students collapsed to 1 row, heal.
   const isCorrupted = existing === 1 || studentCount === 1 || existing === 0;
 
-  if (existing >= 3 && !isCorrupted) {
+  if (existing >= 5 && !isCorrupted) {
     await ensureAdminUser();
     return false;
   }

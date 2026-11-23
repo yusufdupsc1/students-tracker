@@ -13,6 +13,7 @@ import { storageStatus } from "../lib/persistence";
 import { getBackupFreshness, downloadBackup } from "../lib/backup";
 import { APP_VERSION } from "../lib/factoryReset";
 import { CommandPalette } from "./CommandPalette";
+import { DarkModeToggle } from "./DarkModeToggle";
 import { getAppRouteTitle, TERM_LABELS } from "../lib/navigation";
 import { CLASS_NAMES } from "../lib/classes";
 
@@ -366,7 +367,7 @@ export default function Layout() {
       </aside>
 
       {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc]">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#f8fafc] dark:bg-gray-900">
         {/* Mobile top bar — enhanced */}
         <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -442,6 +443,7 @@ export default function Layout() {
           </div>
           <div className="flex items-center gap-3">
             <CommandPalette />
+            <DarkModeToggle />
           </div>
         </div>
         <main
@@ -460,7 +462,7 @@ export default function Layout() {
                   onClick={handleBackupNow}
                   className="btn-primary text-xs sm:text-sm px-3 py-1.5"
                 >
-                  এখনই ব্যাকাশ
+                  এখনই ব্যাকআপ
                 </button>
                 <button
                   onClick={() => {
@@ -472,7 +474,7 @@ export default function Layout() {
                     }
                   }}
                   className="text-amber-600 hover:underline text-xs sm:text-sm font-medium"
-                  aria-label="ব্যাকাশ বার্তা বন্ধ করুন"
+                  aria-label="ব্যাকআপ বার্তা বন্ধ করুন"
                 >
                   ×
                 </button>
@@ -550,19 +552,22 @@ export default function Layout() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-more-sheet-title"
-            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white text-gray-900 border-t border-gray-200"
+            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-800"
           >
-            <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-gray-300" />
+            <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-gray-300 dark:bg-gray-700" />
             <div className="flex items-center justify-between mb-4">
               <h2
                 id="mobile-more-sheet-title"
-                className="font-heading font-bold text-gray-900 text-base"
+                className="font-heading font-bold text-gray-900 dark:text-gray-100 text-base"
               >
                 আরও টুলস ও সেটিংস
               </h2>
-              <span className="text-xs text-slate-700 font-mono font-medium">
-                ESC দিয়ে বন্ধ
-              </span>
+              <div className="flex items-center gap-2">
+                <DarkModeToggle />
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono font-medium">
+                  ESC
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -576,12 +581,12 @@ export default function Layout() {
                     `p-4 rounded-2xl border text-left transition-all ${
                       isActive
                         ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
-                        : "bg-gray-50 border-gray-200 text-gray-800 hover:border-gray-300 hover:bg-white"
+                        : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-750"
                     }`
                   }
                   onClick={() => setSheetOpen(false)}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-bd-green-50 text-bd-green-900 flex items-center justify-center mb-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400 flex items-center justify-center mb-2.5">
                     <item.icon className="w-5 h-5" />
                   </div>
                   <div className="text-sm font-semibold">{item.label}</div>
@@ -591,10 +596,10 @@ export default function Layout() {
             <button
               onClick={() => setSheetOpen(false)}
               aria-label="মেনু বন্ধ করুন"
-              className="mt-4 w-full py-3 rounded-2xl font-semibold transition-colors bg-gray-100 text-gray-800 hover:bg-gray-200 flex items-center justify-center gap-2"
+              className="mt-4 w-full py-3 rounded-2xl font-semibold transition-colors bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center gap-2"
             >
               <span>বন্ধ করুন</span>
-              <span className="text-xs bg-gray-200 px-1.5 py-0.5 rounded text-gray-900 font-mono font-bold">
+              <span className="text-xs bg-gray-200 dark:bg-gray-700 px-1.5 py-0.5 rounded text-gray-900 dark:text-gray-100 font-mono font-bold">
                 ESC
               </span>
             </button>

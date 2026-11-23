@@ -187,6 +187,28 @@ UX / correctness (P2):
   immutable cache (stale-SW trap); `.env.example` no longer ships a
   real-looking admin password.
 
+## Cycle 2026-11-23 — 5-Member Engineering Squad: Flagship Product Elevation
+
+A multidisciplinary 5-member engineering initiative elevated students-tracker to a flagship school operating system:
+1. **Lead Architect & Core Systems**:
+   - Aligned `DEFAULT_CLASSES` in `src/db/seed.ts` to the official Bangladesh NCTB primary curriculum: Classes 3 and 4 now feature all 6 core subjects with 70 full marks, in exact parity with Class 5 and `seed.json`.
+   - Healed seed logic (`existing >= 5 && !isCorrupted`) to ensure legacy 3-class installs cleanly upgrade to all 5 classes without data loss.
+2. **Frontend & UI/UX Specialist**:
+   - Integrated `<DarkModeToggle />` into the persistent desktop topbar (adjacent to `CommandPalette`) and the mobile more-sheet, providing 1-click day/night switching throughout the app.
+   - Refined dark-mode background colors on `#app-main`, `StudentFormModal`, and `mobile-more-sheet`.
+   - Corrected Bengali typos ("ব্যাকাশ" → "ব্যাকআপ") in the persistent backup reminder banner.
+3. **Primary Education & Pedagogical Domain Engineer**:
+   - Expanded `SkillGapHeatmap.tsx` to include all 5 primary classes (`প্রথম` through `পঞ্চম`), unlocking micro-competency analytics and remedial lists for Classes 3 and 4.
+   - Expanded `MtrTracking.tsx` official government form to report competency metrics across all 5 primary school grades.
+4. **Data Safety, Security & Analytics Specialist**:
+   - Enhanced modal dark-mode fieldsets and accessible focus traps for student enrollment and edit flows.
+   - Maintained strict zero-cloud IndexedDB privacy and data safety contracts.
+5. **QA & DevOps / Release Engineer**:
+   - Authored `src/lib/classes.test.ts` covering class listing, Bengali nomenclature, and fallback helpers.
+   - Updated `src/db/seed.test.ts` and `src/lib/flnSkills.test.ts` to assert full 5-class coverage and 6-subject configurations.
+   - Replaced orphaned `NikoshBan` font-face declarations in `src/index.css` with self-hosted `Noto Sans Bengali`, resulting in 0 build warnings.
+   - Full verification gate green (`npm run verify` + `npm run lint:eslint`).
+
 ## Next (deferred — needs decision or larger scope)
 - Repository layer extraction (F6/F8/testability): wrap Dexie in a repo module so calc/UI are easier to unit-test without IndexedDB.
 - Item 11: Lighthouse PWA installability + offline run (manual verification; not code).

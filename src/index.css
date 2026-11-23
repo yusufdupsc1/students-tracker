@@ -162,41 +162,13 @@ html.dark .dm-error-text { color: var(--color-error) !important; }
   src: url("./assets/fonts/HindSiliguri-Bold.woff2") format("woff2");
 }
 
-/* Nikosh Ban — fallback 2 Bengali (self-hosted, offline-first) */
+/* Noto Sans Bengali — self-hosted Bengali fallback, offline-first */
 @font-face {
-  font-family: "Nikosh Ban";
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url("./assets/fonts/NikoshBan-Light.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Nikosh Ban";
+  font-family: "Noto Sans Bengali";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./assets/fonts/NikoshBan-Regular.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Nikosh Ban";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("./assets/fonts/NikoshBan-Medium.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Nikosh Ban";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("./assets/fonts/NikoshBan-SemiBold.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Nikosh Ban";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("./assets/fonts/NikoshBan-Bold.woff2") format("woff2");
+  src: url("./assets/fonts/NotoSansBengali-Bengali.woff2") format("woff2");
 }
 
 /* ==========================================================================
@@ -230,7 +202,7 @@ body,
   height: 100%;
   -webkit-tap-highlight-color: transparent;
   font-family:
-    "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif;
+    "Tiro Bangla", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

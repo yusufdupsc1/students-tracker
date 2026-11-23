@@ -4,6 +4,9 @@ import {
   storageStatus,
   checkIndexedDBHealth,
   getStorageWarning,
+  withDatabaseLock,
+  notifyCrossTabMutation,
+  subscribeCrossTabSync,
 } from "./persistence";
 
 describe("persistence", () => {
@@ -180,6 +183,90 @@ describe("persistence", () => {
       });
       const warning = await getStorageWarning();
       expect(warning).toContain("স্থায়ী স্টোরেজ");
+    });
+  });
+
+  describe("withDatabaseLock", () => {
+    it("executes fn directly when navigator.locks is unavailable", async () => {
+      Object.defineProperty(globalThis, "navigator", {
+        value: {} as unknown as Partial<Navigator>,
+        writable: true,
+        configurable: true,
+      });
+      const fn = vi.fn().mockResolvedValue("result-without-lock");
+      const res = await withDatabaseLock("test-lock", fn);
+      expect(fn).toHaveBeenCalled();
+      expect(res).toBe("result-without-lock");
+    });
+
+    it("uses navigator.locks.request when available", async () => {
+      const requestMock = vi
+        .fn()
+        .mockImplementation((_name: string, callback: () => unknown) =>
+          callback(),
+        );
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          locks: {
+            request: requestMock,
+          },
+        } as unknown as Partial<Navigator>,
+        writable: true,
+        configurable: true,
+      });
+      const fn = vi.fn().mockResolvedValue("result-with-lock");
+      const res = await withDatabaseLock("test-lock", fn);
+      expect(requestMock).toHaveBeenCalledWith("test-lock", fn);
+      expect(res).toBe("result-with-lock");
+    });
+  });
+
+  describe("cross-tab sync helpers", () => {
+    it("notifyCrossTabMutation posts message if BroadcastChannel exists", () => {
+      const postMessageMock = vi.fn();
+      const closeMock = vi.fn();
+      const BroadcastChannelMock = vi.fn().mockImplementation(() => ({
+        postMessage: postMessageMock,
+        close: closeMock,
+      }));
+      vi.stubGlobal("BroadcastChannel", BroadcastChannelMock);
+
+      notifyCrossTabMutation("test-action", { id: 1 });
+      expect(BroadcastChannelMock).toHaveBeenCalledWith("bejkhonda-db-sync");
+      expect(postMessageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "test-action", payload: { id: 1 } }),
+      );
+      expect(closeMock).toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
+
+    it("subscribeCrossTabSync listens and cleans up on unsubscribe", () => {
+      const closeMock = vi.fn();
+      let listener: ((ev: MessageEvent) => void) | null = null;
+      const BroadcastChannelMock = vi.fn().mockImplementation(() => ({
+        set onmessage(fn: (ev: MessageEvent) => void) {
+          listener = fn;
+        },
+        close: closeMock,
+      }));
+      vi.stubGlobal("BroadcastChannel", BroadcastChannelMock);
+
+      const callback = vi.fn();
+      const unsub = subscribeCrossTabSync(callback);
+      expect(listener).not.toBeNull();
+      if (listener) {
+        (listener as (ev: MessageEvent) => void)({
+          data: { action: "sync-event", timestamp: 123 },
+        } as MessageEvent);
+      }
+      expect(callback).toHaveBeenCalledWith({
+        action: "sync-event",
+        timestamp: 123,
+      });
+
+      unsub();
+      expect(closeMock).toHaveBeenCalled();
+      vi.unstubAllGlobals();
     });
   });
 });

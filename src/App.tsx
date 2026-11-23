@@ -76,10 +76,16 @@ function PWAUpdateListener() {
     if ("serviceWorker" in navigator) {
       import("virtual:pwa-register")
         .then(({ registerSW }) => {
-          registerSW({
+          const updateSW = registerSW({
             immediate: true,
             onNeedRefresh: () => {
-              show("নতুন সংস্করণ প্রস্তুত — আপডেট করুন", "info");
+              show(
+                "নতুন সংস্করণ প্রস্তুত — ক্লিক করে রিলোড করুন",
+                "info",
+                () => {
+                  updateSW(true);
+                },
+              );
             },
             onOfflineReady: () => {
               // App is fully offline-ready; silent.

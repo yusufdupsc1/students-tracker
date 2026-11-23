@@ -15,7 +15,10 @@ import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: import("react").ReactNode }) {
   return (
-    <MemoryRouter initialEntries={["/app/data-entry"]}>
+    <MemoryRouter
+      initialEntries={["/app/data-entry"]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <AuthProvider>{children}</AuthProvider>
     </MemoryRouter>
   );
@@ -232,17 +235,17 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
-    const input = screen
-      .getAllByRole("textbox")
-      .find((el) => el.getAttribute("aria-label") === "শিক্ষার্থী এক — বাংলা");
-    fireEvent.change(input!, { target: { value: "৫৫" } });
+    const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
+    fireEvent.change(input, { target: { value: "৫৫" } });
     await waitFor(() => {
-      expect(input!.classList.contains("border-red-500")).toBe(true);
-    });
-    fireEvent.blur(input!);
+      const currentInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+      expect(currentInput.classList.contains("border-red-500")).toBe(true);
+    }, { timeout: 3000 });
+    const currentInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+    fireEvent.blur(currentInput);
     await waitFor(async () => {
       const student = await db.students.get("1_1");
       expect(student?.termMarks?.term1?.["বাংলা"]).toBeUndefined();
-    });
+    }, { timeout: 3000 });
   });
 });

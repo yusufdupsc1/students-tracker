@@ -90,3 +90,68 @@ export async function getStorageWarning(): Promise<string | null> {
     return "স্থায়ী স্টোরেজ অনুমোদিত নয় — ব্রাউজার চাপের সময় ডেটা মুছতে পারে";
   return null;
 }
+
+/**
+ * Cross-tab mutual exclusion using Web Locks API (navigator.locks).
+ * Prevents race conditions during multi-table writes across multiple tabs.
+ * Falls back gracefully to direct execution when Web Locks API is unavailable.
+ */
+export async function withDatabaseLock<T>(
+  lockName: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request(lockName, fn);
+  }
+  return fn();
+}
+
+const CROSS_TAB_CHANNEL_NAME = "bejkhonda-db-sync";
+
+/**
+ * Broadcasts a mutation event to other open tabs/windows so they can reactively refresh.
+ */
+export function notifyCrossTabMutation(
+  action: string,
+  payload?: unknown,
+): void {
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(CROSS_TAB_CHANNEL_NAME);
+      channel.postMessage({ action, payload, timestamp: Date.now() });
+      channel.close();
+    }
+  } catch {
+    // Non-fatal if BroadcastChannel is blocked
+  }
+}
+
+/**
+ * Subscribes to cross-tab mutation events.
+ * Returns an unsubscribe callback function.
+ */
+export function subscribeCrossTabSync(
+  callback: (msg: {
+    action: string;
+    payload?: unknown;
+    timestamp: number;
+  }) => void,
+): () => void {
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(CROSS_TAB_CHANNEL_NAME);
+      channel.onmessage = (event) => {
+        if (event.data && typeof event.data.action === "string") {
+          callback(event.data);
+        }
+      };
+      return () => {
+        channel.close();
+      };
+    }
+  } catch {
+    // Non-fatal
+  }
+  return () => {};
+}
+

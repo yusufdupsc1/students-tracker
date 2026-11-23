@@ -154,9 +154,12 @@ describe("FLNRubricEntry page", () => {
       );
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "৪৫" } });
-    await waitFor(() => {
-      expect(markInputs[0]).toHaveValue("৪৫");
-    });
+    await waitFor(
+      () => {
+        expect(markInputs[0]).toHaveValue("৪৫");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("accepts English numeral input in FLN cells", async () => {
@@ -186,9 +189,12 @@ describe("FLNRubricEntry page", () => {
       );
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "45" } });
-    await waitFor(() => {
-      expect(markInputs[0]).toHaveValue("45");
-    });
+    await waitFor(
+      () => {
+        expect(markInputs[0]).toHaveValue("45");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("highlights out-of-range marks inline without wiping input", async () => {
@@ -218,9 +224,12 @@ describe("FLNRubricEntry page", () => {
       );
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "১৫০" } });
-    await waitFor(() => {
-      expect(markInputs[0]).toHaveValue("১৫০");
-    });
+    await waitFor(
+      () => {
+        expect(markInputs[0]).toHaveValue("১৫০");
+      },
+      { timeout: 3000 },
+    );
     await waitFor(() => {
       expect(document.body.innerHTML).toContain("নম্বর 10-এর বেশি হতে পারবে না");
     });

@@ -1,0 +1,50 @@
+# CODEOWNERS — students-tracker (5-Member Squad Model)
+# =======================================================
+# M1: Tech Lead / Architect   (@team/tech-lead)
+# M2: Frontend & PWA          (@team/frontend-pwa)
+# M3: Data & Sync             (@team/data-sync)
+# M4: QA / SDET               (@team/qa-sdet)
+# M5: DevOps & Security       (@team/devops-sec)
+
+# Default fallback: M1 Architecture Gate
+*                                    @team/tech-lead
+
+# Architecture & ADRs (M1)
+/docs/adr/                           @team/tech-lead
+/docs/ARCHITECTURE.md                @team/tech-lead
+/docs/CONTRIBUTING.md                @team/tech-lead
+
+# Frontend UI / UX & PWA (M2)
+/src/components/                     @team/frontend-pwa
+/src/pages/                          @team/frontend-pwa
+/src/index.css                       @team/frontend-pwa
+/tailwind.config.js                  @team/frontend-pwa
+/vite.config.ts                      @team/frontend-pwa
+/index.html                          @team/frontend-pwa
+/public/manifest.json                @team/frontend-pwa
+/public/icons/                       @team/frontend-pwa
+
+# Data Engine, Offline Schema & Sync Protocol (M3)
+/src/db/                             @team/data-sync
+/src/lib/persistence.ts              @team/data-sync
+/src/lib/backup.ts                   @team/data-sync
+/src/lib/encryptedBackup.ts          @team/data-sync
+/src/lib/dataSafety.ts               @team/data-sync
+/docs/SYNC.md                        @team/data-sync
+
+# Quality Assurance & SDET (M4)
+/tests/                              @team/qa-sdet
+/src/**/*.test.ts                    @team/qa-sdet
+/src/**/*.test.tsx                   @team/qa-sdet
+/playwright.config.ts                @team/qa-sdet
+/docs/TESTING.md                     @team/qa-sdet
+
+# DevOps, CI/CD, Infrastructure & Security (M5)
+/.github/workflows/                  @team/devops-sec
+/Dockerfile                          @team/devops-sec
+/docker-compose.yml                  @team/devops-sec
+/nginx.conf                          @team/devops-sec
+/vercel.json                         @team/devops-sec
+/.env.example                        @team/devops-sec
+/docs/SECURITY.md                    @team/devops-sec
+/docs/RUNBOOK.md                     @team/devops-sec

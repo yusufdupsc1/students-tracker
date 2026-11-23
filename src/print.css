@@ -58,7 +58,7 @@ svg {
    TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages per student
    ============================================================================ */
 
-/* Outer wrapper — exactly one sheet per page, full page width */
+/* Outer wrapper — one sheet per student, full page width, no blank leading page */
 .report-card-two-page {
   width: 100% !important;
   max-width: none !important;
@@ -67,8 +67,9 @@ svg {
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  page-break-before: always !important;
-  break-before: page !important;
+  /* break-before handled by .page-front so single-print starts at page 1 */
+  break-before: auto !important;
+  page-break-before: auto !important;
 }
 
 /* Page 1 — FRONT: Scholastic results */
@@ -87,21 +88,60 @@ svg {
   background: #ffffff !important;
 }
 
+/* Page 1 — FRONT: starts on page 1, ends exactly at page 1 */
 .page-front {
+  break-before: page !important;
+  page-break-before: page !important;
   page-break-after: always !important;
   break-after: page !important;
   page-break-inside: avoid !important;
   break-inside: avoid !important;
   border-bottom: 0 !important;
+  max-height: 291mm !important; /* A4 height minus 3mm top/bottom margins */
+  overflow-wrap: break-word !important;
 }
 
-/* Page 2 — BACK: FLN detailed skills */
+/* Page 2 — BACK: FLN detailed skills — starts on page 2, fits exactly one page */
 .page-back {
+  break-before: page !important;
+  page-break-before: page !important;
   page-break-after: auto !important;
   break-after: auto !important;
   page-break-inside: avoid !important;
   break-inside: avoid !important;
   border-top: 0 !important;
+  max-height: 291mm !important; /* A4 height minus 3mm top/bottom margins */
+  overflow-wrap: break-word !important;
+}
+
+/* Keep each subject block together on the back page so FLN detail never splits */
+.page-back > .border,
+.page-back section,
+.page-back [class*="mb-3"] {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
+/* Compact back-page tables so 3 subjects × 10 skills fit one A4 sheet */
+.page-back table {
+  font-size: clamp(8px, 1vw + 2px, 10px) !important;
+  line-height: 1.35 !important;
+  margin-bottom: 1.5mm !important;
+}
+.page-back th,
+.page-back td {
+  padding: 0.8mm 1mm !important;
+  font-size: clamp(8px, 1vw + 2px, 10px) !important;
+  line-height: 1.35 !important;
+}
+.page-back .border-b-2,
+.page-back .border-t-2 {
+  margin-bottom: 1.5mm !important;
+  margin-top: 1.5mm !important;
+}
+.page-back > div:first-child {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
 }
 
 /* Ensure report-card-two-page does not spill to 3rd+ pages */

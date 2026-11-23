@@ -79,7 +79,7 @@ function TriState({
     },
   ];
   return (
-    <div className="inline-flex rounded-xl border border-bd-green-200 overflow-hidden bg-white/60">
+    <div className="inline-flex rounded-xl border border-bd-green-200 dark:border-slate-700 overflow-hidden bg-white/60">
       {opts.map((o) => (
         <button
           key={o.v}
@@ -274,7 +274,7 @@ export default function MTRTracking() {
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
             Progress ট্র্যাকিং (MTR & FLN)
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
             জাতীয় প্রাথমিক শিক্ষাক্রম ও FLN নির্দেশিকা অনুযায়ী তিন প্রান্তিকের শিখন
             অগ্রগতি
           </p>
@@ -318,7 +318,7 @@ export default function MTRTracking() {
         </div>
 
         {/* FLN Phase Pills */}
-        <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
+        <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
           {FLN_PHASES.map((item) => (
             <button
               key={item.p}
@@ -326,8 +326,8 @@ export default function MTRTracking() {
               onClick={() => setPhase(item.p)}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all ${
                 phase === item.p
-                  ? "bg-white text-bd-green-900 shadow-sm font-bold"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-bd-green-300 shadow-sm font-bold"
+                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
               }`}
             >
               {item.label}
@@ -367,7 +367,7 @@ export default function MTRTracking() {
                     key={sk.key}
                     className="flex flex-col sm:flex-row sm:items-center sm:justify-between mt-3 gap-2 sm:gap-3"
                   >
-                    <span className="text-sm text-gray-600 font-medium">
+                    <span className="text-sm text-gray-600 dark:text-slate-400 font-medium">
                       {sk.label}
                     </span>
                     <TriState
@@ -380,7 +380,7 @@ export default function MTRTracking() {
             );
           })}
           {studentsInClass.length === 0 && (
-            <p className="text-gray-500">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
+            <p className="text-gray-500 dark:text-slate-400">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
           )}
           {showSaved && (
             <div className="no-print fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
@@ -396,10 +396,10 @@ export default function MTRTracking() {
           <h2 className="text-lg font-heading font-semibold mb-4 text-bd-green-900">
             ক্লাসভিত্তিক MTR সারসংক্ষেপ
           </h2>
-          <div className="overflow-x-auto rounded-xl border border-bd-green-100">
+          <div className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700" tabIndex={0} role="region" aria-label="ক্লাসভিত্তিক MTR সারসংক্ষেপ টেবিল">
             <table className="w-full text-left border-collapse min-w-[560px]">
               <thead>
-                <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
+                <tr className="text-sm text-bd-green-800 dark:text-bd-green-300 bg-bd-green-50/50 dark:bg-bd-green-900/20">
                   <th className="py-3 pr-4 font-semibold">ক্লাস</th>
                   <th className="py-3 pr-4 font-semibold">মোট</th>
                   <th className="py-3 pr-4 font-semibold">সক্ষম</th>
@@ -429,7 +429,7 @@ export default function MTRTracking() {
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-xs text-gray-400 font-medium">
+          <p className="mt-4 text-xs text-gray-400 dark:text-slate-400 font-medium">
             % অর্জন = সক্ষম ÷ (সক্ষম + অক্ষম) — মূল্যায়ন-বাকি শিক্ষার্থী গণনায় আসে না।
           </p>
         </div>
@@ -470,12 +470,12 @@ function OfficialForm({
   };
 }) {
   return (
-    <div className="official-print mx-auto max-w-[800px] border-2 border-bd-green-800 rounded-2xl p-6 bg-white shadow-soft-lg">
+    <div className="official-print mx-auto max-w-[800px] border-2 border-bd-green-800 dark:border-slate-700 rounded-2xl p-6 bg-white dark:bg-slate-900 shadow-soft-lg">
       <div className="text-center">
-        <div className="text-2xl font-heading font-bold text-bd-green-900">
+        <div className="text-2xl font-heading font-bold text-bd-green-900 dark:text-bd-green-300">
           {school.name}
         </div>
-        <div className="text-sm text-gray-600 font-medium">
+        <div className="text-sm text-gray-600 dark:text-slate-400 font-medium">
           {school.village}, {school.postOffice}, {school.upazila},{" "}
           {school.district}
         </div>
@@ -519,25 +519,25 @@ function OfficialForm({
                 key={row.label}
                 className="hover:bg-bd-green-50/30 transition-colors duration-150"
               >
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {i + 1}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 font-medium">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 font-medium">
                   {row.label}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {c.total}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {c.yes}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {c.no}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {c.unassessed}
                 </td>
-                <td className="border border-bd-green-200 px-3 py-2 text-center">
+                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {c.achievedPct != null ? c.achievedPct.toFixed(1) + "%" : "—"}
                 </td>
               </tr>
@@ -547,10 +547,10 @@ function OfficialForm({
       </table>
 
       <div className="mt-6 flex justify-between text-sm">
-        <div className="border-t border-gray-400 pt-2 w-1/3 text-center text-gray-600">
+        <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
           শিক্ষক
         </div>
-        <div className="border-t border-gray-400 pt-2 w-1/3 text-center text-gray-600">
+        <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
           প্রধান শিক্ষক
         </div>
       </div>

@@ -260,7 +260,7 @@ export default function FLNCommandCenter() {
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Hero Header */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-6 md:p-8 shadow-sm relative overflow-hidden">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-50 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20 opacity-60" />
         <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -273,10 +273,10 @@ export default function FLNCommandCenter() {
             <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 mb-1">
               FLN COMMAND CENTER
             </h2>
-            <h1 className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
               মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
             </h1>
-            <p className="mt-1 text-sm text-slate-500 flex flex-wrap items-center gap-2">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
               <span>
                 শিক্ষাবর্ষ{" "}
                 {toBn(school?.academicYear || new Date().getFullYear())}
@@ -287,15 +287,15 @@ export default function FLNCommandCenter() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium shadow-sm shrink-0">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-sm shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>লাইভ ডেটা • লোকাল DB</span>
             </div>
-            <div className="text-sm font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
-              <span className="text-slate-500 text-xs mr-1 font-normal">
+            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
+              <span className="text-slate-500 dark:text-slate-400 text-xs mr-1 font-normal">
                 সময়:
               </span>
-              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 inline-block w-[66px] text-center tracking-tight">
+              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center tracking-tight">
                 {bnTime}
               </span>
             </div>
@@ -551,16 +551,16 @@ export default function FLNCommandCenter() {
       >
         <button
           onClick={() => setFilterClass("all")}
-          className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
-            filterClass === "all"
-              ? "bg-bd-green-900 text-white shadow-sm font-semibold"
-              : "border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          সকল শ্রেণি
-          <span
-            className={`ml-1.5 text-xs ${filterClass === "all" ? "text-white" : "text-slate-700 font-semibold"}`}
+            className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
+              filterClass === "all"
+                ? "bg-bd-green-900 text-white shadow-sm font-semibold"
+                : "border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+            }`}
           >
+            সকল শ্রেণি
+            <span
+              className={`ml-1.5 text-xs ${filterClass === "all" ? "text-white" : "text-slate-700 dark:text-slate-300 font-semibold"}`}
+            >
             ({toBn(totalStudents)} জন)
           </span>
         </button>
@@ -571,12 +571,12 @@ export default function FLNCommandCenter() {
             className={`px-4 py-2.5 rounded-xl text-sm shrink-0 transition-all ${
               filterClass === c.id
                 ? "bg-bd-green-900 text-white shadow-sm font-semibold"
-                : "border border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50"
+                : "border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
             }`}
           >
             <span className="font-medium">{c.name}</span>
             <span
-              className={`ml-1.5 text-xs ${filterClass === c.id ? "text-white" : "text-slate-700 font-semibold"}`}
+              className={`ml-1.5 text-xs ${filterClass === c.id ? "text-white" : "text-slate-700 dark:text-slate-300 font-semibold"}`}
             >
               ({toBn(countInClass(c.id))} জন)
             </span>
@@ -585,12 +585,12 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Student Grid */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-        <div className="p-4 md:p-5 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between">
-          <h3 className="font-heading font-bold text-base text-slate-900">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div className="p-4 md:p-5 border-b border-slate-100 dark:border-b border-slate-800 flex flex-wrap gap-3 items-center justify-between">
+          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
             শিক্ষার্থী তালিকা
           </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
             {filterClass === "all"
               ? "সকল শ্রেণি"
               : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)}{" "}
@@ -600,7 +600,7 @@ export default function FLNCommandCenter() {
 
         <div className="p-4 md:p-5 space-y-4">
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400">
               ⌕
             </span>
             <input
@@ -608,7 +608,7 @@ export default function FLNCommandCenter() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="নাম বা রোল দিয়ে খুঁজুন..."
               aria-label="শিক্ষার্থী খুঁজুন"
-              className="w-full rounded-xl border border-slate-300 bg-slate-50/80 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-600 focus:border-emerald-600 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-600 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
             />
           </div>
 
@@ -626,22 +626,22 @@ export default function FLNCommandCenter() {
                     `/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`,
                   )
                 }
-                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
                 <div className="w-11 h-11 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
                   {s.name.charAt(0)}
                 </div>
-                <div className="mt-2 font-medium text-slate-900 text-xs truncate">
+                <div className="mt-2 font-medium text-slate-900 dark:text-slate-100 text-xs truncate">
                   {s.name}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-700 font-medium">
+                <div className="mt-0.5 text-xs text-slate-700 dark:text-slate-300 font-medium">
                   {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল{" "}
                   {toBn(s.roll)}
                 </div>
               </button>
             ))}
             {filteredStudents.length === 0 && (
-              <div className="col-span-full py-12 text-center text-sm text-slate-700 font-medium">
+              <div className="col-span-full py-12 text-center text-sm text-slate-700 dark:text-slate-300 font-medium">
                 {totalStudents === 0
                   ? "এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন"
                   : "কোনো শিক্ষার্থী পাওয়া যায়নি"}
@@ -660,9 +660,9 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Action Feed */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-950 flex items-center justify-center text-xs font-bold">
               !
             </span>
@@ -725,12 +725,12 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Skill-Gap Analysis */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
-        <h3 className="font-heading font-bold text-base text-slate-900 mb-3">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
+        <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 mb-3">
           স্কিল-গ্যাপ বিশ্লেষণ
         </h3>
         {weakestSkills.length === 0 ? (
-          <p className="text-sm text-slate-700 leading-relaxed font-medium">
+          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
             তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।
           </p>
         ) : (
@@ -738,12 +738,12 @@ export default function FLNCommandCenter() {
             {weakestSkills.map((w) => (
               <div key={w.name}>
                 <div className="flex items-center justify-between text-sm mb-1.5">
-                  <span className="text-slate-800 font-semibold">{w.name}</span>
-                  <span className="font-bold text-emerald-800">
+                  <span className="text-slate-800 dark:text-slate-200 font-semibold">{w.name}</span>
+                  <span className="font-bold text-emerald-800 dark:text-emerald-200">
                     {toBn(w.avg.toFixed(1))}%
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all"
                     style={{ width: `${Math.min(100, Math.max(0, w.avg))}%` }}
@@ -760,9 +760,9 @@ export default function FLNCommandCenter() {
         <button
           onClick={handleExport}
           disabled={exportBusy}
-          className="flex-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
+          className="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-50 text-slate-800 dark:text-slate-200 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
         >
-          <FileTextIcon size={16} className="text-slate-600" />
+          <FileTextIcon size={16} className="text-slate-600 dark:text-slate-400" />
           <span>
             {exportBusy
               ? "এক্সপোর্ট হচ্ছে…"
@@ -779,7 +779,7 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Footer Info */}
-      <p className="text-center text-xs text-slate-700 font-medium py-2">
+      <p className="text-center text-xs text-slate-700 dark:text-slate-300 font-medium py-2">
         ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
       </p>
     </div>

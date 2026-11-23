@@ -11,11 +11,10 @@ import type { LocalProfile, School } from "../types";
 
 const SESSION_KEY = "bejkhonda-session";
 const USERS_KEY_FALLBACK = "bejkhonda-users-fallback"; // used only if IndexedDB blocked
-const LOGIN_ATTEMPTS_KEY = "bejkhonda-login-attempts"; // email -> {count, lastAttempt, lockUntil}
 
-// Brute-force protection constants
+// Brute-force protection constants (in-memory, per normalized email)
 const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_BASE_MINUTES = 5; // doubles on each lockout
+const LOCKOUT_MS = 30 * 1000; // 30 seconds
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days absolute session max age
 
 export interface LocalAuthUser {
@@ -81,76 +80,66 @@ function nowISO() {
   return new Date().toISOString();
 }
 
-// ---------- brute-force login throttling ----------
+// ---------- brute-force login throttling (in-memory) ----------
 interface LoginAttemptRecord {
   count: number;
-  lastAttempt: string;
-  lockUntil?: string;
+  lockUntil: number;
 }
 
-function getLoginAttempts(): Record<string, LoginAttemptRecord> {
-  try {
-    const raw = localStorage.getItem(LOGIN_ATTEMPTS_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}
+const loginAttempts = new Map<string, LoginAttemptRecord>();
 
-function saveLoginAttempts(attempts: Record<string, LoginAttemptRecord>): void {
-  try {
-    localStorage.setItem(LOGIN_ATTEMPTS_KEY, JSON.stringify(attempts));
-  } catch {
-    // non-fatal: throttling is best-effort
-  }
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 export function recordFailedAttempt(email: string): {
   locked: boolean;
-  lockUntil?: string;
+  lockUntil?: number;
 } {
-  const attempts = getLoginAttempts();
-  const key = email.toLowerCase();
+  const key = normalizeEmail(email);
   const now = Date.now();
-  const rec = attempts[key] || { count: 0, lastAttempt: nowISO() };
-  rec.count += 1;
-  rec.lastAttempt = nowISO();
+  const rec = loginAttempts.get(key);
+
+  if (rec) {
+    // Lockout expired → start a fresh attempt window
+    if (rec.lockUntil && now > rec.lockUntil) {
+      rec.count = 0;
+      rec.lockUntil = 0;
+    }
+    rec.count += 1;
+  } else {
+    loginAttempts.set(key, { count: 1, lockUntil: 0 });
+    return { locked: false };
+  }
 
   if (rec.count >= MAX_FAILED_ATTEMPTS) {
-    const lockoutMinutes =
-      LOCKOUT_BASE_MINUTES *
-      Math.pow(
-        2,
-        Math.floor((rec.count - MAX_FAILED_ATTEMPTS) / MAX_FAILED_ATTEMPTS),
-      );
-    rec.lockUntil = new Date(now + lockoutMinutes * 60 * 1000).toISOString();
+    rec.lockUntil = now + LOCKOUT_MS;
   }
-  attempts[key] = rec;
-  saveLoginAttempts(attempts);
-  return { locked: !!rec.lockUntil, lockUntil: rec.lockUntil };
+  loginAttempts.set(key, rec);
+  return { locked: rec.count >= MAX_FAILED_ATTEMPTS, lockUntil: rec.lockUntil };
 }
 
 export function recordSuccessfulLogin(email: string): void {
-  const attempts = getLoginAttempts();
-  delete attempts[email.toLowerCase()];
-  saveLoginAttempts(attempts);
+  loginAttempts.delete(normalizeEmail(email));
 }
 
 export function isLockedOut(email: string): {
   locked: boolean;
-  lockUntil?: string;
+  lockUntil?: number;
 } {
-  const attempts = getLoginAttempts();
-  const rec = attempts[email.toLowerCase()];
+  const key = normalizeEmail(email);
+  const rec = loginAttempts.get(key);
   if (!rec || !rec.lockUntil) return { locked: false };
-  if (Date.now() > new Date(rec.lockUntil).getTime()) {
+  if (Date.now() > rec.lockUntil) {
     // Lockout expired — clear it
-    delete attempts[email.toLowerCase()];
-    saveLoginAttempts(attempts);
+    loginAttempts.delete(key);
     return { locked: false };
   }
   return { locked: true, lockUntil: rec.lockUntil };
+}
+
+export function resetLoginAttemptsForTesting(): void {
+  loginAttempts.clear();
 }
 
 // ---------- session validation ----------
@@ -366,10 +355,8 @@ export async function signInLocal(
   // Brute-force: reject immediately if locked out
   const lockout = isLockedOut(trimmedEmail);
   if (lockout.locked) {
-    const lockUntil = new Date(lockout.lockUntil!).getTime();
-    const mins = Math.ceil((lockUntil - Date.now()) / (60 * 1000));
     throw new Error(
-      `অনeki erfolful চেষ্টার জন্য অ্যাকাউন্ট সাময়িকভাবে বন্ধ। ${mins} মিনিটের পর চেষ্টা করুন।`,
+      "অনেকবার ভুল পাসওয়ার্ড দিয়েছেন। ৩০ সেকেন্ড পরে আবার চেষ্টা করুন।",
     );
   }
 

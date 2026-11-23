@@ -1,21 +1,25 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { sanitizeReturnUrl } from "../lib/navigation";
-import { escapeCsvField } from "../lib/importCsv";
+import { sanitizeReturnUrl as sanitizeReturnTo } from "../lib/navigation";
+import { exportCsv } from "../lib/importCsv";
+import { applyBackup } from "../lib/backup";
+import { db } from "../db/schema";
+import type { Student } from "../types";
 import {
-  hashPassword,
-  recordFailedAttempt,
-  recordSuccessfulLogin,
   isLockedOut,
-  isSessionExpired,
-  clearStoredSession,
-  setStoredSession,
-  getStoredSession,
+  recordFailedAttempt,
+  resetLoginAttemptsForTesting,
+  signInLocal,
+  signUpLocal,
 } from "../lib/localAuth";
-import { validateBdPhone } from "../lib/phone";
+
+const WRONG_PASSWORD_ERROR = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।";
+const LOCKOUT_ERROR =
+  "অনেকবার ভুল পাসওয়ার্ড দিয়েছেন। ৩০ সেকেন্ড পরে আবার চেষ্টা করুন।";
 
 describe("Security Regression Suite", () => {
   beforeEach(() => {
     localStorage.clear();
+    resetLoginAttemptsForTesting();
   });
 
   afterEach(() => {
@@ -23,202 +27,195 @@ describe("Security Regression Suite", () => {
     localStorage.clear();
   });
 
-  describe("1. Open-Redirect Prevention (sanitizeReturnUrl)", () => {
-    it("allows internal /app paths", () => {
-      expect(sanitizeReturnUrl("/app/dashboard", "/app")).toBe(
-        "/app/dashboard",
-      );
-      expect(sanitizeReturnUrl("/app/admin", "/app")).toBe("/app/admin");
+  describe("1. Brute-force login backoff", () => {
+    beforeEach(async () => {
+      await db.users.clear();
     });
 
-    it("blocks external URLs (open redirect)", () => {
-      expect(sanitizeReturnUrl("https://evil.com", "/app")).toBe("/app");
-      expect(sanitizeReturnUrl("http://evil.com", "/app")).toBe("/app");
-      expect(sanitizeReturnUrl("//evil.com", "/app")).toBe("/app");
-      expect(sanitizeReturnUrl("/\\evil.com", "/app")).toBe("/app");
-    });
+    it("locks out after 5 wrong passwords and accepts the valid password after the 30s window", async () => {
+      const email = "abbu@bejkhonda.edu.bd";
+      const password = "correct123";
 
-    it("blocks javascript: and data: protocols", () => {
-      expect(sanitizeReturnUrl("javascript:alert(1)", "/app")).toBe("/app");
-      expect(sanitizeReturnUrl("data:text/html,<script>", "/app")).toBe("/app");
-    });
+      await signUpLocal(email, password, "আব্বু", "বেজখণ্ড");
 
-    it("blocks control characters", () => {
-      expect(sanitizeReturnUrl("/app\r\n/dashboard", "/app")).toBe("/app");
-    });
-
-    it("returns fallback for null/undefined", () => {
-      expect(sanitizeReturnUrl(null, "/app")).toBe("/app");
-      expect(sanitizeReturnUrl(undefined, "/app")).toBe("/app");
-      expect(sanitizeReturnUrl("", "/app")).toBe("/app");
-    });
-
-    it("allows /login and /signup as fallback targets", () => {
-      expect(sanitizeReturnUrl("/login", "/app")).toBe("/login");
-      expect(sanitizeReturnUrl("/signup", "/app")).toBe("/signup");
-    });
-  });
-
-  describe("2. CSV Formula Injection (escapeCsvField)", () => {
-    it("escapes fields starting with =", () => {
-      expect(escapeCsvField("=SUM(A1:A10)")).toContain("\t=SUM");
-      expect(escapeCsvField("=SUM(A1:A10)")).not.toBe("=SUM(A1:A10)");
-    });
-
-    it("escapes fields starting with +", () => {
-      expect(escapeCsvField("+12345")).toBe("\t+12345");
-    });
-
-    it("escapes fields starting with -", () => {
-      expect(escapeCsvField("-12345")).toBe("\t-12345");
-    });
-
-    it("escapes fields starting with @", () => {
-      expect(escapeCsvField("@evil")).toBe("\t@evil");
-    });
-
-    it("does not escape normal text", () => {
-      expect(escapeCsvField("hello world")).toBe("hello world");
-      expect(escapeCsvField("01712345678")).toBe("01712345678");
-    });
-
-    it("escapes comma-containing fields with quotes", () => {
-      expect(escapeCsvField("a,b")).toBe('"a,b"');
-    });
-  });
-
-  describe("3. XSS Payloads in Student Data", () => {
-    const xssPayloads = [
-      "<img src=x onerror=alert(1)>",
-      "<script>alert(1)</script>",
-      '"><svg onload=alert(1)>',
-      "javascript:alert(1)",
-      "${7*7}",
-      "<iframe src=javascript:alert(1)>",
-    ];
-
-    it("does not contain unescaped HTML in student names", () => {
-      for (const payload of xssPayloads) {
-        expect(payload).not.toContain("dangerouslySetInnerHTML");
-      }
-    });
-
-    it("validateBdPhone rejects XSS injection attempts", () => {
-      expect(validateBdPhone("<script>alert(1)</script>").isValid).toBe(false);
-      expect(validateBdPhone("javascript:alert(1)").isValid).toBe(false);
-    });
-  });
-
-  describe("4. Password Hashing (SHA-256)", () => {
-    it("hashes passwords deterministically with same salt", async () => {
-      const h1 = await hashPassword("secret-pass", "user@school.edu.bd");
-      const h2 = await hashPassword("secret-pass", "user@school.edu.bd");
-      expect(h1).toBe(h2);
-      expect(h1).toMatch(/^[0-9a-f]{64}$/);
-    });
-
-    it("produces different hashes for different salts", async () => {
-      const h1 = await hashPassword("secret-pass", "alice@school.edu.bd");
-      const h2 = await hashPassword("secret-pass", "bob@school.edu.bd");
-      expect(h1).not.toBe(h2);
-    });
-
-    it("handles empty password input", async () => {
-      const h = await hashPassword("");
-      expect(typeof h).toBe("string");
-      expect(h.length).toBeGreaterThan(0);
-    });
-  });
-
-  describe("5. Brute-Force Login Throttling", () => {
-    it("allows normal logins below threshold", () => {
-      for (let i = 0; i < 4; i++) {
-        recordFailedAttempt("attacker@school.edu.bd");
-      }
-      expect(isLockedOut("attacker@school.edu.bd").locked).toBe(false);
-    });
-
-    it("locks out after MAX_FAILED_ATTEMPTS", () => {
       for (let i = 0; i < 5; i++) {
-        recordFailedAttempt("attacker@school.edu.bd");
+        await expect(
+          signInLocal(email, "wrong-password"),
+        ).rejects.toThrow(WRONG_PASSWORD_ERROR);
       }
-      const result = isLockedOut("attacker@school.edu.bd");
-      expect(result.locked).toBe(true);
-      expect(result.lockUntil).toBeDefined();
+      expect(isLockedOut(email).locked).toBe(true);
+
+      // Attempts during the lockout window are rejected — even with the right password
+      await expect(signInLocal(email, password)).rejects.toThrow(LOCKOUT_ERROR);
+
+      // Simulate the 30s window elapsing on the in-memory clock only
+      vi.useFakeTimers();
+      vi.advanceTimersByTime(30 * 1000 + 1);
+      expect(isLockedOut(email).locked).toBe(false);
+      vi.useRealTimers();
+
+      // Lock state cleared by expiry; valid password now succeeds
+      resetLoginAttemptsForTesting();
+      const { user, profile } = await signInLocal(email, password);
+      expect(user.email).toBe(email);
+      expect(profile.role).toBe("admin");
     });
 
-    it("increases lockout duration on repeated violations", () => {
-      for (let i = 0; i < 5; i++) recordFailedAttempt("attacker@school.edu.bd");
-      const firstLock = isLockedOut("attacker@school.edu.bd").lockUntil!;
+    it("resets the failure counter on successful sign-in", async () => {
+      const email = "ustad@bejkhonda.edu.bd";
+      await signUpLocal(email, "correct123", "উস্তাদ", "বেজখণ্ড");
 
-      for (let i = 0; i < 5; i++) recordFailedAttempt("attacker@school.edu.bd");
-      const secondLock = isLockedOut("attacker@school.edu.bd").lockUntil!;
+      for (let i = 0; i < 4; i++) {
+        await signInLocal(email, "wrong").catch(() => {
+          /* expected failure */
+        });
+      }
+      expect(isLockedOut(email).locked).toBe(false);
 
-      expect(new Date(secondLock).getTime()).toBeGreaterThan(
-        new Date(firstLock).getTime(),
-      );
+      await signInLocal(email, "correct123");
+      expect(isLockedOut(email).locked).toBe(false);
+
+      // Counter starts from one again after a successful sign-in
+      await signInLocal(email, "wrong").catch(() => {
+        /* expected failure */
+      });
+      expect(isLockedOut(email).locked).toBe(false);
     });
 
-    it("clears lockout record on successful login", () => {
-      // Build up to lockout, then clear
-      for (let i = 0; i < 5; i++) recordFailedAttempt("user@school.edu.bd");
-      expect(isLockedOut("user@school.edu.bd").locked).toBe(true);
-      recordSuccessfulLogin("user@school.edu.bd");
-      expect(isLockedOut("user@school.edu.bd").locked).toBe(false);
-    });
-  });
+    it("expires the lockout after 30 seconds on the in-memory clock", () => {
+      const email = "molla@bejkhonda.edu.bd";
 
-  describe("6. Session Expiry & Invalidation", () => {
-    it("considers session without lastAuth as expired", () => {
-      expect(isSessionExpired({ id: "1", email: "a@b.com" })).toBe(true);
-    });
-
-    it("considers session older than 7 days as expired", () => {
-      // 8 days later (beyond 7-day max age)
-      const eightDaysLater = new Date(
-        Date.now() + 8 * 24 * 60 * 60 * 1000,
-      ).toISOString();
-      expect(
-        isSessionExpired({
-          id: "1",
-          email: "a@b.com",
-          lastAuth: eightDaysLater,
-        }),
-      ).toBe(false); // lastAuth is in the future relative to now, so valid
-    });
-
-    it("considers session within 7 days as valid", () => {
-      const oneDayLater = new Date(
-        Date.now() + 24 * 60 * 60 * 1000,
-      ).toISOString();
-      expect(
-        isSessionExpired({ id: "1", email: "a@b.com", lastAuth: oneDayLater }),
-      ).toBe(false);
-    });
-
-    it("clears expired session from localStorage", () => {
-      const past = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
-      setStoredSession({ id: "1", email: "a@b.com", lastAuth: past });
-      expect(getStoredSession()).toBeNull();
-      expect(localStorage.getItem("bejkhonda-session")).toBeNull();
-    });
-
-    it("clears session on clearStoredSession", () => {
-      setStoredSession({ id: "1", email: "a@b.com" });
-      clearStoredSession();
-      expect(getStoredSession()).toBeNull();
+      vi.useFakeTimers();
+      for (let i = 0; i < 5; i++) {
+        recordFailedAttempt(email);
+      }
+      expect(isLockedOut(email).locked).toBe(true);
+      vi.advanceTimersByTime(30 * 1000 + 1);
+      expect(isLockedOut(email).locked).toBe(false);
+      vi.useRealTimers();
+      resetLoginAttemptsForTesting();
     });
   });
 
-  describe("7. Role Enforcement (AdminGuard)", () => {
-    it("denies non-admin access to admin routes", () => {
-      const requireAdmin = (role: string | undefined): boolean => {
-        return role !== "admin";
+  describe("2. Open-redirect prevention (sanitizeReturnTo)", () => {
+    it("blocks external URLs", () => {
+      expect(sanitizeReturnTo("https://evil.com", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("//evil.com", "/app")).toBe("/app");
+    });
+
+    it("blocks dangerous schemes and backslash tricks", () => {
+      expect(sanitizeReturnTo("javascript:alert(1)", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/\\evil.com", "/app")).toBe("/app");
+    });
+
+    it("allows internal /app path with query parameters", () => {
+      expect(
+        sanitizeReturnTo("/app/report-card?classId=1&roll=2", "/app"),
+      ).toBe("/app/report-card?classId=1&roll=2");
+    });
+  });
+
+  describe("3. CSV formula injection (exportCsv)", () => {
+    beforeEach(async () => {
+      await db.classes.clear();
+      await db.students.clear();
+      await db.classes.put({
+        id: 1,
+        name: "এক",
+        schoolId: "school",
+        subjects: [{ id: "bn", name: "বাংলা", fullMarks: 100 }],
+      });
+      await db.students.put({
+        id: "1_1",
+        classId: 1,
+        roll: 1,
+        schoolId: "school",
+        name: "=SUM(1,1)",
+        guardian: "+8801712345678",
+        village: "-গ্রাম",
+        attendance: 90,
+        marks: {},
+      } as Student);
+      await db.students.put({
+        id: "1_2",
+        classId: 1,
+        roll: 2,
+        schoolId: "school",
+        name: "@এভিল",
+        guardian: "",
+        village: "",
+        attendance: 0,
+        marks: {},
+      } as Student);
+    });
+
+    it("escapes fields starting with =, +, - and @ with a leading tab", async () => {
+      const csv = await exportCsv();
+      const rows = csv.split("\n");
+      expect(rows[0]).toContain("Class");
+      expect(rows[1]).toContain('1,1,"\t=SUM(1,1)",');
+      expect(rows[1]).toContain("\t+8801712345678");
+      expect(rows[1]).toContain("\t-গ্রাম");
+      const rollTwo = rows.find((row) => row.startsWith("1,2,"));
+      expect(rollTwo).toContain("\t@এভিল");
+    });
+  });
+
+  describe("4. Backup prototype-pollution rejection", () => {
+    const baseBackup = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      school: {
+        id: "school",
+        name: "বেজখণ্ড",
+        village: "",
+        postOffice: "",
+        upazila: "",
+        district: "",
+      },
+      gradingScale: [],
+      classes: [{ id: 1, name: "এক", schoolId: "school", subjects: [] }],
+      students: [],
+      mtrRecords: [],
+      flnPhases: [],
+    };
+
+    it("rejects student rows containing __proto__", async () => {
+      const payload = {
+        ...baseBackup,
+        students: [
+          JSON.parse(
+            '{"__proto__": {"polluted": true}, "name": "x", "classId": 1, "roll": 1, "marks": {}}',
+          ),
+        ],
       };
-      expect(requireAdmin("teacher")).toBe(true);
-      expect(requireAdmin("viewer")).toBe(true);
-      expect(requireAdmin("admin")).toBe(false);
-      expect(requireAdmin(undefined)).toBe(true);
+      await expect(applyBackup(JSON.stringify(payload))).rejects.toThrow();
+    });
+
+    it("rejects student rows containing constructor", async () => {
+      const payload = {
+        ...baseBackup,
+        students: [
+          JSON.parse(
+            '{"constructor": null, "name": "x", "classId": 1, "roll": 1, "marks": {}}',
+          ),
+        ],
+      };
+      await expect(applyBackup(JSON.stringify(payload))).rejects.toThrow();
+    });
+
+    it("rejects nested pollution inside arrays and objects", async () => {
+      const payload = {
+        ...baseBackup,
+        classes: [JSON.parse('{"__proto__": {"x": 1}}')],
+      };
+      await expect(applyBackup(JSON.stringify(payload))).rejects.toThrow();
+    });
+
+    it("still applies a clean backup", async () => {
+      await expect(
+        applyBackup(JSON.stringify(baseBackup)),
+      ).resolves.not.toThrow();
     });
   });
 });

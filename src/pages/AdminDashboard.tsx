@@ -43,13 +43,6 @@ export default function AdminDashboard() {
 
   const isAdmin = profile?.role === "admin";
 
-  // Redirect non-admin users away
-  useEffect(() => {
-    if (isAdmin === false) {
-      navigate("/app", { replace: true });
-    }
-  }, [isAdmin, navigate]);
-
   useEffect(() => {
     if (message) {
       const t = setTimeout(() => setMessage(null), 4000);
@@ -106,7 +99,25 @@ export default function AdminDashboard() {
   const adminCount = userStats.admins;
 
   if (!isAdmin) {
-    return null;
+    return (
+      <div
+        className="glass-card rounded-2xl border border-rose-100 bg-rose-50 p-6 sm:p-10 text-center shadow-sm"
+        role="alert"
+      >
+        <h2 className="font-heading font-bold text-rose-900 text-lg sm:text-xl mb-2">
+          অ্যাক্সেস নেই
+        </h2>
+        <p className="text-rose-700 mb-6">
+          শুধুমাত্র অ্যাডমিন এই পৃষ্ঠাটি ব্যবহার করতে পারবেন।
+        </p>
+        <button
+          onClick={() => navigate("/app")}
+          className="px-4 py-2 rounded-xl bg-rose-800 text-white text-sm font-semibold hover:bg-rose-900 transition-colors"
+        >
+          ড্যাশবোর্ডে ফেরতে যান
+        </button>
+      </div>
+    );
   }
 
   return (

@@ -120,6 +120,21 @@ export async function downloadBackup(): Promise<string> {
   return json;
 }
 
+/** Keys that would enable prototype pollution if restored from a backup file. */
+const POLLUTED_KEYS = ["__proto__", "constructor"];
+
+/** Recursively scan a parsed JSON value for prototype-pollution keys. */
+function containsPollutedKeys(value: unknown): boolean {
+  if (value === null || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some(containsPollutedKeys);
+  const obj = value as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (POLLUTED_KEYS.includes(key)) return true;
+    if (containsPollutedKeys(obj[key])) return true;
+  }
+  return false;
+}
+
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
   let parsed: unknown;
@@ -127,6 +142,11 @@ export async function applyBackup(json: string): Promise<void> {
     parsed = JSON.parse(json);
   } catch {
     throw new Error("ব্যাকআপ ফাইল সঠিক JSON নয়");
+  }
+  // Reject prototype-pollution keys (__proto__, constructor) at any depth so
+  // a malicious backup cannot poison objects restored into the app.
+  if (containsPollutedKeys(parsed)) {
+    throw new Error("ব্যাকআপে নিরাপদবিরোধী কী পাওয়া গেছে।");
   }
   const data = parsed as Backup;
   const school = data.school;

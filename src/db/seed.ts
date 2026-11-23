@@ -107,7 +107,14 @@ export const DEFAULT_SCHOOL: School = {
  */
 export async function seedDatabase(): Promise<boolean> {
   const existing = await db.classes.count();
-  if (existing >= 3) {
+  const studentCount = await db.students.count();
+
+  // Detect v3/v4 corruption: schoolId was the primary key, collapsing each
+  // table to a single row. If classes or students collapsed to 1 row, heal.
+  const isCorrupted =
+    existing === 1 || studentCount === 1 || existing === 0;
+
+  if (existing >= 3 && !isCorrupted) {
     await ensureAdminUser();
     return false;
   }
@@ -115,6 +122,15 @@ export async function seedDatabase(): Promise<boolean> {
   let preserveSchool: School | undefined;
   if (existing > 0) {
     preserveSchool = await db.school.get("school");
+    if (isCorrupted) {
+      console.log(
+        "[Seed] v3/v4 corruption detected (classes=" +
+          existing +
+          ", students=" +
+          studentCount +
+          ") — clearing and reseeding",
+      );
+    }
     await db.transaction(
       "rw",
       db.gradingScale,

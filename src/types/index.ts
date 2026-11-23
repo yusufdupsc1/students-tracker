@@ -11,6 +11,12 @@ export interface LocalProfile {
   updated_at: string;
 }
 
+/** Lightweight auth user returned by useAuth() — id + email only. */
+export interface LocalAuthUser {
+  id: string;
+  email: string;
+}
+
 export interface GradingScaleRow {
   schoolId?: string;
   minPercent: number;

@@ -6,6 +6,7 @@ import type {
   Student,
   MTRRecord,
   FLNPhaseRecord,
+  LocalProfile,
 } from "../types";
 
 export interface Snapshot {
@@ -44,6 +45,7 @@ export class AppDB extends Dexie {
   snapshots!: Table<Snapshot, number>;
   users!: Table<LocalUser, string>;
   flnPhases!: Table<FLNPhaseRecord, string>;
+  localProfiles!: Table<LocalProfile, number>;
 
   constructor() {
     super("bejkhonda-school");
@@ -114,6 +116,17 @@ export class AppDB extends Dexie {
       snapshots: "++id, schoolId, createdAt",
       users: "id, &email, schoolId",
       flnPhases: "id, schoolId, classId, studentId, phase, subject",
+    });
+    // v7: Local profiles store for teacher/admin profiles (multi-role auth).
+    this.version(7).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      localProfiles: "++id, &email, schoolId",
     });
   }
 }

@@ -174,7 +174,7 @@ function makeKeyEvent(key: string, shiftKey = false): React.KeyboardEvent<HTMLIn
     isDefaultPrevented: () => false,
     isPropagationStopped: () => false,
     isImmediatePropagationStopped: () => false,
-    nativeEvent: new KeyboardEvent("keydown", { key, shiftKey }) as any,
+    nativeEvent: new KeyboardEvent("keydown", { key, shiftKey }),
   } as unknown as React.KeyboardEvent<HTMLInputElement>;
 }
 

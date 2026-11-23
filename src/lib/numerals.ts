@@ -1,59 +1,68 @@
 // Bidirectional Bengali/English numeral conversion.
 // Bengali digits: ০১২৩৪৫৬৭৮৯ (U+09E6–U+09EF)
-// Also handles Arabic-Indic digits: ٠١٢٣٤٥٦٧٨٩ (U+0660–U+0669) and Extended Arabic-Indic: ۰۱۲۳۴۵۶۷۸۹ (U+06F0–U+06F9)
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-const ARABIC_INDIC = "٠١٢٣৪٥٦٧٨٩";
-const EXT_ARABIC_INDIC = "۰۱۲۳۴۵۶۷۸۹";
 
-function buildDigitMap(digits: string): Map<string, string> {
-  const map = new Map<string, string>();
-  for (let i = 0; i < 10; i++) {
-    map.set(digits[i], String(i));
+const BN_TO_EN: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  for (let i = 0; i < 10; i += 1) {
+    map[BN_DIGITS[i]] = String(i);
   }
   return map;
-}
+})();
 
-const BN_TO_EN_MAP = buildDigitMap(BN_DIGITS);
-const ARABIC_TO_EN_MAP = buildDigitMap(ARABIC_INDIC);
-const EXT_ARABIC_TO_EN_MAP = buildDigitMap(EXT_ARABIC_INDIC);
-
-const EN_TO_BN_MAP = new Map<string, string>();
-for (let i = 0; i < 10; i++) {
-  EN_TO_BN_MAP.set(String(i), BN_DIGITS[i]);
+/**
+ * Converts ASCII digits `0-9` to Bengali digits `০-৯`.
+ * Returns `""` for `null`/`undefined`.
+ */
+export function toBnDigits(input: string | number | null | undefined): string {
+  if (input === null || input === undefined) {
+    return "";
+  }
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 }
 
 /**
- * Parse a string that may contain Bengali (or Arabic-Indic) digits into a number.
- * Whitespace and decimal points are preserved. Returns NaN if no digits found.
- *
- * Examples:
- *   parseLocalizedNumber("৪৫") === 45
- *   parseLocalizedNumber("৪৫.৫") === 45.5
- *   parseLocalizedNumber(" roll ১২ ") === 12
- *   parseLocalizedNumber("abc") === NaN
+ * Converts Bengali digits `০-৯` to ASCII digits `0-9` and trims whitespace.
  */
-export function parseLocalizedNumber(input: string): number {
-  const normalized = String(input)
-    .replace(/[০-৯]/g, (d) => BN_TO_EN_MAP.get(d)!)
-    .replace(/[٠-٩]/g, (d) => ARABIC_TO_EN_MAP.get(d)!)
-    .replace(/[۰-۹]/g, (d) => EXT_ARABIC_TO_EN_MAP.get(d)!);
-  const trimmed = normalized.trim();
-  if (trimmed === "") return NaN;
-  // Extract the first numeric token from the string (handles mixed text like " roll ১২ ")
-  const match = trimmed.match(/-?\d+\.?\d*/);
-  if (!match) return NaN;
-  const n = Number(match[0]);
-  return Number.isFinite(n) ? n : NaN;
+export function toEnDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]).trim();
+}
+
+/**
+ * String-only overload used by existing callers: returns a plain number
+ * (NaN when no valid number can be parsed).
+ */
+export function parseLocalizedNumber(input: string): number;
+/**
+ * Parses a localized number string (English or Bengali digits, optional
+ * leading minus, optional decimal point) into a finite JS number.
+ * Returns `null` for null/undefined/empty/whitespace/non-finite/garbage input.
+ */
+export function parseLocalizedNumber(
+  raw: string | number | null | undefined,
+): number | null;
+export function parseLocalizedNumber(
+  raw: string | number | null | undefined,
+): number | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const text = typeof raw === "number" ? String(raw) : String(raw).trim();
+  if (text === "") {
+    return null;
+  }
+  const normalized = text.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]);
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) {
+    return null;
+  }
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
 }
 
 /**
  * Format a number (or numeric string) using Bengali digits.
  * Non-digit characters (e.g. ".", "-") are left untouched.
- *
- * Examples:
- *   toBn(45) === "৪৫"
- *   toBn("45.5") === "৪৫.৫"
  */
 export function toBn(n: number | string): string {
   return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
@@ -64,7 +73,7 @@ export function toBn(n: number | string): string {
  * Non-digit characters are left untouched.
  */
 export function bnToEn(input: string): string {
-  return String(input).replace(/[০-৯]/g, (d) => BN_TO_EN_MAP.get(d)!);
+  return String(input).replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]);
 }
 
 /**

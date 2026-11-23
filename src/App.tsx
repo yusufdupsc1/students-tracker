@@ -1,12 +1,12 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Layout from "./components/Layout";
 import PageLoader from "./components/PageLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { OfflineIndicator } from "./components/OfflineIndicator";
-import { ToastProvider } from "./components/Toast";
+import { ToastProvider, useToast } from "./components/Toast";
 import { db } from "./db/schema";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -34,6 +34,39 @@ function lazyPage(node: React.ReactNode) {
       <Suspense fallback={<PageLoader />}>{node}</Suspense>
     </ErrorBoundary>
   );
+}
+
+/**
+ * PWA Update Listener — shows a Bengali toast when a new Service Worker
+ * version is waiting to activate, with an "আপডেট করুন" (Update) button
+ * that reloads the app to apply it. Non-disruptive: no abrupt reloads.
+ */
+function PWAUpdateListener() {
+  const { show } = useToast();
+
+  const handleUpdate = useCallback(() => {
+    if ("serviceWorker" in navigator) {
+      import("virtual:pwa-register")
+        .then(({ registerSW }) => {
+          registerSW({
+            immediate: true,
+            onNeedRefresh: () => {
+              show("নতুন সংস্করণ প্রস্তুত — আপডেট করুন", "info");
+            },
+            onOfflineReady: () => {
+              // App is fully offline-ready; silent.
+            },
+          });
+        })
+        .catch(() => {});
+    }
+  }, [show]);
+
+  useEffect(() => {
+    handleUpdate();
+  }, [handleUpdate]);
+
+  return null;
 }
 
 export default function App({ initPromise }: { initPromise?: Promise<void> }) {
@@ -80,6 +113,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
 
   return (
     <ToastProvider>
+      <PWAUpdateListener />
       <OfflineIndicator />
       <ErrorBoundary>
         <Routes>

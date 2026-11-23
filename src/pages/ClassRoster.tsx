@@ -126,12 +126,18 @@ export default function ClassRoster() {
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
+  const programmaticUrl = useRef(false);
 
   useEffect(() => {
+    programmaticUrl.current = true;
     setParams({ classId: String(classId), term }, { replace: true });
   }, [classId, term, setParams]);
 
   useEffect(() => {
+    if (programmaticUrl.current) {
+      programmaticUrl.current = false;
+      return;
+    }
     const nextClass = Number(params.get("classId") || params.get("class"));
     if (nextClass && nextClass !== classId) {
       setClassId(nextClass);
@@ -695,9 +701,15 @@ export default function ClassRoster() {
             to={`/app/report-card?classId=${classId}&term=${term}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 shadow-xs transition-all"
           >
-            <ReportCardIcon size={14} className="text-bd-green-800 dark:text-bd-green-400" />
+            <ReportCardIcon
+              size={14}
+              className="text-bd-green-800 dark:text-bd-green-400"
+            />
             <span>সনদপত্র প্রিন্ট দেখুন</span>
-            <ArrowRightIcon size={12} className="text-slate-600 dark:text-slate-400" />
+            <ArrowRightIcon
+              size={12}
+              className="text-slate-600 dark:text-slate-400"
+            />
           </Link>
         </div>
       </div>
@@ -735,22 +747,22 @@ export default function ClassRoster() {
               setCellEdits({});
               setRowSaveStatus({});
             }}
-              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                term === t.k
-                  ? "bg-bd-green-800 text-white shadow-xs"
-                  : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/50"
-              }`}
+            className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              term === t.k
+                ? "bg-bd-green-800 text-white shadow-xs"
+                : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/50"
+            }`}
           >
-              {t.isAnnual && (
-                <ProgressIcon
-                  size={13}
-                  className={
-                    term === t.k
-                      ? "text-emerald-300"
-                      : "text-emerald-700 dark:text-emerald-300"
-                  }
-                />
-              )}
+            {t.isAnnual && (
+              <ProgressIcon
+                size={13}
+                className={
+                  term === t.k
+                    ? "text-emerald-300"
+                    : "text-emerald-700 dark:text-emerald-300"
+                }
+              />
+            )}
             <span>{t.label}</span>
           </button>
         ))}
@@ -827,7 +839,7 @@ export default function ClassRoster() {
             </button>
           )}
           {anyDirty && (
-                      <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
               <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
             </span>
           )}
@@ -1074,8 +1086,8 @@ export default function ClassRoster() {
                               <div
                                 className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-[9px] whitespace-nowrap ${
                                   validation.severity === "error"
-                                ? "text-rose-600 dark:text-rose-400"
-                                : "text-amber-600 dark:text-amber-400"
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : "text-amber-600 dark:text-amber-400"
                                 }`}
                                 role="alert"
                               >
@@ -1140,15 +1152,15 @@ export default function ClassRoster() {
                         )}
                       </td>
                       <td className="no-print px-3 py-2 text-right whitespace-nowrap">
-                          <button
-                            onClick={() => openEdit(s)}
-                            className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
+                        <button
+                          onClick={() => openEdit(s)}
+                          className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
                         >
                           সম্পাদনা
                         </button>
-                          <button
-                            onClick={() => handleDelete(s)}
-                            className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200"
+                        <button
+                          onClick={() => handleDelete(s)}
+                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200"
                         >
                           মুছুন
                         </button>
@@ -1234,7 +1246,10 @@ export default function ClassRoster() {
 
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
                     <span>
-                      মোট:                       <span className="text-bd-green-700 dark:text-bd-green-400">{total}</span>
+                      মোট:{" "}
+                      <span className="text-bd-green-700 dark:text-bd-green-400">
+                        {total}
+                      </span>
                     </span>
                     <span>
                       গড়:{" "}
@@ -1249,7 +1264,10 @@ export default function ClassRoster() {
                       </span>
                     </span>
                     <span>
-                      গ্রেড: <span className="text-bd-green-700 dark:text-bd-green-400">{grade}</span>
+                      গ্রেড:{" "}
+                      <span className="text-bd-green-700 dark:text-bd-green-400">
+                        {grade}
+                      </span>
                     </span>
                   </div>
 

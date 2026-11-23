@@ -83,6 +83,18 @@ export const DEFAULT_CLASSES: ClassConfig[] = [
   },
   {
     schoolId: "school",
+    id: 3,
+    name: "তৃতীয়",
+    subjects: subjects(SUBJECTS_3, 50),
+  },
+  {
+    schoolId: "school",
+    id: 4,
+    name: "চতুর্থ",
+    subjects: subjects(SUBJECTS_3, 50),
+  },
+  {
+    schoolId: "school",
     id: 5,
     name: "পঞ্চম",
     subjects: subjects(SUBJECTS_6, 70),

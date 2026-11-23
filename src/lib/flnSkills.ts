@@ -83,5 +83,7 @@ export const PHASE_LABELS: Record<FLNPhase, string> = {
 export const CLASS_NAMES_FLN: Record<number, string> = {
   1: "প্রথম",
   2: "দ্বিতীয়",
+  3: "তৃতীয়",
+  4: "চতুর্থ",
   5: "পঞ্চম",
 };

@@ -23,7 +23,7 @@ describe("seedDatabase", () => {
     // collapsed to a single row and the whole app showed 1 class / 1 student.
     const seeded = await seedDatabase();
     expect(seeded).toBe(true);
-    expect(await db.classes.count()).toBe(3);
+    expect(await db.classes.count()).toBe(5);
     expect(await db.students.count()).toBe(0);
     expect(await db.gradingScale.count()).toBe(7);
     expect(await db.users.count()).toBe(1);
@@ -59,7 +59,7 @@ describe("seedDatabase", () => {
 
     const seeded = await seedDatabase();
     expect(seeded).toBe(true);
-    expect(await db.classes.count()).toBe(3);
+    expect(await db.classes.count()).toBe(5);
     expect(await db.students.count()).toBe(0);
     // The teacher's school name must survive the heal, not be reset to default.
     expect((await db.school.get("school"))?.name).toBe("My Real School");

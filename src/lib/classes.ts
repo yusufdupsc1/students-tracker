@@ -1,12 +1,14 @@
-// Shared class definitions — classes 1, 2, 5 only (primary school)
+// Shared class definitions — classes 1 to 5 (primary school)
 // Used across Roster, ReportCard, MTR, QR, Import, etc.
 // Data entry works independently of import: manual entry via ClassRoster modal uses active subjects per class.
 
-export const CLASS_LIST = [1, 2, 5] as const;
+export const CLASS_LIST = [1, 2, 3, 4, 5] as const;
 
 export const CLASS_NAMES: Record<number, string> = {
   1: "প্রথম",
   2: "দ্বিতীয়",
+  3: "তৃতীয়",
+  4: "চতুর্থ",
   5: "পঞ্চম",
 };
 

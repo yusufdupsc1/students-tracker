@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 
-async function loginAsUser(page: Page, email = 'teacher@school.edu.bd', password = 'secret123') {
+async function loginAsUser(page: Page, email = 'admin', password = '19191919') {
   // Sign up first if needed, then log in
   await page.goto('/signup')
   await page.getByLabel('ইমেইল').fill(email)
-  await page.getByLabel('পাসওয়ার্ড').fill(password)
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password)
   await page.getByLabel('পূরণ নাম').fill('শিক্ষক')
   await page.getByLabel('स्कूलের নাম').fill('বেজখণ্ড স্কুল')
   await page.getByRole('button', { name: /সাইন আপ করুন/ }).click()
@@ -24,8 +24,8 @@ test.describe('Navigation, Deep Links & Security', () => {
 
     // 3. Sign in
     await expect(page.getByRole('heading', { name: 'স্বাগতম' })).toBeVisible()
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 4. Expect browser to return to the exact requested report card URL
@@ -37,7 +37,7 @@ test.describe('Navigation, Deep Links & Security', () => {
     // 5. Verify the report card renders for Class 3, Roll 5, and Term 2
     await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('দ্বিতীয় প্রান্তিক মূল্যায়ন')).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মোছা: মাছতুরা')).toBeVisible()
+    await expect(page.locator('.report-card').getByText('মোছা: মাছতুরা', { exact: true })).toBeVisible()
     await expect(page.locator('.report-card').getByText('রোল নম্বর').locator('..').getByText('5')).toBeVisible()
   })
 
@@ -47,8 +47,8 @@ test.describe('Navigation, Deep Links & Security', () => {
     await expect(page).toHaveURL(/\/login\?returnTo=/)
 
     // 2. Sign in
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 3. Settle on report card with classId=1, term=annual
@@ -57,14 +57,14 @@ test.describe('Navigation, Deep Links & Security', () => {
     expect(page.url()).toContain('term=annual')
     await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
     await expect(page.getByText(/বার্ষিক সমন্বিত/)).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মেঘনা')).toBeVisible()
+    await expect(page.locator('.report-card').getByText('মেঘনা', { exact: true })).toBeVisible()
   })
 
   test('rejects external open redirect injection attempts', async ({ page }) => {
     // 1. Attempt https: open redirect injection
     await page.goto('/login?returnTo=https://evil.com/phish')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('evil.com')
@@ -73,8 +73,8 @@ test.describe('Navigation, Deep Links & Security', () => {
     await page.goto('/login?returnTo=//attacker.com/steal')
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=//attacker.com/steal')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('attacker.com')
@@ -82,16 +82,16 @@ test.describe('Navigation, Deep Links & Security', () => {
     // 3. Attempt javascript: URI injection
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=javascript:alert(document.domain)')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
   })
 
   test('student search links directly to exact student report card', async ({ page }) => {
     await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
@@ -112,15 +112,15 @@ test.describe('Navigation, Deep Links & Security', () => {
     // Should arrive directly on report card for that student
     await expect(page).toHaveURL(/\/app\/report-card\?classId=1&studentId=1_1/)
     await expect(page.locator('.report-card').first()).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মেঘনা')).toBeVisible()
+    await expect(page.locator('.report-card').getByText('মেঘনা', { exact: true })).toBeVisible()
   })
 
   test('mobile bottom navigation More sheet opens, is keyboard accessible, and closes on Escape', async ({ page }) => {
     // Set mobile viewport
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
@@ -129,7 +129,7 @@ test.describe('Navigation, Deep Links & Security', () => {
     await expect(bottomNav).toBeVisible()
 
     // Click "আরও" (More) button
-    const moreBtn = bottomNav.getByRole('button', { name: 'আরও টুলস খুলুন' })
+    const moreBtn = bottomNav.getByRole('button', { name: /আরও/ })
     await expect(moreBtn).toBeVisible()
     await moreBtn.click()
 
@@ -155,8 +155,8 @@ test.describe('Navigation, Deep Links & Security', () => {
 
   test('unknown routes display useful 404 recovery screen without dead ends', async ({ page }) => {
     await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 
@@ -183,8 +183,8 @@ test.describe('Navigation, Deep Links & Security', () => {
     page.on('pageerror', (err) => consoleErrors.push(String(err)))
 
     await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-    await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 

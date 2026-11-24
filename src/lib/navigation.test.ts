@@ -65,14 +65,41 @@ describe("sanitizeReturnUrl", () => {
     expect(sanitizeReturnUrl("   ")).toBe("/app");
     expect(sanitizeReturnUrl("/app\n/evil")).toBe("/app");
     expect(sanitizeReturnUrl("/app\r\nevil")).toBe("/app");
+    expect(sanitizeReturnUrl("/login")).toBe("/login");
+    expect(sanitizeReturnUrl("/signup")).toBe("/signup");
+  });
+
+  it("handles URL constructor failures or host mismatch gracefully", () => {
+    // Test catch block by passing target that causes URL constructor to throw
+    const originalURL = globalThis.URL;
+    // @ts-expect-error test mock
+    globalThis.URL = class MockURL {
+      constructor() {
+        throw new Error("Invalid URL");
+      }
+    };
+    expect(sanitizeReturnUrl("/app/test")).toBe("/app");
+    globalThis.URL = originalURL;
   });
 });
 
 describe("getAppRouteTitle", () => {
   it("returns appropriate Bengali labels for routes", () => {
     expect(getAppRouteTitle("/app")).toBe("ড্যাশবোর্ড (FLN ককপিট)");
+    expect(getAppRouteTitle("/app/fln")).toBe("ড্যাশবোর্ড (FLN ককপিট)");
+    expect(getAppRouteTitle("/app/dashboard")).toBe("অ্যাকাডেমিক ড্যাশবোর্ড");
     expect(getAppRouteTitle("/app/report-card")).toBe("ফলাফল কার্ড");
     expect(getAppRouteTitle("/app/roster")).toBe("শ্রেণি তালিকা");
+    expect(getAppRouteTitle("/app/mtr")).toBe("FLN ও MTR ট্র্যাকিং");
+    expect(getAppRouteTitle("/app/data-entry")).toBe("ডেটা এন্ট্রি ককপিট");
+    expect(getAppRouteTitle("/app/skill-gap")).toBe("স্কিল-গ্যাপ হিটম্যাপ");
+    expect(getAppRouteTitle("/app/search")).toBe("শিক্ষার্থী অনুসন্ধান");
+    expect(getAppRouteTitle("/app/import")).toBe("ইমপোর্ট ও ব্যাকআপ");
+    expect(getAppRouteTitle("/app/settings")).toBe("সিস্টেম সেটিংস");
+    expect(getAppRouteTitle("/app/qr-ids")).toBe("ডিজিটাল QR আইডি");
+    expect(getAppRouteTitle("/login")).toBe("লগইন");
+    expect(getAppRouteTitle("/signup")).toBe("সাইন আপ");
+    expect(getAppRouteTitle("/")).toBe("হোম");
     expect(getAppRouteTitle("/app/unknown-subroute")).toBe("স্কুল ম্যানেজমেন্ট");
   });
 });

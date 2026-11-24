@@ -85,8 +85,8 @@ test.describe('Signup flow + print parity', () => {
     await expect(firstCard.getByText(/শিক্ষাবর্ষ/)).toBeVisible()
 
     // Check signature block present
-    await expect(firstCard.getByText(/শ্রেণি শিক্ষক/)).toBeVisible()
-    await expect(firstCard.getByText(/প্রধান শিক্ষক/)).toBeVisible()
+    await expect(firstCard.getByText(/শ্রেণি শিক্ষক/).first()).toBeVisible()
+    await expect(firstCard.getByText(/প্রধান শিক্ষক/).first()).toBeVisible()
 
     await page.emulateMedia({ media: 'screen' })
   })
@@ -107,7 +107,7 @@ test.describe('Signup flow + print parity', () => {
     await expect(page.locator('.qr-id-card').first()).toBeVisible()
 
     // Cut-line guides hidden in print
-    await expect(page.locator('.print-only-sheet .qr-id-card')).toBeVisible()
+    await expect(page.locator('.print-only-sheet .qr-id-card').first()).toBeVisible()
 
     await page.emulateMedia({ media: 'screen' })
   })

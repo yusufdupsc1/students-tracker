@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { db } from "../db/schema";
 import type { WorkBook, Sheet } from "xlsx";
-import { parseWorkbook } from "./importXlsx";
+import { parseWorkbook, importXlsxFile } from "./importXlsx";
 
 async function clearDomain() {
   await db.school.clear();
@@ -125,6 +125,36 @@ describe("importXlsx", () => {
       });
       const count = await db.mtrRecords.count();
       expect(count).toBe(1);
+    });
+
+    it("importXlsxFile rejects files larger than 10MB", async () => {
+      const bigFile = new File(["dummy"], "big.xlsx", {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      Object.defineProperty(bigFile, "size", { value: 11 * 1024 * 1024 });
+      await expect(importXlsxFile(bigFile)).rejects.toThrow("ফাইলটি অনেক বড়");
+    });
+
+    it("parses Settings sheet address and grading scale rows", async () => {
+      const settingsRows: unknown[][] = [];
+      for (let i = 0; i < 25; i++) settingsRows.push([]);
+      settingsRows[4][1] = "টেস্ট বিদ্যালয়";
+      settingsRows[10][1] = "গ্রাম:বেজখণ্ড, পোস্ট:মাত্রাই, উপজেলা:কালাই, জেলা:জয়পুরহাট.";
+      settingsRows[15][0] = 80;
+      settingsRows[15][1] = "A+";
+      settingsRows[15][2] = 5;
+      settingsRows[15][4] = "অসাধারণ";
+
+      const wb: WorkBook = {
+        Sheets: { Settings: makeSheet(settingsRows), প্রথম: makeSheet([]) },
+        SheetNames: ["Settings", "প্রথম"],
+      };
+      const result = await parseWorkbook(wb);
+      expect(result.school.name).toBe("টেস্ট বিদ্যালয়");
+      expect(result.school.village).toBe("বেজখণ্ড");
+      expect(result.school.district).toBe("জয়পুরহাট");
+      expect(result.gradingScale.length).toBe(1);
+      expect(result.gradingScale[0].grade).toBe("A+");
     });
   });
 });

@@ -42,8 +42,11 @@ Student Tracker manages minor children's academic performance, attendance, and g
 ## 4. Production Security Headers
 
 Configured identically across `vercel.json` and `nginx.conf`:
-- `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none';`
+- `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self' https://wa.me https://api.whatsapp.com; base-uri 'self'; object-src 'none';`
 - `X-Frame-Options`: `DENY` (anti-clickjacking)
 - `X-Content-Type-Options`: `nosniff`
+- `X-XSS-Protection`: `1; mode=block`
 - `Referrer-Policy`: `strict-origin-when-cross-origin`
-- `Permissions-Policy`: `camera=(), microphone=(), geolocation=()`
+- `Strict-Transport-Security`: `max-age=63072000; includeSubDomains; preload`
+- `Permissions-Policy`: `camera=(), microphone=(), geolocation=(), payment=(), usb=()`
+- `X-Robots-Tag`: `noindex, nofollow, noarchive` for `/app/`, `/login`, `/signup`

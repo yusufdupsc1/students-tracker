@@ -115,69 +115,18 @@ export default function QrIds() {
         {sorted.length === 0 ? (
           <p className="text-gray-500">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
         ) : (
-          <>
-            <div className="flex flex-wrap gap-3 items-center">
-              <button
-                onClick={printAll}
-                disabled={generating}
-                className="btn-primary disabled:opacity-50"
-              >
-                {generating ? "QR তৈরি হচ্ছে…" : "সব প্রিন্ট করুন (A4 শিট)"}
-              </button>
-              <span className="text-xs text-gray-500">
-                {Object.keys(qrDataUrls).length}/{sorted.length} QR প্রস্তুত
-              </span>
-            </div>
-
-            {/* Print-only QR ID sheet: 3x3 grid per A4 page */}
-            <div className="print-only-sheet mt-6">
-              {sorted.map((s) => {
-                const qr = qrDataUrls[s.id];
-                return (
-                  <div
-                    key={s.id}
-                    className="qr-id-card break-inside-avoid page-qr-card"
-                  >
-                    <div className="relative group">
-                      {/* Cut line guides */}
-                      <div className="absolute inset-0 border border-dashed border-gray-300/50 pointer-events-none print:hidden" />
-                      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
-                      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
-                      <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
-
-                      <div className="text-sm font-heading font-semibold text-bd-green-900 text-center mb-1">
-                        {s.name}
-                      </div>
-                      <div className="text-xs text-gray-600 text-center mb-1">
-                        রোল {s.roll} ·
-                        <span className="font-medium">
-                          {CLASS_NAMES[s.classId]}
-                        </span>
-                      </div>
-                      <div className="text-xs text-gray-700 text-center mb-2">
-                        ফোন: {s.phone || s.guardianPhone || "—"}
-                      </div>
-                      {qr ? (
-                        <img
-                          src={qr}
-                          alt={`${s.name} এর QR কোড`}
-                          className="w-24 h-24 mx-auto object-cover rounded-lg border border-gray-100"
-                        />
-                      ) : (
-                        <div className="w-24 h-24 mx-auto rounded-lg bg-gray-100 animate-pulse flex items-center justify-center text-xs text-gray-400 no-print">
-                          QR…
-                        </div>
-                      )}
-                      <div className="text-micro text-gray-400 text-center mt-1">
-                        /app/report-card?studentId={s.id}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+          <div className="flex flex-wrap gap-3 items-center">
+            <button
+              onClick={printAll}
+              disabled={generating}
+              className="btn-primary disabled:opacity-50"
+            >
+              {generating ? "QR তৈরি হচ্ছে…" : "সব প্রিন্ট করুন (A4 শিট)"}
+            </button>
+            <span className="text-xs text-gray-500">
+              {Object.keys(qrDataUrls).length}/{sorted.length} QR প্রস্তুত
+            </span>
+          </div>
         )}
       </div>
 
@@ -214,6 +163,56 @@ export default function QrIds() {
           );
         })}
       </div>
+
+      {sorted.length > 0 && (
+        <div className="print-only-sheet hidden print:grid print:grid-cols-3 mt-6">
+          {sorted.map((s) => {
+            const qr = qrDataUrls[s.id];
+            return (
+              <div
+                key={s.id}
+                className="qr-id-card break-inside-avoid page-qr-card"
+              >
+                <div className="relative group">
+                  {/* Cut line guides */}
+                  <div className="absolute inset-0 border border-dashed border-gray-300/50 pointer-events-none print:hidden" />
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
+
+                  <div className="text-sm font-heading font-semibold text-bd-green-900 text-center mb-1">
+                    {s.name}
+                  </div>
+                  <div className="text-xs text-gray-600 text-center mb-1">
+                    রোল {s.roll} ·
+                    <span className="font-medium">
+                      {CLASS_NAMES[s.classId]}
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-700 text-center mb-2">
+                    ফোন: {s.phone || s.guardianPhone || "—"}
+                  </div>
+                  {qr ? (
+                    <img
+                      src={qr}
+                      alt={`${s.name} এর QR কোড`}
+                      className="w-24 h-24 mx-auto object-cover rounded-lg border border-gray-100"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 mx-auto rounded-lg bg-gray-100 animate-pulse flex items-center justify-center text-xs text-gray-400 no-print">
+                      QR…
+                    </div>
+                  )}
+                  <div className="text-micro text-gray-400 text-center mt-1">
+                    /app/report-card?studentId={s.id}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

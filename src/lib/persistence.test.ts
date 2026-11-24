@@ -268,5 +268,45 @@ describe("persistence", () => {
       expect(closeMock).toHaveBeenCalled();
       vi.unstubAllGlobals();
     });
+
+    it("notifyCrossTabMutation handles BroadcastChannel throwing", () => {
+      vi.stubGlobal("BroadcastChannel", class {
+        constructor() {
+          throw new Error("Broadcast blocked");
+        }
+      });
+      expect(() => notifyCrossTabMutation("test")).not.toThrow();
+      vi.unstubAllGlobals();
+    });
+
+    it("subscribeCrossTabSync handles BroadcastChannel throwing and invalid events", () => {
+      let listener: ((ev: MessageEvent) => void) | null = null;
+      vi.stubGlobal("BroadcastChannel", class {
+        set onmessage(fn: (ev: MessageEvent) => void) {
+          listener = fn;
+        }
+        close() {}
+      });
+      const cb = vi.fn();
+      const unsub = subscribeCrossTabSync(cb);
+      if (listener) {
+        // Invalid data payload (not an action string)
+        (listener as (ev: MessageEvent) => void)({ data: null } as MessageEvent);
+        (listener as (ev: MessageEvent) => void)({ data: { action: 123 } } as MessageEvent);
+      }
+      expect(cb).not.toHaveBeenCalled();
+      unsub();
+
+      // When constructor throws
+      vi.stubGlobal("BroadcastChannel", class {
+        constructor() {
+          throw new Error("Blocked");
+        }
+      });
+      const unsubNoop = subscribeCrossTabSync(cb);
+      expect(typeof unsubNoop).toBe("function");
+      expect(() => unsubNoop()).not.toThrow();
+      vi.unstubAllGlobals();
+    });
   });
 });

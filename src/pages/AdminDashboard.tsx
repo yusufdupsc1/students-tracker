@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
 import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/Icons";
@@ -20,9 +20,8 @@ const ROLE_BADGE_COLORS: Record<string, string> = {
 export default function AdminDashboard() {
   const { profile, user, signOut } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
-  const adminEmail = searchParams.get("adminEmail") || "admin";
+  const adminEmail = profile?.email || user?.email || "admin@school.edu.bd";
 
   const users = useLiveQuery(() => db.users.toArray(), []);
   const school = useLiveQuery(() => db.school.get("school"));
@@ -53,6 +52,10 @@ export default function AdminDashboard() {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+    if (!isAdmin) {
+      setMessage({ type: "error", text: "শুধুমাত্র অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।" });
+      return;
+    }
     try {
       await db.users.update(editingUser, {
         role: newRole,
@@ -68,6 +71,19 @@ export default function AdminDashboard() {
   const handleDeleteUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!deletingUser) return;
+    if (!isAdmin) {
+      setMessage({ type: "error", text: "শুধুমাত্র অ্যাডমিন ব্যবহারকারী অপসারণ করতে পারেন।" });
+      return;
+    }
+    if (deletingUser === currentUserId) {
+      setMessage({ type: "error", text: "নিজের অ্যাকাউন্ট মোছা যাবে না।" });
+      return;
+    }
+    const targetUser = users?.find((u) => u.id === deletingUser);
+    if (targetUser?.role === "admin" && adminCount <= 1) {
+      setMessage({ type: "error", text: "সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না।" });
+      return;
+    }
     try {
       await db.users.delete(deletingUser);
       setMessage({ type: "success", text: "ব্যবহারকারী অপসারণ সফল হয়েছে।" });

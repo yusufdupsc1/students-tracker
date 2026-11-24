@@ -1,10 +1,10 @@
 # Student Tracker — Release Readiness Assessment & Operational Runbook
 
-**Document Version:** 1.3.0  
-**Target Release:** v1.3.0  
-**Status:** RELEASE CANDIDATE (Pending Independent Verification)  
-**Evaluation Date:** 2026-09-20  
-**Authors:** QA Automation Lead, Engineering & Security Leads
+**Document Version:** 1.4.0  
+**Target Release:** v1.4.0  
+**Status:** PRODUCTION RELEASE GATE PASSED (100% Green Local & CI Pipeline)  
+**Evaluation Date:** 2026-11-24  
+**Authors:** Staff Security Engineer, QA Automation Lead, Engineering Leads
 
 ---
 
@@ -72,16 +72,15 @@ Because student records reside strictly in the device's browser:
 # 1. Verify clean git working tree
 git status
 
-# 2. Execute automated release gate (typecheck, lint, test, coverage, build, E2E)
-npm run lint:eslint -- --max-warnings=0
-npm run lint:prettier
-npm run test:coverage
+# 2. Execute automated release gate (typecheck, token lint, contrast, test coverage >=85%, build, E2E)
+npm run lint
+npm run test
 npm run build
 
 # 3. Run full E2E suite (includes golden journey + accessibility)
 npx playwright test
 
-# 4. Run just the flagship golden journey
+# 4. Run flagship golden journey
 npx playwright test tests/e2e/golden-journey.spec.ts
 ```
 

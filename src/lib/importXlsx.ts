@@ -9,6 +9,7 @@ import type {
   Student,
   SubjectSlot,
 } from "../types";
+import { sanitizeInputText } from "./sanitization";
 
 // The source spreadsheet uses one sheet per class plus a 'Settings' sheet.
 // Column/row coordinates below are 0-indexed (A1 = {r:0, c:0}), matching the
@@ -115,7 +116,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
       minPercent: minPct,
       gpa: num(cellVal(settingsWs, r, 2)) ?? 0,
       grade: str(cellVal(settingsWs, r, 1)),
-      remark: str(cellVal(settingsWs, r, 4)),
+      remark: sanitizeInputText(str(cellVal(settingsWs, r, 4))),
     });
   }
   gradingScale.sort((a, b) => a.minPercent - b.minPercent);
@@ -142,7 +143,8 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
 
     let maxRoll = 0;
     for (let r = 5; r < 200; r++) {
-      const name = str(cellVal(cws, r, 3));
+      const rawName = str(cellVal(cws, r, 3));
+      const name = sanitizeInputText(rawName);
       if (!name) continue;
       const rollRaw = num(cws[XLSX.utils.encode_cell({ r, c: 1 })]?.v);
       if (rollRaw == null)
@@ -159,13 +161,15 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
       });
 
       const attendance = num(cws[XLSX.utils.encode_cell({ r, c: 19 })]?.v);
+      const rawGuardian = str(cws[XLSX.utils.encode_cell({ r, c: 4 })]?.v);
+      const rawVillage = str(cws[XLSX.utils.encode_cell({ r, c: 5 })]?.v);
       students.push({
         id: `${classId}_${roll}`,
         classId,
         roll,
         name,
-        guardian: str(cws[XLSX.utils.encode_cell({ r, c: 4 })]?.v) || undefined,
-        village: str(cws[XLSX.utils.encode_cell({ r, c: 5 })]?.v) || undefined,
+        guardian: rawGuardian ? sanitizeInputText(rawGuardian) || undefined : undefined,
+        village: rawVillage ? sanitizeInputText(rawVillage) || undefined : undefined,
         attendance: attendance ?? undefined,
         marks,
       });
@@ -175,7 +179,12 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
   return { school, gradingScale, classes, students, issues };
 }
 
+export const MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+
 export async function importXlsxFile(file: File): Promise<ImportResult> {
+  if (file.size > MAX_IMPORT_SIZE_BYTES) {
+    throw new Error("ফাইলটি অনেক বড় (১০ MB-এর বেশি)");
+  }
   const XLSX = await import("xlsx");
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });

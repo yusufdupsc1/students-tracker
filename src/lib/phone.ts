@@ -120,8 +120,13 @@ export function maskPhone(phone: string): string {
 
 /**
  * Builds a direct WhatsApp chat URL with url-encoded message body.
+ * Validates the phone number before creating the external link to protect guardian privacy
+ * and prevent invalid/malicious external redirection.
  */
 export function buildWhatsAppLink(waNumber: string, message: string): string {
-  const cleanNumber = waNumber.replace(/\D/g, "");
-  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
+  const validation = validateBdPhone(waNumber);
+  if (!validation.isValid) {
+    throw new Error(validation.error || "অকার্যকর ফোন নম্বর");
+  }
+  return `https://wa.me/${validation.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }

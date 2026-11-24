@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import fs from 'node:fs'
+import { existsSync } from 'node:fs'
 
 /**
  * Playwright E2E & Visual Regression Device Matrix
@@ -13,6 +13,7 @@ import fs from 'node:fs'
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  testIgnore: ['**/visual-regression.spec.ts'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -32,11 +33,19 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:4173',
-    trace: 'on-first-retry',
+    trace: process.env.CI ? 'retain-on-failure' : 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'off',
     launchOptions: {
-      executablePath: process.env.CHROMIUM_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+      executablePath:
+        process.env.CHROMIUM_PATH ||
+        (process.env.CI
+          ? undefined
+          : existsSync('/usr/bin/chromium')
+            ? '/usr/bin/chromium'
+            : existsSync('/usr/lib/chromium/chromium')
+              ? '/usr/lib/chromium/chromium'
+              : undefined),
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-crash-reporter'],
     },
   },

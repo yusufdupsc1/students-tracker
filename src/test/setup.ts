@@ -32,3 +32,11 @@ window.matchMedia = () => ({
   removeEventListener: () => {},
   dispatchEvent: () => false,
 });
+
+// jsdom does not implement URL.createObjectURL/revokeObjectURL
+if (!window.URL.createObjectURL) {
+  window.URL.createObjectURL = () => "blob:mock";
+}
+if (!window.URL.revokeObjectURL) {
+  window.URL.revokeObjectURL = () => {};
+}

@@ -35,7 +35,7 @@ body,
 .fln-root {
   background: #ffffff !important;
   color: #000000 !important;
-  font-family: "Tiro Bangla", "Hind Siliguri", "Nikosh Ban", system-ui, sans-serif !important;
+  font-family: "Hind Siliguri", "HindSiliguri-Fallback", "Noto Sans Bengali", system-ui, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
   font-size: clamp(13px, 1.5vw + 5px, 17px) !important;

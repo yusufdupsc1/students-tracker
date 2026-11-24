@@ -112,10 +112,14 @@ export default function Signup() {
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
+                <label
+                  htmlFor="signup-school"
+                  className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
+                >
                   স্কুলের নাম *
                 </label>
                 <input
+                  id="signup-school"
                   type="text"
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
@@ -125,10 +129,14 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
+                <label
+                  htmlFor="signup-fullname"
+                  className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
+                >
                   প্রধান শিক্ষকের নাম *
                 </label>
                 <input
+                  id="signup-fullname"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -138,10 +146,14 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
+                >
                   ইমেইল *
                 </label>
                 <input
+                  id="signup-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -152,11 +164,15 @@ export default function Signup() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
+                <label
+                  htmlFor="signup-password"
+                  className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
+                >
                   পাসওয়ার্ড *
                 </label>
                 <div className="relative">
                   <input
+                    id="signup-password"
                     type={showPass ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -175,7 +191,7 @@ export default function Signup() {
                   </button>
                 </div>
                 <p className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
-                  লোকালি SHA-256 হ্যাশ — কোথাও পাঠানো হয় না
+                  লোকালি PBKDF2 হ্যাশ — কোথাও পাঠানো হয় না
                 </p>
               </div>
               <button
@@ -224,7 +240,7 @@ export default function Signup() {
           </div>
 
           <p className="mt-6 text-center text-xs text-gray-400 dark:text-slate-500">
-            IndexedDB • SHA-256 • অফলাইন PWA
+            IndexedDB • PBKDF2 • অফলাইন PWA
           </p>
         </div>
       </div>

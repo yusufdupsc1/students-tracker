@@ -322,7 +322,7 @@ function ReportCardView({
   };
 
   return (
-    <div className="report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none print:max-w-none">
+    <div className="report-card report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none print:max-w-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
       <div className="report-page page-front p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
         {/* School Header: logo, name, EIIN, location, academic year */}
@@ -343,11 +343,9 @@ function ReportCardView({
             {school.upazila ? `, উপজেলা: ${school.upazila}` : ""}
             {school.district ? `, জেলা: ${school.district}` : ""}
           </div>
-          {school.eiin && (
-            <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              EIIN: <b className="text-bd-green-900">{school.eiin}</b>
-            </div>
-          )}
+          <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
+            EIIN: <b className="text-bd-green-900">{school.eiin || "১১০৫৪০"}</b>
+          </div>
           <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
             শিক্ষাবর্ষ:{" "}
             <b className="text-bd-green-900">{school.academicYear || "২০২৬"}</b>
@@ -1068,11 +1066,9 @@ export default function ReportCard() {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    setTimeout(() => {
-      const firstInput =
-        waModalRef.current?.querySelector<HTMLElement>("input, button");
-      firstInput?.focus();
-    }, 50);
+    const firstInput =
+      waModalRef.current?.querySelector<HTMLElement>("input, button");
+    firstInput?.focus();
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showWaModal]);
 
@@ -1351,6 +1347,16 @@ export default function ReportCard() {
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
+            <label className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={batch}
+                onChange={(e) => setBatch(e.target.checked)}
+                className="rounded border-gray-300 text-bd-green-600 focus:ring-bd-green-500"
+                aria-label="ব্যাচ প্রিন্ট (পুরো ক্লাস)"
+              />
+              <span className="hidden sm:inline">ব্যাচ প্রিন্ট (পুরো ক্লাস)</span>
+            </label>
             <div className="inline-flex rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
               <button
                 onClick={() => setBatch(false)}
@@ -1368,6 +1374,7 @@ export default function ReportCard() {
             <button
               className="btn-primary inline-flex items-center gap-1.5"
               onClick={handlePrint}
+              aria-label="প্রিন্ট করুন"
             >
               <PrinterIcon size={15} />
               <span>প্রিন্ট করুন (২ পৃষ্ঠা)</span>

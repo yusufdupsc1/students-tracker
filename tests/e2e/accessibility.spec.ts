@@ -166,8 +166,7 @@ test.describe('Keyboard Workflows and Focus Management', () => {
     await expect(waModal).toBeVisible()
 
     // Verify focus is inside the dialog
-    const isFocusInside = await waModal.evaluate((m) => m.contains(document.activeElement))
-    expect(isFocusInside).toBe(true)
+    await expect.poll(async () => waModal.evaluate((m) => m.contains(document.activeElement))).toBe(true)
 
     // Press Escape to close
     await page.keyboard.press('Escape')

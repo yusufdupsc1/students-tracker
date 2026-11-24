@@ -23,9 +23,23 @@ interface RealSeed {
  * is empty. Caller is responsible for the "only when empty" guard.
  */
 export async function seedRealData(): Promise<boolean> {
-  const seed = (await import("../data/seed.json"))
-    .default as unknown as RealSeed;
+  const mod = await import("../data/seed.json");
+  const seed = (mod.default || mod) as unknown as RealSeed;
   if (!seed?.classes?.length) return false;
+
+  // Deduplicate and filter valid students and flnPhases
+  const validStudents = (seed.students || []).filter(
+    (s) => s && s.id && s.roll > 0,
+  );
+  const seenPhases = new Set<string>();
+  const validPhases: FLNPhaseRecord[] = [];
+  for (const p of seed.flnPhases || []) {
+    if (p && p.id && !seenPhases.has(p.id) && p.roll > 0) {
+      seenPhases.add(p.id);
+      validPhases.push(p);
+    }
+  }
+
   await db.transaction(
     "rw",
     db.school,
@@ -37,9 +51,9 @@ export async function seedRealData(): Promise<boolean> {
       await db.school.put(seed.school);
       await db.gradingScale.bulkPut(stampSchoolId(seed.gradingScale));
       await db.classes.bulkPut(stampSchoolId(seed.classes));
-      await db.students.bulkPut(stampSchoolId(seed.students));
-      if (seed.flnPhases?.length) {
-        await db.flnPhases.bulkPut(stampSchoolId(seed.flnPhases));
+      await db.students.bulkPut(stampSchoolId(validStudents));
+      if (validPhases.length) {
+        await db.flnPhases.bulkPut(stampSchoolId(validPhases));
       }
     },
   );

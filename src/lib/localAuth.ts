@@ -12,10 +12,13 @@ import type { LocalProfile, School } from "../types";
 const SESSION_KEY = "bejkhonda-session";
 const USERS_KEY_FALLBACK = "bejkhonda-users-fallback"; // used only if IndexedDB blocked
 
-// Brute-force protection constants (in-memory, per normalized email)
+// Brute-force protection constants (in-memory & localStorage sync, per normalized email)
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 30 * 1000; // 30 seconds
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days absolute session max age
+const PBKDF2_ITERATIONS = 100000;
+const PBKDF2_KEY_LEN = 256; // 32 bytes
+const LOCKOUT_STORAGE_PREFIX = "bejkhonda-lockout-";
 
 export interface LocalAuthUser {
   id: string;
@@ -33,35 +36,128 @@ function toHex(buffer: ArrayBuffer): string {
     .join("");
 }
 
-export async function hashPassword(
-  password: string,
-  salt: string = "",
-): Promise<string> {
-  // Salt with email when available to prevent rainbow tables across schools sharing device
-  const enc = new TextEncoder().encode(
-    salt ? `${salt.toLowerCase()}::${password}` : password,
-  );
-  // Use Web Crypto if available (browser + Node 19+), fallback to a dependency-free
-  // FNV-1a–based hash otherwise. The fallback is NOT cryptographically strong —
-  // it only keeps ancient/test environments working — and it never embeds the
-  // password itself (a previous version leaked `btoa(password)` into the hash).
+function fnv1aFallback(s: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + s.charCodeAt(i), 0x811c9dc5) >>> 0;
+  }
+  return `fnv1a-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}
+
+async function sha256Digest(data: Uint8Array): Promise<string> {
   if (
     typeof crypto !== "undefined" &&
     (crypto as unknown as { subtle?: SubtleCrypto }).subtle
   ) {
     const buf = await (
       crypto as unknown as { subtle: SubtleCrypto }
-    ).subtle.digest("SHA-256", enc);
+    ).subtle.digest("SHA-256", data as unknown as BufferSource);
     return toHex(buf);
   }
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  const s = (salt ? `${salt.toLowerCase()}::` : "") + password;
-  for (let i = 0; i < s.length; i++) {
-    h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
-    h2 = Math.imul(h2 + s.charCodeAt(i), 0x811c9dc5) >>> 0;
+  return fnv1aFallback(new TextDecoder().decode(data));
+}
+
+/**
+ * PBKDF2 password derivation (100,000 iterations, SHA-256) matching encryptedBackup.ts.
+ * Formatted with prefix `pbkdf2$100000$<hex>` for unambiguous identification.
+ */
+export async function hashPasswordPbkdf2(
+  password: string,
+  saltString: string = "",
+): Promise<string> {
+  const enc = new TextEncoder();
+  const salt = enc.encode(
+    saltString ? saltString.toLowerCase() : "bejkhonda-default-salt",
+  );
+  if (
+    typeof crypto !== "undefined" &&
+    (crypto as unknown as { subtle?: SubtleCrypto }).subtle
+  ) {
+    const keyMaterial = await (
+      crypto as unknown as { subtle: SubtleCrypto }
+    ).subtle.importKey(
+      "raw",
+      enc.encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const derivedBits = await (
+      crypto as unknown as { subtle: SubtleCrypto }
+    ).subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt,
+        iterations: PBKDF2_ITERATIONS,
+        hash: "SHA-256",
+      },
+      keyMaterial,
+      PBKDF2_KEY_LEN,
+    );
+    return `pbkdf2$${PBKDF2_ITERATIONS}$${toHex(derivedBits)}`;
   }
-  return `fnv1a-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  return fnv1aFallback(
+    (saltString ? `${saltString.toLowerCase()}::` : "") + password,
+  );
+}
+
+export async function hashPassword(
+  password: string,
+  salt: string = "",
+): Promise<string> {
+  return hashPasswordPbkdf2(password, salt);
+}
+
+/**
+ * Verifies password against stored hash supporting both PBKDF2 and legacy SHA-256/FNV-1a.
+ * Returns { valid: boolean, needsUpgrade: boolean }.
+ */
+export async function verifyPassword(
+  password: string,
+  email: string,
+  storedHash: string,
+): Promise<{ valid: boolean; needsUpgrade: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  // 1. PBKDF2 hash
+  if (storedHash.startsWith("pbkdf2$")) {
+    const candidateSalted = await hashPasswordPbkdf2(password, normalizedEmail);
+    if (candidateSalted === storedHash) {
+      return { valid: true, needsUpgrade: false };
+    }
+    const candidateUnsalted = await hashPasswordPbkdf2(password, "");
+    if (candidateUnsalted === storedHash) {
+      return { valid: true, needsUpgrade: true };
+    }
+    return { valid: false, needsUpgrade: false };
+  }
+
+  // 2. Legacy salted SHA-256
+  const enc = new TextEncoder();
+  const legacySalted = await sha256Digest(
+    enc.encode(`${normalizedEmail}::${password}`),
+  );
+  if (legacySalted === storedHash) {
+    return { valid: true, needsUpgrade: true };
+  }
+
+  // 3. Legacy unsalted SHA-256
+  const legacyUnsalted = await sha256Digest(enc.encode(password));
+  if (legacyUnsalted === storedHash) {
+    return { valid: true, needsUpgrade: true };
+  }
+
+  // 4. Legacy FNV-1a fallbacks
+  if (fnv1aFallback(`${normalizedEmail}::${password}`) === storedHash) {
+    return { valid: true, needsUpgrade: true };
+  }
+  if (fnv1aFallback(password) === storedHash) {
+    return { valid: true, needsUpgrade: true };
+  }
+
+  return { valid: false, needsUpgrade: false };
 }
 
 export function generateId(): string {
@@ -80,7 +176,7 @@ function nowISO() {
   return new Date().toISOString();
 }
 
-// ---------- brute-force login throttling (in-memory) ----------
+// ---------- brute-force login throttling (in-memory + localStorage persistence) ----------
 interface LoginAttemptRecord {
   count: number;
   lockUntil: number;
@@ -92,13 +188,41 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+function getStoredLockout(key: string): LoginAttemptRecord | undefined {
+  if (typeof localStorage === "undefined") return undefined;
+  try {
+    const raw = localStorage.getItem(LOCKOUT_STORAGE_PREFIX + key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function setStoredLockout(key: string, rec: LoginAttemptRecord): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(LOCKOUT_STORAGE_PREFIX + key, JSON.stringify(rec));
+  } catch {
+    // non-fatal
+  }
+}
+
+function clearStoredLockout(key: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(LOCKOUT_STORAGE_PREFIX + key);
+  } catch {
+    // non-fatal
+  }
+}
+
 export function recordFailedAttempt(email: string): {
   locked: boolean;
   lockUntil?: number;
 } {
   const key = normalizeEmail(email);
   const now = Date.now();
-  const rec = loginAttempts.get(key);
+  let rec = loginAttempts.get(key) || getStoredLockout(key);
 
   if (rec) {
     // Lockout expired → start a fresh attempt window
@@ -108,19 +232,21 @@ export function recordFailedAttempt(email: string): {
     }
     rec.count += 1;
   } else {
-    loginAttempts.set(key, { count: 1, lockUntil: 0 });
-    return { locked: false };
+    rec = { count: 1, lockUntil: 0 };
   }
 
   if (rec.count >= MAX_FAILED_ATTEMPTS) {
     rec.lockUntil = now + LOCKOUT_MS;
   }
   loginAttempts.set(key, rec);
+  setStoredLockout(key, rec);
   return { locked: rec.count >= MAX_FAILED_ATTEMPTS, lockUntil: rec.lockUntil };
 }
 
 export function recordSuccessfulLogin(email: string): void {
-  loginAttempts.delete(normalizeEmail(email));
+  const key = normalizeEmail(email);
+  loginAttempts.delete(key);
+  clearStoredLockout(key);
 }
 
 export function isLockedOut(email: string): {
@@ -128,11 +254,12 @@ export function isLockedOut(email: string): {
   lockUntil?: number;
 } {
   const key = normalizeEmail(email);
-  const rec = loginAttempts.get(key);
+  const rec = loginAttempts.get(key) || getStoredLockout(key);
   if (!rec || !rec.lockUntil) return { locked: false };
   if (Date.now() > rec.lockUntil) {
     // Lockout expired — clear it
     loginAttempts.delete(key);
+    clearStoredLockout(key);
     return { locked: false };
   }
   return { locked: true, lockUntil: rec.lockUntil };
@@ -140,16 +267,38 @@ export function isLockedOut(email: string): {
 
 export function resetLoginAttemptsForTesting(): void {
   loginAttempts.clear();
+  if (typeof localStorage !== "undefined") {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LOCKOUT_STORAGE_PREFIX)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // non-fatal
+    }
+  }
 }
 
 // ---------- session validation ----------
 export function isSessionExpired(
-  session: LocalAuthUser & { lastAuth?: string },
+  session: (LocalAuthUser & { lastAuth?: string }) | null | undefined,
+  passwordChangedAt?: string,
 ): boolean {
   if (!session) return true;
   const lastAuth = session.lastAuth ? new Date(session.lastAuth).getTime() : 0;
   if (!lastAuth) return true;
-  return Date.now() - lastAuth > SESSION_MAX_AGE_MS;
+  if (Date.now() - lastAuth > SESSION_MAX_AGE_MS) return true;
+  if (passwordChangedAt) {
+    const changedTime = new Date(passwordChangedAt).getTime();
+    if (!isNaN(changedTime) && lastAuth < changedTime) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // ---------- session ----------
@@ -198,16 +347,17 @@ export async function changePassword(
   const stored = await findUserByEmail(trimmedEmail);
   if (!stored) throw new Error("অ্যাকাউন্ট পাওয়া যায়নি।");
 
-  // Verify current password
-  const currentHash = await hashPassword(currentPassword, trimmedEmail);
-  if (currentHash !== stored.passwordHash) {
-    const legacy = await hashPassword(currentPassword);
-    if (legacy !== stored.passwordHash) {
-      throw new Error("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
-    }
+  // Verify current password supporting both PBKDF2 and legacy formats
+  const { valid } = await verifyPassword(
+    currentPassword,
+    trimmedEmail,
+    stored.passwordHash,
+  );
+  if (!valid) {
+    throw new Error("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
   }
 
-  // Hash new password and invalidate session by updating passwordChangedAt
+  // Hash new password using PBKDF2 and invalidate sessions by stamping passwordChangedAt
   const newHash = await hashPassword(newPassword, trimmedEmail);
   await saveUserToStore({
     ...stored,
@@ -376,18 +526,24 @@ export async function signInLocal(
     throw genericError;
   }
 
-  const hash = await hashPassword(password, trimmedEmail);
-  if (hash !== stored.passwordHash) {
-    // Legacy path
-    const legacy = await hashPassword(password);
-    if (legacy !== stored.passwordHash) {
-      recordFailedAttempt(trimmedEmail);
-      throw genericError;
-    }
+  const { valid, needsUpgrade } = await verifyPassword(
+    password,
+    trimmedEmail,
+    stored.passwordHash,
+  );
+
+  if (!valid) {
+    recordFailedAttempt(trimmedEmail);
+    throw genericError;
+  }
+
+  // Seamless PBKDF2 migration: upgrade legacy hash on first successful login
+  if (needsUpgrade) {
     try {
+      const upgradedHash = await hashPassword(password, trimmedEmail);
       await saveUserToStore({
         ...stored,
-        passwordHash: hash,
+        passwordHash: upgradedHash,
         updatedAt: nowISO(),
       });
     } catch {
@@ -449,6 +605,7 @@ export async function signInLocal(
 
 export async function loadProfileLocal(
   userId: string,
+  sessionLastAuth?: string,
 ): Promise<LocalProfile | null> {
   // Find user by id
   let user: LocalUser | undefined;
@@ -463,6 +620,18 @@ export async function loadProfileLocal(
     }
   }
   if (!user) return null;
+
+  // Invalidate session if password changed after this session was granted
+  if (
+    sessionLastAuth &&
+    isSessionExpired(
+      { id: user.id, email: user.email, lastAuth: sessionLastAuth },
+      user.passwordChangedAt,
+    )
+  ) {
+    clearStoredSession();
+    return null;
+  }
 
   let school: School | undefined;
   try {

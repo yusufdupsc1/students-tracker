@@ -4,35 +4,41 @@ All notable changes to the Bejkhonda School Student Tracker are documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] — 2026-11-24
 
 ### Added
 
-- **Flagship 5-Member Engineering Squad Enhancements**:
-  - **Core Systems & Curriculum**: Full primary curriculum alignment for Classes 3 and 4 with 6 active NCTB subjects (Bangla, English, Math, Science, BGS, Religion @ 70 full marks) in `DEFAULT_CLASSES` (`src/db/seed.ts`), matching Class 5 and real national standards.
-  - **Omnipresent Dark Mode**: Added `<DarkModeToggle />` directly to the desktop topbar (next to `CommandPalette`) and mobile more-sheet for 1-click day/night mode switching anywhere in the app.
-  - **Pedagogical Skill-Gap Matrix**: Full 5-class support (Classes 1–5) in `SkillGapHeatmap.tsx`, enabling foundational competency and remedial tracking across all primary grades.
-  - **Government MTR Longitudinal Matrix**: Full 5-class competency tracking in `MtrTracking.tsx` across Bangla reading, 4 basic math operations, and English reading.
-  - **Typography & Font Optimization**: Cleaned orphaned `@font-face` definitions in `src/index.css` and added self-hosted `Noto Sans Bengali` fallback, achieving 0 build warnings.
-  - **Unit Test Coverage**: Added `src/lib/classes.test.ts` for 100% coverage on class helpers, and expanded `seed.test.ts` and `flnSkills.test.ts` to assert all 5 classes and 6-subject configurations.
-  - **Bengali UX Polish**: Corrected Bengali typo in backup alert ("ব্যাকাশ" → "ব্যাকআপ").
+- **Production Release Gate & CI/CD Pipeline (Prompt 9)**:
+  - Automated GitHub Actions release gate (`.github/workflows/ci.yml`) triggered on push and pull requests to `main`, `master`, and `develop`.
+  - Continuous Integration pipeline running:
+    1. `npm ci` — deterministic lockfile installation.
+    2. `npm run lint` — Design system & token lint, contrast matrix verification, `eslint src --max-warnings=0`, and `tsc --noEmit`.
+    3. Layout overflow, fluid reflow, and text overlap guards (`npm run verify:overflow`, `npm run verify:text-overlap`, `npm run lint:prettier`).
+    4. `npm run test` — Vitest unit and integration suite enforcing ≥85% statement, branch, line, and function coverage on `src/lib/`.
+    5. `npm run build` & bundle performance budget guard (`npm run verify:budget`).
+    6. Playwright E2E test suite running against `vite preview` with automatic HTML trace artifacts uploaded on failure (`trace-artifacts`).
+  - **Flagship Golden Journey E2E Spec (`tests/e2e/golden-journey.spec.ts`)**:
+    - Complete teacher lifecycle verification from scratch: Teacher Signup → Add Class 1 Student → Edit Details → Mark Entry in Data Entry Console → FLN Diagnostic Rubric Scoring → Dashboard & Skill-Gap Heatmap Update → Report Card Screen & A4 Print Emulation → Plain JSON Backup Export → IndexedDB Wipe & Restore → Offline PWA Reload with Service Worker Verification.
+  - **Typography & Bengali Font Hardening**:
+    - Self-hosted `Hind Siliguri` (Regular and Bold weights preloaded in `index.html` via WOFF2 per ADR 0004), eliminating cloud font latency and layout shifts (CLS = 0.000).
+    - Hardened `src/print.css` to prioritize `"Hind Siliguri"` and `"Noto Sans Bengali"` over missing system serif fonts (`Tiro Bangla`), guaranteeing consistent Bengali typography across desktop, mobile, and print emulation.
 
-- GitHub Actions release gate (`.github/workflows/ci.yml`) — lint with `--max-warnings=0`, test coverage thresholds, production build, Playwright E2E, Lighthouse CI, HTML trace artifacts on failure
-- Flagship golden journey E2E spec (`tests/e2e/golden-journey.spec.ts`) — full teacher workflow: signup → student → marks → FLN → dashboard → report card → backup → wipe → offline
-- Brute-force login throttling with exponential backoff lockout (`src/lib/localAuth.ts`)
-- Session expiry (7-day max age) with automatic cleanup of expired sessions
-- Password change invalidation — clears all sessions, forces re-login
-- Route-level admin guard (`requireAdmin`) for `/app/admin`
-- Generic login errors to prevent email enumeration attacks
-- CSV formula injection protection — fields starting with `=`, `+`, `-`, `@` prefixed with tab (`src/lib/importCsv.ts`)
-- `escapeCsvField`, `recordFailedAttempt`, `isLockedOut`, `recordSuccessfulLogin` exported for testability
-- `passwordChangedAt` field on `LocalUser` for session invalidation on password change
-- `lastAuth` field on `LocalAuthUser` for session expiry tracking
-- Security regression test suite (`src/lib/security.test.ts`) — 27 tests: open-redirect, CSV formula injection, XSS payloads, password hashing, brute-force, session expiry, role enforcement
-- Dark mode parity — unified CSS custom property design tokens, custom `dm-*` override classes, dark mode for sidebar/topbar/buttons/tabs/bottom nav
-- Accessibility improvements — Toast `aria-live="polite"` + `role="status"`, StudentFormModal focus trap + Escape + focus restoration, custom dark mode classes
-- Touch target minimums (≥44×44px) on all buttons and tab pills
-- Print cards stay light-paper even in dark mode (`@media print` overrides)
+- **Security, Privacy & Threat-Model Hardening (Prompt 8)**:
+  - Brute-force throttling & progressive lockout backoff on login attempts (`src/lib/localAuth.ts`).
+  - Session timeout (7-day max lifetime) and immediate invalidation across all devices on password modification.
+  - Role-based admin guards on `/app/admin` with zero credential leakage in DOM, logs, or URLs.
+  - Strict CSV/Excel formula-injection escaping (`=`, `+`, `-`, `@` characters safely prefixed) in `src/lib/importCsv.ts` and `src/lib/importXlsx.ts`.
+  - Strict phone number sanitization and format validation (`validateBangladeshiPhone`) before opening `https://wa.me/...`.
+  - Prototype pollution mitigation in `src/lib/sanitization.ts`.
+  - Full security regression test suite in `src/lib/security.test.ts`.
+  - 1:1 synchronization of CSP, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy` across `vercel.json` and `nginx.conf`.
+
+- **Flagship Engineering Squad Enhancements**:
+  - Full primary curriculum alignment for Classes 3 and 4 with 6 active NCTB subjects (Bangla, English, Math, Science, BGS, Religion @ 70 full marks) in `DEFAULT_CLASSES` (`src/db/seed.ts`), matching Class 5 and real national standards.
+  - Omnipresent Dark Mode with `<DarkModeToggle />` on desktop topbar and mobile more-sheet.
+  - Full 5-class support in `SkillGapHeatmap.tsx` and `MtrTracking.tsx`.
+  - Unit test coverage exceeding 85% on `src/lib/`.
+  - Bengali UX polish and typographic spacing refinements.
 
 ### Changed
 

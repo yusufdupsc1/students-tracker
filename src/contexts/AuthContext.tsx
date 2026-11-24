@@ -114,8 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Validate session: user must still exist in DB
-        const prof = await loadProfileLocal(session.id);
+        // Validate session: user must still exist in DB and session must not be invalidated by password change
+        const prof = await loadProfileLocal(session.id, session.lastAuth);
         if (!prof) {
           // Session stale (user deleted) → clear
           clearStoredSession();
@@ -150,9 +150,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
           setProfile(null);
         } else {
-          loadProfileLocal(sess.id).then((p) => {
-            setUser(sess);
-            setProfile(p);
+          loadProfileLocal(sess.id, sess.lastAuth).then((p) => {
+            if (!p) {
+              clearStoredSession();
+              setUser(null);
+              setProfile(null);
+            } else {
+              setUser(sess);
+              setProfile(p);
+            }
           });
         }
       }

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   buildBackup,
   applyBackup,
+  downloadBackup,
   recordLastBackupTime,
   getLastBackupTime,
   getBackupFreshness,
@@ -84,6 +85,20 @@ describe("backup", () => {
     expect(stale.needsBackup).toBe(true);
     expect(stale.daysAgo).toBe(8);
     expect(stale.message).toContain("8 দিন আগের");
+
+    // 4. Simulate backup taken 2 days ago
+    const twoDaysAgo = new Date(
+      Date.now() - 2 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    localStorage.setItem(LAST_BACKUP_STORAGE_KEY, twoDaysAgo);
+    const twoDays = getBackupFreshness();
+    expect(twoDays.needsBackup).toBe(false);
+    expect(twoDays.daysAgo).toBe(2);
+    expect(twoDays.message).toContain("2 দিন আগে");
+
+    // 5. Invalid date string
+    localStorage.setItem(LAST_BACKUP_STORAGE_KEY, "invalid-date");
+    expect(getBackupFreshness().needsBackup).toBe(true);
   });
 
   it("round-trips flnPhases and mtrRecords identically through applyBackup", async () => {
@@ -161,5 +176,11 @@ describe("backup", () => {
     expect(phases[0].scores).toEqual({ level1: 4, level2: 5 });
     expect(mtrs.length).toBe(1);
     expect(mtrs[0].mathFourRules).toBe("yes");
+  });
+
+  it("downloads backup file triggering blob download and SLA timestamp", async () => {
+    const json = await downloadBackup();
+    expect(json).toBeDefined();
+    expect(getLastBackupTime()).not.toBeNull();
   });
 });

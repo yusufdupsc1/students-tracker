@@ -5,6 +5,7 @@ import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import "./print.css";
+import { db } from "./db/schema";
 import { seedDatabase } from "./db/seed";
 import {
   requestPersistentStorage,
@@ -34,9 +35,9 @@ async function initializeApp() {
     );
     await Promise.race([persistPromise, timeout]);
 
-    const seeded = await seedDatabase();
-    if (seeded) {
-      console.log("[Init] Database seeded with default structure ✓");
+    await seedDatabase();
+    const studentCount = await db.students.count();
+    if (studentCount === 0) {
       // Load all real student data from the baked-in spreadsheet (seed.json).
       try {
         const { seedRealData } = await import("./db/seedReal");

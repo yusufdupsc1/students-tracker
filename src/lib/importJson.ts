@@ -7,6 +7,7 @@ import {
   DEFAULT_GRADING_SCALE,
   DEFAULT_SCHOOL,
 } from "../db/seed";
+import { sanitizeInputText, containsPrototypePollution } from "./sanitization";
 
 type ImportLike = {
   school?: unknown;
@@ -42,16 +43,19 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     throw new Error("ফাইলটি অনেক বড় (১০ MB-এর বেশি)");
   }
   const text = await file.text();
+  const RAW_POLLUTED_REGEX = /"(?:__proto__|constructor|prototype)"\s*:/i;
+  if (RAW_POLLUTED_REGEX.test(text)) {
+    throw new Error("JSON ফাইলে নিরাপদবিরোধী কী (__proto__, constructor, prototype) পাওয়া গেছে");
+  }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text, (key, value) => {
-      if (key === "__proto__" || key === "constructor" || key === "prototype") {
-        return undefined;
-      }
-      return value;
-    });
+    parsed = JSON.parse(text);
   } catch {
     throw new Error("JSON ফাইল সঠিক নয় — পার্স করা যায়নি");
+  }
+
+  if (containsPrototypePollution(parsed)) {
+    throw new Error("JSON ফাইলে নিরাপদবিরোধী কী (__proto__, constructor) পাওয়া গেছে");
   }
 
   const issues: string[] = [];
@@ -89,7 +93,8 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     const seen = new Set<string>();
     const validStudents: Student[] = [];
     for (const s of students) {
-      if (!s?.name || !s?.classId || !s?.roll) {
+      const name = sanitizeInputText(s.name);
+      if (!name || !s?.classId || !s?.roll) {
         issues.push(
           `বাদ দেওয়া হয়েছে: নাম/ক্লাস/রোল নেই — ${JSON.stringify(s).slice(0, 60)}`,
         );
@@ -97,11 +102,17 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
       }
       const id = s.id ?? `${s.classId}_${s.roll}`;
       if (seen.has(id)) {
-        issues.push(`ডুপ্লিকেট: ${s.name} (ক্লাস ${s.classId} রোল ${s.roll})`);
+        issues.push(`ডুপ্লিকেট: ${name} (ক্লাস ${s.classId} রোল ${s.roll})`);
         continue;
       }
       seen.add(id);
-      validStudents.push({ ...s, id });
+      validStudents.push({
+        ...s,
+        id,
+        name,
+        guardian: s.guardian ? sanitizeInputText(s.guardian) : undefined,
+        village: s.village ? sanitizeInputText(s.village) : undefined,
+      });
     }
 
     return {
@@ -119,7 +130,9 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     const seen = new Set<string>();
     for (let i = 0; i < parsed.length; i++) {
       const s = parsed[i];
-      if (!s?.name || typeof s.name !== "string" || !s.name.trim()) {
+      const rawName = typeof s.name === "string" ? s.name : String(s.name ?? "");
+      const name = sanitizeInputText(rawName);
+      if (!name) {
         issues.push(`সারি ${i + 1}: নাম নেই — বাদ`);
         continue;
       }
@@ -142,9 +155,9 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
         id,
         classId: validClassId,
         roll: validRoll,
-        name: String(s.name).trim(),
-        guardian: s.guardian ? String(s.guardian).trim() : undefined,
-        village: s.village ? String(s.village).trim() : undefined,
+        name,
+        guardian: s.guardian ? sanitizeInputText(s.guardian) : undefined,
+        village: s.village ? sanitizeInputText(s.village) : undefined,
         attendance: s.attendance != null ? Number(s.attendance) : undefined,
         marks: s.marks && typeof s.marks === "object" ? s.marks : {},
       });

@@ -157,11 +157,11 @@ export default function Landing() {
               কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি
             </p>
 
-            {/* Admin credentials box */}
+            {/* Admin access notice */}
             <div className="mt-10 rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-5 max-w-md mx-auto">
               <h3 className="text-sm font-semibold text-emerald-100 mb-2 flex items-center gap-2">
                 <ShieldCheckIcon size={14} className="text-emerald-400" />
-                অ্যাডমিন লগইন credentials
+                অ্যাডমিন লগইন ও নিরাপত্তা
               </h3>
               <div className="text-xs text-white/80 space-y-2">
                 <div className="flex justify-between">
@@ -170,8 +170,8 @@ export default function Landing() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/60">পাসওয়ার্ড:</span>
-                  <span className="font-mono font-bold text-white">
-                    19191919
+                  <span className="font-mono text-white/70">
+                    •••••••• (সিস্টিম মাস্টার কী)
                   </span>
                 </div>
               </div>

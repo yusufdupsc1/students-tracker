@@ -385,9 +385,8 @@ On failure, Playwright HTML traces and screenshots are uploaded as workflow arti
 
 ```bash
 # Run the complete gate locally before pushing
-npm run lint:eslint -- --max-warnings=0 && \
-npm run lint:prettier && \
-npm run test:coverage && \
+npm run lint && \
+npm run test && \
 npm run build && \
 npx playwright test
 

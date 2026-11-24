@@ -2,6 +2,7 @@ import { db } from "../db/schema";
 import type { ImportResult } from "./importXlsx";
 import type { School, GradingScaleRow, ClassConfig, Student } from "../types";
 import { CLASS_NAMES } from "./classes";
+import { sanitizeInputText } from "./sanitization";
 
 // Simple CSV parser that handles quoted fields with commas and newlines
 function parseCsvText(text: string): { headers: string[]; rows: string[][] } {
@@ -246,7 +247,7 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
     const get = (idx: number) =>
       idx >= 0 && idx < row.length ? row[idx].trim() : "";
 
-    const name = get(idxName);
+    const name = sanitizeInputText(get(idxName));
     if (!name) {
       issues.push(`সারি ${r + 2}: নাম নেই — বাদ দেওয়া হয়েছে`);
       continue;
@@ -306,9 +307,9 @@ export async function importCsvFile(file: File): Promise<ImportResult> {
     seenRoll.get(classId)!.add(roll);
 
     const guardian =
-      idxGuardian !== -1 ? get(idxGuardian) || undefined : undefined;
+      idxGuardian !== -1 ? sanitizeInputText(get(idxGuardian)) || undefined : undefined;
     const village =
-      idxVillage !== -1 ? get(idxVillage) || undefined : undefined;
+      idxVillage !== -1 ? sanitizeInputText(get(idxVillage)) || undefined : undefined;
     const attendanceRaw = idxAttendance !== -1 ? get(idxAttendance) : "";
     let attendance: number | undefined = undefined;
     if (attendanceRaw) {
@@ -447,9 +448,9 @@ export async function exportCsv(): Promise<string> {
 export function escapeCsvField(field: string): string {
   if (field == null) return "";
   // CSV Formula Injection (CSV Injection): prefix fields that start with
-  // dangerous characters (=, +, -, @, tab, carriage return) with a tab so
+  // dangerous characters (=, +, -, @, \t, \r, %, |) with a tab so
   // spreadsheet applications treat them as literal text, not formulas.
-  const DANGEROUS_PREFIX = /^[=+\-@\t\r]/;
+  const DANGEROUS_PREFIX = /^[=+\-@\t\r%|]/;
   let safe = String(field);
   if (DANGEROUS_PREFIX.test(safe)) {
     safe = "\t" + safe;

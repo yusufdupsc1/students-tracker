@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { importCsvFile, exportCsv } from "./importCsv";
+import { importCsvFile, exportCsv, downloadCsv } from "./importCsv";
 import { db } from "../db/schema";
 import type { Student } from "../types";
 
@@ -90,5 +90,23 @@ describe("exportCsv", () => {
   it("throws when no students", async () => {
     await db.students.clear();
     await expect(exportCsv()).rejects.toThrow("কোনো শিক্ষার্থী");
+  });
+
+  it("downloads CSV text via browser download anchor", () => {
+    expect(() => downloadCsv("Class,Roll,Name\n1,1,Rahim")).not.toThrow();
+  });
+
+  it("warns when marks exceed fullMarks", async () => {
+    const csvContent = "Class,Roll,Name,English\n1,1,Super Student,150";
+    const file = new File([csvContent], "high_marks.csv", { type: "text/csv" });
+    const res = await importCsvFile(file);
+    expect(res.students).toHaveLength(1);
+    expect(res.issues.some((issue) => issue.includes("পূর্ণমান"))).toBe(true);
+  });
+
+  it("throws when CSV has headers but zero student data rows", async () => {
+    const csvContent = "Class,Roll,Name,Bangla\n";
+    const file = new File([csvContent], "empty.csv", { type: "text/csv" });
+    await expect(importCsvFile(file)).rejects.toThrow("CSV থেকে কোনো শিক্ষার্থী পাওয়া যায়নি");
   });
 });

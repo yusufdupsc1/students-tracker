@@ -49,7 +49,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="মোবাইল প্রধান নেভিগেশন"
-      className={`fixed bottom-0 inset-x-0 z-30 border-t border-border bg-surface shadow-lg no-print md:hidden pb-[env(safe-area-inset-bottom,0px)] ${className}`}
+      className={`app-bottomnav fixed bottom-0 inset-x-0 z-30 border-t border-border bg-surface shadow-lg no-print md:hidden pb-[env(safe-area-inset-bottom,0px)] ${className}`}
     >
       <div className="grid grid-cols-5 w-full h-[60px] max-w-lg mx-auto px-1 items-stretch">
         {PRIMARY_NAV_ITEMS.map((item) => {
@@ -59,7 +59,7 @@ export function BottomNav({
                 key={item.to}
                 type="button"
                 onClick={onMoreClick}
-                aria-label={`${item.labelBn} মেনু খুলুন`}
+                aria-label="আরও মেনু খুলুন"
                 aria-expanded={isMoreOpen}
                 aria-controls="mobile-more-sheet"
                 className={`relative flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-md text-text-secondary hover:text-accent active:scale-95 transition-all ${

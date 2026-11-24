@@ -1,78 +1,225 @@
 import { test, expect } from "@playwright/test"
+import path from "node:path"
 import { signUpTestUser } from "./helpers"
 
-test.describe("Golden Journey — Teacher Lifecycle", () => {
+test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
   test.beforeEach(async () => {
-    test.setTimeout(120000)
+    test.setTimeout(180000)
   })
 
   test(
-    "signup → add Class 1 student → report card → import → offline reload",
+    "Full Journey: Sign up → Add/Edit Student → Marks & FLN Rubric → Dashboard & Heatmap → Report Card (screen/print) → JSON Backup Export → Wipe & Restore → Offline Reload",
     async ({ page, context }) => {
-      // Track uncaught page errors across the whole journey (incl. offline reload).
+      // Track uncaught page errors across the entire lifecycle
       const errors: string[] = []
       page.on("pageerror", (err) => errors.push(String(err)))
       page.on("console", (msg) => {
         if (msg.type() === "error") {
           const text = msg.text()
-          if (!text.includes("ERR_ABORTED")) errors.push(text)
+          if (!text.includes("ERR_ABORTED") && !text.includes("favicon")) {
+            errors.push(text)
+          }
         }
       })
 
-      // 1. Sign up a fresh user → lands on /app (FLN Command Center) with seeded data visible.
+      // -----------------------------------------------------------------------
+      // 1. Sign up a fresh teacher account
+      // -----------------------------------------------------------------------
       await signUpTestUser(page)
       await expect(page).toHaveURL(/\/app/)
       await expect(
-        page.getByRole("heading", { name: /FLN COMMAND CENTER/ }),
-      ).toBeVisible()
+        page.getByRole("heading", { name: /FLN COMMAND CENTER/i }),
+      ).toBeVisible({ timeout: 15000 })
       await expect(page.getByText(/মোট শিক্ষার্থী/)).toBeVisible()
 
-      // 2. Visit /app/roster → open "নতুন শিক্ষার্থী" modal → add a Class 1 student → appears in roster.
+      // -----------------------------------------------------------------------
+      // 2. Add Class 1 student via Roster
+      // -----------------------------------------------------------------------
       await page.goto("/app/roster")
       await expect(
         page.getByRole("heading", { name: /শ্রেণি তালিকা/ }),
-      ).toBeVisible()
+      ).toBeVisible({ timeout: 15000 })
 
       await page.getByRole("button", { name: /নতুন শিক্ষার্থী/ }).click()
       const modal = page.locator('[role="dialog"]')
       await expect(modal).toBeVisible()
 
-      await page.getByLabel(/শ্রেণি/).selectOption("1")
-      await page.getByLabel(/রোল নম্বর/).fill("9999")
-      await page.getByLabel(/শিক্ষার্থীর পূর্ণ নাম/).fill("স্বর্ণ ছাত্র")
-      await page.getByLabel(/অভিভাবকের নাম/).fill("স্বর্ণ পিতা")
-      await page.getByLabel(/উপস্থিতির হার/).fill("95")
+      await modal.locator("select").first().selectOption("1")
+      await modal.getByLabel(/রোল নম্বর/).fill("9999")
+      await modal.getByLabel(/শিক্ষার্থীর পূর্ণ নাম/).fill("স্বর্ণ ছাত্র")
+      await modal.getByLabel(/অভিভাবকের নাম/).fill("স্বর্ণ পিতা")
+      await modal.getByLabel(/উপস্থিতির হার/).fill("95")
 
-      await page.getByRole("button", { name: /সংরক্ষণ করুন/ }).click()
-
+      await modal.getByRole("button", { name: /সংরক্ষণ করুন/ }).click()
       await expect(modal).not.toBeVisible()
-      await expect(page.getByText("স্বর্ণ ছাত্র")).toBeVisible({ timeout: 10000 })
 
-      // 3. Visit /app/report-card → .report-card-two-page renders without NaN;
-      //    print emulation hides controls.
-      await page.goto("/app/report-card")
-      await expect(page.locator(".report-card-two-page")).toBeVisible()
+      const studentCell = page.getByRole("cell", { name: "স্বর্ণ ছাত্র" })
+      await expect(studentCell).toBeVisible({ timeout: 15000 })
+
+      // -----------------------------------------------------------------------
+      // 3. Edit student details and verify persistence
+      // -----------------------------------------------------------------------
+      const studentRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র/ })
+      await studentRow.getByRole("button", { name: "সম্পাদনা" }).click()
+      await expect(modal).toBeVisible()
+
+      await modal.getByLabel(/শিক্ষার্থীর পূর্ণ নাম/).fill("স্বর্ণ ছাত্র আপডেটেড")
+      await modal.getByRole("button", { name: /সংরক্ষণ করুন/ }).click()
+      await expect(modal).not.toBeVisible()
+
+      const updatedRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র আপডেটেড/ })
+      await expect(updatedRow).toBeVisible({ timeout: 10000 })
+
+      // -----------------------------------------------------------------------
+      // 4. Enter term marks in Data Entry Console
+      // -----------------------------------------------------------------------
+      await page.goto("/app/data-entry?classId=1&term=term1")
+      await expect(
+        page.getByRole("heading", { name: /ডেটা এন্ট্রি কনসোল/ }),
+      ).toBeVisible({ timeout: 15000 })
+
+      const dataEntryRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র আপডেটেড/ })
+      await expect(dataEntryRow).toBeVisible({ timeout: 15000 })
+
+      const markInput = dataEntryRow.locator('input[inputmode="decimal"]').first()
+      await markInput.fill("45")
+      await markInput.blur()
+      await page.waitForTimeout(800) // allow autosave debounce to settle
+
+      // -----------------------------------------------------------------------
+      // 5. Enter FLN Rubric evaluation
+      // -----------------------------------------------------------------------
+      await page.goto("/app/fln-entry?classId=1&subject=bangla&phase=baseline")
+      await expect(
+        page.getByRole("heading", { name: /FLN রুব্রিক নম্বর এন্ট্রি/ }),
+      ).toBeVisible({ timeout: 15000 })
+
+      const flnRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র আপডেটেড/ })
+      await expect(flnRow).toBeVisible({ timeout: 15000 })
+
+      const rubricInput = flnRow.locator('input[type="text"]').first()
+      await rubricInput.fill("3")
+      await rubricInput.blur()
+
+      const saveRubricBtn = page.getByRole("button", { name: /এখন সংরক্ষণ করুন/ })
+      if (await saveRubricBtn.isEnabled()) {
+        await saveRubricBtn.click()
+        await page.waitForTimeout(600)
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. Verify Dashboard and Skill-Gap Heatmap reflect records
+      // -----------------------------------------------------------------------
+      await page.goto("/app")
+      await expect(
+        page.getByRole("heading", { name: /FLN COMMAND CENTER/i }),
+      ).toBeVisible({ timeout: 15000 })
+      await page.getByPlaceholder("নাম বা রোল দিয়ে খুঁজুন...").fill("স্বর্ণ ছাত্র")
+      await expect(page.getByText("স্বর্ণ ছাত্র আপডেটেড")).toBeVisible({ timeout: 10000 })
+
+      await page.goto("/app/skill-gap?classId=1&subject=bangla")
+      await expect(
+        page.getByRole("heading", { name: /স্কিল-গ্যাপ হিটম্যাপ/ }),
+      ).toBeVisible({ timeout: 15000 })
+      await expect(page.locator("table")).toBeVisible()
+
+      // -----------------------------------------------------------------------
+      // 7. Open Report Card (screen + print emulation)
+      // -----------------------------------------------------------------------
+      await page.goto("/app/report-card?class=1&roll=9999")
+      const reportCard = page.locator(".report-card-two-page")
+      await expect(reportCard).toBeVisible({ timeout: 15000 })
+      await expect(reportCard.getByText("স্বর্ণ ছাত্র আপডেটেড", { exact: true })).toBeVisible({ timeout: 10000 })
 
       const bodyText = await page.locator("body").innerText()
       expect(bodyText).not.toContain("NaN")
 
+      // Emulate print media & verify controls hide cleanly
       await page.emulateMedia({ media: "print" })
-      await expect(
-        page.getByRole("button", { name: /প্রিন্ট করুন/ }),
-      ).toBeHidden()
+      await expect(page.getByRole("button", { name: /প্রিন্ট করুন/ })).toBeHidden()
       await expect(page.locator("#app-main")).toBeVisible()
       await page.emulateMedia({ media: "screen" })
 
-      // 4. Visit /app/import → backup & import controls render cleanly.
+      // -----------------------------------------------------------------------
+      // 8. Export JSON Backup
+      // -----------------------------------------------------------------------
       await page.goto("/app/import")
       await expect(
         page.getByRole("heading", { name: /ইমপোর্ট ও ব্যাকআপ/ }),
-      ).toBeVisible()
-      await expect(page.locator('input[type="file"]')).toBeVisible()
+      ).toBeVisible({ timeout: 15000 })
 
-      // 5. Reload offline → #app-main still renders with zero uncaught page errors.
+      await page.getByRole("button", { name: "আন-এনক্রিপ্টেড ব্যাকআপ (.json)" }).click()
+      const warningModal = page.locator('input[type="checkbox"]')
+      await expect(warningModal).toBeVisible()
+      await warningModal.check()
+
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: "ডাউনলোড নিশ্চিত করুন" }).click(),
+      ])
+
+      const downloadPath = await download.path()
+      expect(downloadPath).toBeTruthy()
+      const suggestedName = download.suggestedFilename()
+      const backupPath = path.resolve("./test-results", suggestedName)
+      await download.saveAs(backupPath)
+
+      // -----------------------------------------------------------------------
+      // 9. Wipe and Restore Backup
+      // -----------------------------------------------------------------------
+      // Wipe student records via Dexie client-side
+      await page.evaluate(() => {
+        return new Promise<void>((resolve, reject) => {
+          const req = indexedDB.open("bejkhonda-school")
+          req.onerror = () => reject(req.error)
+          req.onsuccess = () => {
+            const idb = req.result
+            const tx = idb.transaction("students", "readwrite")
+            const store = tx.objectStore("students")
+            const clearReq = store.clear()
+            clearReq.onsuccess = () => resolve()
+            clearReq.onerror = () => reject(clearReq.error)
+          }
+        })
+      })
+      await page.waitForTimeout(500)
+
+      // Verify student is gone on roster
+      await page.goto("/app/roster")
+      await expect(page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" })).toBeHidden({ timeout: 10000 })
+
+      // Return to Import and restore from the downloaded file
+      await page.goto("/app/import")
+      page.once("dialog", (dialog) => dialog.accept())
+
+      const fileInput = page.locator('input[aria-label="আন-এনক্রিপ্টেড ব্যাকআপ ফাইল নির্বাচন করুন"]')
+      await fileInput.setInputFiles(backupPath)
+
+      const restoreCommitBtn = page.getByRole("button", { name: "পুনরুদ্ধার নিশ্চিত করুন" })
+      await expect(restoreCommitBtn).toBeVisible({ timeout: 10000 })
+      await restoreCommitBtn.click()
+
+      await expect(
+        page.getByText("ব্যাকআপ থেকে ডেটা পুনরুদ্ধার করা হয়েছে।"),
+      ).toBeVisible({ timeout: 15000 })
+
+      // -----------------------------------------------------------------------
+      // 10. Verify Offline Reload Preserves Every Record
+      // -----------------------------------------------------------------------
+      await page.goto("/app/roster")
+      await expect(page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" })).toBeVisible({ timeout: 15000 })
+
+      // Ensure service worker is ready before disconnecting network
+      await page.evaluate(async () => {
+        if ("serviceWorker" in navigator) {
+          await navigator.serviceWorker.ready.catch(() => {})
+        }
+      })
+
       await context.setOffline(true)
       await page.reload({ waitUntil: "domcontentloaded" })
+
+      await expect(page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" })).toBeVisible({ timeout: 15000 })
       await expect(page.locator("#app-main")).toBeVisible()
       await context.setOffline(false)
 

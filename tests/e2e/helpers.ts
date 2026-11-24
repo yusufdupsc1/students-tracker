@@ -40,8 +40,8 @@ export async function signUpTestUser(
 export async function loginAsUser(page: Page) {
   await page.goto('/login')
   await page.waitForLoadState('domcontentloaded')
-  await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-  await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+  await page.getByLabel('ইমেইল').fill('admin')
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
   await page.getByRole('button', { name: /লগইন/ }).click()
   await page.waitForURL('**/app**')
   await page.waitForLoadState('networkidle')

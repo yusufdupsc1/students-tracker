@@ -1,5 +1,6 @@
 import { db } from "../db/schema";
 import { stampSchoolId } from "./schoolScope";
+import { sanitizeInputText } from "./sanitization";
 import type {
   School,
   GradingScaleRow,
@@ -121,7 +122,7 @@ export async function downloadBackup(): Promise<string> {
 }
 
 /** Keys that would enable prototype pollution if restored from a backup file. */
-const POLLUTED_KEYS = ["__proto__", "constructor"];
+const POLLUTED_KEYS = ["__proto__", "constructor", "prototype"];
 
 /** Recursively scan a parsed JSON value for prototype-pollution keys. */
 function containsPollutedKeys(value: unknown): boolean {
@@ -129,7 +130,7 @@ function containsPollutedKeys(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(containsPollutedKeys);
   const obj = value as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (POLLUTED_KEYS.includes(key)) return true;
+    if (POLLUTED_KEYS.includes(key.toLowerCase())) return true;
     if (containsPollutedKeys(obj[key])) return true;
   }
   return false;
@@ -198,7 +199,13 @@ export async function applyBackup(json: string): Promise<void> {
       seenClassRolls.add(classRoll);
       return true;
     })
-    .map((s) => ({ ...s, id: s.id ?? `${s.classId}_${s.roll}` }));
+    .map((s) => ({
+      ...s,
+      id: s.id ?? `${s.classId}_${s.roll}`,
+      name: sanitizeInputText(s.name),
+      guardian: s.guardian ? sanitizeInputText(s.guardian) : undefined,
+      village: s.village ? sanitizeInputText(s.village) : undefined,
+    }));
 
   const classes = (data.classes as unknown[]).filter((c): c is ClassConfig => {
     const row = c as ClassConfig;

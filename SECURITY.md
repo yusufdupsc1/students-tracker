@@ -28,12 +28,16 @@
 - **Risk: None in production**
 
 ### Headers (vercel.json + nginx.conf)
+- `Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self' https://wa.me https://api.whatsapp.com; base-uri 'self'; object-src 'none';`
 - `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: SAMEORIGIN`
+- `X-Frame-Options: DENY`
 - `X-XSS-Protection: 1; mode=block`
 - `Referrer-Policy: strict-origin-when-cross-origin`
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`
+- `X-Robots-Tag: noindex, nofollow, noarchive` for `/app`, `/login`, `/signup`
 - `Cache-Control: must-revalidate` for `index.html`, `immutable` for assets
 
 ### Storage
 - `IndexedDB` + `localStorage` only, no cookies, no tracking
-- Passwords `SHA-256(email::password)` salted, 10MB snapshot guard, persistent storage `navigator.storage.persist()`
+- Passwords `PBKDF2(100,000 iterations, SHA-256)` email-salted, 10MB snapshot guard, persistent storage `navigator.storage.persist()`

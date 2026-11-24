@@ -455,17 +455,20 @@ export default function Layout() {
           className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
         >
           {backupFreshness.needsBackup && !bannerDismissed && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-center justify-between gap-3 font-medium mb-4 no-print">
+            <div
+              role="alert"
+              className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200 flex items-center justify-between gap-3 font-medium mb-4 no-print shadow-xs"
+            >
               <span className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse shrink-0" />
-                {backupFreshness.message}
+                <span>{backupFreshness.message}</span>
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={handleBackupNow}
                   className="btn-primary text-xs sm:text-sm px-3 py-1.5"
                 >
-                  এখনই ব্যাকআপ
+                  এখনই ব্যাকআপ নিন
                 </button>
                 <button
                   onClick={() => {
@@ -476,7 +479,7 @@ export default function Layout() {
                       // non-fatal
                     }
                   }}
-                  className="text-amber-600 hover:underline text-xs sm:text-sm font-medium"
+                  className="text-amber-700 dark:text-amber-300 hover:text-amber-900 p-1 text-base leading-none"
                   aria-label="ব্যাকআপ বার্তা বন্ধ করুন"
                 >
                   ×

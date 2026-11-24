@@ -270,7 +270,7 @@ export default function Import() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `bejkhonda-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `bejkhonda-backup-${new Date().toISOString().slice(0, 10)}.enc.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -293,7 +293,7 @@ export default function Import() {
   // Encrypted Backup Restore
   async function onEncryptedImport() {
     if (!encFile) {
-      setEncError("দয়া করে একটি এনক্রিপ্টেড .json ব্যাকআপ ফাইল নির্বাচন করুন।");
+      setEncError("দয়া করে একটি এনক্রিপ্টেড .enc.json ব্যাকআপ ফাইল নির্বাচন করুন।");
       return;
     }
     if (!encImportPassword.trim()) {
@@ -629,15 +629,15 @@ export default function Import() {
                 এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার
               </h3>
               <p className="text-xs text-slate-700 font-medium mb-3">
-                পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা
+                পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.enc.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা
                 পুনরুদ্ধার করুন।
               </p>
               <div className="space-y-2 mb-3">
                 <input
                   type="file"
-                  accept=".json,application/json"
+                  accept=".enc.json,.json,application/json"
                   className="block w-full text-xs text-slate-700 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
-                  aria-label="এনক্রিপ্টেড ব্যাকআপ .json ফাইল নির্বাচন করুন"
+                  aria-label="এনক্রিপ্টেড ব্যাকআপ .enc.json ফাইল নির্বাচন করুন"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     setEncFile(f ?? null);
@@ -799,7 +799,7 @@ export default function Import() {
                     </span>
                     <b className="text-gray-900 block">
                       {diff.classesAffected
-                        .map((c) => CLASS_NAMES[c])
+                        .map((c) => CLASS_NAMES[c] || `ক্লাস ${c}`)
                         .join("、")}
                     </b>
                   </div>
@@ -841,8 +841,7 @@ export default function Import() {
                   </div>
                 )}
                 <p className="text-xs text-slate-700 font-medium">
-                  লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি স্ন্যাপশট নেওয়া হবে — späteren
-                  যেকোনো সময় "স্ন্যাপশট (Undo)" থেকে ফিরে আসা যাবে।
+                  লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি পূর্বাবস্থা স্ন্যাপশট (Undo Snapshot) নেওয়া হবে — পরবর্তীতে যেকোনো সময় "স্ন্যাপশট (Undo)" থেকে ফিরে আসা যাবে।
                 </p>
               </div>
             )}
@@ -1011,10 +1010,12 @@ export default function Import() {
                 স্থায়ী স্টোরেজ:{" "}
                 {storage.persisted ? (
                   <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">
-                    হ্যাঁ <CheckIcon size={12} />
+                    অনুমোদিত (Granted) <CheckIcon size={12} />
                   </span>
                 ) : (
-                  <span className="text-amber-950 font-bold">না</span>
+                  <span className="text-amber-950 font-bold">
+                    সাধারণ (Best-effort — চাপে মুছে যেতে পারে)
+                  </span>
                 )}
               </div>
               {storageWarning && (

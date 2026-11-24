@@ -7,6 +7,7 @@ import {
   getBackupFreshness,
   LAST_BACKUP_STORAGE_KEY,
 } from "./backup";
+import { encryptBackup, decryptBackup } from "./encryptedBackup";
 import { db } from "../db/schema";
 import type { Student } from "../types";
 
@@ -120,5 +121,45 @@ describe("backup", () => {
     expect(phases[0].scores).toEqual({ odd: 3, even: null });
     expect(mtrs.length).toBe(1);
     expect(mtrs[0].banglaReading).toBe("yes");
+  });
+
+  it("round-trips encrypted backup with flnPhases and mtrRecords identically through decrypt and applyBackup", async () => {
+    await db.flnPhases.put({
+      id: "1_2_midline_math",
+      schoolId: "school",
+      studentId: "1_2",
+      classId: 1,
+      roll: 2,
+      phase: "midline",
+      subject: "math",
+      scores: { level1: 4, level2: 5 },
+    });
+    await db.mtrRecords.put({
+      id: "m2",
+      schoolId: "school",
+      studentId: "1_2",
+      classId: 1,
+      roll: 2,
+      banglaReading: "no",
+      mathFourRules: "yes",
+      englishReading: "no",
+      phase: "midline",
+    });
+    const backup = await buildBackup();
+    const json = JSON.stringify(backup);
+    const encrypted = await encryptBackup(json, "TeacherP@ssword123!");
+    const decrypted = await decryptBackup(encrypted, "TeacherP@ssword123!");
+    await db.flnPhases.clear();
+    await db.mtrRecords.clear();
+    await applyBackup(decrypted);
+
+    const phases = await db.flnPhases.toArray();
+    const mtrs = await db.mtrRecords.toArray();
+    expect(phases.length).toBe(1);
+    expect(phases[0].id).toBe("1_2_midline_math");
+    expect(phases[0].subject).toBe("math");
+    expect(phases[0].scores).toEqual({ level1: 4, level2: 5 });
+    expect(mtrs.length).toBe(1);
+    expect(mtrs[0].mathFourRules).toBe("yes");
   });
 });

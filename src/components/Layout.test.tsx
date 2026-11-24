@@ -1,0 +1,140 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+import Layout from "./Layout";
+import { AuthProvider } from "../contexts/AuthContext";
+import { db } from "../db/schema";
+import * as localAuth from "../lib/localAuth";
+import * as backupLib from "../lib/backup";
+import type { LocalProfile } from "../types";
+
+vi.mock("../lib/localAuth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/localAuth")>();
+  return {
+    ...actual,
+    loadProfileLocal: vi.fn(),
+    getStoredSession: vi.fn(),
+  };
+});
+
+vi.mock("../lib/backup", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/backup")>();
+  return {
+    ...actual,
+    downloadBackup: vi.fn().mockResolvedValue("{}"),
+    getBackupFreshness: vi.fn().mockReturnValue({
+      needsBackup: true,
+      daysAgo: 8,
+      message: "শেষ ব্যাকআপ 8 দিন আগের",
+    }),
+  };
+});
+
+const loadProfileMock = vi.mocked(localAuth.loadProfileLocal);
+const getStoredSessionMock = vi.mocked(localAuth.getStoredSession);
+const downloadBackupMock = vi.mocked(backupLib.downloadBackup);
+const getBackupFreshnessMock = vi.mocked(backupLib.getBackupFreshness);
+
+const PROFILE: LocalProfile = {
+  id: "u1",
+  email: "teacher@school.edu.bd",
+  full_name: "শিক্ষক",
+  role: "admin",
+  school_id: "school",
+  school: {
+    id: "school",
+    name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+    village: "",
+    postOffice: "",
+    upazila: "",
+    district: "",
+  },
+  created_at: "t",
+  updated_at: "t",
+};
+
+describe("Layout - Smart Backup SLA Banner", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+    loadProfileMock.mockResolvedValue(PROFILE);
+    getStoredSessionMock.mockResolvedValue({ id: "u1", email: PROFILE.email });
+    await db.school.put({
+      id: "school",
+      name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "",
+      postOffice: "",
+      upazila: "",
+      district: "",
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("renders backup SLA banner when needsBackup is true and triggers 1-click backup", async () => {
+    getBackupFreshnessMock.mockReturnValue({
+      needsBackup: true,
+      daysAgo: 8,
+      message: "শেষ ব্যাকআপ 8 দিন আগের",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="app" element={<Layout />}>
+              <Route index element={<div>কন্টেন্ট</div>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/শেষ ব্যাকআপ 8 দিন আগের/)).toBeInTheDocument();
+    });
+
+    const backupBtn = screen.getByRole("button", { name: "এখনই ব্যাকআপ নিন" });
+    expect(backupBtn).toBeInTheDocument();
+
+    fireEvent.click(backupBtn);
+
+    await waitFor(() => {
+      expect(downloadBackupMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("dismisses the backup banner when dismiss button is clicked", async () => {
+    getBackupFreshnessMock.mockReturnValue({
+      needsBackup: true,
+      daysAgo: 8,
+      message: "শেষ ব্যাকআপ 8 দিন আগের",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="app" element={<Layout />}>
+              <Route index element={<div>কন্টেন্ট</div>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/শেষ ব্যাকআপ 8 দিন আগের/)).toBeInTheDocument();
+    });
+
+    const closeBtn = screen.getByRole("button", { name: "ব্যাকআপ বার্তা বন্ধ করুন" });
+    fireEvent.click(closeBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByText(/শেষ ব্যাকআপ 8 দিন আগের/)).not.toBeInTheDocument();
+    });
+  });
+});

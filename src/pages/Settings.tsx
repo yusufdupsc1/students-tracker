@@ -721,11 +721,11 @@ export default function Settings() {
               স্থায়ী স্টোরেজ:{" "}
               {storage.persisted ? (
                 <span className="text-bd-green-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
-                  হ্যাঁ <CheckIcon size={12} />
+                  অনুমোদিত (Granted) <CheckIcon size={12} />
                 </span>
               ) : (
                 <span className="text-amber-950 dark:text-amber-300 font-bold">
-                  না — ব্রাউজার চাপে ডেটা মুছে ফেলতে পারে
+                  সাধারণ (Best-effort — চাপে ডেটা মুছে যেতে পারে)
                 </span>
               )}
             </div>

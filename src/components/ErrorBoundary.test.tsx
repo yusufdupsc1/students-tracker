@@ -46,7 +46,7 @@ describe("ErrorBoundary", () => {
       screen.getByRole("button", { name: /ড্যাশবোর্ডে ফিরুন/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /জরুরি ব্যাকআপ ডাউনলোড করুন/ }),
+      screen.getByRole("button", { name: /ব্যাকআপ ডাউনলোড করুন/ }),
     ).toBeInTheDocument();
   });
 
@@ -69,7 +69,9 @@ describe("ErrorBoundary", () => {
         <Boom />
       </ErrorBoundary>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /জরুরি ব্যাকআপ ডাউনলোড করুন/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /ব্যাকআপ ডাউনলোড করুন/ }),
+    );
     await waitFor(() => expect(downloadBackup).toHaveBeenCalled());
     expect(screen.getByText(/ব্যাকআপ ডাউনলোড করা হলো/)).toBeInTheDocument();
   });

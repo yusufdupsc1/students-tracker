@@ -217,11 +217,14 @@ export async function applyBackup(json: string): Promise<void> {
   if (classes.length === 0) throw new Error("Backup has no valid classes");
   await db.transaction(
     "rw",
-    db.school,
-    db.gradingScale,
-    db.classes,
-    db.students,
-    db.mtrRecords,
+    [
+      db.school,
+      db.gradingScale,
+      db.classes,
+      db.students,
+      db.mtrRecords,
+      db.flnPhases,
+    ],
     async () => {
       if (school) await db.school.put(school);
       await db.gradingScale.clear();
@@ -232,10 +235,8 @@ export async function applyBackup(json: string): Promise<void> {
       await db.students.bulkPut(stampSchoolId(students));
       await db.mtrRecords.clear();
       await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords));
+      await db.flnPhases.clear();
+      await db.flnPhases.bulkPut(stampSchoolId(data.flnPhases ?? []));
     },
   );
-  await db.transaction("rw", db.flnPhases, async () => {
-    await db.flnPhases.clear();
-    await db.flnPhases.bulkPut(stampSchoolId(data.flnPhases ?? []));
-  });
 }

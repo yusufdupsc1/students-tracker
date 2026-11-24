@@ -60,6 +60,7 @@ function studentsDiffer(a: Student, b: Student): boolean {
     a.roll !== b.roll ||
     a.classId !== b.classId ||
     a.attendance !== b.attendance ||
-    JSON.stringify(a.marks) !== JSON.stringify(b.marks)
+    JSON.stringify(a.marks) !== JSON.stringify(b.marks) ||
+    JSON.stringify(a.termMarks ?? {}) !== JSON.stringify(b.termMarks ?? {})
   );
 }

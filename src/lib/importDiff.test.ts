@@ -79,6 +79,34 @@ describe("computeImportDiff", () => {
     expect(diff.duplicateRollWarnings[0]).toContain("ডুপ্লিকেট");
   });
 
+  it("detects updates when termMarks differ", async () => {
+    await db.students.put({
+      ...baseStudent({
+        id: "1_1",
+        name: "Test",
+        roll: 1,
+        termMarks: { term1: { বাংলা: 40 } },
+      }),
+    });
+
+    const result = baseResult({
+      students: [
+        {
+          ...baseStudent({
+            id: "1_1",
+            name: "Test",
+            roll: 1,
+            termMarks: { term1: { বাংলা: 45 } },
+          }),
+        },
+      ],
+    });
+
+    const diff = await computeImportDiff(result);
+    expect(diff.updated.length).toBe(1);
+    expect(diff.unchanged).toBe(0);
+  });
+
   it("handles empty import against empty database", async () => {
     const result = baseResult({ students: [], issues: [] });
     const diff = await computeImportDiff(result);

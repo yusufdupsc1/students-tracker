@@ -19,9 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     6. Playwright E2E test suite running against `vite preview` with automatic HTML trace artifacts uploaded on failure (`trace-artifacts`).
   - **Flagship Golden Journey E2E Spec (`tests/e2e/golden-journey.spec.ts`)**:
     - Complete teacher lifecycle verification from scratch: Teacher Signup → Add Class 1 Student → Edit Details → Mark Entry in Data Entry Console → FLN Diagnostic Rubric Scoring → Dashboard & Skill-Gap Heatmap Update → Report Card Screen & A4 Print Emulation → Plain JSON Backup Export → IndexedDB Wipe & Restore → Offline PWA Reload with Service Worker Verification.
-  - **Typography & Bengali Font Hardening**:
-    - Self-hosted `Hind Siliguri` (Regular and Bold weights preloaded in `index.html` via WOFF2 per ADR 0004), eliminating cloud font latency and layout shifts (CLS = 0.000).
-    - Hardened `src/print.css` to prioritize `"Hind Siliguri"` and `"Noto Sans Bengali"` over missing system serif fonts (`Tiro Bangla`), guaranteeing consistent Bengali typography across desktop, mobile, and print emulation.
+  - **Typography & Professional Bilingual Font Stack Hardening**:
+    - Self-hosted full 5 native weights of `Hind Siliguri` (Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700 in WOFF2 format), preventing browser faux-bolding and matra smearing on medium/semibold weights.
+    - Paired `Hind Siliguri` with `Inter` and modern system UI fonts (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, `Roboto`) for clean, crisp bilingual Bengali/English interfaces.
+    - Added dedicated Tailwind and CSS utility classes: `.font-bangla`, `.font-english`, and `.font-bilingual`.
+    - Hardened `src/print.css` to guarantee exact typographic parity between screen and paper print emulation.
+    - Guaranteed 100% offline self-hosted fonts with zero external cloud CDN dependencies, eliminating layout shift (CLS = 0.000) and preventing font breakage under any network condition.
+    - Enforced tabular numerals (`tabular-nums`, `tnum`) for academic calculations, marks, and roll numbers.
+    - Added dedicated typography regression suite in `src/lib/typography.test.ts`.
 
 - **Security, Privacy & Threat-Model Hardening (Prompt 8)**:
   - Brute-force throttling & progressive lockout backoff on login attempts (`src/lib/localAuth.ts`).

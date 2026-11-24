@@ -313,13 +313,34 @@ html.dark .dm-error-text { color: var(--color-error) !important; }
   }
 }
 
-/* Hind Siliguri — self-hosted Bengali + Latin, offline-first */
+/* Hind Siliguri — self-hosted Bengali + Latin, offline-first (All 5 native weights) */
+@font-face {
+  font-family: "Hind Siliguri";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/HindSiliguri-Light.woff2") format("woff2");
+}
 @font-face {
   font-family: "Hind Siliguri";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url("./assets/fonts/HindSiliguri-Regular-opt.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Hind Siliguri";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/HindSiliguri-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Hind Siliguri";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/HindSiliguri-SemiBold.woff2") format("woff2");
 }
 @font-face {
   font-family: "Hind Siliguri";
@@ -334,6 +355,13 @@ html.dark .dm-error-text { color: var(--color-error) !important; }
   font-family: "Noto Sans Bengali";
   font-style: normal;
   font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/NotoSansBengali-Bengali.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
   src: url("./assets/fonts/NotoSansBengali-Bengali.woff2") format("woff2");
 }
@@ -369,7 +397,7 @@ body,
   height: 100%;
   -webkit-tap-highlight-color: transparent;
   font-family:
-    "Hind Siliguri", "HindSiliguri-Fallback", "Noto Sans Bengali", system-ui, sans-serif;
+    "Hind Siliguri", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans Bengali", "HindSiliguri-Fallback", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -377,10 +405,26 @@ body,
     "rlig" 1,
     "liga" 1,
     "clig" 1,
-    "kern" 1;
+    "kern" 1,
+    "tnum" 1;
   font-variant-ligatures: common-ligatures;
+  font-variant-numeric: tabular-nums;
   /* Responsive base font-size that scales with viewport — never too small on desktop, never too big on mobile */
   font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
+  line-height: var(--line-height-body-bangla, 1.65);
+}
+
+/* Explicit Script Typography Utilities */
+.font-bangla {
+  font-family: var(--font-family-bangla, "Hind Siliguri", "Noto Sans Bengali", "HindSiliguri-Fallback", "SolaimanLipi", "Kalpurush", system-ui, sans-serif);
+}
+
+.font-english {
+  font-family: var(--font-family-english, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+}
+
+.font-bilingual {
+  font-family: var(--font-family-bilingual, "Hind Siliguri", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans Bengali", "HindSiliguri-Fallback", system-ui, sans-serif);
 }
 
 /* ==========================================================================

@@ -12,6 +12,7 @@ import {
 import { exportCsv, downloadCsv } from "../lib/importCsv";
 import { manualFactoryReset } from "../lib/factoryReset";
 import { FLNMarkEntryModal } from "../components/FLNMarkEntryModal";
+import DataEntryConsole from "./DataEntryConsole";
 import type { ClassConfig, Student } from "../types";
 import {
   FileTextIcon,
@@ -20,6 +21,7 @@ import {
   SearchIcon,
   ChevronDownIcon,
   AppLogoMark,
+  DataEntryIcon,
 } from "../components/Icons";
 
 // FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
@@ -785,6 +787,25 @@ export default function FLNCommandCenter() {
           </div>
         )}
       </div>
+
+      {/* Embedded Number Entry Section (reuses DataEntryConsole) */}
+      <section
+        aria-label="নম্বর এন্ট্রি"
+        className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50">
+              <DataEntryIcon size={16} />
+            </span>
+            নম্বর এন্ট্রি
+          </h3>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
+            টার্ম নম্বর এন্ট্রি ও অটো-সেভ
+          </span>
+        </div>
+        <DataEntryConsole embedded />
+      </section>
 
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3">

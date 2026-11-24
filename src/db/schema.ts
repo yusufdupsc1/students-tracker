@@ -7,6 +7,7 @@ import type {
   MTRRecord,
   FLNPhaseRecord,
   LocalProfile,
+  AttendanceRecord,
 } from "../types";
 
 export interface Snapshot {
@@ -47,6 +48,7 @@ export class AppDB extends Dexie {
   users!: Table<LocalUser, string>;
   flnPhases!: Table<FLNPhaseRecord, string>;
   localProfiles!: Table<LocalProfile, number>;
+  attendance!: Table<AttendanceRecord, string>;
 
   constructor() {
     super("bejkhonda-school");
@@ -128,6 +130,20 @@ export class AppDB extends Dexie {
       snapshots: "++id, schoolId, createdAt",
       users: "id, &email, schoolId",
       localProfiles: "++id, &email, schoolId",
+    });
+    // v8: Daily attendance tracking store (additive; retains all prior stores).
+    this.version(8).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+      localProfiles: "++id, &email, schoolId",
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
     });
   }
 }

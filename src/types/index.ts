@@ -151,3 +151,16 @@ export interface FLNPhaseRecord {
   scores: Record<string, number | null>;
   updatedAt?: string;
 }
+
+export type AttendanceStatus = "present" | "absent" | "leave";
+
+export interface AttendanceRecord {
+  /** `${studentId}_${date}` */
+  id: string;
+  schoolId?: string;
+  studentId: string;
+  classId: number;
+  date: string; // YYYY-MM-DD
+  status: AttendanceStatus;
+  updatedAt: string;
+}

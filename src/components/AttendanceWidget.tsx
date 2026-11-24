@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/schema";
+import {
+  getTodayIsoDate,
+  saveClassAttendance,
+  summarizeAttendance,
+} from "../lib/attendance";
+import { toBn } from "../lib/numerals";
+import { useToast } from "./Toast";
+import { CalendarIcon, CheckIcon, ChevronDownIcon } from "./Icons";
+import type { AttendanceStatus, ClassConfig, Student } from "../types";
+
+const STATUS_OPTIONS: {
+  value: AttendanceStatus;
+  label: string;
+  activeClass: string;
+}[] = [
+  {
+    value: "present",
+    label: "উপস্থিত",
+    activeClass:
+      "bg-bd-green-700 text-white border-bd-green-700 font-bold shadow-xs",
+  },
+  {
+    value: "absent",
+    label: "অনুপস্থিত",
+    activeClass: "bg-rose-600 text-white border-rose-600 font-bold shadow-xs",
+  },
+  {
+    value: "leave",
+    label: "ছুটি",
+    activeClass: "bg-amber-600 text-white border-amber-600 font-bold shadow-xs",
+  },
+];
+
+export interface AttendanceWidgetProps {
+  classes: ClassConfig[];
+  students: Student[];
+  schoolId?: string;
+}
+
+export function AttendanceWidget({
+  classes,
+  students,
+  schoolId,
+}: AttendanceWidgetProps) {
+  const { show } = useToast();
+  const [classId, setClassId] = useState<number>(() => classes[0]?.id ?? 1);
+  const [date, setDate] = useState<string>(() => getTodayIsoDate());
+  const [draftStatuses, setDraftStatuses] = useState<
+    Record<string, AttendanceStatus | undefined>
+  >({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (classes.length > 0 && !classes.some((c) => c.id === classId)) {
+      setClassId(classes[0].id);
+    }
+  }, [classes, classId]);
+
+  const classStudents = useMemo(
+    () =>
+      students
+        .filter((s) => s.classId === classId)
+        .sort((a, b) => (a.roll || 0) - (b.roll || 0)),
+    [students, classId],
+  );
+
+  const savedRecords = useLiveQuery(
+    () => db.attendance.where("[classId+date]").equals([classId, date]).toArray(),
+    [classId, date],
+  );
+
+  useEffect(() => {
+    const next: Record<string, AttendanceStatus | undefined> = {};
+    for (const r of savedRecords ?? []) {
+      next[r.studentId] = r.status;
+    }
+    setDraftStatuses(next);
+    setError("");
+  }, [savedRecords, classId, date]);
+
+  const summary = useMemo(
+    () => summarizeAttendance(classStudents, draftStatuses),
+    [classStudents, draftStatuses],
+  );
+
+  function setStudentStatus(studentId: string, status: AttendanceStatus) {
+    setError("");
+    setDraftStatuses((prev) => ({ ...prev, [studentId]: status }));
+  }
+
+  function markAllPresent() {
+    setError("");
+    const next: Record<string, AttendanceStatus> = {};
+    for (const s of classStudents) {
+      next[s.id] = "present";
+    }
+    setDraftStatuses(next);
+  }
+
+  async function handleSave() {
+    setError("");
+    setSaving(true);
+    try {
+      await saveClassAttendance({
+        classId,
+        date,
+        statuses: draftStatuses,
+        schoolId,
+      });
+      show("দৈনিক উপস্থিতি সংরক্ষিত হয়েছে ✓", "success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section
+      aria-label="দৈনিক উপস্থিতি"
+      className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
+    >
+      {/* Header + Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50">
+            <CalendarIcon size={16} />
+          </span>
+          দৈনিক উপস্থিতি
+        </h3>
+        <div
+          aria-live="polite"
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold"
+        >
+          <span>
+            আজ উপস্থিত {toBn(summary.present)} / মোট {toBn(summary.total)}
+          </span>
+        </div>
+      </div>
+
+      {/* Controls: Class, Date, Bulk Present, Save */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <label className="block">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            শ্রেণি নির্বাচন করুন
+          </span>
+          <div className="mt-1.5 relative">
+            <select
+              value={classId}
+              onChange={(e) => setClassId(Number(e.target.value))}
+              aria-label="উপস্থিতির শ্রেণি নির্বাচন"
+              className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-3.5 py-2.5 pr-9 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <ChevronDownIcon className="w-4 h-4" />
+            </span>
+          </div>
+        </label>
+
+        <label className="block">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            তারিখ ({toBn(date)})
+          </span>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-label="উপস্থিতির তারিখ"
+            className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={markAllPresent}
+          disabled={classStudents.length === 0}
+          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 py-2.5 px-4 text-sm font-semibold transition-colors disabled:opacity-50"
+        >
+          সবাই উপস্থিত
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={saving || classStudents.length === 0}
+          className="rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white py-2.5 px-4 text-sm font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+        >
+          <CheckIcon size={16} className="text-white" />
+          <span>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}</span>
+        </button>
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="text-xs font-semibold text-rose-600 dark:text-rose-400"
+        >
+          {error}
+        </p>
+      )}
+
+      {/* Student Attendance Rows */}
+      {classStudents.length === 0 ? (
+        <p className="text-sm text-slate-600 dark:text-slate-400 py-4 text-center">
+          এই শ্রেণিতে কোনো শিক্ষার্থী নেই।
+        </p>
+      ) : (
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[360px] overflow-y-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+          {classStudents.map((s) => {
+            const current = draftStatuses[s.id];
+            return (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+              >
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-2">
+                    রোল {toBn(s.roll)}
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {s.name}
+                  </span>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label={`${s.name} উপস্থিতি`}
+                  className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-800"
+                >
+                  {STATUS_OPTIONS.map((opt) => {
+                    const active = current === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setStudentStatus(s.id, opt.value)}
+                        className={`px-3 py-1.5 text-xs transition-all ${
+                          active
+                            ? opt.activeClass
+                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

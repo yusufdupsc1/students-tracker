@@ -12,6 +12,7 @@ import {
 import { exportCsv, downloadCsv } from "../lib/importCsv";
 import { manualFactoryReset } from "../lib/factoryReset";
 import { FLNMarkEntryModal } from "../components/FLNMarkEntryModal";
+import { AttendanceWidget } from "../components/AttendanceWidget";
 import DataEntryConsole from "./DataEntryConsole";
 import type { ClassConfig, Student } from "../types";
 import {
@@ -787,6 +788,13 @@ export default function FLNCommandCenter() {
           </div>
         )}
       </div>
+
+      {/* Attendance Widget */}
+      <AttendanceWidget
+        classes={activeClasses}
+        students={students ?? []}
+        schoolId={schoolId}
+      />
 
       {/* Embedded Number Entry Section (reuses DataEntryConsole) */}
       <section

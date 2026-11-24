@@ -1,4 +1,4 @@
-import { expect, Page } from "@playwright/test"
+import { expect, Page, Locator } from "@playwright/test"
 
 export interface SignUpTestUserOptions {
   email?: string
@@ -32,4 +32,35 @@ export async function signUpTestUser(
   await page.waitForLoadState("networkidle")
 
   return email
+}
+
+/**
+ * Standard seed teacher login helper for authenticated route tests.
+ */
+export async function loginAsUser(page: Page) {
+  await page.goto('/login')
+  await page.waitForLoadState('domcontentloaded')
+  await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
+  await page.getByLabel('পাসওয়ার্ড').fill('secret123')
+  await page.getByRole('button', { name: /লগইন/ }).click()
+  await page.waitForURL('**/app**')
+  await page.waitForLoadState('networkidle')
+}
+
+/**
+ * Returns locators for dynamic elements that change across test runs
+ * (clocks, timestamps, animated sync indicators, seed avatars)
+ * to be masked during visual regression snapshot comparisons.
+ */
+export function getDynamicContentMasks(page: Page): Locator[] {
+  return [
+    page.locator('.tabular-nums'),
+    page.locator('[data-testid="live-clock"]'),
+    page.locator('.clock-indicator'),
+    page.locator('time'),
+    page.locator('.animate-pulse'),
+    page.locator('.sync-pulse'),
+    page.locator('[data-dynamic="true"]'),
+    page.locator('img[src*="avatar"]'),
+  ]
 }

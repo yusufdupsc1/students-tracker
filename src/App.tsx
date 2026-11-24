@@ -5,7 +5,7 @@ import Layout from "./components/Layout";
 import PageLoader from "./components/PageLoader";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { OfflineIndicator } from "./components/OfflineIndicator";
+import { OfflineBanner } from "./components/OfflineBanner";
 import { ToastProvider, useToast } from "./components/Toast";
 import { db } from "./db/schema";
 import Landing from "./pages/Landing";
@@ -154,7 +154,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
   return (
     <ToastProvider>
       <PWAUpdateListener />
-      <OfflineIndicator />
+      <OfflineBanner />
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Landing />} />

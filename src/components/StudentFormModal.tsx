@@ -80,12 +80,12 @@ export function studentToForm(
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-gray-300 dm-input-bg px-3.5 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs dark:border-gray-600";
+  "mt-1 w-full rounded-md border border-border bg-surface px-3.5 py-2.5 text-body-sm text-text-primary placeholder:text-text-tertiary focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-all shadow-xs min-h-[44px]";
 
 const selectClass =
-  "mt-1 w-full rounded-xl border border-gray-300 dm-input-bg px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs dark:border-gray-600";
+  "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2.5 text-body-sm text-text-primary focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-all shadow-xs min-h-[44px]";
 
-const labelClass = "text-xs font-semibold text-gray-700 dark:text-gray-300";
+const labelClass = "text-caption font-bold text-text-secondary";
 
 export function StudentFormModal({
   form,
@@ -176,26 +176,29 @@ export function StudentFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="student-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-950/60 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
     >
       <div
         ref={modalRef}
-        className="bg-white dark:bg-gray-850 dark:bg-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col max-h-[92vh] overflow-hidden my-auto"
+        className="bg-surface w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-xl border border-border flex flex-col max-h-[92dvh] overflow-hidden"
       >
+        {/* Mobile Drag Handle */}
+        <div className="w-10 h-1 rounded-full mx-auto mt-2.5 mb-1 bg-border sm:hidden" />
+
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-bd-green-50/70 via-white to-white dark:from-bd-green-950/40 dark:via-gray-800 dark:to-gray-800">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-surface-raised">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-bd-green-100 text-bd-green-800 flex items-center justify-center shrink-0 border border-bd-green-200">
+            <div className="w-8 h-8 rounded-md bg-accent-subtle text-accent flex items-center justify-center shrink-0 border border-accent/20">
               <UserPlusIcon size={16} />
             </div>
             <div>
               <h2
                 id="student-modal-title"
-                className="text-base sm:text-lg font-heading font-bold text-bd-green-950 leading-snug"
+                className="text-base sm:text-lg font-heading font-bold text-text-primary leading-snug"
               >
                 {form.id ? "শিক্ষার্থী তথ্য সম্পাদনা" : "নতুন শিক্ষার্থী নিবন্ধন"}
               </h2>
-              <p className="text-xs text-slate-700 font-medium">
+              <p className="text-caption text-text-secondary font-medium">
                 {classNameText} {form.roll ? `• রোল: ${form.roll}` : ""}{" "}
                 {form.name ? `(${form.name})` : ""}
               </p>

@@ -16,6 +16,8 @@ import { CommandPalette } from "./CommandPalette";
 import { DarkModeToggle } from "./DarkModeToggle";
 import { getAppRouteTitle, TERM_LABELS } from "../lib/navigation";
 import { CLASS_NAMES } from "../lib/classes";
+import { BottomNav } from "./BottomNav";
+import { InstallPrompt } from "./InstallPrompt";
 
 import {
   DashboardIcon,
@@ -45,14 +47,15 @@ type NavItem = {
 const PRIMARY_NAV: NavItem[] = [
   { to: "/app", label: "ড্যাশবোর্ড", icon: DashboardIcon, end: true },
   { to: "/app/roster", label: "তালিকা", icon: RosterIcon },
+  { to: "/app/data-entry", label: "নম্বর এন্ট্রি", icon: DataEntryIcon },
   { to: "/app/report-card", label: "ফলাফল", icon: ReportCardIcon },
-  { to: "/app/search", label: "অনুসন্ধান", icon: SearchIcon },
   { to: "#more", label: "আরও", icon: MoreIcon },
 ];
 
 const BASE_SHEET_NAV: NavItem[] = [
+  { to: "/app/search", label: "অনুসন্ধান", icon: SearchIcon },
+  { to: "/app/fln", label: "FLN ককপিট", icon: SkillGapIcon },
   { to: "/app/skill-gap", label: "স্কিল-গ্যাপ হিটম্যাপ", icon: SkillGapIcon },
-  { to: "/app/data-entry", label: "এন্ট্রি ককপিট", icon: DataEntryIcon },
   { to: "/app/mtr", label: "Progress ট্র্যাকিং", icon: ProgressIcon },
   { to: "/app/qr-ids", label: "QR আইডি", icon: QrIcon },
   { to: "/app/import", label: "ইমপোর্ট ও ব্যাকআপ", icon: ImportIcon },
@@ -497,47 +500,13 @@ export default function Layout() {
       </div>
 
       {/* Mobile bottom nav — premium flagship sticky bottom (mobile only) */}
-      <nav
-        aria-label="মোবাইল প্রধান নেভিগেশন"
-        className="app-bottomnav no-print fixed bottom-0 left-0 w-full z-[50] md:hidden"
-      >
-        <div className="bottom-nav-bar">
-          {PRIMARY_NAV.map((item) => {
-            if (item.to === "#more") {
-              return (
-                <button
-                  key={item.to}
-                  onClick={() => setSheetOpen(true)}
-                  aria-label="আরও টুলস খুলুন"
-                  aria-expanded={sheetOpen}
-                  aria-controls="mobile-more-sheet"
-                  className={`bottom-nav-item ${sheetOpen ? "active" : ""}`}
-                >
-                  <span className="nav-icon">
-                    <item.icon className="w-5 h-5" />
-                  </span>
-                  <span className="nav-label">{item.label}</span>
-                </button>
-              );
-            }
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `bottom-nav-item ${isActive ? "active" : ""}`
-                }
-              >
-                <span className="nav-icon">
-                  <item.icon className="w-5 h-5" />
-                </span>
-                <span className="nav-label">{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      <BottomNav
+        onMoreClick={() => setSheetOpen(true)}
+        isMoreOpen={sheetOpen}
+      />
+
+      {/* PWA Install Prompt UX */}
+      <InstallPrompt />
 
       {/* Mobile sheet — refined with focus trap */}
       {sheetOpen && (

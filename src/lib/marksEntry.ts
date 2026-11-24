@@ -1,0 +1,189 @@
+import { db } from "../db/schema";
+import { getActiveSubjects } from "./calculations";
+import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
+import { parseLocalizedNumber } from "./numerals";
+import { SCHOOL_ID } from "./schoolScope";
+import { validateCellValue } from "./spreadsheet";
+import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
+
+export interface MarkValidation {
+  isValid: boolean;
+  isError: boolean;
+  message?: string;
+}
+
+export function validateMarkInput(
+  rawValue: string,
+  fullMarks: number,
+  allowEmpty = true,
+): MarkValidation {
+  const v = validateCellValue(rawValue, {
+    min: 0,
+    max: fullMarks,
+    allowEmpty,
+  });
+  const isError = v.severity === "error" || v.severity === "warning";
+  return {
+    isValid: !isError,
+    isError,
+    message: v.message,
+  };
+}
+
+export interface SaveStudentTermMarksParams {
+  studentId: string;
+  classConfig: ClassConfig;
+  term: TermKey;
+  rawMarks: Record<string, string>;
+  requireAtLeastOne?: boolean;
+}
+
+/**
+ * Shared validation + atomic Dexie persistence for student term marks.
+ * Reused by DataEntryConsole and the cockpit FLN mark entry modal so
+ * marks, termMarks, cockpit KPIs, heatmap, and report cards stay in sync.
+ */
+export async function saveStudentTermMarks({
+  studentId,
+  classConfig,
+  term,
+  rawMarks,
+  requireAtLeastOne = false,
+}: SaveStudentTermMarksParams): Promise<Student> {
+  const active = getActiveSubjects(classConfig);
+  const subjectByName = new Map(active.map((s) => [s.name, s]));
+
+  if (requireAtLeastOne) {
+    const hasAnyInput = active.some(
+      (sub) => (rawMarks[sub.name] ?? "").trim() !== "",
+    );
+    if (!hasAnyInput) {
+      throw new Error("কমপক্ষে একটি বিষয়ের নম্বর দিন (মান আবশ্যক)");
+    }
+  }
+
+  const parsedEntries: Record<string, number | null> = {};
+  for (const [subName, raw] of Object.entries(rawMarks)) {
+    const sub = subjectByName.get(subName);
+    if (!sub) continue;
+    const trimmed = (raw ?? "").trim();
+    if (trimmed === "") {
+      parsedEntries[subName] = null;
+      continue;
+    }
+    const v = validateMarkInput(trimmed, sub.fullMarks, false);
+    if (v.isError) {
+      throw new Error(`${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`);
+    }
+    const parsed = parseLocalizedNumber(trimmed);
+    if (parsed == null || !Number.isFinite(parsed)) {
+      throw new Error(`${sub.name}: সঠিক সংখ্যা দিন`);
+    }
+    parsedEntries[subName] = parsed;
+  }
+
+  let updatedStudent!: Student;
+  await db.transaction("rw", db.students, async () => {
+    const existing = await db.students.get(studentId);
+    if (!existing) {
+      throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+    }
+    const existingTermMarks = existing.termMarks ?? {
+      term1: existing.marks ?? {},
+      term2: {},
+      term3: {},
+    };
+    const currentMarks = { ...(existingTermMarks[term] ?? {}) };
+    for (const [subName, val] of Object.entries(parsedEntries)) {
+      currentMarks[subName] = val;
+    }
+    const updatedTermMarks = {
+      ...existingTermMarks,
+      [term]: currentMarks,
+    };
+    updatedStudent = {
+      ...existing,
+      schoolId: existing.schoolId ?? SCHOOL_ID,
+      marks: term === "term1" ? currentMarks : (existing.marks ?? {}),
+      termMarks: updatedTermMarks,
+    };
+    await db.students.put(updatedStudent);
+  });
+
+  return updatedStudent;
+}
+
+export interface SaveFlnRubricScoresParams {
+  student: Student;
+  phase: FLNPhase;
+  subject: FLNSubject;
+  schoolId?: string;
+  rawScores: Record<string, string>;
+  requireAtLeastOne?: boolean;
+}
+
+/**
+ * Shared validation + persistence for 10-skill FLN rubric evaluations (db.flnPhases).
+ */
+export async function saveFlnRubricScores({
+  student,
+  phase,
+  subject,
+  schoolId,
+  rawScores,
+  requireAtLeastOne = false,
+}: SaveFlnRubricScoresParams): Promise<FLNPhaseRecord> {
+  const skills = getFLSkills(subject);
+  if (requireAtLeastOne) {
+    const hasAnyInput = skills.some(
+      (sk) => (rawScores[sk.key] ?? "").trim() !== "",
+    );
+    if (!hasAnyInput) {
+      throw new Error("কমপক্ষে একটি দক্ষতার স্কোর দিন (মান আবশ্যক)");
+    }
+  }
+
+  const parsedScores: Record<string, number | null> = {};
+  for (const sk of skills) {
+    const raw = (rawScores[sk.key] ?? "").trim();
+    if (raw === "") {
+      parsedScores[sk.key] = null;
+      continue;
+    }
+    const v = validateMarkInput(raw, sk.maxScore, false);
+    if (v.isError) {
+      throw new Error(`${sk.label}: ${v.message ?? "সঠিক স্কোর দিন"}`);
+    }
+    const parsed = parseLocalizedNumber(raw);
+    if (parsed == null || !Number.isFinite(parsed)) {
+      throw new Error(`${sk.label}: সঠিক সংখ্যা দিন`);
+    }
+    parsedScores[sk.key] = parsed;
+  }
+
+  const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
+  const effectiveSchoolId = schoolId || student.schoolId || SCHOOL_ID;
+  let savedRecord!: FLNPhaseRecord;
+
+  await db.transaction("rw", db.flnPhases, async () => {
+    const existing = await db.flnPhases.get(id);
+    const mergedScores: Record<string, number | null> = {
+      ...(existing?.scores ?? {}),
+      ...parsedScores,
+    };
+    savedRecord = {
+      id,
+      schoolId: effectiveSchoolId,
+      studentId: student.id,
+      classId: student.classId,
+      roll: student.roll,
+      phase,
+      subject,
+      scores: mergedScores,
+      updatedAt: new Date().toISOString(),
+    };
+    await db.flnPhases.put(savedRecord);
+  });
+
+  return savedRecord;
+}

@@ -13,12 +13,16 @@ import {
 import { parseLocalizedNumber, toBn } from "../lib/numerals";
 import {
   handleKeyboardNavigation,
-  validateCellValue,
   CellCoordinate,
   SpreadsheetDimensions,
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
+import {
+  saveStudentTermMarks,
+  validateMarkInput,
+  type MarkValidation,
+} from "../lib/marksEntry";
 import {
   DataEntryIcon,
   FilterIcon,
@@ -33,7 +37,6 @@ import {
 import type {
   ClassConfig,
   GradingScaleRow,
-  Student,
   SubjectSlot,
   TermKey,
 } from "../types";
@@ -62,19 +65,15 @@ interface CellEdit {
   validation: MarkValidation;
 }
 
-interface MarkValidation {
-  isValid: boolean;
-  isError: boolean;
-  message?: string;
-}
-
 interface RowSaveStatus {
   state: "idle" | "saving" | "saved" | "dirty" | "error";
   lastSavedAt?: Date;
   errorMessage?: string;
 }
 
-export default function DataEntryConsole() {
+export default function DataEntryConsole({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const { profile } = useAuth();
   const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
@@ -167,17 +166,7 @@ export default function DataEntryConsole() {
   const isMounted = useRef(false);
 
   function validateMark(rawValue: string, fullMarks: number): MarkValidation {
-    const v = validateCellValue(rawValue, {
-      min: 0,
-      max: fullMarks,
-      allowEmpty: true,
-    });
-    const isError = v.severity === "error" || v.severity === "warning";
-    return {
-      isValid: !isError,
-      isError,
-      message: v.message,
-    };
+    return validateMarkInput(rawValue, fullMarks, true);
   }
 
   const saveRowEdits = useCallback(
@@ -188,37 +177,26 @@ export default function DataEntryConsole() {
       const rowEdits = cellEdits[studentId];
       if (!rowEdits || Object.keys(rowEdits).length === 0) return;
 
+      const rawMarks: Record<string, string> = {};
+      for (const [subName, edit] of Object.entries(rowEdits)) {
+        if (!edit.validation.isError) {
+          rawMarks[subName] = edit.value;
+        }
+      }
+      if (Object.keys(rawMarks).length === 0) return;
+
       setRowSaveStatus((prev) => ({
         ...prev,
         [studentId]: { state: "saving" },
       }));
 
-      const existing = await db.students.get(student.id);
-      const existingTermMarks = existing?.termMarks ?? {
-        term1: existing?.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const currentMarks = { ...(existingTermMarks[term] ?? {}) };
-
-      for (const [subName, edit] of Object.entries(rowEdits)) {
-        if (edit.validation.isError) continue;
-        const parsed = parseLocalizedNumber(edit.value);
-        currentMarks[subName] =
-          parsed != null && Number.isFinite(parsed) ? parsed : null;
-      }
-
-      const updatedTermMarks = { ...existingTermMarks, [term]: currentMarks };
-      const updatedStudent: Student = {
-        ...student,
-        marks:
-          term === "term1" ? currentMarks : (existing?.marks ?? student.marks),
-        termMarks: updatedTermMarks,
-      };
-
       try {
-        await db.transaction("rw", db.students, async () => {
-          await db.students.put(updatedStudent);
+        await saveStudentTermMarks({
+          studentId: student.id,
+          classConfig,
+          term,
+          rawMarks,
+          requireAtLeastOne: false,
         });
         setRowSaveStatus((prev) => ({
           ...prev,
@@ -481,26 +459,28 @@ export default function DataEntryConsole() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
-            ডেটা এন্ট্রি কনসোল
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            শ্রেণি ও প্রান্তিক বেছে নেওয়ার পর শিক্ষার্থীদের টার্ম নম্বর এন্ট্রি করুন এবং
-            অগ্রগতি দেখুন।
-          </p>
+      {!embedded && (
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
+              ডেটা এন্ট্রি কনসোল
+            </h1>
+            <p className="text-sm text-gray-500 mt-1">
+              শ্রেণি ও প্রান্তিক বেছে নেওয়ার পর শিক্ষার্থীদের টার্ম নম্বর এন্ট্রি করুন এবং
+              অগ্রগতি দেখুন।
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/app/roster"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
+            >
+              <RosterIcon size={16} className="text-gray-500 dark:text-slate-400" />
+              <span>ক্লাস রোস্টার</span>
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/app/roster"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
-          >
-            <RosterIcon size={16} className="text-gray-500 dark:text-slate-400" />
-            <span>ক্লাস রোস্টার</span>
-          </Link>
-        </div>
-      </div>
+      )}
 
       {/* Controls */}
       <div className="glass-card p-3 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">

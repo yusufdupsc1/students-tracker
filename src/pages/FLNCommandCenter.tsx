@@ -11,6 +11,7 @@ import {
 } from "../lib/calculations";
 import { exportCsv, downloadCsv } from "../lib/importCsv";
 import { manualFactoryReset } from "../lib/factoryReset";
+import { FLNMarkEntryModal } from "../components/FLNMarkEntryModal";
 import type { ClassConfig, Student } from "../types";
 import {
   FileTextIcon,
@@ -40,6 +41,10 @@ export default function FLNCommandCenter() {
   const [surveyRoll, setSurveyRoll] = useState("");
   const [surveyError, setSurveyError] = useState("");
   const [exportBusy, setExportBusy] = useState(false);
+  const [entryModal, setEntryModal] = useState<{
+    classId: number;
+    studentId?: string;
+  } | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setTime(new Date()), 1000);
@@ -205,6 +210,21 @@ export default function FLNCommandCenter() {
       .sort((a, b) => a.avg - b.avg)
       .slice(0, 4);
   }, [students, classMap, scale]);
+
+  function openClassEntryModal(targetClassId: number) {
+    const cls = classMap.get(targetClassId);
+    const list = [...(studentListByClass.get(targetClassId) ?? [])].sort(
+      (a, b) => (a.roll || 0) - (b.roll || 0),
+    );
+    const firstPending =
+      cls && scale && scale.length > 0
+        ? list.find((s) => calculateResult(s, cls, scale) === "Incomplete")
+        : undefined;
+    setEntryModal({
+      classId: targetClassId,
+      studentId: (firstPending ?? list[0])?.id,
+    });
+  }
 
   function openSurveyProfile() {
     setSurveyError("");
@@ -632,9 +652,7 @@ export default function FLNCommandCenter() {
               <button
                 key={s.id}
                 onClick={() =>
-                  navigate(
-                    `/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`,
-                  )
+                  setEntryModal({ classId: s.classId, studentId: s.id })
                 }
                 className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
               >
@@ -696,7 +714,7 @@ export default function FLNCommandCenter() {
           {actionFeed.map((a) => (
             <button
               key={a.id}
-              onClick={() => navigate(`/app/roster?classId=${a.id}`)}
+              onClick={() => openClassEntryModal(a.id)}
               className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
                 a.pending > 0
                   ? "border-amber-200/80 dark:border-amber-900/50 border-l-4 border-l-amber-500 bg-amber-50/20 dark:bg-amber-950/20 hover:bg-amber-50/50 dark:hover:bg-amber-950/40"
@@ -795,6 +813,17 @@ export default function FLNCommandCenter() {
       <p className="text-center text-xs text-slate-700 dark:text-slate-300 font-medium py-2">
         ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
       </p>
+
+      {entryModal && (
+        <FLNMarkEntryModal
+          initialClassId={entryModal.classId}
+          initialStudentId={entryModal.studentId}
+          students={students ?? []}
+          classes={classes ?? []}
+          schoolId={schoolId}
+          onClose={() => setEntryModal(null)}
+        />
+      )}
     </div>
   );
 }

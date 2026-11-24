@@ -125,10 +125,10 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 tracking-tight">
             অ্যাডমিন ড্যাশবোর্ড
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
             ব্যবহারকারী ব্যবস্থাপনা, অনুমতি নিয়ন্ত্রণ ও সিস্টিম নিরাপত্তা
           </p>
         </div>
@@ -143,37 +143,37 @@ export default function AdminDashboard() {
       </div>
 
       {/* Admin Credentials Card */}
-      <div className="glass-card border border-bd-green-200 bg-bd-green-50/40 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div className="glass-card border border-bd-green-200 dark:border-emerald-800/40 bg-bd-green-50/40 dark:bg-emerald-950/20 rounded-2xl p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-heading font-bold text-bd-green-900 text-sm sm:text-base">
+            <h2 className="font-heading font-bold text-bd-green-900 dark:text-emerald-400 text-sm sm:text-base">
               ডিফল্ট অ্যাডমিন অ্যাকাউন্ট
             </h2>
-            <p className="text-xs text-bd-green-700 mt-0.5">
+            <p className="text-xs text-bd-green-700 dark:text-emerald-300 mt-0.5">
               সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ডাটাবেসে সেভ করা আছে, প্রথম লগইনের পর
               পাসওয়ার্ড পরিবর্তন করুন
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-white p-3 rounded-xl border border-gray-100">
-            <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+            <div className="text-xs text-gray-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
               ইমেইল
             </div>
-            <div className="text-sm font-mono font-bold text-gray-900">
+            <div className="text-sm font-mono font-bold text-gray-900 dark:text-slate-100">
               {adminEmail}
             </div>
           </div>
-          <div className="bg-white p-3 rounded-xl border border-gray-100">
-            <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+            <div className="text-xs text-gray-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
               পাসওয়ার্ড স্ট্যাটাস
             </div>
-            <div className="text-sm font-mono font-bold text-emerald-700">
+            <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
               ডাটাবেসে সেভ করা আছে (হ্যাশ করা)
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500 mt-3">
+        <p className="text-xs text-gray-500 dark:text-slate-400 mt-3">
           অ্যাডমিন অ্যাকাউন্টটি ডাটাবেসে সেভ করা আছে। প্রথম লগইনের পর পাসওয়ার্ড
           পরিবর্তন করতে পারেন।
         </p>
@@ -189,30 +189,30 @@ export default function AdminDashboard() {
         ].map((value, i) => {
           const labels = ["মোট ব্যবহারকারী", "অ্যাডমিন", "শিক্ষক", "দর্শক"];
           const colors = [
-            "bg-gray-50 text-gray-900",
-            "bg-rose-50 text-rose-700",
-            "bg-amber-50 text-amber-700",
-            "bg-emerald-50 text-emerald-700",
+            "bg-gray-50 dark:bg-slate-800/60 text-gray-900 dark:text-slate-100",
+            "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400",
+            "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400",
+            "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400",
           ];
           return (
             <div
               key={i}
-              className={`glass-card p-4 rounded-2xl border border-gray-100 ${colors[i]}`}
+              className={`glass-card p-4 rounded-2xl border border-gray-100 dark:border-slate-800 ${colors[i]}`}
             >
               <div className="text-2xl font-heading font-bold">{value}</div>
-              <div className="text-xs text-gray-600 mt-1">{labels[i]}</div>
+              <div className="text-xs text-gray-600 dark:text-slate-400 mt-1">{labels[i]}</div>
             </div>
           );
         })}
       </div>
 
       {/* User Management */}
-      <div className="glass-card rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="font-heading font-bold text-gray-900 text-sm sm:text-base">
+      <div className="glass-card rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm sm:text-base">
             ব্যবহারকারী ব্যবস্থাপনা
           </h2>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-slate-400">
             সমস্ত নিবন্ধিত ব্যবহারকারী য acceder করতে পারেন
           </p>
         </div>
@@ -220,35 +220,35 @@ export default function AdminDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-100">
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+              <tr className="bg-gray-50 dark:bg-slate-800/60 border-b border-gray-100 dark:border-slate-800">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
                   ইমেইল
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
                   নাম
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
                   ভূমিকা
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
                   যোগ দান
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider text-center">
                   অ্যাকশন
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {users?.map((u) => {
                 const isCurrentUser = u.id === currentUserId;
                 const roleColor =
-                  ROLE_BADGE_COLORS[u.role] || "bg-gray-100 text-gray-700";
+                  ROLE_BADGE_COLORS[u.role] || "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300";
                 return (
-                  <tr key={u.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-3 text-sm text-gray-900 font-medium">
+                  <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <td className="px-6 py-3 text-sm text-gray-900 dark:text-slate-100 font-medium">
                       {u.email}
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-700">
+                    <td className="px-6 py-3 text-sm text-gray-700 dark:text-slate-300">
                       {u.fullName}
                     </td>
                     <td className="px-6 py-3">
@@ -258,7 +258,7 @@ export default function AdminDashboard() {
                         {ROLE_LABELS[u.role]}
                       </span>
                     </td>
-                    <td className="px-6 py-3 text-sm text-gray-500">
+                    <td className="px-6 py-3 text-sm text-gray-500 dark:text-slate-400">
                       {new Date(u.createdAt).toLocaleDateString("bn-BD", {
                         year: "numeric",
                         month: "short",
@@ -279,7 +279,7 @@ export default function AdminDashboard() {
                                   "admin" | "teacher" | "viewer",
                               )
                             }
-                            className="text-xs rounded border border-gray-300 bg-white px-2 py-1"
+                            className="text-xs rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-2 py-1"
                           >
                             {roleOptions.map((o) => (
                               <option key={o.value} value={o.value}>
@@ -296,13 +296,13 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => setEditingUser(null)}
-                            className="px-2 py-1.5 rounded text-xs text-gray-500 hover:bg-gray-100"
+                            className="px-2 py-1.5 rounded text-xs text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800"
                           >
                             বাতিল
                           </button>
                         </form>
                       ) : isCurrentUser ? (
-                        <span className="text-xs text-emerald-700 font-semibold">
+                        <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
                           <CheckCircleIcon size={12} /> আপনি
                         </span>
                       ) : (
@@ -312,7 +312,7 @@ export default function AdminDashboard() {
                               setEditingUser(u.id);
                               setNewRole(u.role);
                             }}
-                            className="p-1.5 rounded hover:bg-gray-100 text-gray-600"
+                            className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-600 dark:text-slate-300"
                             title="ভূমিকা পরিবর্তন করুন"
                           >
                             <SlidersIcon size={14} />
@@ -320,7 +320,7 @@ export default function AdminDashboard() {
                           {u.role !== "admin" || adminCount > 1 ? (
                             <button
                               onClick={() => setDeletingUser(u.id)}
-                              className="p-1.5 rounded hover:bg-rose-50 text-rose-600"
+                              className="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400"
                               title="ব্যবহারকারী অপসারণ করুন"
                             >
                               <TrashIcon size={14} />
@@ -328,10 +328,10 @@ export default function AdminDashboard() {
                           ) : (
                             <button
                               disabled
-                              className="p-1.5 rounded bg-gray-100 text-gray-400"
+                              className="p-1.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-600"
                               title="শেষ অ্যাডমিন অপসারণ করা যাবে না"
                             >
-                              <TrashIcon size={14} className="text-gray-400" />
+                              <TrashIcon size={14} className="text-gray-400 dark:text-slate-600" />
                             </button>
                           )}
                         </div>
@@ -341,7 +341,7 @@ export default function AdminDashboard() {
                           onSubmit={handleDeleteUser}
                           className="mt-2 flex items-center gap-2"
                         >
-                          <span className="text-xs text-rose-700 font-medium">
+                          <span className="text-xs text-rose-700 dark:text-rose-400 font-medium">
                             নিশ্চিত হন?
                           </span>
                           <button
@@ -353,7 +353,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => setDeletingUser(null)}
-                            className="px-2 py-1 rounded text-xs text-gray-500 hover:bg-gray-100"
+                            className="px-2 py-1 rounded text-xs text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800"
                           >
                             বাতিল
                           </button>
@@ -367,7 +367,7 @@ export default function AdminDashboard() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-8 text-center text-gray-500"
+                    className="px-6 py-8 text-center text-gray-500 dark:text-slate-400"
                   >
                     ব্যবহারকারী পাওয়া যায়নি।
                   </td>
@@ -379,30 +379,30 @@ export default function AdminDashboard() {
       </div>
 
       {/* System Info */}
-      <div className="glass-card p-4 rounded-2xl border border-gray-100 bg-gray-50">
-        <h3 className="font-heading font-bold text-gray-900 text-sm mb-3">
+      <div className="glass-card p-4 rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-900">
+        <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm mb-3">
           সিস্টিম তথ্য
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <div className="text-gray-500 uppercase tracking-wider">স্কুল</div>
-            <div className="text-gray-900 font-medium">
+            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">স্কুল</div>
+            <div className="text-gray-900 dark:text-slate-100 font-medium">
               {school?.name || "নাম রাখা হয়নি"}
             </div>
           </div>
           <div>
-            <div className="text-gray-500 uppercase tracking-wider">
-              کلাসের সংখ্যা
+            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+              ক্লাসের সংখ্যা
             </div>
-            <div className="text-gray-900 font-medium">
+            <div className="text-gray-900 dark:text-slate-100 font-medium">
               {classes?.length ?? 0}
             </div>
           </div>
           <div>
-            <div className="text-gray-500 uppercase tracking-wider">
+            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">
               শিক্ষার্থীর সংখ্যা
             </div>
-            <div className="text-gray-900 font-medium">
+            <div className="text-gray-900 dark:text-slate-100 font-medium">
               {students?.length ?? 0}
             </div>
           </div>

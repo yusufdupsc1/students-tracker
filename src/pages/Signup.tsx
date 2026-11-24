@@ -72,33 +72,33 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen flex">
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
           <div className="mb-8">
             <AppLogo size={42} theme="dark" subtitle="লোকাল DB • ১-৫ ক্লাস" />
           </div>
 
-          <div className="bg-white rounded-[1.5rem] border border-gray-100 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">
+          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-100 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
+            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900 dark:text-slate-100">
               অ্যাকাউন্ট তৈরি
             </h1>
-            <p className="text-sm text-gray-500 mt-2">
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">
               নতুন স্কুল — ৩০ সেকেন্ডে শুরু
             </p>
 
             {error && (
-              <div className="mt-6 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 flex items-center gap-2.5">
-                <AlertCircleIcon size={16} className="text-red-600 shrink-0" />
+              <div className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-900/50 text-red-700 dark:text-rose-300 text-sm px-4 py-3 flex items-center gap-2.5">
+                <AlertCircleIcon size={16} className="text-red-600 dark:text-rose-400 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
             {success && (
-              <div className="mt-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-4 py-3">
+              <div className="mt-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm px-4 py-3">
                 {success}
               </div>
             )}
 
-            <div className="mt-6 rounded-2xl bg-gray-900 text-white p-4 flex gap-3">
+            <div className="mt-6 rounded-2xl bg-gray-900 dark:bg-slate-800 text-white p-4 flex gap-3">
               <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
                 <CheckIcon size={16} className="text-emerald-400" />
               </div>
@@ -112,7 +112,7 @@ export default function Signup() {
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
                   স্কুলের নাম *
                 </label>
                 <input
@@ -120,12 +120,12 @@ export default function Signup() {
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
                   placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
                   প্রধান শিক্ষকের নাম *
                 </label>
                 <input
@@ -133,12 +133,12 @@ export default function Signup() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
                   placeholder="মোঃ কামরুল হাসান"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
                   ইমেইল *
                 </label>
                 <input
@@ -147,12 +147,12 @@ export default function Signup() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
                   placeholder="admin@school.edu.bd"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
                   পাসওয়ার্ড *
                 </label>
                 <div className="relative">
@@ -163,25 +163,25 @@ export default function Signup() {
                     required
                     minLength={6}
                     autoComplete="new-password"
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 pr-12 text-sm placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 pr-12 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
                     placeholder="কমপক্ষে ৬ অক্ষর"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-500 text-xs font-medium"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-400 text-xs font-medium"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
                   </button>
                 </div>
-                <p className="mt-1.5 text-xs text-gray-500">
+                <p className="mt-1.5 text-xs text-gray-500 dark:text-slate-400">
                   লোকালি SHA-256 হ্যাশ — কোথাও পাঠানো হয় না
                 </p>
               </div>
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 text-white py-3.5 text-sm font-semibold hover:bg-black disabled:opacity-50 transition-colors shadow-lg shadow-gray-900/10"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 dark:bg-emerald-700 text-white py-3.5 text-sm font-semibold hover:bg-black dark:hover:bg-emerald-800 disabled:opacity-50 transition-colors shadow-lg shadow-gray-900/10"
               >
                 {busy ? (
                   <>
@@ -212,18 +212,18 @@ export default function Signup() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-gray-600">
+            <p className="mt-6 text-center text-sm text-gray-600 dark:text-slate-400">
               ইতিমধ্যে আছে?{" "}
               <Link
                 to="/login"
-                className="font-semibold text-gray-900 hover:underline"
+                className="font-semibold text-gray-900 dark:text-emerald-400 hover:underline"
               >
                 লগইন করুন
               </Link>
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-gray-400">
+          <p className="mt-6 text-center text-xs text-gray-400 dark:text-slate-500">
             IndexedDB • SHA-256 • অফলাইন PWA
           </p>
         </div>

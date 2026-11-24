@@ -685,7 +685,7 @@ function ReportCardView({
                       {label}
                     </span>
                     <span
-                      className={`text-xs font-bold ${overall != null ? (overall >= 60 ? "text-emerald-700" : overall >= 40 ? "text-amber-700" : "text-rose-700") : "text-gray-400"}`}
+                      className={`text-xs font-bold ${overall != null ? (overall >= 60 ? "text-emerald-700" : overall >= 40 ? "text-amber-700" : "text-rose-700") : "text-slate-600"}`}
                     >
                       {overall != null ? `${overall.toFixed(1)}%` : "ডেটা নেই"}
                     </span>
@@ -952,21 +952,21 @@ function ReportCardView({
                           </td>
                           <td className="px-1 py-1 text-micro">
                             <span
-                              className={`font-semibold ${bVal == null ? "text-gray-400" : isBRisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-semibold ${bVal == null ? "text-slate-600" : isBRisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
                               {bVal == null ? "—" : `${bVal} (${bPct})`}
                             </span>
                           </td>
                           <td className="px-1 py-1 text-micro">
                             <span
-                              className={`font-semibold ${mVal == null ? "text-gray-400" : isMRisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-semibold ${mVal == null ? "text-slate-600" : isMRisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
                               {mVal == null ? "—" : `${mVal} (${mPct})`}
                             </span>
                           </td>
                           <td className="px-1 py-1 text-micro">
                             <span
-                              className={`font-semibold ${eVal == null ? "text-gray-400" : isERisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-semibold ${eVal == null ? "text-slate-600" : isERisk ? "text-rose-700" : "text-bd-green-700"}`}
                             >
                               {eVal == null ? "—" : `${eVal} (${ePct})`}
                             </span>
@@ -1277,31 +1277,31 @@ export default function ReportCard() {
     <div>
       <div className="no-print space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300 tracking-tight">
             ফলাফল কার্ড (২-পৃষ্ঠা A4)
           </h1>
-          <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
+          <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
             <button
               onClick={() => setTerm("term1")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term1" ? "bg-white text-bd-green-900 shadow-sm font-bold" : "text-slate-700 hover:text-slate-900 font-medium"}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term1" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ১ম প্রান্তিক
             </button>
             <button
               onClick={() => setTerm("term2")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term2" ? "bg-white text-bd-green-900 shadow-sm font-bold" : "text-slate-700 hover:text-slate-900 font-medium"}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term2" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ২য় প্রান্তিক
             </button>
             <button
               onClick={() => setTerm("term3")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term3" ? "bg-white text-bd-green-900 shadow-sm font-bold" : "text-slate-700 hover:text-slate-900 font-medium"}`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term3" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ৩য় প্রান্তিক
             </button>
             <button
               onClick={() => setTerm("annual")}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === "annual" ? "bg-bd-green-800 text-white shadow-sm font-bold" : "text-slate-700 hover:text-slate-900 font-medium"}`}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === "annual" ? "bg-bd-green-800 text-white shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               <StarIcon
                 size={12}
@@ -1345,22 +1345,22 @@ export default function ReportCard() {
                 ref={waTriggerRef}
                 type="button"
                 onClick={() => setShowWaModal(true)}
-                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 font-semibold"
+                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-semibold"
               >
                 <WhatsAppIcon size={15} className="text-whatsapp" />
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
-            <div className="inline-flex rounded-xl border border-gray-200 bg-gray-50">
+            <div className="inline-flex rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
               <button
                 onClick={() => setBatch(false)}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${!batch ? "bg-white text-bd-green-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${!batch ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"}`}
               >
                 একক শিক্ষার্থী
               </button>
               <button
                 onClick={() => setBatch(true)}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${batch ? "bg-white text-bd-green-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${batch ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"}`}
               >
                 পুরো শ্রেণি প্রিন্ট
               </button>
@@ -1414,14 +1414,14 @@ export default function ReportCard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="wa-modal-title"
-            className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 animate-in fade-in zoom-in-95 duration-150"
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-lg w-full p-5 border border-bd-green-100 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-150"
           >
-            <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+            <div className="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <WhatsAppIcon size={18} className="text-whatsapp" />
                 <h3
                   id="wa-modal-title"
-                  className="font-heading font-bold text-gray-900 text-base sm:text-lg"
+                  className="font-heading font-bold text-gray-900 dark:text-slate-100 text-base sm:text-lg"
                 >
                   অভিভাবক যোগাযোগ (WhatsApp বার্তা)
                 </h3>
@@ -1431,7 +1431,7 @@ export default function ReportCard() {
                   setShowWaModal(false);
                   waTriggerRef.current?.focus();
                 }}
-                className="text-slate-600 hover:text-slate-900 p-1 rounded-lg transition-colors"
+                className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 p-1 rounded-lg transition-colors"
                 aria-label="বার্তা উইন্ডো বন্ধ করুন"
               >
                 <CloseIcon size={15} />
@@ -1441,7 +1441,7 @@ export default function ReportCard() {
               <div>
                 <label
                   htmlFor="wa-phone-input"
-                  className="block text-xs font-semibold text-gray-700 mb-1"
+                  className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1"
                 >
                   অভিভাবকের ফোন নম্বর (WhatsApp):
                 </label>
@@ -1456,37 +1456,37 @@ export default function ReportCard() {
                     className="glass-input flex-1 text-sm font-mono"
                   />
                   {selected.phone && (
-                    <span className="inline-flex items-center gap-1 text-xs text-bd-green-700 font-medium whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-xs text-bd-green-700 dark:text-emerald-400 font-medium whitespace-nowrap">
                       <CheckIcon size={11} />
                       <span>সংরক্ষিত নম্বর</span>
                     </span>
                   )}
                 </div>
                 {!waPhone.trim() ? (
-                  <p className="text-xs text-amber-900 mt-1 font-medium">
+                  <p className="text-xs text-amber-900 dark:text-amber-300 mt-1 font-medium">
                     ⚠️ কোনো ফোন নম্বর দেওয়া হয়নি — নিচে বার্তা কপি করে অফলাইনে
                     পাঠাতে পারেন।
                   </p>
                 ) : !phoneVal.valid ? (
-                  <p className="text-xs text-rose-700 mt-1 font-medium">
+                  <p className="text-xs text-rose-700 dark:text-rose-400 mt-1 font-medium">
                     ❌ {phoneVal.error}
                   </p>
                 ) : (
-                  <p className="text-xs text-emerald-800 mt-1 font-medium">
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-1 font-medium">
                     ✓ সঠিক বাংলাদেশি মোবাইল নম্বর
                   </p>
                 )}
               </div>
               {phoneVal.valid && (
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
-                  <span className="text-slate-700 font-medium block">
+                <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 rounded-xl p-3 text-xs text-emerald-950 dark:text-emerald-200">
+                  <span className="text-slate-700 dark:text-slate-300 font-medium block">
                     প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <b className="font-mono text-sm tracking-wider text-emerald-900">
+                    <b className="font-mono text-sm tracking-wider text-emerald-900 dark:text-emerald-200">
                       {phoneVal.masked}
                     </b>
-                    <span className="text-emerald-800 text-xs font-mono">
+                    <span className="text-emerald-800 dark:text-emerald-300 text-xs font-mono">
                       (+{phoneVal.whatsappNumber})
                     </span>
                   </div>
@@ -1494,7 +1494,7 @@ export default function ReportCard() {
               )}
               <label
                 htmlFor="wa-consent-checkbox"
-                className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none bg-gray-50 p-2.5 rounded-xl border border-gray-200"
+                className="flex items-start gap-2.5 text-xs text-gray-700 dark:text-slate-300 cursor-pointer select-none bg-gray-50 dark:bg-slate-800/80 p-2.5 rounded-xl border border-gray-200 dark:border-slate-700"
               >
                 <input
                   id="wa-consent-checkbox"
@@ -1512,7 +1512,7 @@ export default function ReportCard() {
                 <div className="flex justify-between items-center mb-1">
                   <label
                     htmlFor="wa-message-preview"
-                    className="block text-xs font-semibold text-gray-700"
+                    className="block text-xs font-semibold text-gray-700 dark:text-slate-300"
                   >
                     বার্তা প্রিভিউ (সম্পাদনাযোগ্য):
                   </label>
@@ -1523,7 +1523,7 @@ export default function ReportCard() {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1 text-xs text-bd-green-700 hover:text-bd-green-900 font-semibold"
+                    className="inline-flex items-center gap-1 text-xs text-bd-green-700 dark:text-emerald-400 hover:text-bd-green-900 dark:hover:text-emerald-300 font-semibold"
                   >
                     {copied ? (
                       <>
@@ -1544,10 +1544,10 @@ export default function ReportCard() {
                   value={editableMessage}
                   onChange={(e) => setEditableMessage(e.target.value)}
                   aria-label="সম্পাদনাযোগ্য WhatsApp বার্তা প্রিভিউ"
-                  className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 leading-relaxed focus:bg-white focus:border-bd-green-500 focus:outline-none"
+                  className="w-full text-xs font-mono p-3 rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 leading-relaxed focus:bg-white dark:focus:bg-slate-800 focus:border-bd-green-500 focus:outline-none"
                 />
               </div>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {

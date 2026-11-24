@@ -329,7 +329,11 @@ export async function signUpLocal(
     await saveUserToStore(user);
   }
 
-  const authUser: LocalAuthUser = { id: userId, email: trimmedEmail };
+  const authUser: LocalAuthUser = {
+    id: userId,
+    email: trimmedEmail,
+    lastAuth: nowISO(),
+  };
   const profile: LocalProfile = {
     id: userId,
     email: trimmedEmail,

@@ -227,8 +227,8 @@ export function CommandPalette() {
         className="absolute inset-0 bg-gray-900/20 backdrop-blur-sm"
         onClick={close}
       />
-      <div className="relative w-full max-w-lg bg-white rounded-[1.5rem] shadow-2xl border border-gray-200 overflow-hidden">
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
+      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[1.5rem] shadow-2xl border border-gray-200 dark:border-slate-800 overflow-hidden text-gray-900 dark:text-slate-100">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-slate-800">
           <SearchIcon size={18} className="text-gray-400 shrink-0" />
           <input
             ref={inputRef}
@@ -239,14 +239,14 @@ export function CommandPalette() {
             }}
             onKeyDown={onKeyDown}
             placeholder="কমান্ড বা শিক্ষার্থী খুঁজুন… (/, ⌘K)"
-            className="flex-1 bg-transparent outline-none text-sm placeholder:text-gray-400"
+            className="flex-1 bg-transparent outline-none text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-900 dark:text-slate-100"
             role="combobox"
             aria-expanded="true"
             aria-controls="cmd-list"
           />
           <button
             onClick={close}
-            className="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-gray-200 text-overline font-mono font-medium text-gray-500"
+            className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-overline font-mono font-medium text-gray-500 dark:text-slate-400"
             aria-label="বন্ধ করুন"
           >
             ESC
@@ -264,21 +264,21 @@ export function CommandPalette() {
               onMouseEnter={() => setActive(i)}
               role="option"
               aria-selected={active === i}
-              className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 ${active === i ? "bg-gray-900 text-white" : "hover:bg-gray-50"}`}
+              className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 ${active === i ? "bg-emerald-800 dark:bg-emerald-700 text-white" : "hover:bg-gray-50 dark:hover:bg-slate-800/60"}`}
             >
               <span
-                className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm ${active === i ? "bg-white/15" : "bg-gray-100"}`}
+                className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm ${active === i ? "bg-white/15" : "bg-gray-100 dark:bg-slate-800"}`}
               >
                 {c.icon}
               </span>
               <div>
                 <div
-                  className={`text-sm font-medium ${active === i ? "text-white" : "text-gray-900"}`}
+                  className={`text-sm font-medium ${active === i ? "text-white" : "text-gray-900 dark:text-slate-100"}`}
                 >
                   {c.label}
                 </div>
                 <div
-                  className={`text-xs ${active === i ? "text-white/70" : "text-gray-500"}`}
+                  className={`text-xs ${active === i ? "text-white/70" : "text-gray-500 dark:text-slate-400"}`}
                 >
                   {c.desc}
                 </div>
@@ -294,7 +294,7 @@ export function CommandPalette() {
                 onMouseEnter={() => setActive(idx)}
                 role="option"
                 aria-selected={active === idx}
-                className={`w-full text-left px-3 py-2 text-sm rounded-xl ${active === idx ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+                className={`w-full text-left px-3 py-2 text-sm rounded-xl ${active === idx ? "bg-emerald-800 dark:bg-emerald-700 text-white" : "text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/60"}`}
               >
                 রোল {s.roll} — {s.name} (ক্লাস {s.classId})
               </button>
@@ -306,7 +306,7 @@ export function CommandPalette() {
             </div>
           )}
         </div>
-        <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-between">
+        <div className="px-4 py-2.5 bg-gray-50 dark:bg-slate-800/80 border-t border-gray-100 dark:border-slate-800 text-xs text-gray-500 dark:text-slate-400 flex items-center justify-between">
           <span>↑↓ নেভিগেট • Enter সিলেক্ট • ESC বন্ধ</span>
         </div>
       </div>

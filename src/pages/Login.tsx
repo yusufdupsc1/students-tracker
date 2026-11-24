@@ -57,31 +57,31 @@ export default function Login() {
   return (
     <div className="min-h-screen flex">
       {/* Left — form */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex items-center justify-between mb-8">
             <AppLogo size={42} theme="dark" subtitle="অফলাইন • লোকাল • PWA" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-xs font-semibold text-emerald-900">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
               <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse" />
               লোকাল DB
             </span>
           </div>
 
-          <div className="bg-white rounded-[1.5rem] border border-gray-200 shadow-xl shadow-gray-900/5 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900">
+          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
+            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900 dark:text-slate-100">
               স্বাগতম
             </h1>
-            <p className="text-sm text-slate-700 mt-2">
+            <p className="text-sm text-slate-700 dark:text-slate-300 mt-2">
               আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন
             </p>
 
             {error && (
               <div
                 role="alert"
-                className="mt-6 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-sm px-4 py-3 flex items-center gap-2.5"
+                className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-300 dark:border-rose-900/50 text-red-900 dark:text-rose-200 text-sm px-4 py-3 flex items-center gap-2.5"
               >
-                <AlertCircleIcon size={16} className="text-red-700 shrink-0" />
+                <AlertCircleIcon size={16} className="text-red-700 dark:text-rose-400 shrink-0" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
@@ -90,7 +90,7 @@ export default function Login() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-sm font-semibold text-gray-800 mb-1.5"
+                  className="block text-sm font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
                 >
                   ইমেইল
                 </label>
@@ -101,14 +101,14 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
+                  className="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                   placeholder={isAdminRoute ? "admin" : "admin@school.edu.bd"}
                 />
               </div>
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-sm font-semibold text-gray-800 mb-1.5"
+                  className="block text-sm font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
                 >
                   পাসওয়ার্ড
                 </label>
@@ -120,14 +120,14 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 pr-12 text-sm text-gray-900 placeholder:text-gray-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
+                    className="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 pr-12 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    aria-label={showPass ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 text-gray-700 text-xs font-semibold"
+                    aria-label={showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
                   </button>
@@ -169,25 +169,25 @@ export default function Login() {
             </form>
 
             <div className="mt-6 flex items-center gap-3">
-              <div className="flex-1 h-px bg-gray-200" />
-              <span className="text-xs text-gray-700 font-bold">বা</span>
-              <div className="flex-1 h-px bg-gray-200" />
+              <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+              <span className="text-xs text-gray-700 dark:text-slate-400 font-bold">বা</span>
+              <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
             </div>
 
-            <p className="mt-6 text-center text-sm text-gray-700">
+            <p className="mt-6 text-center text-sm text-gray-700 dark:text-slate-300">
               অ্যাকাউন্ট নেই?{" "}
               <Link
                 to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
-                className="font-bold text-gray-950 underline hover:text-bd-green-800"
+                className="font-bold text-gray-950 dark:text-emerald-400 underline hover:text-bd-green-800 dark:hover:text-emerald-300"
               >
                 সাইন আপ করুন
               </Link>
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-700 font-medium">
+          <p className="mt-6 text-center text-xs text-slate-700 dark:text-slate-400 font-medium">
             সব ডেটা আপনার ব্রাউজারে —{" "}
-            <span className="font-bold text-gray-900">IndexedDB</span> • অফলাইন
+            <span className="font-bold text-gray-900 dark:text-slate-200">IndexedDB</span> • অফলাইন
             PWA
           </p>
         </div>

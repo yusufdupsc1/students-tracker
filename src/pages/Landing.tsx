@@ -66,7 +66,7 @@ const STATS = [
 
 export default function Landing() {
   return (
-    <div className="min-h-full bg-white">
+    <div className="min-h-full bg-white dark:bg-slate-950">
       {/* Hero — refined, professional, trending mesh gradient */}
       <header className="relative overflow-hidden bg-emerald-950">
         {/* Mesh gradient — trending 2024-2025 */}
@@ -227,13 +227,13 @@ export default function Landing() {
       </div>
 
       {/* Features — bento grid trending */}
-      <section className="py-16 md:py-24 bg-white">
+      <section className="py-16 md:py-24 bg-white dark:bg-slate-900 border-t border-b border-gray-100 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 mb-4 tracking-tight">
+            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 dark:text-slate-100 mb-4 tracking-tight">
               সবকিছু এক জায়গায়
             </h2>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-300">
               শিক্ষকদের জন্য ডিজাইন করা — জটিল নয়, দ্রুত, নির্ভরযোগ্য
             </p>
           </div>
@@ -242,21 +242,21 @@ export default function Landing() {
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
-                className={`group relative overflow-hidden rounded-3xl border bg-white p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 hover:-translate-y-1 ${
+                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 hover:-translate-y-1 ${
                   i === 0
-                    ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 border-emerald-100"
+                    ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
-                      ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 border-amber-100"
-                      : "border-gray-100"
+                      ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
+                      : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-850"
                 }`}
               >
-                <div className="w-10 h-10 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
+                <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
                   {f.icon}
                 </div>
-                <h3 className="text-lg font-heading font-semibold text-gray-900 mb-2">
+                <h3 className="text-lg font-heading font-semibold text-gray-900 dark:text-slate-100 mb-2">
                   {f.title}
                 </h3>
-                <p className="text-sm text-gray-600 leading-relaxed">
+                <p className="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">
                   {f.desc}
                 </p>
               </div>
@@ -290,15 +290,15 @@ export default function Landing() {
       </section>
 
       {/* How it works */}
-      <section className="py-16 bg-gray-50">
+      <section className="py-16 bg-gray-50 dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid md:grid-cols-3 gap-8">
             <div className="text-center">
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ১
               </div>
-              <h3 className="font-semibold text-gray-900">সাইন আপ করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">সাইন আপ করুন</h3>
+              <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 ইমেইল ও পাসওয়ার্ড — কোনো ভেরিফিকেশন ছাড়াই
               </p>
             </div>
@@ -306,8 +306,8 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ২
               </div>
-              <h3 className="font-semibold text-gray-900">শিক্ষার্থী যোগ করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">শিক্ষার্থী যোগ করুন</h3>
+              <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 হাতে লিখুন বা Excel/CSV থেকে ইমপোর্ট করুন
               </p>
             </div>
@@ -315,8 +315,8 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ৩
               </div>
-              <h3 className="font-semibold text-gray-900">ফলাফল প্রিন্ট করুন</h3>
-              <p className="text-sm text-gray-600 mt-2">
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">ফলাফল প্রিন্ট করুন</h3>
+              <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 এক ক্লিকে প্রিন্ট-রেডি কার্ড — অফলাইনেও
               </p>
             </div>
@@ -365,8 +365,8 @@ export default function Landing() {
       </section>
 
       {/* Footer — minimal, professional */}
-      <footer className="border-t border-gray-100 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+      <footer className="border-t border-gray-100 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400">
           <p>
             © {new Date().getFullYear()} বেজখণ্ড স্কুল ট্র্যাকার — ওপেন সোর্স • MIT •
             অফলাইন PWA
@@ -380,7 +380,7 @@ export default function Landing() {
               href="https://github.com/yusufdupsc1/students-tracker"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-gray-900 transition-colors"
+              className="hover:text-gray-900 dark:hover:text-slate-200 transition-colors"
             >
               GitHub
             </a>

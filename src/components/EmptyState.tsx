@@ -15,14 +15,14 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-[1.5rem] border-2 border-dashed border-gray-200 bg-gradient-to-br from-gray-50/50 via-white to-emerald-50/20 text-center ${compact ? "p-6" : "p-8 md:p-12"}`}
+      className={`rounded-[1.5rem] border-2 border-dashed border-gray-200 dark:border-slate-800 bg-gradient-to-br from-gray-50/50 via-white to-emerald-50/20 dark:from-slate-900 dark:via-slate-900/90 dark:to-emerald-950/20 text-center ${compact ? "p-6" : "p-8 md:p-12"}`}
     >
-      <div className="w-14 h-14 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center mx-auto mb-4 text-xl">
+      <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm flex items-center justify-center mx-auto mb-4 text-xl">
         {icon}
       </div>
-      <h3 className="font-heading font-semibold text-gray-900">{title}</h3>
+      <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100">{title}</h3>
       {description && (
-        <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">
+        <p className="text-sm text-gray-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
           {description}
         </p>
       )}

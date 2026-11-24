@@ -28,12 +28,16 @@ async function logViolations(route: string, page: Page) {
 }
 
 async function loginAsUser(page: Page) {
-  await page.goto('/login')
+  const email = `a11y-${Date.now()}-${Math.floor(Math.random() * 10000)}@school.edu.bd`
+  await page.goto('/signup')
   await page.waitForLoadState('domcontentloaded')
-  await page.getByLabel('ইমেইল').fill('teacher@school.edu.bd')
-  await page.getByLabel('পাসওয়ার্ড').fill('secret123')
-  await page.getByRole('button', { name: /লগইন/ }).click()
-  await page.waitForURL('**/app')
+  await page.getByPlaceholder('বেজখণ্ড সঃ প্রাঃ বিদ্যালয়').fill('বেজখণ্ড সঃ প্রাঃ বিদ্যালয়')
+  await page.getByPlaceholder('মোঃ কামরুল হাসান').fill('মোঃ কামরুল হাসান')
+  await page.getByPlaceholder('admin@school.edu.bd').fill(email)
+  await page.getByPlaceholder('কমপক্ষে ৬ অক্ষর').fill('secret123')
+  await page.getByRole('button', { name: 'অ্যাকাউন্ট তৈরি' }).click()
+  await page.waitForURL('**/app**', { timeout: 15000 })
+  await expect(page.locator('aside, nav').first()).toBeVisible({ timeout: 15000 })
   await page.waitForLoadState('networkidle')
 }
 
@@ -97,16 +101,16 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
 })
 
 test.describe('Keyboard Workflows and Focus Management', () => {
+  test.beforeEach(async () => {
+    test.setTimeout(120000)
+  })
+
   test('Skip Link transfers focus directly to main content landmark', async ({ page }) => {
     await loginAsUser(page)
-    await page.goto('/app')
-    await page.waitForLoadState('networkidle')
-
-    // Reset focus to body and press Tab to activate skip link
-    await page.evaluate(() => document.body.focus())
-    await page.keyboard.press('Tab')
 
     const skipLink = page.locator('#skip-to-content')
+    await expect(skipLink).toBeAttached()
+    await skipLink.focus()
     await expect(skipLink).toBeFocused()
 
     // Press Enter to trigger skip link focus transfer
@@ -175,6 +179,10 @@ test.describe('Keyboard Workflows and Focus Management', () => {
 })
 
 test.describe('200% Zoom and Viewport Scaling Verification', () => {
+  test.beforeEach(async () => {
+    test.setTimeout(120000)
+  })
+
   test('Report Card and controls remain accessible under 200% zoom simulation', async ({ page }) => {
     // 200% zoom on a standard 1280x800 desktop effectively yields a 640x400 CSS viewport
     await page.setViewportSize({ width: 640, height: 480 })

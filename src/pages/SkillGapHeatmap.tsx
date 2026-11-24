@@ -228,9 +228,9 @@ export default function SkillGapHeatmap() {
 
   function getHeatColor(pct: number) {
     if (pct >= 50) return "bg-rose-500 text-white font-bold";
-    if (pct >= 35) return "bg-rose-100 text-rose-800 font-semibold";
-    if (pct >= 20) return "bg-amber-100 text-amber-800 font-semibold";
-    return "bg-emerald-100 text-emerald-800 font-medium";
+    if (pct >= 35) return "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 font-semibold";
+    if (pct >= 20) return "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 font-semibold";
+    return "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-medium";
   }
 
   const subjectLabel =
@@ -266,9 +266,9 @@ export default function SkillGapHeatmap() {
         <div className="flex items-center gap-2">
           <Link
             to="/app/data-entry"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
           >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500" />
+            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
             <span>এন্ট্রি ককপিটে যান</span>
           </Link>
           <button
@@ -318,17 +318,17 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Control Panel: Subject + Phase + Cutoff (Hidden in print) */}
-      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 bg-white rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
         {/* Subject tabs */}
-        <div className="flex items-center gap-1 p-1 bg-gray-100/90 rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-xl">
           {HEATMAP_SUBJECTS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveSubject(tab.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSubject === tab.id
-                  ? "bg-white text-bd-green-900 shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
+                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
               }`}
             >
               {tab.label}
@@ -338,8 +338,8 @@ export default function SkillGapHeatmap() {
 
         {/* Phase selector */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-500">পর্যায়:</span>
-          <div className="inline-flex rounded-xl border border-gray-200 overflow-hidden bg-white text-xs">
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-400">পর্যায়:</span>
+          <div className="inline-flex rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 text-xs">
             {HEATMAP_PHASES.map((p) => (
               <button
                 key={p.id}
@@ -347,7 +347,7 @@ export default function SkillGapHeatmap() {
                 className={`px-3 py-1.5 font-medium transition-all ${
                   phase === p.id
                     ? "bg-bd-green-800 text-white font-semibold"
-                    : "text-gray-600 hover:bg-gray-50"
+                    : "text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800"
                 }`}
               >
                 {p.label}
@@ -357,11 +357,11 @@ export default function SkillGapHeatmap() {
         </div>
 
         {/* Cutoff Threshold Slider */}
-        <div className="flex items-center gap-2.5 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/80">
-          <SlidersIcon className="w-4 h-4 text-gray-500" />
-          <label className="text-xs font-medium text-gray-600">
+        <div className="flex items-center gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-slate-700">
+          <SlidersIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
+          <label className="text-xs font-medium text-gray-600 dark:text-slate-300">
             ঝুঁকিপূর্ণ কাটঅফ:{" "}
-            <span className="font-bold text-gray-900">{toBn(cutoff)}%</span>
+            <span className="font-bold text-gray-900 dark:text-slate-100">{toBn(cutoff)}%</span>
           </label>
           <input
             type="range"
@@ -376,10 +376,10 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Heatmap Legend */}
-      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-micro font-medium text-gray-600 px-1 print:py-0">
-        <span className="font-semibold text-gray-700">ব্যান্ড নির্দেশিকা:</span>
+      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-micro font-medium text-gray-600 dark:text-slate-400 px-1 print:py-0">
+        <span className="font-semibold text-gray-700 dark:text-slate-300">ব্যান্ড নির্দেশিকা:</span>
         <div className="flex items-center gap-1.5">
-          <CheckCircleIcon className="w-4 h-4 text-emerald-600" />
+          <CheckCircleIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>নিরাপদ (&lt; ২০% ঝুঁকি)</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -393,11 +393,11 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Main Heatmap Matrix Table */}
-      <div className="glass-card border border-gray-200/90 bg-white rounded-2xl print:rounded-lg overflow-hidden shadow-sm print:shadow-none">
+      <div className="glass-card border border-gray-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl print:rounded-lg overflow-hidden shadow-sm print:shadow-none">
         <div className="overflow-x-auto">
           <table className="w-full text-center border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-700">
+              <tr className="bg-gray-50/80 dark:bg-slate-800/80 border-b border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300">
                 <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-micro">
                   শ্রেণি
                 </th>
@@ -412,18 +412,18 @@ export default function SkillGapHeatmap() {
                     </div>
                   </th>
                 ))}
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 bg-gray-100/80 min-w-[100px] print:min-w-0 print:text-micro">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 dark:text-slate-100 bg-gray-100/80 dark:bg-slate-800 min-w-[100px] print:min-w-0 print:text-micro">
                   গড় ঝুঁকিপূর্ণ %
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {heatmapData.map((row) => (
                 <tr
                   key={row.cls.id}
-                  className="hover:bg-gray-50/40 transition-colors"
+                  className="hover:bg-gray-50/40 dark:hover:bg-slate-800/40 transition-colors"
                 >
-                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 print:text-caption">
+                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 dark:text-slate-100 print:text-caption">
                     {row.cls.name} শ্রেণি
                     <div className="text-overline print:text-micro font-normal text-gray-400">
                       {toBn(row.count)} শিক্ষার্থী

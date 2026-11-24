@@ -479,16 +479,16 @@ export function StudentFormModal({
                   return (
                     <div
                       key={s.name}
-                      className="bg-white border border-gray-200 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
+                      className="bg-white dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <label
                           htmlFor={`subject-mark-${s.name}`}
-                          className="text-xs font-bold text-gray-800 cursor-pointer"
+                          className="text-xs font-bold text-gray-800 dark:text-gray-200 cursor-pointer"
                         >
                           {s.name}
                         </label>
-                        <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/60 px-2 py-0.5 rounded">
                           পূর্ণমান: {s.fullMarks}
                         </span>
                       </div>
@@ -503,16 +503,16 @@ export function StudentFormModal({
                           placeholder="প্রাপ্ত নম্বর"
                           aria-label={`${s.name} প্রাপ্ত নম্বর (পূর্ণমান ${s.fullMarks})`}
                           onChange={(e) => setMark(s.name, e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs"
+                          className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs"
                         />
                         {pct != null && (
                           <span
                             className={`text-xs font-bold px-2 py-1 rounded-lg shrink-0 ${
                               pct >= 80
-                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                                 : pct >= 40
-                                  ? "bg-bd-green-50 text-bd-green-800 border border-bd-green-200"
-                                  : "bg-rose-50 text-rose-800 border border-rose-200"
+                                  ? "bg-bd-green-50 dark:bg-emerald-950/40 text-bd-green-800 dark:text-emerald-300 border border-bd-green-200 dark:border-emerald-800"
+                                  : "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
                             }`}
                           >
                             {pct.toFixed(0)}%

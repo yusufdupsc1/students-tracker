@@ -332,18 +332,18 @@ export default function Layout() {
             </button>
 
             {userMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 mb-2 p-2 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-                <div className="px-3 py-2 border-b border-gray-100">
-                  <p className="text-sm font-medium text-gray-900 truncate">
+              <div className="absolute bottom-full left-0 right-0 mb-2 p-2 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
+                <div className="px-3 py-2 border-b border-gray-100 dark:border-slate-800">
+                  <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">
                     {profile?.full_name}
                   </p>
-                  <p className="text-xs text-gray-700 truncate">
+                  <p className="text-xs text-gray-700 dark:text-slate-400 truncate">
                     {profile?.school?.name}
                   </p>
                 </div>
                 <button
                   onClick={handleSignOut}
-                  className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-red-700 hover:bg-red-50 flex items-center gap-2 mt-1 font-medium"
+                  className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 mt-1 font-medium"
                 >
                   <svg
                     className="w-4 h-4"
@@ -410,20 +410,20 @@ export default function Layout() {
             onClick={() => setUserMenuOpen(false)}
           >
             <div
-              className="absolute top-14 right-4 w-64 bg-white rounded-2xl shadow-xl border border-gray-200 p-2"
+              className="absolute top-14 right-4 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-200 dark:border-slate-800 p-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-3 py-2 border-b border-gray-100">
-                <p className="text-sm font-medium text-gray-900">
+              <div className="px-3 py-2 border-b border-gray-100 dark:border-slate-800">
+                <p className="text-sm font-medium text-gray-900 dark:text-slate-100">
                   {profile?.full_name}
                 </p>
-                <p className="text-xs text-gray-600 truncate">
+                <p className="text-xs text-gray-600 dark:text-slate-400 truncate">
                   {profile?.email}
                 </p>
               </div>
               <button
                 onClick={handleSignOut}
-                className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-red-700 hover:bg-red-50 mt-1 font-medium"
+                className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 mt-1 font-medium"
               >
                 লগআউট
               </button>
@@ -432,14 +432,14 @@ export default function Layout() {
         )}
 
         <div className="hidden md:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
-          <div className="flex items-center gap-2 text-sm text-slate-700">
-            <span className="text-slate-600 font-medium">অ্যাপ</span>
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <span className="text-slate-600 dark:text-slate-400 font-medium">অ্যাপ</span>
             <span className="text-slate-400">/</span>
             <span className="font-heading font-semibold text-gray-900 dark:text-gray-100">
               {pageTitle}
             </span>
             {contextBadge && (
-              <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900">
+              <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300">
                 {contextBadge}
               </span>
             )}

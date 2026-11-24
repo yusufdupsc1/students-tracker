@@ -548,13 +548,13 @@ export default function Settings() {
 
       {/* Other Options — aligning with school goal */}
       <section className="glass-card p-6">
-        <h2 className="text-lg font-heading font-semibold mb-3 text-bd-green-900">
+        <h2 className="text-lg font-heading font-semibold mb-3 text-bd-green-900 dark:text-emerald-400">
           অন্যান্য অপশন — স্কুল ম্যানেজমেন্ট
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
-            <div className="font-semibold text-bd-green-800">গ্রুপ (৯-১২)</div>
-            <div className="text-xs text-slate-700 font-medium mt-1">
+          <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">গ্রুপ (৯-১২)</div>
+            <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               Science / Arts / Commerce — Add Student ফর্মে দেখা যাবে
             </div>
             <input
@@ -572,18 +572,18 @@ export default function Settings() {
               aria-label="গ্রুপ অপশনসমূহ (৯-১২)"
             />
           </div>
-          <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
-            <div className="font-semibold text-bd-green-800">থিম</div>
-            <div className="text-xs text-slate-700 font-medium mt-1">
+          <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">থিম</div>
+            <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               ডার্ক / লাইট — সিস্টেম অনুযায়ী
             </div>
             <div className="mt-2">
               <DarkModeToggle />
             </div>
           </div>
-          <div className="rounded-xl border border-bd-green-100 p-4 bg-white">
-            <div className="font-semibold text-bd-green-800">লোগো URL</div>
-            <div className="text-xs text-slate-700 font-medium mt-1">
+          <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">লোগো URL</div>
+            <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               প্রিন্ট কার্ডে লোগো দেখাতে URL দিন (ঐচ্ছিক)
             </div>
             <input
@@ -595,29 +595,29 @@ export default function Settings() {
             />
           </div>
         </div>
-        <div className="mt-3 text-xs text-slate-700 font-medium">
+        <div className="mt-3 text-xs text-slate-700 dark:text-slate-400 font-medium">
           এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।
         </div>
       </section>
 
       {/* Device Security & Practical Guidance — Transparent Threat Model */}
-      <section className="glass-card p-6 border border-emerald-200 bg-white/90 shadow-soft">
+      <section className="glass-card p-6 border border-emerald-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-soft">
         <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-800 dark:text-emerald-400">
             <ShieldCheckIcon size={18} />
           </div>
           <div>
-            <h2 className="text-lg font-heading font-bold text-gray-950">
+            <h2 className="text-lg font-heading font-bold text-gray-950 dark:text-slate-100">
               ডিভাইস নিরাপত্তা চেকলিস্ট ও বাস্তবতা
             </h2>
-            <p className="text-xs text-slate-700 font-medium">
+            <p className="text-xs text-slate-700 dark:text-slate-400 font-medium">
               অফলাইন PWA ও লোকাল ডেটা সুরক্ষার বাস্তবায়ন নির্দেশনা
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl bg-amber-50/80 border border-amber-300 p-4 mb-5 text-xs text-amber-950 leading-relaxed font-medium">
-          <p className="font-bold text-sm mb-1 text-amber-900">
+        <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 p-4 mb-5 text-xs text-amber-950 dark:text-amber-200 leading-relaxed font-medium">
+          <p className="font-bold text-sm mb-1 text-amber-900 dark:text-amber-300">
             ⚠️ নিরাপত্তা স্থাপত্য ও লোকাল স্টোরেজ বাস্তবতা:
           </p>
           এই অ্যাপ্লিকেশনটি <b>১০০% অফলাইন-ফার্স্ট</b> এবং সব ডেটা সরাসরি আপনার
@@ -630,67 +630,67 @@ export default function Settings() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-sm font-bold text-gray-900">
+          <h3 className="text-sm font-bold text-gray-900 dark:text-slate-100">
             প্রাতিষ্ঠানিক নিরাপত্তা চেকলিস্ট (৫টি অপরিহার্য ধাপ):
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-overline">
                 ১
               </span>
               <div>
-                <b className="text-gray-900 block">পৃথক কম্পিউটার/ওএস প্রোফাইল</b>
-                <span className="text-slate-700">
+                <b className="text-gray-900 dark:text-slate-200 block">পৃথক কম্পিউটার/ওএস প্রোফাইল</b>
+                <span className="text-slate-700 dark:text-slate-400">
                   স্কুলের কাজের জন্য অপারেটিং সিস্টেমে পৃথক শিক্ষক ইউজার অ্যাকাউন্ট
                   ব্যবহার করুন।
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-overline">
                 ২
               </span>
               <div>
-                <b className="text-gray-900 block">স্বয়ংক্রিয় স্ক্রিন লক</b>
-                <span className="text-slate-700">
+                <b className="text-gray-900 dark:text-slate-200 block">স্বয়ংক্রিয় স্ক্রিন লক</b>
+                <span className="text-slate-700 dark:text-slate-400">
                   কম্পিউটার বা ফোন ছেড়ে যাওয়ার সময় ২-৫ মিনিটের স্বয়ংক্রিয় স্ক্রিন লক
                   ও পিন চালু রাখুন।
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৩
               </span>
               <div>
-                <b className="text-gray-900 block">ফুল ডিস্ক এনক্রিপশন</b>
-                <span className="text-slate-700">
+                <b className="text-gray-900 dark:text-slate-200 block">ফুল ডিস্ক এনক্রিপশন</b>
+                <span className="text-slate-700 dark:text-slate-400">
                   ল্যাপটপ বা কম্পিউটারে Windows BitLocker, Linux LUKS বা Mac
                   FileVault সক্রিয় রাখুন।
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৪
               </span>
               <div>
-                <b className="text-gray-900 block">ব্রাউজার ও ওএস আপডেট</b>
-                <span className="text-slate-700">
+                <b className="text-gray-900 dark:text-slate-200 block">ব্রাউজার ও ওএস আপডেট</b>
+                <span className="text-slate-700 dark:text-slate-400">
                   ব্রাউজার নিয়মিত আপডেট করুন যাতে ব্রাউজার স্যান্ডবক্স ও নিরাপত্তা প্যাচ
                   কার্যকর থাকে।
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50/60 md:col-span-2">
-              <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-overline">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40 md:col-span-2">
+              <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-overline">
                 ৫
               </span>
               <div>
-                <b className="text-gray-900 block">
+                <b className="text-gray-900 dark:text-slate-200 block">
                   পাসওয়ার্ড-সুরক্ষিত এনক্রিপ্টেড ব্যাকআপ
                 </b>
-                <span className="text-slate-700">
+                <span className="text-slate-700 dark:text-slate-400">
                   প্রতি পরীক্ষার পর 'ইমপোর্ট ও ব্যাকআপ' থেকে শক্তিশালী পাসওয়ার্ড দিয়ে
                   AES-256 এনক্রিপ্ট করা ফাইল ডাউনলোড করে নিরাপদ পেনড্রাইভে সংরক্ষণ
                   করুন।
@@ -702,45 +702,45 @@ export default function Settings() {
       </section>
 
       {/* Storage health & record counts */}
-      <section className="glass-card p-6 border border-emerald-200 bg-white/90 shadow-soft">
+      <section className="glass-card p-6 border border-emerald-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-soft">
         <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-800 dark:text-emerald-400">
             <ShieldCheckIcon size={18} />
           </div>
-          <h2 className="text-lg font-heading font-bold text-gray-950">
+          <h2 className="text-lg font-heading font-bold text-gray-950 dark:text-slate-100">
             স্টোরেজ স্বাস্থ্য ও রেকর্ড হিসাব
           </h2>
         </div>
         {storage === null ? (
-          <p className="text-sm text-slate-700 font-medium">
+          <p className="text-sm text-slate-700 dark:text-slate-400 font-medium">
             স্টোরেজ তথ্য উপলব্ধ নয়।
           </p>
         ) : (
-          <div className="text-sm space-y-2 mt-3">
+          <div className="text-sm space-y-2 mt-3 text-slate-700 dark:text-slate-300">
             <div>
-              স্থায়ী স্টোরেজ:
+              স্থায়ী স্টোরেজ:{" "}
               {storage.persisted ? (
-                <span className="text-bd-green-700 font-semibold inline-flex items-center gap-1">
+                <span className="text-bd-green-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
                   হ্যাঁ <CheckIcon size={12} />
                 </span>
               ) : (
-                <span className="text-amber-950 font-bold">
+                <span className="text-amber-950 dark:text-amber-300 font-bold">
                   না — ব্রাউজার চাপে ডেটা মুছে ফেলতে পারে
                 </span>
               )}
             </div>
             {storageWarning && (
-              <p className="text-xs text-amber-950 font-semibold">
+              <p className="text-xs text-amber-950 dark:text-amber-300 font-semibold">
                 {storageWarning}
               </p>
             )}
             {storage.quota > 0 && (
-              <div className="text-slate-700 font-medium">
+              <div className="text-slate-700 dark:text-slate-300 font-medium">
                 ব্যবহার: {(storage.usage / 1048576).toFixed(2)} MB / মোট{" "}
                 {(storage.quota / 1048576).toFixed(0)} MB
               </div>
             )}
-            <div className="text-slate-700 font-medium">
+            <div className="text-slate-700 dark:text-slate-300 font-medium">
               রেকর্ড: শিক্ষার্থী {studentCount} • ফ্লন ফেজ {flnPhaseCount} • মটর{" "}
               {mtrRecordCount} • স্ন্যাপশট {snapshotCount}
             </div>
@@ -749,11 +749,11 @@ export default function Settings() {
       </section>
 
       {/* Factory Reset — local lite DB */}
-      <section className="glass-card p-6 border-2 border-bd-red-200 bg-bd-red-50/30">
-        <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700">
+      <section className="glass-card p-6 border-2 border-bd-red-200 dark:border-rose-900/40 bg-bd-red-50/30 dark:bg-rose-950/20">
+        <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700 dark:text-rose-400">
           ডেঞ্জার জোন — সব ডেটা রিসেট
         </h2>
-        <p className="text-sm text-slate-700 font-medium mb-4">
+        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-4">
           এই বাটন চাপলে <b>IndexedDB + LocalStorage</b> এর সব ডেটা (স্কুল,
           শিক্ষার্থী, ইউজার, সেশন) মুছে যাবে এবং ব্রাউজার রিফ্রেশ হয়ে আবার{" "}
           <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা

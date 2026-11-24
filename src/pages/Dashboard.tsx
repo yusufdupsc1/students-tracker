@@ -279,13 +279,13 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-semibold">
+          <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
             <button
               onClick={() => setActiveTab("matrix")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 activeTab === "matrix"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-sm"
+                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
               }`}
             >
               কমান্ড ম্যাট্রিক্স
@@ -294,8 +294,8 @@ export default function Dashboard() {
               onClick={() => setActiveTab("analytics")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 activeTab === "analytics"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-sm"
+                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
               }`}
             >
               গ্রাফ ও অ্যানালিটিক্স
@@ -324,57 +324,57 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             পাসের হার
           </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 mt-2">
+          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
             {evaluated ? overallPass.toFixed(1) + "%" : "—"}
           </p>
-          <div className="mt-2.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-bd-green-600 rounded-full transition-all duration-500"
               style={{ width: `${overallPass}%` }}
             />
           </div>
-          <p className="text-xs text-slate-700 font-medium mt-1.5">
+          <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
             {passed} জন পাস • {failed} ফেল
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             গড় শতকরা
           </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 mt-2">
+          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
             {totalStudents ? overallAvg.toFixed(1) + "%" : "—"}
           </p>
-          <div className="mt-2.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-gold rounded-full transition-all duration-500"
               style={{ width: `${overallAvg}%` }}
             />
           </div>
-          <p className="text-xs text-slate-700 font-medium mt-1.5">
+          <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
             A+ {aPlus} জন • অসম্পূর্ণ {incomplete}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             দ্রুত অ্যাকশন
           </p>
           <div className="mt-2.5 space-y-1.5">
             <Link
               to="/app/report-card"
-              className="flex items-center justify-between text-xs font-semibold text-bd-green-800 hover:text-bd-green-900 p-1.5 rounded-lg bg-bd-green-50/50 hover:bg-bd-green-50 transition-colors"
+              className="flex items-center justify-between text-xs font-semibold text-bd-green-800 dark:text-bd-green-300 hover:text-bd-green-900 dark:hover:text-bd-green-200 p-1.5 rounded-lg bg-bd-green-50/50 dark:bg-bd-green-950/40 hover:bg-bd-green-50 dark:hover:bg-bd-green-900/50 transition-colors"
             >
               <span>ফলাফল কার্ড প্রিন্ট</span>
               <span>→</span>
             </Link>
             <Link
               to="/app/import"
-              className="flex items-center justify-between text-xs font-semibold text-gray-700 hover:text-gray-900 p-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+              className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 p-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-750 transition-colors"
             >
               <span>এক্সেল ইমপোর্ট/ব্যাকআপ</span>
               <span>⤓</span>
@@ -384,12 +384,12 @@ export default function Dashboard() {
       </div>
 
       {isEmpty ? (
-        <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-12 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center">
           <EmptyIllustration className="w-40 h-32 mx-auto" />
-          <h3 className="font-heading font-semibold text-gray-900 mt-4">
+          <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100 mt-4">
             এখনও কোনো শিক্ষার্থী নেই
           </h3>
-          <p className="text-sm text-slate-700 mt-2 max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-slate-700 dark:text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
             শ্রেণি তালিকা থেকে নতুন শিক্ষার্থী যোগ করুন অথবা Excel ফাইল আপলোড করুন।
           </p>
           <Link
@@ -403,17 +403,17 @@ export default function Dashboard() {
         <>
           {/* Master Class Performance Matrix (from v9 A4 Command Center) */}
           {activeTab === "matrix" && (
-            <section className="rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-soft">
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 overflow-hidden shadow-soft">
+              <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h2 className="font-heading font-bold text-gray-900 text-base">
+                  <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-base">
                     শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স
                   </h2>
-                  <p className="text-xs text-slate-700 font-medium">
+                  <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                     সর্বশেষ এক্সেল v9 A4 স্প্রেডশিট স্ট্রাকচার অনুযায়ী বাস্তবায়ন
                   </p>
                 </div>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-bd-green-50 text-bd-green-800 border border-bd-green-200 font-semibold">
+                <span className="text-xs px-2.5 py-1 rounded-full bg-bd-green-50 dark:bg-bd-green-950/40 text-bd-green-800 dark:text-bd-green-300 border border-bd-green-200 dark:border-bd-green-800/40 font-semibold">
                   {classSummaries.length} টি সক্রিয় শ্রেণি
                 </span>
               </div>
@@ -428,7 +428,7 @@ export default function Dashboard() {
                     শ্রেণিভিত্তিক ফলাফল এবং পারফরম্যান্স সারাংশ
                   </caption>
                   <thead>
-                    <tr className="bg-gray-50/80 text-slate-700 border-b border-gray-200 text-xs">
+                    <tr className="bg-gray-50/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-b border-gray-200 dark:border-slate-700 text-xs">
                       <th className="px-4 py-3 font-semibold">শ্রেণি</th>
                       <th className="px-3 py-3 font-semibold text-center">
                         শিক্ষার্থী
@@ -583,11 +583,11 @@ export default function Dashboard() {
           {/* Analytics & Charts View */}
           {activeTab === "analytics" && (
             <div className="grid lg:grid-cols-3 gap-4">
-              <section className="lg:col-span-2 rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 shadow-soft">
-                <h2 className="font-heading font-bold text-gray-900 mb-1">
+              <section className="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 sm:p-6 shadow-soft">
+                <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 mb-1">
                   গড় বনাম পাস — ক্লাসভিত্তিক তুলনা
                 </h2>
-                <p className="text-xs text-slate-700 font-medium mb-4">
+                <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-4">
                   শ্রেণির সামগ্রিক গড় স্কোর ও পাসের হারের তুলনা
                 </p>
                 <div className="h-72">
@@ -626,11 +626,11 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              <section className="rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 shadow-soft">
-                <h2 className="font-heading font-bold text-gray-900 mb-1">
+              <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 sm:p-6 shadow-soft">
+                <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 mb-1">
                   গ্রেড বণ্টন অনুপাত
                 </h2>
-                <p className="text-xs text-slate-700 font-medium mb-4">
+                <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-4">
                   বিদ্যালয়ের সকল শিক্ষার্থীর ফলাফল গ্রেড বণ্টন
                 </p>
                 <div className="h-56">
@@ -656,33 +656,33 @@ export default function Dashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-full flex items-center justify-center text-sm text-slate-600 font-medium">
+                    <div className="h-full flex items-center justify-center text-sm text-slate-600 dark:text-slate-400 font-medium">
                       ডেটা নেই
                     </div>
                   )}
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-emerald-50 p-2.5 border border-emerald-200">
-                    <div className="text-base font-bold text-emerald-900">
+                  <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-2.5 border border-emerald-200 dark:border-emerald-800/40">
+                    <div className="text-base font-bold text-emerald-900 dark:text-emerald-200">
                       {passed}
                     </div>
-                    <div className="text-xs text-emerald-800 font-semibold">
+                    <div className="text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
                       পাস
                     </div>
                   </div>
-                  <div className="rounded-xl bg-red-50 p-2.5 border border-red-200">
-                    <div className="text-base font-bold text-red-900">
+                  <div className="rounded-xl bg-red-50 dark:bg-rose-950/40 p-2.5 border border-red-200 dark:border-rose-800/40">
+                    <div className="text-base font-bold text-red-900 dark:text-rose-200">
                       {failed}
                     </div>
-                    <div className="text-xs text-red-800 font-semibold">
+                    <div className="text-xs text-red-800 dark:text-rose-300 font-semibold">
                       ফেল
                     </div>
                   </div>
-                  <div className="rounded-xl bg-gray-50 p-2.5 border border-gray-300">
-                    <div className="text-base font-bold text-slate-900">
+                  <div className="rounded-xl bg-gray-50 dark:bg-slate-800 p-2.5 border border-gray-300 dark:border-slate-700">
+                    <div className="text-base font-bold text-slate-900 dark:text-slate-100">
                       {incomplete}
                     </div>
-                    <div className="text-xs text-slate-700 font-semibold">
+                    <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
                       অসম্পূর্ণ
                     </div>
                   </div>
@@ -694,15 +694,15 @@ export default function Dashboard() {
           {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}
           <div className="grid md:grid-cols-2 gap-4">
             {/* Top High Achievers Leaderboard */}
-            <section className="rounded-2xl bg-white border border-gray-200 p-5 shadow-soft">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 shadow-soft">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
                 <div className="flex items-center gap-2">
                   <TrophyIcon size={16} className="text-amber-600" />
-                  <h3 className="font-heading font-bold text-gray-900 text-sm">
+                  <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
                     শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)
                   </h3>
                 </div>
-                <span className="text-xs text-slate-700 font-medium">
+                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                   সর্বোচ্চ গড় স্কোর
                 </span>
               </div>
@@ -710,7 +710,7 @@ export default function Dashboard() {
                 {topAchievers.map((item, index) => (
                   <div
                     key={item.student.id}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 hover:bg-bd-green-50/30 transition-colors border border-gray-100"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/60 hover:bg-bd-green-50/30 dark:hover:bg-bd-green-950/30 transition-colors border border-gray-100 dark:border-slate-800"
                   >
                     <div className="flex items-center gap-3">
                       <span
@@ -727,19 +727,19 @@ export default function Dashboard() {
                         {index + 1}
                       </span>
                       <div>
-                        <div className="font-semibold text-gray-900 text-xs sm:text-sm">
+                        <div className="font-semibold text-gray-900 dark:text-slate-100 text-xs sm:text-sm">
                           {item.student.name}
                         </div>
-                        <div className="text-xs text-slate-700 font-medium">
+                        <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                           শ্রেণি: {item.className} • রোল: {item.student.roll}
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-bd-green-900 text-xs sm:text-sm">
+                      <div className="font-bold text-bd-green-900 dark:text-emerald-300 text-xs sm:text-sm">
                         {item.avg.toFixed(2)}%
                       </div>
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-bd-green-100 text-bd-green-900 font-bold text-xs">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-300 font-bold text-xs">
                         {item.grade}
                       </span>
                     </div>
@@ -749,15 +749,15 @@ export default function Dashboard() {
             </section>
 
             {/* Subject Competency & Skill Gap Breakdown */}
-            <section className="rounded-2xl bg-white border border-gray-200 p-5 shadow-soft">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 shadow-soft">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-bd-green-700 text-base">■</span>
-                  <h3 className="font-heading font-bold text-gray-900 text-sm">
+                  <span className="text-bd-green-700 dark:text-emerald-400 text-base">■</span>
+                  <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
                     বিষয়ভিত্তিক পারফরম্যান্স ও দক্ষতা
                   </h3>
                 </div>
-                <span className="text-xs text-slate-700 font-medium">
+                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                   গড় ও পাসের হার
                 </span>
               </div>

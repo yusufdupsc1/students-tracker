@@ -505,15 +505,15 @@ export default function FLNRubricEntry() {
         <div>
           <Link
             to="/app/data-entry"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
           >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500" />
+            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
             <span>এন্ট্রি ককপিটে ফিরে যান</span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 tracking-tight mt-2">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 tracking-tight mt-2">
             FLN রুব্রিক নম্বর এন্ট্রি
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
             {school?.name || "বিদ্যালয়"} • {subjectLabel} • {phaseLabel} • শ্রেণি{" "}
             {classId ?? ""}
           </p>
@@ -528,9 +528,9 @@ export default function FLNRubricEntry() {
           </button>
           <Link
             to="/app/skill-gap"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm transition-all print:hidden"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all print:hidden"
           >
-            <DataEntryIcon className="w-4 h-4 text-gray-500" />
+            <DataEntryIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
             <span>স্কিল-গ্যাপ হিটম্যাপ দেখুন</span>
           </Link>
         </div>
@@ -538,47 +538,47 @@ export default function FLNRubricEntry() {
 
       {/* KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="glass-card p-4 border border-gray-200/80 bg-white">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+        <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
             <span>শ্রেণি</span>
-            <DataEntryIcon size={15} className="text-slate-600" />
+            <DataEntryIcon size={15} className="text-slate-600 dark:text-slate-400" />
           </div>
-          <div className="text-2xl font-heading font-bold text-gray-900 mt-1">
+          <div className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-1">
             {classId ? CLASS_NAMES_FLN[classId] : "—"}
           </div>
         </div>
-        <div className="glass-card p-4 border border-emerald-100 bg-emerald-50/40">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
+        <div className="glass-card p-4 border border-emerald-100 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/40">
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             <span>বিষয়</span>
-            <CheckCircleIcon size={15} className="text-emerald-700" />
+            <CheckCircleIcon size={15} className="text-emerald-700 dark:text-emerald-400" />
           </div>
-          <div className="text-2xl font-heading font-bold text-emerald-900 mt-1">
+          <div className="text-2xl font-heading font-bold text-emerald-900 dark:text-emerald-200 mt-1">
             {subjectLabel}
           </div>
         </div>
-        <div className="glass-card p-4 border border-amber-100 bg-amber-50/40">
-          <div className="flex items-center justify-between text-xs font-semibold text-amber-900">
+        <div className="glass-card p-4 border border-amber-100 dark:border-amber-800/40 bg-amber-50/40 dark:bg-amber-950/40">
+          <div className="flex items-center justify-between text-xs font-semibold text-amber-900 dark:text-amber-300">
             <span>পর্যায়</span>
-            <AlertCircleIcon size={15} className="text-amber-700" />
+            <AlertCircleIcon size={15} className="text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="text-2xl font-heading font-bold text-amber-950 mt-1">
+          <div className="text-2xl font-heading font-bold text-amber-950 dark:text-amber-200 mt-1">
             {phaseLabel}
           </div>
         </div>
-        <div className="glass-card p-4 border border-blue-100 bg-blue-50/40 col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-xs font-semibold text-blue-800">
+        <div className="glass-card p-4 border border-blue-100 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/40 col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-blue-800 dark:text-blue-300">
             <span>এন্ট্রি পূর্ণতা</span>
-            <DataEntryIcon size={15} className="text-blue-700" />
+            <DataEntryIcon size={15} className="text-blue-700 dark:text-blue-400" />
           </div>
-          <div className="text-2xl font-heading font-bold text-blue-900 mt-1">
+          <div className="text-2xl font-heading font-bold text-blue-900 dark:text-blue-200 mt-1">
             {totalExpected > 0
               ? toBn(Math.round((enteredCount / totalExpected) * 100))
               : "0"}
             %
           </div>
-          <div className="w-full bg-blue-200/80 rounded-full h-1.5 mt-2 overflow-hidden">
+          <div className="w-full bg-blue-200/80 dark:bg-blue-900/60 rounded-full h-1.5 mt-2 overflow-hidden">
             <div
-              className="bg-blue-600 h-1.5 rounded-full transition-all duration-500"
+              className="bg-blue-600 dark:bg-blue-500 h-1.5 rounded-full transition-all duration-500"
               style={{
                 width: `${totalExpected > 0 ? (enteredCount / totalExpected) * 100 : 0}%`,
               }}
@@ -588,12 +588,12 @@ export default function FLNRubricEntry() {
       </div>
 
       {/* Bulk Actions Toolbar */}
-      <div className="glass-card p-3 border border-gray-200/80 bg-white rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+      <div className="glass-card p-3 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
         <div className="flex items-center gap-3 flex-wrap">
           <button
             onClick={copyFromPreviousTerm}
             disabled={phase === "baseline" || !clsStudents.length}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             <CopyIcon size={14} />
             <span>গত পর্যায় থেকে কপি</span>
@@ -601,12 +601,12 @@ export default function FLNRubricEntry() {
           <button
             onClick={fillAbsentAsBlank}
             disabled={!clsStudents.length}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             <XCircleIcon size={14} />
             <span>অনুপস্থিত = খালি</span>
           </button>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 text-gray-800 border border-gray-200 hover:bg-gray-100 cursor-pointer transition-all">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer transition-all">
             <FilterIcon size={14} />
             <input
               type="checkbox"
@@ -621,14 +621,14 @@ export default function FLNRubricEntry() {
           {lastSnapshotId && (
             <button
               onClick={handleUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all"
             >
               <UndoIcon size={14} />
               <span>বাতিল করুন</span>
             </button>
           )}
           {anyDirty && (
-            <span className="text-xs font-medium text-amber-700 flex items-center gap-1">
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
               <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
             </span>
           )}
@@ -636,9 +636,9 @@ export default function FLNRubricEntry() {
       </div>
 
       {/* Controls */}
-      <div className="glass-card p-4 border border-gray-200/80 bg-white rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
+      <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             বিষয়:
           </span>
           {[
@@ -652,7 +652,7 @@ export default function FLNRubricEntry() {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSubject === tab.id
                   ? "bg-bd-green-800 text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100 border border-gray-200"
+                  : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
               }`}
             >
               {tab.label}
@@ -660,7 +660,7 @@ export default function FLNRubricEntry() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             পর্যায়:
           </span>
           {PHASES.map((p) => (
@@ -670,7 +670,7 @@ export default function FLNRubricEntry() {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 phase === p.id
                   ? "bg-bd-green-800 text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-100 border border-gray-200"
+                  : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
               }`}
             >
               {p.label}
@@ -678,7 +678,7 @@ export default function FLNRubricEntry() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             শ্রেণি:
           </span>
           <select
@@ -686,7 +686,7 @@ export default function FLNRubricEntry() {
             onChange={(e) =>
               setClassId(e.target.value ? Number(e.target.value) : null)
             }
-            className="glass-input px-3 py-2 rounded-xl text-sm font-medium border-bd-green-300 bg-white"
+            className="glass-input px-3 py-2 rounded-xl text-sm font-medium border-bd-green-300 bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
             disabled={!classes || classes.length === 0}
           >
             <option value="">শ্রেণি বেছে নিন</option>
@@ -702,11 +702,11 @@ export default function FLNRubricEntry() {
       {/* Entry Grid */}
       {classId == null ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <DataEntryIcon className="w-16 h-16 text-gray-300 mb-4" />
-          <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+          <DataEntryIcon className="w-16 h-16 text-gray-300 dark:text-slate-600 mb-4" />
+          <h2 className="text-lg font-heading font-bold text-gray-900 dark:text-slate-100 mb-2">
             একটি শ্রেণি নির্বাচন করুন
           </h2>
-          <p className="text-gray-500 max-w-md">
+          <p className="text-gray-500 dark:text-slate-400 max-w-md">
             উপরে ড্রপডাউন থেকে শ্রেণি বেছে নেওয়ার পর শিক্ষার্থীদের FLN রুব্রিক নম্বর
             এন্ট্রি করতে পারবেন।
           </p>
@@ -716,22 +716,22 @@ export default function FLNRubricEntry() {
           {showIncompleteOnly ? (
             <>
               <CheckCircleIcon className="w-12 h-12 text-emerald-500 mb-4" />
-              <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+              <h2 className="text-lg font-heading font-bold text-gray-900 dark:text-slate-100 mb-2">
                 সব শিক্ষার্থীর নম্বর পূর্ণ
               </h2>
-              <p className="text-gray-500 max-w-md">
+              <p className="text-gray-500 dark:text-slate-400 max-w-md">
                 এই ফিল্টারের অধীনে কোনো অসম্পূর্ণ শিক্ষার্থী নেই।
               </p>
             </>
           ) : (
             <>
               <AlertCircleIcon className="w-12 h-12 text-amber-500 mb-4" />
-              <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+              <h2 className="text-lg font-heading font-bold text-gray-900 dark:text-slate-100 mb-2">
                 এই শ্রেণিতে কোনো শিক্ষার্থী নেই
               </h2>
-              <p className="text-gray-500 max-w-md">
+              <p className="text-gray-500 dark:text-slate-400 max-w-md">
                 প্রথমে{" "}
-                <Link to="/app/data-entry" className="text-amber-600 underline">
+                <Link to="/app/data-entry" className="text-amber-600 dark:text-amber-400 underline">
                   ডেটা এন্ট্রি ককপিটে
                 </Link>{" "}
                 গিয়ে শিক্ষার্থী যোগ করুন, তারিখে ফিরে এসে নম্বর এন্ট্রি করুন।
@@ -742,7 +742,7 @@ export default function FLNRubricEntry() {
       ) : (
         <div className="overflow-x-auto">
           <table
-            className="w-full text-center border-collapse text-sm border border-gray-200 rounded-xl overflow-hidden"
+            className="w-full text-center border-collapse text-sm border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden"
             role="grid"
             aria-label={`${subjectLabel} ${phaseLabel} রুব্রিক নম্বর এন্ট্রি টেবিল`}
           >
@@ -806,10 +806,10 @@ export default function FLNRubricEntry() {
                         }}
                         className={`w-full px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
                           validation.severity === "error"
-                            ? "border-rose-400 bg-rose-50 text-rose-900"
+                            ? "border-rose-400 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
                             : validation.severity === "warning"
-                              ? "border-amber-400 bg-amber-50 text-amber-900"
-                              : "border-gray-300 bg-white text-gray-900"
+                              ? "border-amber-400 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
+                              : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
                         }`}
                         aria-label={`${s.name} — ${st.label}`}
                         aria-invalid={validation.severity === "error"}
@@ -819,8 +819,8 @@ export default function FLNRubricEntry() {
                         <div
                           className={`text-micro mt-0.5 ${
                             validation.severity === "error"
-                              ? "text-rose-600"
-                              : "text-amber-600"
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-amber-600 dark:text-amber-400"
                           }`}
                           role="alert"
                         >
@@ -837,13 +837,13 @@ export default function FLNRubricEntry() {
                 return (
                   <tr
                     key={s.id}
-                    className={`hover:bg-gray-50 transition-colors ${
-                      rowStatus.state === "error" ? "bg-rose-50" : ""
+                    className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors ${
+                      rowStatus.state === "error" ? "bg-rose-50 dark:bg-rose-950/40" : ""
                     }`}
                   >
-                    <td className="py-2 px-3 text-left font-medium text-gray-900 relative">
+                    <td className="py-2 px-3 text-left font-medium text-gray-900 dark:text-slate-100 relative">
                       <div>{s.name}</div>
-                      <div className="text-overline text-gray-500">
+                      <div className="text-overline text-gray-500 dark:text-slate-400">
                         রোল {s.roll}
                       </div>
                       {rowStatus.state !== "idle" && (

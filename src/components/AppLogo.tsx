@@ -234,7 +234,7 @@ export function AppLogo({
       <AppLogoMark size={size} />
       <div className="min-w-0">
         <div
-          className={`font-heading leading-tight tracking-tight truncate app-logo-title ${
+          className={`font-heading leading-tight truncate app-logo-title ${
             isLightText ? "text-white" : "text-gray-900 dark:text-slate-100"
           }`}
         >

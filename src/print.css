@@ -42,7 +42,7 @@ body,
 .fln-root {
   background: #ffffff !important;
   color: #000000 !important;
-  font-family: "Hind Siliguri", "Inter", "Noto Sans Bengali", "HindSiliguri-Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-family: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
   height: auto !important;
@@ -150,7 +150,8 @@ svg {
   margin-bottom: 0.5mm !important;
 }
 
-.page-front .font-heading.font-bold.text-bd-green-900.tracking-tight {
+.page-front .font-heading.font-bold.text-bd-green-900.tracking-tight,
+.page-front .font-heading.font-bold.text-bd-green-900 {
   font-size: 15pt !important;
   line-height: 1.15 !important;
   margin-bottom: 0.5mm !important;

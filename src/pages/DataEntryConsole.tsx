@@ -483,7 +483,7 @@ export default function DataEntryConsole() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
             ডেটা এন্ট্রি কনসোল
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -505,7 +505,7 @@ export default function DataEntryConsole() {
       {/* Controls */}
       <div className="glass-card p-3 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             শ্রেণি:
           </span>
           <select
@@ -524,7 +524,7 @@ export default function DataEntryConsole() {
               </option>
             ))}
           </select>
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             পরীক্ষা:
           </span>
           {TERMS.map((t) => (

@@ -141,7 +141,7 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 tracking-tight">
+          <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
             অ্যাডমিন ড্যাশবোর্ড
           </h1>
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
-            <div className="text-xs text-gray-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
+            <div className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
               ইমেইল
             </div>
             <div className="text-sm font-mono font-bold text-gray-900 dark:text-slate-100">
@@ -181,7 +181,7 @@ export default function AdminDashboard() {
             </div>
           </div>
           <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
-            <div className="text-xs text-gray-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
+            <div className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
               পাসওয়ার্ড স্ট্যাটাস
             </div>
             <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
@@ -237,19 +237,19 @@ export default function AdminDashboard() {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-gray-50 dark:bg-slate-800/60 border-b border-gray-100 dark:border-slate-800">
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400">
                   ইমেইল
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400">
                   নাম
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400">
                   ভূমিকা
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400">
                   যোগ দান
                 </th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 uppercase tracking-wider text-center">
+                <th className="px-6 py-3 text-xs font-semibold text-gray-600 dark:text-slate-400 text-center">
                   অ্যাকশন
                 </th>
               </tr>
@@ -401,13 +401,13 @@ export default function AdminDashboard() {
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">স্কুল</div>
+            <div className="text-gray-500 dark:text-slate-400 font-medium">স্কুল</div>
             <div className="text-gray-900 dark:text-slate-100 font-medium">
               {school?.name || "নাম রাখা হয়নি"}
             </div>
           </div>
           <div>
-            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+            <div className="text-gray-500 dark:text-slate-400 font-medium">
               ক্লাসের সংখ্যা
             </div>
             <div className="text-gray-900 dark:text-slate-100 font-medium">
@@ -415,7 +415,7 @@ export default function AdminDashboard() {
             </div>
           </div>
           <div>
-            <div className="text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+            <div className="text-gray-500 dark:text-slate-400 font-medium">
               শিক্ষার্থীর সংখ্যা
             </div>
             <div className="text-gray-900 dark:text-slate-100 font-medium">

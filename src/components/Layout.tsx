@@ -218,7 +218,7 @@ export default function Layout() {
           <div className="flex items-center gap-3">
             <AppLogoMark size={42} />
             <div className="min-w-0">
-              <h1 className="text-body font-heading font-bold tracking-tight leading-tight truncate">
+              <h1 className="text-body font-heading font-bold leading-tight truncate">
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </h1>
               <p className="text-xs text-emerald-200/75 truncate">
@@ -253,7 +253,7 @@ export default function Layout() {
         </div>
 
         <nav className="relative flex flex-col p-3 gap-1 flex-1 overflow-y-auto">
-          <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-widest text-emerald-200 uppercase">
+          <p className="px-3 pt-2 pb-1 text-xs font-semibold text-emerald-200">
             মেনু
           </p>
           {PRIMARY_NAV.filter((item) => item.to !== "#more").map((item) => (
@@ -272,7 +272,7 @@ export default function Layout() {
             </NavLink>
           ))}
           <div className="my-3 border-t border-white/10" />
-          <p className="px-3 pb-1 text-xs font-semibold tracking-widest text-emerald-200 uppercase">
+          <p className="px-3 pb-1 text-xs font-semibold text-emerald-200">
             টুলস
           </p>
           {[

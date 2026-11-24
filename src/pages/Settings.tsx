@@ -231,7 +231,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
+      <h1 className="text-3xl font-heading font-bold text-bd-green-900">
         সেটিংস
       </h1>
 

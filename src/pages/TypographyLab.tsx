@@ -53,36 +53,36 @@ export const SAMPLE_STRINGS_40 = [
 
 export const FONT_CANDIDATES = [
   {
-    id: "hind",
-    name: "Hind Siliguri",
-    family: '"Hind Siliguri", sans-serif',
-    classification: "Humanist Bengali Sans-Serif",
-    fileSizeWoff2: "87.9 KB (Regular) / 442 KB (5 weights)",
-    weightsAvailable: "5 weights (Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700)",
-    pros: "High stroke modulation, open counters, exceptional clarity at 11-16px, zero conjunct clipping on low-DPI screens.",
-    cons: "Requires deliberate font-fallback metrics to eliminate layout shift on swap.",
-    className: "font-candidate-hind",
-  },
-  {
-    id: "noto",
-    name: "Noto Sans Bengali",
-    family: '"Noto Sans Bengali", sans-serif',
-    classification: "Geometric Universal Sans-Serif",
-    fileSizeWoff2: "107.7 KB (Bengali standalone woff2)",
-    weightsAvailable: "Variable / 1 self-hosted weight",
-    pros: "Consistent stroke thickness, universal unicode coverage, robust geometric proportions.",
-    cons: "Dense counters can blur at 11px on low-end screens; conjunct descenders (হ্ম, ঙ্ক) sit close to baseline.",
+    id: "noto-var",
+    name: "Noto Sans Bengali (Variable)",
+    family: 'var(--font-bangla), "Noto Sans Bengali", sans-serif',
+    classification: "Universal Variable Bengali Sans-Serif (100–900)",
+    fileSizeWoff2: "238.4 KB (Full unsplit variable woff2)",
+    weightsAvailable: "Full continuous variable range (100 to 900)",
+    pros: "Flawless conjunct shaping, complete GSUB/GPOS tables, zero matra clipping, uncompromised offline rendering.",
+    cons: "None — active constitutional primary font.",
     className: "font-candidate-noto",
   },
   {
+    id: "inter-var",
+    name: "Inter (Variable)",
+    family: 'var(--font-latin), "Inter", sans-serif',
+    classification: "High-legibility Variable Latin/Numeral Sans-Serif",
+    fileSizeWoff2: "344 KB (Variable woff2)",
+    weightsAvailable: "Full continuous variable range (100 to 900)",
+    pros: "Exceptional metric clarity, tabular figures, precise glyph fall-through.",
+    cons: "Latin-only (per design, falls through to Noto Sans Bengali for Bengali codepoints).",
+    className: "font-candidate-inter",
+  },
+  {
     id: "system",
-    name: "Tiro Bangla / System Fallback",
-    family: '"Tiro Bangla", "SolaimanLipi", "Kalpurush", system-ui, sans-serif',
-    classification: "Traditional Serif / System Hybrid",
-    fileSizeWoff2: "System font (0 KB network overhead)",
-    weightsAvailable: "Variable depending on client OS",
-    pros: "Zero network request overhead.",
-    cons: "High cross-device rendering fragmentation; Windows vs Linux vs Android glyphs vary wildly; potential conjunct clipping.",
+    name: "System Fallback Stack",
+    family: '"Nirmala UI", "Kohinoor Bangla", system-ui, sans-serif',
+    classification: "OS Native Indic Fallback",
+    fileSizeWoff2: "0 KB (System resident)",
+    weightsAvailable: "System dependent",
+    pros: "Fallback layer if webfonts fail to initialize.",
+    cons: "Varying cross-device conjunct rendering; overridden by self-hosted Noto Sans Bengali.",
     className: "font-candidate-system",
   },
 ];
@@ -118,7 +118,7 @@ export default function TypographyLab() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-subtle text-accent text-caption font-semibold mb-2">
             <span>FLAGSHIP TYPOGRAPHY LAB • 40 STRINGS × 3 FONTS × 3 WEIGHTS</span>
           </div>
-          <h1 className="text-h1 font-heading font-extrabold tracking-tight">
+          <h1 lang="en" className="text-h1 font-heading font-extrabold">
             Bengali Typography Lab & Metric Evaluation
           </h1>
           <p className="text-text-secondary text-body-sm mt-1">
@@ -155,7 +155,7 @@ export default function TypographyLab() {
       {/* Control Filters */}
       <div className="max-w-7xl mx-auto mb-8 p-4 rounded-xl border border-border bg-surface-raised shadow-xs flex flex-wrap items-center gap-6">
         <div>
-          <label className="block text-micro font-bold text-text-secondary uppercase mb-1">
+          <label lang="en" className="block text-micro font-bold text-text-secondary uppercase mb-1">
             Font Candidate
           </label>
           <select
@@ -173,7 +173,7 @@ export default function TypographyLab() {
         </div>
 
         <div>
-          <label className="block text-micro font-bold text-text-secondary uppercase mb-1">
+          <label lang="en" className="block text-micro font-bold text-text-secondary uppercase mb-1">
             Size Filter
           </label>
           <select

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-describe("Typography & Professional Font Stack Integrity", () => {
+describe("Typography & Professional Variable Font Stack Integrity", () => {
   const rootDir = path.resolve(__dirname, "../..");
   const indexCss = fs.readFileSync(path.join(rootDir, "src/index.css"), "utf-8");
   const tokensCss = fs.readFileSync(path.join(rootDir, "src/styles/tokens.css"), "utf-8");
@@ -10,60 +10,68 @@ describe("Typography & Professional Font Stack Integrity", () => {
   const indexHtml = fs.readFileSync(path.join(rootDir, "index.html"), "utf-8");
   const tailwindConfig = fs.readFileSync(path.join(rootDir, "tailwind.config.js"), "utf-8");
 
-  describe("1. Complete 5-weight Hind Siliguri Native Font Coverage", () => {
-    it("declares native @font-face for all 5 weights: Light (300), Regular (400), Medium (500), SemiBold (600), and Bold (700)", () => {
-      const weights = [300, 400, 500, 600, 700];
-      for (const w of weights) {
-        const regex = new RegExp(`font-family:\\s*"Hind Siliguri"[\\s\\S]*?font-weight:\\s*${w}`);
-        expect(indexCss).toMatch(regex);
-      }
+  describe("1. Complete Variable Font Declarations (Noto Sans Bengali & Inter)", () => {
+    it("declares native variable @font-face for Noto Sans Bengali (100-900) and Inter (100-900)", () => {
+      expect(indexCss).toContain('font-family: "Noto Sans Bengali"');
+      expect(indexCss).toContain('font-family: "Inter"');
+      expect(indexCss).toContain("font-weight: 100 900;");
+      expect(indexCss).toContain('font-family: "JetBrains Mono"');
     });
 
-    it("enforces font-display: swap on all @font-face declarations to prevent Flash of Invisible Text (FOIT)", () => {
+    it("enforces font-display: swap on all @font-face declarations to prevent FOIT", () => {
       const fontFaces = indexCss.match(/@font-face\s*\{[^}]+\}/g) || [];
-      expect(fontFaces.length).toBeGreaterThanOrEqual(7); // 5 Hind Siliguri + 2 Noto Sans Bengali
+      expect(fontFaces.length).toBeGreaterThanOrEqual(3);
       for (const ff of fontFaces) {
         expect(ff).toContain("font-display: swap;");
       }
     });
 
     it("verifies all referenced font files exist on the filesystem", () => {
-      const fontUrlMatches = indexCss.match(/url\(["']\.\/assets\/fonts\/([^"']+)["']\)/g) || [];
-      expect(fontUrlMatches.length).toBeGreaterThanOrEqual(5);
+      expect(fs.existsSync(path.join(rootDir, "public/fonts/NotoSansBengali-Variable.woff2"))).toBe(true);
+      expect(fs.existsSync(path.join(rootDir, "public/fonts/InterVariable.woff2"))).toBe(true);
+      expect(fs.existsSync(path.join(rootDir, "public/fonts/JetBrainsMono-Variable.woff2"))).toBe(true);
+    });
 
-      for (const match of fontUrlMatches) {
-        const fileName = match.replace(/url\(["']\.\/assets\/fonts\//, "").replace(/["']\)/, "");
-        const filePath = path.join(rootDir, "src/assets/fonts", fileName);
-        expect(fs.existsSync(filePath), `Font asset ${fileName} should exist`).toBe(true);
-      }
+    it("verifies Hind Siliguri has been completely removed from active font definitions", () => {
+      expect(indexCss).not.toContain("Hind Siliguri");
+      expect(tailwindConfig).not.toContain("Hind Siliguri");
+      expect(tokensCss).not.toContain("Hind Siliguri");
+      expect(printCss).not.toContain("Hind Siliguri");
+      expect(indexHtml).not.toContain("HindSiliguri");
     });
   });
 
-  describe("2. Bilingual Font Stack & Professional Typography Pairing", () => {
-    it("pairs Hind Siliguri with Inter and modern system UI fonts in root font stack", () => {
-      expect(indexCss).toContain('"Hind Siliguri", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto');
+  describe("2. CSS Variables & Latin-First Global Font Stack", () => {
+    it("exposes --font-latin, --font-bangla, and --font-mono in tokens.css", () => {
+      expect(tokensCss).toContain("--font-latin:");
+      expect(tokensCss).toContain("--font-bangla:");
+      expect(tokensCss).toContain("--font-mono:");
     });
 
-    it("provides explicit font-bangla and font-english utility classes", () => {
+    it("pairs Latin first in the global font stack for clean glyph fall-through", () => {
+      expect(indexCss).toContain("var(--font-latin), var(--font-bangla), system-ui");
+      expect(tokensCss).toContain("var(--font-latin), var(--font-bangla), system-ui");
+    });
+
+    it("provides explicit font-bangla, font-english, and font-bilingual utility classes", () => {
       expect(indexCss).toContain(".font-bangla");
       expect(indexCss).toContain(".font-english");
       expect(indexCss).toContain(".font-bilingual");
     });
 
-    it("declares bilingual, english, and bangla font families in tailwind.config.js", () => {
-      expect(tailwindConfig).toContain("english:");
-      expect(tailwindConfig).toContain("bangla:");
-      expect(tailwindConfig).toContain("Inter");
-      expect(tailwindConfig).toContain("Hind Siliguri");
+    it("binds tailwind.config.js fontFamily to CSS variables", () => {
+      expect(tailwindConfig).toContain("var(--font-latin)");
+      expect(tailwindConfig).toContain("var(--font-bangla)");
+      expect(tailwindConfig).toContain("var(--font-mono)");
     });
 
-    it("maintains print CSS parity with the professional bilingual font stack", () => {
-      expect(printCss).toContain('"Hind Siliguri", "Inter", "Noto Sans Bengali"');
+    it("maintains print CSS parity with the CSS variable font stack", () => {
+      expect(printCss).toContain("var(--font-latin), var(--font-bangla)");
     });
   });
 
   describe("3. 100% Offline & Zero External Cloud Dependency", () => {
-    it("ensures index.html contains zero external font CDN calls (no fonts.googleapis.com or cdn)", () => {
+    it("ensures index.html contains zero external font CDN calls", () => {
       expect(indexHtml).not.toContain("fonts.googleapis.com");
       expect(indexHtml).not.toContain("fonts.gstatic.com");
       expect(indexHtml).not.toContain("use.typekit.net");
@@ -77,16 +85,24 @@ describe("Typography & Professional Font Stack Integrity", () => {
     });
   });
 
-  describe("4. Bengali Conjunct Safety & CLS Elimination", () => {
-    it("enforces --line-height-body-bangla: 1.65 to prevent matra and conjunct clipping", () => {
-      expect(tokensCss).toContain("--line-height-body-bangla: 1.65");
-      expect(indexCss).toContain("line-height: var(--line-height-body-bangla, 1.65)");
+  describe("4. Bengali Conjunct Safety & Shading Rules", () => {
+    it("enforces font-synthesis: none and ligature features", () => {
+      expect(indexCss).toContain("font-synthesis: none;");
+      expect(indexCss).toContain('"liga" 1');
+      expect(indexCss).toContain('"calt" 1');
+      expect(indexCss).toContain('"locl" 1');
     });
 
-    it("includes metric-matched fallback @font-face to prevent layout shift", () => {
-      expect(tokensCss).toContain('font-family: "HindSiliguri-Fallback"');
-      expect(tokensCss).toContain("ascent-override: 95%");
-      expect(tokensCss).toContain("descent-override: 25%");
+    it("enforces :lang(bn) line-height: 1.7 and zero letter-spacing", () => {
+      expect(indexCss).toContain(":lang(bn)");
+      expect(indexCss).toContain("line-height: 1.7;");
+      expect(indexCss).toContain("letter-spacing: 0 !important;");
+      expect(indexCss).toContain("text-transform: none !important;");
+    });
+
+    it("neutralizes tracking and uppercase on Bengali elements", () => {
+      expect(indexCss).toContain(':lang(bn) [class*="tracking-"]');
+      expect(indexCss).toContain(':lang(bn) [class*="uppercase"]');
     });
 
     it("enforces tabular numerals for academic numbers and scores", () => {

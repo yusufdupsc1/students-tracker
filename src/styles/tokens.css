@@ -88,16 +88,19 @@
   --font-size-caption: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
   --font-size-overline: clamp(0.6875rem, 0.65rem + 0.1vw, 0.75rem);
 
-  /* Line Heights: Bangla conjunct safety requires 1.65 min */
+  /* Line Heights: Bangla conjunct safety requires 1.7 */
   --line-height-body-latin: 1.5;
-  --line-height-body-bangla: 1.65;
+  --line-height-body-bangla: 1.7;
   --line-height-heading: 1.25;
 
-  /* Font Family Stacks — Professional Bilingual, English & Bangla */
-  --font-family-bilingual: "Hind Siliguri", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans Bengali", "HindSiliguri-Fallback", system-ui, sans-serif;
-  --font-family-english: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-family-bangla: "Hind Siliguri", "Noto Sans Bengali", "HindSiliguri-Fallback", "SolaimanLipi", "Kalpurush", system-ui, sans-serif;
-  --font-family-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* Font Family Stacks — Noto Sans Bengali (Variable 100-900) + Inter (Variable 100-900) + JetBrains Mono */
+  --font-latin: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-bangla: "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-family-bilingual: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-family-english: var(--font-latin), sans-serif;
+  --font-family-bangla: var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-family-mono: var(--font-mono), monospace;
 
   /* ========================================================================
      Light Mode Semantic Colors (OKLCH, AAA text contrast target)
@@ -224,7 +227,7 @@
 
 /* Metric-matched Bengali fallback to eliminate CLS */
 @font-face {
-  font-family: "HindSiliguri-Fallback";
+  font-family: "NotoSansBengali-Fallback";
   src: local("Arial"), local("sans-serif");
   ascent-override: 95%;
   descent-override: 25%;

@@ -61,6 +61,7 @@ const TokenShowcase = lazy(
 const TypographyLab = lazy(
   safeLazyImport(() => import("./pages/TypographyLab")),
 );
+const FontTest = lazy(safeLazyImport(() => import("./pages/FontTest")));
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
 function lazyPage(node: React.ReactNode) {
@@ -163,6 +164,8 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           <Route path="/signup" element={lazyPage(<Signup />)} />
           <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
           <Route path="/typography-lab" element={lazyPage(<TypographyLab />)} />
+          <Route path="/dev/font-test" element={lazyPage(<FontTest />)} />
+          <Route path="/app/dev/font-test" element={lazyPage(<FontTest />)} />
           <Route
             path="app/*"
             element={
@@ -173,6 +176,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           >
             <Route index element={lazyPage(<FLNCommandCenter />)} />
             <Route path="dashboard" element={lazyPage(<Dashboard />)} />
+            <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
             <Route path="roster" element={lazyPage(<ClassRoster />)} />
             <Route path="report-card" element={lazyPage(<ReportCard />)} />
             <Route path="mtr" element={lazyPage(<MtrTracking />)} />

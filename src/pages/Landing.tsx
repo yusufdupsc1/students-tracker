@@ -117,7 +117,7 @@ export default function Landing() {
               ১০০% অফলাইন • কোনো সার্ভার লাগে না • PWA
             </div>
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold tracking-tight text-white mb-6 leading-[1.05]">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold text-white mb-6 leading-[1.05]">
               স্কুলের রেজাল্ট
               <br />
               <span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">
@@ -230,7 +230,7 @@ export default function Landing() {
       <section className="py-16 md:py-24 bg-white dark:bg-slate-900 border-t border-b border-gray-100 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 dark:text-slate-100 mb-4 tracking-tight">
+            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 dark:text-slate-100 mb-4">
               সবকিছু এক জায়গায়
             </h2>
             <p className="text-gray-600 dark:text-slate-300">

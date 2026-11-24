@@ -79,7 +79,7 @@ export default function Signup() {
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-100 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900 dark:text-slate-100">
+            <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
               অ্যাকাউন্ট তৈরি
             </h1>
             <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">
@@ -249,7 +249,7 @@ export default function Signup() {
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-900 via-gray-900 to-teal-900" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-600 rounded-full blur-[100px] opacity-20" />
         <div className="relative flex flex-col justify-center p-12 max-w-xl">
-          <h2 className="text-4xl font-heading font-bold tracking-tight leading-tight">
+          <h2 className="text-4xl font-heading font-bold leading-tight">
             ১২ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
           </h2>
           <p className="text-white/70 mt-4 leading-relaxed">

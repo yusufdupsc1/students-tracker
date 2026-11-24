@@ -19,7 +19,7 @@ export default function NotFound() {
           ৪০৪ • পেজ নট ফাউন্ড
         </span>
 
-        <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 tracking-tight">
+        <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
           পৃষ্ঠাটি পাওয়া যায়নি
         </h1>
         <p className="text-sm text-gray-500 dark:text-slate-400 mt-2 leading-relaxed">

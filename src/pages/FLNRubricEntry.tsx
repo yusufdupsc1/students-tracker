@@ -533,7 +533,7 @@ export default function FLNRubricEntry() {
             <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
             <span>এন্ট্রি ককপিটে ফিরে যান</span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 tracking-tight mt-2">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
             FLN রুব্রিক নম্বর এন্ট্রি
           </h1>
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
@@ -661,7 +661,7 @@ export default function FLNRubricEntry() {
       {/* Controls */}
       <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             বিষয়:
           </span>
           {[
@@ -683,7 +683,7 @@ export default function FLNRubricEntry() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             পর্যায়:
           </span>
           {PHASES.map((p) => (
@@ -701,7 +701,7 @@ export default function FLNRubricEntry() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             শ্রেণি:
           </span>
           <select

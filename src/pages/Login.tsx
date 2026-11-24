@@ -69,7 +69,7 @@ export default function Login() {
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold tracking-tight text-gray-900 dark:text-slate-100">
+            <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
               স্বাগতম
             </h1>
             <p className="text-sm text-slate-700 dark:text-slate-300 mt-2">
@@ -203,7 +203,7 @@ export default function Login() {
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
             ১-৫ ক্লাস • ১০০% অফলাইন
           </div>
-          <h2 className="text-4xl font-heading font-bold tracking-tight mt-6 leading-tight">
+          <h2 className="text-4xl font-heading font-bold mt-6 leading-tight">
             স্কুল ম্যানেজমেন্ট
             <br />
             <span className="text-emerald-200">সহজ, দ্রুত, নির্ভরযোগ্য</span>

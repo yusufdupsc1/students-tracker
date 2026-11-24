@@ -38,9 +38,15 @@ for (const file of files) {
     vendorJsGzip = zlib.gzipSync(content).length;
   } else if (file.startsWith("index-") && file.endsWith(".css")) {
     indexCssGzip = zlib.gzipSync(content).length;
-  } else if (file.startsWith("HindSiliguri-Regular-opt") && file.endsWith(".woff2")) {
+  } else if (file.includes("NotoSansBengali-Variable") && file.endsWith(".woff2")) {
     regularFontRaw = content.length;
   }
+}
+
+// Also check dist/fonts/ directory if static copy is used
+const distFontsDir = path.join(rootDir, "dist", "fonts");
+if (fs.existsSync(path.join(distFontsDir, "NotoSansBengali-Variable.woff2"))) {
+  regularFontRaw = fs.readFileSync(path.join(distFontsDir, "NotoSansBengali-Variable.woff2")).length;
 }
 
 const initialJsGzipTotal = indexJsGzip + vendorJsGzip;
@@ -57,8 +63,8 @@ const BUDGETS = {
     actualKb: indexCssGzip / 1024,
   },
   fontRaw: {
-    name: "Preloaded Bengali Font",
-    budgetKb: 80,
+    name: "Preloaded Bengali Variable Font (Unsplit)",
+    budgetKb: 260,
     actualKb: regularFontRaw / 1024,
   },
 };

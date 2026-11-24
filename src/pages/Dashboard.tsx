@@ -258,9 +258,9 @@ export default function Dashboard() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 border border-bd-green-200 text-bd-green-800 text-xs font-semibold mb-2">
             <span>◆</span>
-            <span>ULTIMATE SCHOOL RESULT COMMAND CENTER</span>
+            <span lang="en">ULTIMATE SCHOOL RESULT COMMAND CENTER</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
             {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
@@ -311,7 +311,7 @@ export default function Dashboard() {
       {/* KPI HUD Widgets */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <div className="rounded-2xl bg-gradient-to-br from-bd-green-900 via-bd-green-800 to-bd-green-900 p-4 sm:p-5 text-white shadow-soft">
-          <p className="text-xs font-semibold text-bd-green-200 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-bd-green-200">
             মোট শিক্ষার্থী
           </p>
           <p className="text-2xl sm:text-3xl font-heading font-bold mt-2">
@@ -323,7 +323,7 @@ export default function Dashboard() {
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             পাসের হার
           </p>
           <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
@@ -341,7 +341,7 @@ export default function Dashboard() {
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             গড় শতকরা
           </p>
           <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
@@ -359,7 +359,7 @@ export default function Dashboard() {
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             দ্রুত অ্যাকশন
           </p>
           <div className="mt-2.5 space-y-1.5">

@@ -224,7 +224,7 @@ export function StudentFormModal({
 
           {/* Section 1: Academic Information */}
           <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
-            <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
               <span>১. প্রাতিষ্ঠানিক তথ্য</span>
             </div>
@@ -282,7 +282,7 @@ export function StudentFormModal({
 
           {/* Section 2: Personal & Contact Information */}
           <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
-            <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
               <span>২. শিক্ষার্থীর ব্যক্তিগত ও যোগাযোগ তথ্য</span>
             </div>
@@ -454,7 +454,7 @@ export function StudentFormModal({
           {/* Section 3: Subject Marks Entry */}
           <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-bd-green-900 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
                 <span>৩. বিষয়ভিত্তিক নম্বর এন্ট্রি</span>
               </div>

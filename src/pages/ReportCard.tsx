@@ -334,7 +334,7 @@ function ReportCardView({
               className="mx-auto h-10 sm:h-12 w-auto object-contain mb-1 print:h-12 print:w-auto"
             />
           )}
-          <div className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
+          <div className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold text-bd-green-900">
             {school.name}
           </div>
           <div className="text-sm sm:text-base font-medium mt-0.5">
@@ -352,7 +352,7 @@ function ReportCardView({
             &nbsp;•&nbsp; মেয়াদ:{" "}
             <b className="text-bd-green-900">{school.session || "২০২৬-২০২৭"}</b>
           </div>
-          <div className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
+          <div lang="en" className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
             <span>◆</span>
             <span>
               {isAnnual
@@ -1273,7 +1273,7 @@ export default function ReportCard() {
     <div>
       <div className="no-print space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
             ফলাফল কার্ড (২-পৃষ্ঠা A4)
           </h1>
           <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
@@ -1490,7 +1490,7 @@ export default function ReportCard() {
                     প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <b className="font-mono text-sm tracking-wider text-emerald-900 dark:text-emerald-200">
+                    <b lang="en" className="font-mono text-sm tracking-wider text-emerald-900 dark:text-emerald-200">
                       {phoneVal.masked}
                     </b>
                     <span className="text-emerald-800 dark:text-emerald-300 text-xs font-mono">

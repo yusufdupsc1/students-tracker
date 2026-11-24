@@ -52,7 +52,7 @@ export default function TokenShowcase() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-subtle text-accent text-caption font-semibold mb-2">
             <span>FLAGSHIP DESIGN SYSTEM • W3C TOKEN STANDARD</span>
           </div>
-          <h1 className="text-h1 font-heading font-extrabold tracking-tight">
+          <h1 lang="en" className="text-h1 font-heading font-extrabold">
             Design Tokens & Typography Showcase
           </h1>
           <p className="text-text-secondary text-body-sm mt-1">
@@ -113,14 +113,14 @@ export default function TokenShowcase() {
         <section className="space-y-4">
           <div className="flex items-baseline justify-between">
             <h2 className="text-h2 font-heading font-bold">2. Fluid Typography Scale & Bengali Rendering Test</h2>
-            <span className="text-caption text-text-secondary">Hind Siliguri • Modular Ratio 1.200 → 1.250</span>
+            <span className="text-caption text-text-secondary">Noto Sans Bengali Variable (100–900) • Modular Ratio 1.200 → 1.250</span>
           </div>
 
           <div className="p-6 rounded-xl border border-border bg-surface-raised shadow-xs space-y-6">
             {typeScales.map((t) => (
               <div key={t.token} className="pb-5 border-b border-border-hairline last:border-b-0 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-overline font-mono font-bold text-accent uppercase">
+                  <span lang="en" className="text-overline font-mono font-bold text-accent uppercase">
                     text-{t.token} ({t.size})
                   </span>
                 </div>

@@ -74,16 +74,16 @@ scanDir(srcDir);
 const tokensCss = fs.readFileSync(path.join(srcDir, "styles", "tokens.css"), "utf-8");
 const indexCss = fs.readFileSync(path.join(srcDir, "index.css"), "utf-8");
 
-const hasBengaliLineHeight = tokensCss.includes("--line-height-body-bangla: 1.65") || tokensCss.includes("1.65");
-const hasHindSiliguri = tokensCss.includes("Hind Siliguri") || indexCss.includes("Hind Siliguri");
+const hasBengaliLineHeight = tokensCss.includes("1.7") || tokensCss.includes("1.65") || indexCss.includes("1.7");
+const hasNotoSansBengali = tokensCss.includes("Noto Sans Bengali") && indexCss.includes("Noto Sans Bengali");
 const hasTabularNumsSupport = tokensCss.includes("tabular-nums") || indexCss.includes("font-feature-settings");
 
-console.log(`Bengali Relaxed Line-Height (1.65): ${hasBengaliLineHeight ? "PASS" : "FAIL"}`);
-console.log(`Hind Siliguri Font Family:         ${hasHindSiliguri ? "PASS" : "FAIL"}`);
-console.log(`Tabular Figures / TNUM Support:     ${hasTabularNumsSupport ? "PASS" : "FAIL"}`);
+console.log(`Bengali Relaxed Line-Height (>=1.65): ${hasBengaliLineHeight ? "PASS" : "FAIL"}`);
+console.log(`Noto Sans Bengali Variable Stack:    ${hasNotoSansBengali ? "PASS" : "FAIL"}`);
+console.log(`Tabular Figures / TNUM Support:       ${hasTabularNumsSupport ? "PASS" : "FAIL"}`);
 console.log("--------------------------------------------------------------------------------");
 
-if (violations.length === 0 && hasBengaliLineHeight && hasHindSiliguri && hasTabularNumsSupport) {
+if (violations.length === 0 && hasBengaliLineHeight && hasNotoSansBengali && hasTabularNumsSupport) {
   console.log("✅ Zero text-overlap defects. Bengali typography metrics 100% compliant.\n");
   process.exit(0);
 } else {

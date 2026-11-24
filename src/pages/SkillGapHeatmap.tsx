@@ -272,7 +272,7 @@ export default function SkillGapHeatmap() {
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
             EGRA/EGMA ডায়াগনস্টিক ইঞ্জিন
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
             স্কিল-গ্যাপ হিটম্যাপ (Skill-Gap Heatmap)
           </h1>
           <p className="text-sm text-gray-500 mt-1">

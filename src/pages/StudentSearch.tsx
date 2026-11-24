@@ -184,7 +184,7 @@ export default function StudentSearch() {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight text-gray-900">
+        <h1 className="text-3xl font-heading font-bold text-gray-900">
           অনুসন্ধান
         </h1>
         <p className="text-sm text-gray-500 mt-1">

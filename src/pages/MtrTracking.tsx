@@ -281,7 +281,7 @@ export default function MTRTracking() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900">
             Progress ট্র্যাকিং (MTR & FLN)
           </h1>
           <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
@@ -490,8 +490,8 @@ function OfficialForm({
           {school.district}
         </div>
         <div className="mt-2 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <div className="mt-2 text-sm font-heading font-semibold tracking-[0.2em] text-gold">
-          MID TERM REVIEW (MTR) — সরকারি ফর্ম
+        <div className="mt-2 text-sm font-heading font-semibold text-gold">
+          <span lang="en" className="tracking-[0.2em]">MID TERM REVIEW (MTR)</span> — সরকারি ফর্ম
         </div>
       </div>
 

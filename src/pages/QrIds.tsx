@@ -91,7 +91,7 @@ export default function QrIds() {
   return (
     <section>
       <div className="no-print space-y-4">
-        <h1 className="text-3xl font-heading font-bold text-bd-green-900 mb-2 tracking-tight">
+        <h1 className="text-3xl font-heading font-bold text-bd-green-900 mb-2">
           QR আইডি কার্ড শিট
         </h1>
         <p className="text-sm text-slate-600">

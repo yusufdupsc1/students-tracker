@@ -280,10 +280,10 @@ export default function FLNCommandCenter() {
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </p>
             </div>
-            <h2 className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1">
+            <h2 lang="en" className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1">
               FLN COMMAND CENTER
             </h2>
-            <h1 className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            <h1 className="text-2xl md:text-3xl font-heading font-extrabold text-slate-900 dark:text-slate-100">
               মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
@@ -305,7 +305,7 @@ export default function FLNCommandCenter() {
               <span className="text-slate-600 dark:text-slate-200 text-xs mr-1 font-normal">
                 সময়:
               </span>
-              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center tracking-tight">
+              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center">
                 {bnTime}
               </span>
             </div>
@@ -418,7 +418,7 @@ export default function FLNCommandCenter() {
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 select-none">
               {overallPct != null ? (
                 <>
-                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
                     {toBn(overallPct.toFixed(1))}%
                   </span>
                   <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
@@ -430,7 +430,7 @@ export default function FLNCommandCenter() {
                       </>
                     )}
                   </div>
-                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 tracking-wide drop-shadow-xs">
+                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 drop-shadow-xs">
                     জাতীয় মানদণ্ড সূচক
                   </span>
                 </>

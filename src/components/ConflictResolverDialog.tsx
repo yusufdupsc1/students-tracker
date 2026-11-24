@@ -104,7 +104,7 @@ export function ConflictResolverDialog({
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-caption font-bold text-accent uppercase">আপনার লোকাল কপি</span>
+                <span className="text-caption font-bold text-accent">আপনার লোকাল কপি</span>
                 {selected === "local" && <CheckIcon size={16} className="text-accent" />}
               </div>
               <div className="text-h2 font-heading font-extrabold text-text-primary mt-2 tabular-nums">
@@ -136,7 +136,7 @@ export function ConflictResolverDialog({
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-caption font-bold text-text-secondary uppercase">সার্ভার / সহকর্মী কপি</span>
+                <span className="text-caption font-bold text-text-secondary">সার্ভার / সহকর্মী কপি</span>
                 {selected === "remote" && <CheckIcon size={16} className="text-accent" />}
               </div>
               <div className="text-h2 font-heading font-extrabold text-text-primary mt-2 tabular-nums">

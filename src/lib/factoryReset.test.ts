@@ -36,7 +36,7 @@ describe("factoryReset", () => {
   });
 
   it("APP_VERSION matches package.json version", () => {
-    expect(APP_VERSION).toBe("1.3.0");
+    expect(APP_VERSION).toBe("1.4.0");
   });
 
   it("allyFactoryResetIfNeeded is a no-op when versions match", async () => {

@@ -10,7 +10,7 @@
 
 ## 1. Release Scope
 
-Student Tracker v1.3.0 is an offline-first Progressive Web Application (PWA) designed for primary school teachers and headteachers in Bangladesh (starting with Bejkhonda GPS). It provides local offline tracking of student attendance, continuous formative assessments (FLN / Foundational Literacy & Numeracy), periodic summative marks, and official academic progress report cards.
+Student Tracker v1.4.0 is an offline-first Progressive Web Application (PWA) designed for primary school teachers and headteachers in Bangladesh (starting with Bejkhonda GPS). It provides local offline tracking of student attendance, continuous formative assessments (FLN / Foundational Literacy & Numeracy), periodic summative marks, and official academic progress report cards.
 
 ### In-Scope Features
 

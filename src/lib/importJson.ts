@@ -168,21 +168,20 @@ export async function importJsonFile(file: File): Promise<ImportResult> {
     typeof parsed === "object" &&
     Array.isArray((parsed as { students: unknown }).students)
   ) {
+    const p = parsed as {
+      students: unknown[];
+      classes?: unknown;
+      school?: unknown;
+      gradingScale?: unknown;
+    };
     return importJsonFile(
       new File(
         [
           JSON.stringify({
-            ...(parsed as {
-              classes?: unknown;
-              school?: unknown;
-              gradingScale?: unknown;
-            }),
-            classes:
-              (parsed as { classes?: unknown }).classes ?? existingClasses,
-            school: (parsed as { school?: unknown }).school ?? existingSchool,
-            gradingScale:
-              (parsed as { gradingScale?: unknown }).gradingScale ??
-              existingScale,
+            ...p,
+            classes: p.classes ?? existingClasses,
+            school: p.school ?? existingSchool,
+            gradingScale: p.gradingScale ?? existingScale,
           }),
         ],
         "temp.json",

@@ -9,9 +9,7 @@ import type { ClassConfig } from "../types";
 
 export default function QrIds() {
   const { profile } = useAuth();
-  const schoolId =
-    (profile as { school?: { id?: string }; school_id?: string } | null)?.school
-      ?.id || (profile as { school_id?: string } | null)?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id || profile?.schoolId;
   const [classId, setClassId] = useState(1);
   const allClasses = useLiveQuery(
     () => db.classes.orderBy("id").toArray(),
@@ -39,7 +37,6 @@ export default function QrIds() {
     () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
     [students],
   );
-  const rosterKey = sorted.map((s) => s.id).join(",");
 
   // Auto-generate every QR in the class so batch print produces real codes.
   useEffect(() => {
@@ -85,8 +82,7 @@ export default function QrIds() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classId, schoolId, school?.name, rosterKey]);
+  }, [sorted, school?.name]);
 
   const printAll = () => {
     window.print();

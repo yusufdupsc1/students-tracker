@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../components/Toast";
+import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import {
   calculateResult,
   getActiveSubjects,
@@ -15,6 +17,7 @@ import {
   CellCoordinate,
   SpreadsheetDimensions,
   createCellId,
+  setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
 import {
   DataEntryIcon,
@@ -24,6 +27,8 @@ import {
   AlertCircleIcon,
   KeyboardIcon,
   RosterIcon,
+  CopyIcon,
+  UndoIcon,
 } from "../components/Icons";
 import type {
   ClassConfig,
@@ -71,10 +76,12 @@ interface RowSaveStatus {
 
 export default function DataEntryConsole() {
   const { profile } = useAuth();
+  const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [classId, setClassId] = useState<number | null>(null);
   const [term, setTerm] = useState<TermKey>("term1");
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
   const [cellEdits, setCellEdits] = useState<
     Record<string, Record<string, CellEdit>>
   >({});
@@ -262,6 +269,146 @@ export default function DataEntryConsole() {
     };
   }, []);
 
+  const anyDirty = useMemo(() => {
+    return Object.values(cellEdits).some((row) =>
+      Object.values(row).some((cell) => cell.value !== ""),
+    );
+  }, [cellEdits]);
+
+  useEffect(() => {
+    const cleanup = setupBeforeUnloadWarning(anyDirty);
+    return cleanup;
+  }, [anyDirty]);
+
+  async function copyFromPreviousTerm() {
+    if (term === "term1" || !classConfig || !filteredStudents.length) return;
+    const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
+    await captureSnapshot(`${prevTerm} থেকে ${term}-এ নম্বর কপি`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    const snapId = snap?.id;
+    if (snapId) setLastSnapshotId(snapId);
+
+    for (const s of filteredStudents) {
+      const existing = await db.students.get(s.id);
+      const existingTermMarks = existing?.termMarks ?? {
+        term1: existing?.marks ?? {},
+        term2: {},
+        term3: {},
+      };
+      const prevMarks = existingTermMarks[prevTerm] ?? {};
+      const currentMarks = { ...(existingTermMarks[term] ?? {}) };
+
+      for (const sub of active) {
+        if (prevMarks[sub.name] != null) {
+          currentMarks[sub.name] = prevMarks[sub.name];
+        }
+      }
+
+      const updatedTermMarks = {
+        ...existingTermMarks,
+        [term]: currentMarks,
+      };
+
+      await db.students.put({
+        ...s,
+        termMarks: updatedTermMarks,
+      });
+
+      setCellEdits((prevEdits) => {
+        const next = { ...prevEdits };
+        next[s.id] = {};
+        for (const [subName, mark] of Object.entries(currentMarks)) {
+          if (mark != null) {
+            next[s.id]![subName] = {
+              value: String(mark),
+              validation: { isValid: true, isError: false },
+            };
+          }
+        }
+        return next;
+      });
+
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [s.id]: { state: "saved", lastSavedAt: new Date() },
+      }));
+    }
+
+    if (snapId) {
+      showUndo(
+        `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
+        async () => {
+          await restoreSnapshot(snapId);
+          setCellEdits({});
+          setRowSaveStatus({});
+          show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+        },
+      );
+    } else {
+      show(
+        `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
+        "success",
+      );
+    }
+  }
+
+  async function fillAbsentAsBlank() {
+    if (!classConfig || !filteredStudents.length) return;
+    await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
+    const snap = await db.snapshots.orderBy("createdAt").last();
+    const snapId = snap?.id;
+    if (snapId) setLastSnapshotId(snapId);
+
+    for (const s of filteredStudents) {
+      const existing = await db.students.get(s.id);
+      const existingTermMarks = existing?.termMarks ?? {
+        term1: existing?.marks ?? {},
+        term2: {},
+        term3: {},
+      };
+      const currentMarks = { ...(existingTermMarks[term] ?? {}) };
+
+      for (const sub of active) {
+        if (currentMarks[sub.name] == null) {
+          currentMarks[sub.name] = null;
+        }
+      }
+
+      const updatedTermMarks = {
+        ...existingTermMarks,
+        [term]: currentMarks,
+      };
+
+      await db.students.put({
+        ...s,
+        termMarks: updatedTermMarks,
+      });
+
+      setCellEdits((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        delete next[s.id];
+        return next;
+      });
+    }
+
+    if (snapId) {
+      showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
+        await restoreSnapshot(snapId);
+        setCellEdits({});
+        setRowSaveStatus({});
+        show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+      });
+    } else {
+      show("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", "success");
+    }
+  }
+
   function handleCellChange(
     studentId: string,
     subjectName: string,
@@ -393,8 +540,27 @@ export default function DataEntryConsole() {
               {t.label}
             </button>
           ))}
+          {term !== "term1" && (
+            <button
+              onClick={() => void copyFromPreviousTerm()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs"
+              title="পূর্ববর্তী প্রান্তিক থেকে নম্বর কপি করুন"
+            >
+              <CopyIcon size={13} />
+              <span>পূর্ববর্তী প্রান্তিক থেকে কপি</span>
+            </button>
+          )}
+          <button
+            onClick={() => void fillAbsentAsBlank()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs"
+            title="অনুপস্থিত শিক্ষার্থীদের জন্য ফাঁকা চিহ্নিত করুন"
+          >
+            <span>অনুপস্থিত = ফাঁকা</span>
+          </button>
           <button
             onClick={() => setShowIncompleteOnly((prev) => !prev)}
+            aria-label="শুধু অসম্পূর্ণ (অসম্পূর্ণ শিক্ষার্থী)"
+            title="অসম্পূর্ণ শিক্ষার্থী"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               showIncompleteOnly
                 ? "bg-rose-800 text-white shadow-sm"
@@ -404,6 +570,21 @@ export default function DataEntryConsole() {
             <FilterIcon size={13} />
             <span>শুধু অসম্পূর্ণ</span>
           </button>
+          {lastSnapshotId && (
+            <button
+              onClick={async () => {
+                await restoreSnapshot(lastSnapshotId);
+                setCellEdits({});
+                setRowSaveStatus({});
+                setLastSnapshotId(null);
+                show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all"
+            >
+              <UndoIcon size={13} />
+              <span>পূর্বাবস্থায় আনুন</span>
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
           <KeyboardIcon size={13} />

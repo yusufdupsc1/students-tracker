@@ -137,6 +137,7 @@ export function handleKeyboardNavigation(
 
   if (key === "ArrowDown") {
     event.preventDefault();
+    if (onEditCommit) onEditCommit();
     const next = getNextCellCoordinate(current, dims, "down");
     onNavigate(next);
     return true;
@@ -144,6 +145,7 @@ export function handleKeyboardNavigation(
 
   if (key === "ArrowUp") {
     event.preventDefault();
+    if (onEditCommit) onEditCommit();
     const next = getNextCellCoordinate(current, dims, "up");
     onNavigate(next);
     return true;

@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
-async function loginAsUser(page: any, email = 'teacher@school.edu.bd', password = 'secret123') {
+async function loginAsUser(page: Page, email = 'teacher@school.edu.bd', password = 'secret123') {
   // Sign up first if needed, then log in
   await page.goto('/signup')
   await page.getByLabel('ইমেইল').fill(email)

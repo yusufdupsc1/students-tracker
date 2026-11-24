@@ -97,7 +97,7 @@ interface RowSaveStatus {
 
 export default function ClassRoster() {
   const { profile } = useAuth();
-  const { show } = useToast();
+  const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
   const [classId, setClassId] = useState(
@@ -411,12 +411,20 @@ export default function ClassRoster() {
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
     await captureSnapshot(`শিক্ষার্থী মুছে ফেলার আগে: ${s.name} (রোল ${s.roll})`);
     const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
+    const snapId = snap?.id;
+    if (snapId) setLastSnapshotId(snapId);
     await db.transaction("rw", db.students, db.mtrRecords, async () => {
       await db.students.delete(s.id);
       await db.mtrRecords.where("studentId").equals(s.id).delete();
     });
-    show("শিক্ষার্থী মুছে ফেলা হয়েছে", "info");
+    if (snapId) {
+      showUndo("শিক্ষার্থী মুছে ফেলা হয়েছে", async () => {
+        await restoreSnapshot(snapId);
+        show("মুছে ফেলা শিক্ষার্থী ফিরে আনা হয়েছে", "success");
+      });
+    } else {
+      show("শিক্ষার্থী মুছে ফেলা হয়েছে", "info");
+    }
   }
 
   function subjectCell(
@@ -619,17 +627,31 @@ export default function ClassRoster() {
         [s.id]: { state: "saved", lastSavedAt: new Date() },
       }));
     }
-    show(
-      `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
-      "success",
-    );
+    const snapId = snap?.id;
+    if (snapId) {
+      showUndo(
+        `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
+        async () => {
+          await restoreSnapshot(snapId);
+          setCellEdits({});
+          setRowSaveStatus({});
+          show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+        },
+      );
+    } else {
+      show(
+        `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
+        "success",
+      );
+    }
   }
 
   async function fillAbsentAsBlank() {
     if (!classConfig || term === "annual" || !filteredStudents.length) return;
     await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
     const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
+    const snapId = snap?.id;
+    if (snapId) setLastSnapshotId(snapId);
 
     for (const s of filteredStudents) {
       const existing = await db.students.get(s.id);
@@ -667,7 +689,16 @@ export default function ClassRoster() {
         return next;
       });
     }
-    show("অনুপস্থিত/খালি নম্বর সংরক্ষিত", "success");
+    if (snapId) {
+      showUndo("অনুপস্থিত/খালি নম্বর সংরক্ষিত", async () => {
+        await restoreSnapshot(snapId);
+        setCellEdits({});
+        setRowSaveStatus({});
+        show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+      });
+    } else {
+      show("অনুপস্থিত/খালি নম্বর সংরক্ষিত", "success");
+    }
   }
 
   async function handleUndo() {

@@ -4,11 +4,17 @@ export interface LocalProfile {
   id: string;
   email: string;
   full_name: string;
+  fullName?: string;
   role: "admin" | "teacher" | "viewer";
   school_id: string;
+  schoolId?: string;
   school: School;
   created_at: string;
+  createdAt?: string;
   updated_at: string;
+  updatedAt?: string;
+  phone?: string;
+  avatarUrl?: string;
 }
 
 /** Lightweight auth user returned by useAuth() — id + email only. */
@@ -72,6 +78,8 @@ export interface School {
   onTrackCutoff?: number; // default 70
   classTeacherName?: string; // ক্লাস শিক্ষকের নাম (for print signature)
   headTeacherName?: string; // প্রধান শিক্ষকের নাম (for print signature)
+  headTeacher?: string; // alias for form parity
+  established?: string; // alias for form parity
 }
 
 export type TermKey = "term1" | "term2" | "term3";

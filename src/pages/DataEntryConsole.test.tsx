@@ -9,6 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import DataEntryConsole from "./DataEntryConsole";
 import { AuthProvider } from "../contexts/AuthContext";
+import { ToastProvider } from "../components/Toast";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";
@@ -19,7 +20,9 @@ function TestWrapper({ children }: { children: import("react").ReactNode }) {
       initialEntries={["/app/data-entry"]}
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </AuthProvider>
     </MemoryRouter>
   );
 }
@@ -247,5 +250,73 @@ describe("DataEntryConsole page", () => {
       const student = await db.students.get("1_1");
       expect(student?.termMarks?.term1?.["বাংলা"]).toBeUndefined();
     }, { timeout: 3000 });
+  });
+
+  it("Tab moves focus across subjects in the same row", async () => {
+    signInMock();
+    await seedBasic();
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const firstSubject = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+    const secondSubject = screen.getByLabelText("শিক্ষার্থী এক — গণিত");
+    fireEvent.focus(firstSubject);
+    fireEvent.keyDown(firstSubject, { key: "Tab", code: "Tab" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(secondSubject);
+    });
+  });
+
+  it("ArrowDown and ArrowUp move focus between rows in same column", async () => {
+    signInMock();
+    await seedBasic();
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const row1 = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+    const row2 = screen.getByLabelText("শিক্ষার্থী দুই — বাংলা");
+    fireEvent.focus(row1);
+    fireEvent.keyDown(row1, { key: "ArrowDown", code: "ArrowDown" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(row2);
+    });
+    fireEvent.keyDown(row2, { key: "ArrowUp", code: "ArrowUp" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(row1);
+    });
+  });
+
+  it("shows copy from previous term and fill absent buttons and triggers undo toast", async () => {
+    signInMock();
+    await seedBasic();
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const absentBtn = screen.getByRole("button", { name: /অনুপস্থিত = ফাঁকা/ });
+    expect(absentBtn).toBeInTheDocument();
+    fireEvent.click(absentBtn);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByRole("button", { name: /পূর্বাবস্থায় আনুন/ }).length,
+      ).toBeGreaterThanOrEqual(1);
+    });
   });
 });

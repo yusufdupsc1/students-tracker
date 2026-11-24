@@ -60,7 +60,7 @@ interface RowSaveStatus {
 
 export default function FLNRubricEntry() {
   const { profile } = useAuth();
-  const { show } = useToast();
+  const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [searchParams] = useSearchParams();
 
@@ -427,14 +427,28 @@ export default function FLNRubricEntry() {
         [s.id]: { state: "saved", lastSavedAt: new Date() },
       }));
     }
-    show(`${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`, "success");
+    const snapId = snap?.id;
+    if (snapId) {
+      showUndo(
+        `${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`,
+        async () => {
+          await restoreSnapshot(snapId);
+          setCellEdits({});
+          setRowSaveStatus({});
+          show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+        },
+      );
+    } else {
+      show(`${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`, "success");
+    }
   }
 
   async function fillAbsentAsBlank() {
     if (!classId || !schoolId || !clsStudents.length) return;
     await captureSnapshot("FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত");
     const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
+    const snapId = snap?.id;
+    if (snapId) setLastSnapshotId(snapId);
 
     for (const s of clsStudents) {
       const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
@@ -459,7 +473,16 @@ export default function FLNRubricEntry() {
         return next;
       });
     }
-    show("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", "success");
+    if (snapId) {
+      showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
+        await restoreSnapshot(snapId);
+        setCellEdits({});
+        setRowSaveStatus({});
+        show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+      });
+    } else {
+      show("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", "success");
+    }
   }
 
   async function handleUndo() {

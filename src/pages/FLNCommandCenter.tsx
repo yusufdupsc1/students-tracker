@@ -139,22 +139,32 @@ export default function FLNCommandCenter() {
     );
   }, [students, filterClass, search]);
 
+  const studentListByClass = useMemo(() => {
+    const map = new Map<number, Student[]>();
+    for (const s of students ?? []) {
+      const arr = map.get(s.classId);
+      if (arr) arr.push(s);
+      else map.set(s.classId, [s]);
+    }
+    return map;
+  }, [students]);
+
   const countInClass = (classId: number) =>
-    (students ?? []).filter((s) => s.classId === classId).length;
+    studentListByClass.get(classId)?.length ?? 0;
 
   // Only classes with enrolled students belong in the active operational view (classes 1-5 for primary school)
   const activeClasses = useMemo(() => {
     const list = (classes ?? []).filter(
-      (c) => (students ?? []).filter((s) => s.classId === c.id).length > 0,
+      (c) => (studentListByClass.get(c.id)?.length ?? 0) > 0,
     );
     return list.length > 0 ? list : (classes ?? []);
-  }, [classes, students]);
+  }, [classes, studentListByClass]);
 
   // Action feed: per-class "মূল্যায়ন বাকি" counts for active classes (suppresses empty 0/0 rows)
   const actionFeed = useMemo(() => {
     return (classes ?? [])
       .map((c) => {
-        const list = (students ?? []).filter((s) => s.classId === c.id);
+        const list = studentListByClass.get(c.id) ?? [];
         let pending = 0;
         if (scale && scale.length > 0) {
           for (const s of list) {
@@ -166,7 +176,7 @@ export default function FLNCommandCenter() {
         return { id: c.id, name: c.name, total: list.length, pending };
       })
       .filter((a) => a.total > 0);
-  }, [classes, students, scale]);
+  }, [classes, studentListByClass, scale]);
 
   const totalPendingInActionFeed = useMemo(() => {
     return actionFeed.reduce((sum, a) => sum + a.pending, 0);
@@ -291,8 +301,8 @@ export default function FLNCommandCenter() {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>লাইভ ডেটা • লোকাল DB</span>
             </div>
-            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
-              <span className="text-slate-500 dark:text-slate-400 text-xs mr-1 font-normal">
+            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
+              <span className="text-slate-600 dark:text-slate-200 text-xs mr-1 font-normal">
                 সময়:
               </span>
               <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center tracking-tight">
@@ -514,7 +524,7 @@ export default function FLNCommandCenter() {
           </label>
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-600">রোল নম্বর</span>
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">রোল নম্বর</span>
             <input
               value={surveyRoll}
               onChange={(e) => setSurveyRoll(e.target.value)}
@@ -651,7 +661,7 @@ export default function FLNCommandCenter() {
           {filteredStudents.length > 24 && (
             <button
               onClick={() => navigate("/app/search")}
-              className="w-full py-2.5 text-sm text-emerald-800 hover:text-emerald-900 font-semibold transition-colors text-center"
+              className="w-full py-2.5 text-sm text-emerald-800 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold transition-colors text-center"
             >
               আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
             </button>
@@ -689,8 +699,8 @@ export default function FLNCommandCenter() {
               onClick={() => navigate(`/app/roster?classId=${a.id}`)}
               className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
                 a.pending > 0
-                  ? "border-amber-200/80 border-l-4 border-l-amber-500 bg-amber-50/20 hover:bg-amber-50/50"
-                  : "border-emerald-200/80 border-l-4 border-l-emerald-500 bg-emerald-50/20 hover:bg-emerald-50/50"
+                  ? "border-amber-200/80 dark:border-amber-900/50 border-l-4 border-l-amber-500 bg-amber-50/20 dark:bg-amber-950/20 hover:bg-amber-50/50 dark:hover:bg-amber-950/40"
+                  : "border-emerald-200/80 dark:border-emerald-900/50 border-l-4 border-l-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/40"
               }`}
             >
               <div>
@@ -713,7 +723,7 @@ export default function FLNCommandCenter() {
                 </div>
               </div>
               <div
-                className={`text-base font-bold ${a.pending > 0 ? "text-amber-950" : "text-emerald-800"}`}
+                className={`text-base font-bold ${a.pending > 0 ? "text-amber-950 dark:text-amber-300" : "text-emerald-800 dark:text-emerald-400"}`}
               >
                 {toBn(a.pending)}/{toBn(a.total)}
               </div>

@@ -503,56 +503,56 @@ export default function Import() {
       </h1>
 
       {/* 1. In-App Offline Data Recovery Guide */}
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
-        <div className="flex items-center gap-2 font-heading font-bold text-emerald-950 text-base">
+      <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/40 p-5 shadow-xs">
+        <div className="flex items-center gap-2 font-heading font-bold text-emerald-950 dark:text-emerald-300 text-base">
           <span>🛡️</span>
           <h2>অফলাইন ডেটা সুরক্ষা ও রিকভারি নির্দেশিকা (Recovery Guide)</h2>
         </div>
-        <p className="text-xs sm:text-sm text-emerald-900/80 mt-1">
+        <p className="text-xs sm:text-sm text-emerald-900/80 dark:text-emerald-200/90 mt-1">
           আপনার স্কুলের সমস্ত ডেটা স্থানীয়ভাবে আপনার ব্রাউজারে সংরক্ষিত থাকে। ডিভাইস
           নষ্ট বা ডেটা মুছে যাওয়া এড়াতে এই ৪টি ধাপ অনুসরণ করুন:
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 text-xs">
-          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ১
             </span>
-            <b className="text-emerald-950 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
-            <span className="text-slate-700 font-medium">
+            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
+            <span className="text-slate-700 dark:text-slate-300 font-medium">
               প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে
               রাখুন।
             </span>
           </div>
-          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ২
             </span>
-            <b className="text-emerald-950 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
-            <span className="text-slate-700 font-medium">
+            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
+            <span className="text-slate-700 dark:text-slate-300 font-medium">
               ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে
               রাখুন।
             </span>
           </div>
-          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ৩
             </span>
-            <b className="text-emerald-950 block text-xs mb-1">
+            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">
               নতুন ডিভাইসে রিকভারি
             </b>
-            <span className="text-slate-700 font-medium">
+            <span className="text-slate-700 dark:text-slate-300 font-medium">
               নতুন ফোনে বা কম্পিউটারে সাইটটি খুলে একই পাসওয়ার্ড দিয়ে ফাইলটি আপলোড
               করলেই সব ডেটা ফিরবে।
             </span>
           </div>
-          <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
             <span className="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ৪
             </span>
-            <b className="text-amber-950 block text-xs mb-1">
+            <b className="text-amber-950 dark:text-amber-300 block text-xs mb-1">
               ব্রাউজার ক্যাশ রিসেট
             </b>
-            <span className="text-slate-700 font-medium">
+            <span className="text-slate-700 dark:text-slate-300 font-medium">
               "Clear Browsing Data" চাপলে স্থানীয় ডেটা সাফ হয়। রিসেটের পূর্বে অবশ্যই
               ব্যাকআপ ডাউনলোড করুন।
             </span>
@@ -561,15 +561,15 @@ export default function Import() {
       </div>
 
       {/* 2. Primary / Default Action: Encrypted Backup & Restore (AES-256-GCM) */}
-      <div className="glass-card p-6 border-2 border-emerald-500/80 bg-white shadow-md relative overflow-hidden">
+      <div className="glass-card p-6 border-2 border-emerald-500/80 bg-white dark:bg-slate-900 shadow-md relative overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
             <span className="text-xl">🔐</span>
-            <h2 className="text-xl font-heading font-bold text-bd-green-950">
+            <h2 className="text-xl font-heading font-bold text-bd-green-950 dark:text-emerald-300">
               এনক্রিপ্টেড ব্যাকআপ ও পুনরুদ্ধার (AES-256-GCM)
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-heading font-bold text-xs">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-heading font-bold text-xs">
             <CheckIcon size={12} className="text-emerald-700" />
             <span>ডিফল্ট ও নিরাপদ পদ্ধতি (Recommended)</span>
           </span>
@@ -886,35 +886,35 @@ export default function Import() {
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={() => requestPlainExport("csv")}
-            className="rounded-xl border border-blue-300 bg-white text-blue-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
           >
             CSV এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport("json")}
-            className="rounded-xl border border-amber-300 bg-white text-amber-900 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
           >
             JSON এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport("backup")}
-            className="rounded-xl border border-gray-300 bg-white text-slate-800 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition-colors shadow-2xs"
+            className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
           >
             আন-এনক্রিপ্টেড ব্যাকআপ (.json)
           </button>
         </div>
 
         {/* Restore from unencrypted legacy backup */}
-        <div className="mt-5 pt-4 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-5 pt-4 border-t border-amber-200/60 dark:border-amber-900/60 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs sm:text-sm font-semibold text-gray-900">
+            <h3 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-slate-100">
               আন-এনক্রিপ্টেড ব্যাকআপ থেকে পুনরুদ্ধার
             </h3>
-            <span className="text-xs text-slate-700 font-medium">
+            <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
               পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন
             </span>
           </div>
-          <label className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs sm:text-sm text-slate-800 cursor-pointer hover:bg-gray-50 transition-all font-semibold shadow-2xs">
+          <label className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-700 transition-all font-semibold shadow-2xs">
             ফাইল নির্বাচন করুন
             <input
               type="file"

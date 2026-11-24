@@ -1,18 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, lazy, Suspense } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 import { db } from "../db/schema";
 import {
   calculateAverage,
@@ -31,7 +18,8 @@ import {
 } from "../components/Icons";
 
 const EXCELLENT_PASS_RATE = 80;
-const COLORS = ["#047857", "#10b981", "#f59e0b", "#ef4444", "#6b7280"];
+
+const DashboardCharts = lazy(() => import("./DashboardCharts"));
 
 function derive(
   student: Student,
@@ -77,25 +65,49 @@ export default function Dashboard() {
     [classes],
   );
 
-  const derivedAll = useMemo(() => {
+  const studentEvaluations = useMemo(() => {
     if (!ready) return [];
     return (students ?? [])
-      .map((s) =>
-        classMap.get(s.classId)
-          ? derive(s, classMap.get(s.classId)!, scale)
-          : null,
-      )
-      .filter((d): d is NonNullable<typeof d> => d !== null);
+      .map((s) => {
+        const cc = classMap.get(s.classId);
+        if (!cc) return null;
+        const d = derive(s, cc, scale);
+        return {
+          student: s,
+          classConfig: cc,
+          className: cc.name,
+          ...d,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
   }, [ready, students, classMap, scale]);
+
+  const studentEvalsByClass = useMemo(() => {
+    const map = new Map<number, typeof studentEvaluations>();
+    for (const item of studentEvaluations) {
+      const arr = map.get(item.student.classId);
+      if (arr) arr.push(item);
+      else map.set(item.student.classId, [item]);
+    }
+    return map;
+  }, [studentEvaluations]);
+
+  const derivedAll = useMemo(() => {
+    return studentEvaluations.map((e) => ({
+      avg: e.avg,
+      gpa: e.gpa,
+      grade: e.grade,
+      result: e.result,
+    }));
+  }, [studentEvaluations]);
 
   const classSummaries = useMemo(() => {
     if (!ready) return [];
     return [...classes]
       .sort((a, b) => a.id - b.id)
       .map((cc) => {
-        const list = students!.filter((s) => s.classId === cc.id);
-        const d = list.map((s) => derive(s, cc, scale!));
-        const count = list.length;
+        const d = studentEvalsByClass.get(cc.id) ?? [];
+        const count = d.length;
         const subjectCount = getActiveSubjects(cc).length;
         const a = d.map((x) => x.avg).filter((x) => !Number.isNaN(x));
         const avg = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -133,28 +145,14 @@ export default function Dashboard() {
           status,
         };
       });
-  }, [ready, classes, students, scale]);
+  }, [ready, classes, studentEvalsByClass]);
 
   const topAchievers = useMemo(() => {
-    if (!ready) return [];
-    const evaluatedList = (students ?? [])
-      .map((s) => {
-        const cc = classMap.get(s.classId);
-        if (!cc) return null;
-        const d = derive(s, cc, scale);
-        return {
-          student: s,
-          className: cc.name,
-          ...d,
-        };
-      })
-      .filter(
-        (x): x is NonNullable<typeof x> =>
-          x !== null && !Number.isNaN(x.avg) && x.avg > 0,
-      );
-
-    return evaluatedList.sort((a, b) => b.avg - a.avg).slice(0, 5);
-  }, [ready, students, classMap, scale]);
+    return studentEvaluations
+      .filter((x) => !Number.isNaN(x.avg) && x.avg > 0)
+      .sort((a, b) => b.avg - a.avg)
+      .slice(0, 5);
+  }, [studentEvaluations]);
 
   const subjectStats = useMemo(() => {
     if (!ready || !classes || !students) return [];
@@ -582,113 +580,21 @@ export default function Dashboard() {
 
           {/* Analytics & Charts View */}
           {activeTab === "analytics" && (
-            <div className="grid lg:grid-cols-3 gap-4">
-              <section className="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 sm:p-6 shadow-soft">
-                <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 mb-1">
-                  গড় বনাম পাস — ক্লাসভিত্তিক তুলনা
-                </h2>
-                <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-4">
-                  শ্রেণির সামগ্রিক গড় স্কোর ও পাসের হারের তুলনা
-                </p>
-                <div className="h-72">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fill: "#475569", fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        domain={[0, 100]}
-                        tick={{ fill: "#475569", fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: "12px",
-                          border: "1px solid #e5e7eb",
-                          boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
-                        }}
-                      />
-                      <Legend
-                        wrapperStyle={{ fontSize: 12, paddingTop: "12px" }}
-                      />
-                      <Bar dataKey="গড়" fill="#047857" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="পাস" fill="#111827" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+            <Suspense
+              fallback={
+                <div className="h-72 flex items-center justify-center text-slate-500 font-medium">
+                  চার্ট লোড হচ্ছে...
                 </div>
-              </section>
-
-              <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 sm:p-6 shadow-soft">
-                <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 mb-1">
-                  গ্রেড বণ্টন অনুপাত
-                </h2>
-                <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-4">
-                  বিদ্যালয়ের সকল শিক্ষার্থীর ফলাফল গ্রেড বণ্টন
-                </p>
-                <div className="h-56">
-                  {gradeDist.length ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={gradeDist}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={50}
-                          outerRadius={75}
-                          paddingAngle={3}
-                        >
-                          {gradeDist.map((_, i) => (
-                            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend verticalAlign="bottom" height={36} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-sm text-slate-600 dark:text-slate-400 font-medium">
-                      ডেটা নেই
-                    </div>
-                  )}
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-2.5 border border-emerald-200 dark:border-emerald-800/40">
-                    <div className="text-base font-bold text-emerald-900 dark:text-emerald-200">
-                      {passed}
-                    </div>
-                    <div className="text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
-                      পাস
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-red-50 dark:bg-rose-950/40 p-2.5 border border-red-200 dark:border-rose-800/40">
-                    <div className="text-base font-bold text-red-900 dark:text-rose-200">
-                      {failed}
-                    </div>
-                    <div className="text-xs text-red-800 dark:text-rose-300 font-semibold">
-                      ফেল
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-gray-50 dark:bg-slate-800 p-2.5 border border-gray-300 dark:border-slate-700">
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-100">
-                      {incomplete}
-                    </div>
-                    <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
-                      অসম্পূর্ণ
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
+              }
+            >
+              <DashboardCharts
+                chartData={chartData}
+                gradeDist={gradeDist}
+                passed={passed}
+                failed={failed}
+                incomplete={incomplete}
+              />
+            </Suspense>
           )}
 
           {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}

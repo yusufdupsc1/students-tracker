@@ -6,7 +6,6 @@ import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import "./print.css";
 import { seedDatabase } from "./db/seed";
-import { seedRealData } from "./db/seedReal";
 import {
   requestPersistentStorage,
   checkIndexedDBHealth,
@@ -40,6 +39,7 @@ async function initializeApp() {
       console.log("[Init] Database seeded with default structure ✓");
       // Load all real student data from the baked-in spreadsheet (seed.json).
       try {
+        const { seedRealData } = await import("./db/seedReal");
         const realSeeded = await seedRealData();
         if (realSeeded) {
           console.log("[Init] Real student data loaded from spreadsheet ✓");

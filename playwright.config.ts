@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import fs from 'node:fs'
 
 /**
  * Playwright E2E & Visual Regression Device Matrix
@@ -35,7 +36,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
     launchOptions: {
-      executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+      executablePath: process.env.CHROMIUM_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-crash-reporter'],
     },
   },

@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
-import QRCode from "qrcode";
 
 import { CLASS_NAMES } from "../lib/classes";
 import type { ClassConfig } from "../types";
@@ -48,6 +47,7 @@ export default function QrIds() {
     const schoolName = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
     const origin = window.location.origin;
     (async () => {
+      const QRCode = (await import("qrcode")).default;
       const out: Record<string, string> = {};
       for (const s of sorted) {
         if (cancelled || runId.current !== myRun) return;

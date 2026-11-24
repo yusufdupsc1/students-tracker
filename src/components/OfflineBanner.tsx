@@ -62,20 +62,20 @@ export function OfflineBanner({
       <div
         className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-2 rounded-full border shadow-lg backdrop-blur-md max-w-lg w-full transition-all duration-normal ${
           isOffline
-            ? "bg-warning-subtle text-warning border-warning"
+            ? "bg-amber-100 dark:bg-amber-950/90 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-800"
             : justReconnected
-              ? "bg-success-subtle text-success border-success"
-              : "bg-surface-raised text-text-secondary border-border"
+              ? "bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800"
+              : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700"
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className="shrink-0 flex items-center justify-center">
             {isOffline ? (
-              <span className="w-2.5 h-2.5 rounded-full bg-warning animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-amber-400 animate-pulse" />
             ) : justReconnected ? (
-              <CheckIcon size={16} className="text-success" />
+              <CheckIcon size={16} className="text-emerald-700 dark:text-emerald-400" />
             ) : (
-              <ClockIcon size={16} className="text-text-secondary" />
+              <ClockIcon size={16} className="text-slate-700 dark:text-slate-300" />
             )}
           </span>
 

@@ -8,9 +8,6 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { ToastProvider, useToast } from "./components/Toast";
 import { db } from "./db/schema";
-import Landing from "./pages/Landing";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
 
 function safeLazyImport(
   loader: () => Promise<{ default?: unknown }>,
@@ -27,6 +24,10 @@ function safeLazyImport(
         return { default: Failed as unknown as React.ComponentType };
       });
 }
+
+const Landing = lazy(safeLazyImport(() => import("./pages/Landing")));
+const Login = lazy(safeLazyImport(() => import("./pages/Login")));
+const Signup = lazy(safeLazyImport(() => import("./pages/Signup")));
 
 // FLN Command Center — 100% from screenshots, now the main dashboard
 const FLNCommandCenter = lazy(
@@ -86,7 +87,7 @@ function PWAUpdateListener() {
             immediate: true,
             onNeedRefresh: () => {
               show(
-                "নতুন সংস্করণ প্রস্তুত — ক্লিক করে রিলোড করুন",
+                "নতুন সংস্করণ প্রস্তুত — আপডেট করুন",
                 "info",
                 () => {
                   updateSW(true);
@@ -157,9 +158,9 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
       <OfflineBanner />
       <ErrorBoundary>
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          <Route path="/" element={lazyPage(<Landing />)} />
+          <Route path="/login" element={lazyPage(<Login />)} />
+          <Route path="/signup" element={lazyPage(<Signup />)} />
           <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
           <Route path="/typography-lab" element={lazyPage(<TypographyLab />)} />
           <Route

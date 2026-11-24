@@ -93,29 +93,46 @@ export default function SkillGapHeatmap() {
   const heatmapData = useMemo(() => {
     if (!students) return [];
 
+    const studentsByClass = new Map<number, typeof students>();
+    for (const s of students) {
+      const arr = studentsByClass.get(s.classId);
+      if (arr) arr.push(s);
+      else studentsByClass.set(s.classId, [s]);
+    }
+
+    const flnByClass = new Map<number, Map<string, FLNPhaseRecord>>();
+    for (const r of flnRecords ?? []) {
+      if (r.subject === activeSubject && r.phase === phase) {
+        let m = flnByClass.get(r.classId);
+        if (!m) {
+          m = new Map();
+          flnByClass.set(r.classId, m);
+        }
+        m.set(`${r.studentId}`, r);
+      }
+    }
+
+    const mtrSkillKey =
+      activeSubject === "bangla"
+        ? "banglaReading"
+        : activeSubject === "math"
+          ? "mathFourRules"
+          : "englishReading";
+    const mtrByClass = new Map<number, Map<number, string>>();
+    for (const r of mtrRecords ?? []) {
+      let m = mtrByClass.get(r.classId);
+      if (!m) {
+        m = new Map();
+        mtrByClass.set(r.classId, m);
+      }
+      m.set(r.roll, r[mtrSkillKey]);
+    }
+
     return CLASS_NAMES.map((cls) => {
-      const clsStudents = students.filter((s) => s.classId === cls.id);
+      const clsStudents = studentsByClass.get(cls.id) ?? [];
       const count = clsStudents.length;
-
-      const recordsForClass = (flnRecords ?? []).filter(
-        (r) =>
-          r.classId === cls.id &&
-          r.subject === activeSubject &&
-          r.phase === phase,
-      );
-      const recordMap = new Map<string, FLNPhaseRecord>();
-      recordsForClass.forEach((r) => recordMap.set(`${r.studentId}`, r));
-
-      // Fallback: derive baseline at-risk from MTR & Term 1 marks when no FLN record
-      const mtrSkillKey =
-        activeSubject === "bangla"
-          ? "banglaReading"
-          : activeSubject === "math"
-            ? "mathFourRules"
-            : "englishReading";
-      const clsMtr = (mtrRecords ?? []).filter((r) => r.classId === cls.id);
-      const mtrMap = new Map<number, string>();
-      clsMtr.forEach((r) => mtrMap.set(r.roll, r[mtrSkillKey]));
+      const recordMap = flnByClass.get(cls.id) ?? new Map<string, FLNPhaseRecord>();
+      const mtrMap = mtrByClass.get(cls.id) ?? new Map<number, string>();
 
       const taskAtRisk: Record<string, { atRiskCount: number; pct: number }> =
         {};

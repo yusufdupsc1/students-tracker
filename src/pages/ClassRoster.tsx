@@ -52,9 +52,9 @@ import {
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
-  Pass: "bg-bd-green-100 text-bd-green-800 border-bd-green-300",
-  Fail: "bg-bd-red-100 text-bd-red-800 border-bd-red-300",
-  Incomplete: "bg-amber-100 text-amber-950 border-amber-300 font-bold",
+  Pass: "bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-300 border-bd-green-300 dark:border-emerald-800",
+  Fail: "bg-bd-red-100 dark:bg-rose-950/60 text-bd-red-800 dark:text-rose-300 border-bd-red-300 dark:border-rose-800",
+  Incomplete: "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800 font-bold",
 };
 const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "উত্তীর্ণ",
@@ -436,7 +436,7 @@ export default function ClassRoster() {
     const low = pct < threshold;
     return (
       <span
-        className={low ? "text-bd-red-600 font-semibold" : ""}
+        className={low ? "text-bd-red-600 dark:text-bd-red-400 font-semibold" : ""}
         title={`${pct.toFixed(1)}%`}
       >
         {mark}
@@ -1252,11 +1252,11 @@ export default function ClassRoster() {
                           key={sub.name}
                           className={`rounded-lg border px-1 py-2 ${
                             low
-                              ? "border-bd-red-300 bg-bd-red-50"
-                              : "border-bd-green-200 bg-bd-green-50/30"
+                              ? "border-bd-red-300 dark:border-rose-900/60 bg-bd-red-50 dark:bg-rose-950/40"
+                              : "border-bd-green-200 dark:border-slate-700 bg-bd-green-50/30 dark:bg-slate-800"
                           }`}
                         >
-                          <div className="text-xs text-slate-700 dark:text-slate-300 font-medium truncate">
+                          <div className="text-xs text-slate-700 dark:text-slate-200 font-medium truncate">
                             {sub.name}
                           </div>
                           <div
@@ -1264,8 +1264,8 @@ export default function ClassRoster() {
                               m == null
                                 ? "text-slate-500 dark:text-slate-400"
                                 : low
-                                  ? "text-rose-700 dark:text-rose-400"
-                                  : "text-gray-900 dark:text-slate-200"
+                                  ? "text-rose-700 dark:text-rose-300"
+                                  : "text-gray-900 dark:text-slate-100"
                             }`}
                           >
                             {m == null ? "—" : m}

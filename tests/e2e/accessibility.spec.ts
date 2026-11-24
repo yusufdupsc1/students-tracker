@@ -37,7 +37,7 @@ async function loginAsUser(page: Page) {
   await page.getByPlaceholder('কমপক্ষে ৬ অক্ষর').fill('secret123')
   await page.getByRole('button', { name: 'অ্যাকাউন্ট তৈরি' }).click()
   await page.waitForURL('**/app**', { timeout: 15000 })
-  await expect(page.locator('aside, nav').first()).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('aside:visible, nav:visible, header:visible').first()).toBeVisible({ timeout: 15000 })
   await page.waitForLoadState('networkidle')
 }
 

@@ -68,7 +68,7 @@ const ADMIN_SHEET_NAV: NavItem[] = [
 
 function linkClass({ isActive }: { isActive: boolean }) {
   return isActive
-    ? "bg-white text-bd-green-900 font-semibold shadow-lg shadow-bd-green-900/10"
+    ? "bg-white text-emerald-950 dark:bg-emerald-800 dark:text-white font-semibold shadow-lg shadow-black/10"
     : "text-white/80 hover:bg-white/10 hover:text-white hover:translate-x-0.5";
 }
 
@@ -491,11 +491,11 @@ export default function Layout() {
         </main>
 
         {/* Footer — subtle, professional */}
-        <footer className="hidden md:block border-t border-gray-200 bg-transparent text-slate-700 py-4 no-print">
+        <footer className="hidden md:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
           <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs font-medium">
             <span>© {new Date().getFullYear()} bdgps • লোকাল DB • PWA</span>
             <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse" />
+              <span className="w-1.5 h-1.5 bg-emerald-600 dark:bg-emerald-400 rounded-full animate-pulse" />
               অফলাইন রেডি
             </span>
           </div>

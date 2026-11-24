@@ -235,14 +235,14 @@ export function AppLogo({
       <div className="min-w-0">
         <div
           className={`font-heading leading-tight tracking-tight truncate app-logo-title ${
-            isLightText ? "text-white" : "text-gray-900"
+            isLightText ? "text-white" : "text-gray-900 dark:text-slate-100"
           }`}
         >
           {title}
         </div>
         {showSubtitle && (
           <p
-            className={`truncate app-logo-subtitle ${isLightText ? "text-emerald-200/80" : "text-emerald-800/80"}`}
+            className={`truncate app-logo-subtitle ${isLightText ? "text-emerald-200/80" : "text-emerald-800/80 dark:text-emerald-300"}`}
           >
             {subtitle}
           </p>

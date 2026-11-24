@@ -126,6 +126,193 @@ html.dark .dm-success-text { color: var(--color-success) !important; }
 html.dark .dm-warning-text { color: var(--color-warning) !important; }
 html.dark .dm-error-text { color: var(--color-error) !important; }
 
+/* ==========================================================================
+   Dark Mode High-Contrast Parity (WCAG 2.1 AA)
+   Excludes .report-card-two-page and print contexts to preserve crisp paper printouts.
+   ========================================================================== */
+.dark .text-bd-green-950:not([class*="dark:text-"]),
+.dark .text-bd-green-900:not([class*="dark:text-"]),
+.dark .text-bd-green-800:not([class*="dark:text-"]),
+.dark .text-emerald-950:not([class*="dark:text-"]),
+.dark .text-emerald-900:not([class*="dark:text-"]),
+.dark .text-emerald-800:not([class*="dark:text-"]) {
+  color: #34d399 !important; /* emerald-400, contrast > 5:1 on dark surfaces */
+}
+
+.dark .text-bd-green-700:not([class*="dark:text-"]),
+.dark .text-emerald-700:not([class*="dark:text-"]) {
+  color: #6ee7b7 !important; /* emerald-300 */
+}
+
+.dark .text-amber-950:not([class*="dark:text-"]),
+.dark .text-amber-900:not([class*="dark:text-"]),
+.dark .text-amber-800:not([class*="dark:text-"]) {
+  color: #fcd34d !important; /* amber-300 */
+}
+
+.dark .text-bd-red-600:not([class*="dark:text-"]),
+.dark .text-bd-red-700:not([class*="dark:text-"]) {
+  color: #f87171 !important; /* red-400 */
+}
+
+.dark .text-slate-700:not([class*="dark:text-"]),
+.dark .text-slate-600:not([class*="dark:text-"]),
+.dark .text-gray-700:not([class*="dark:text-"]),
+.dark .text-gray-600:not([class*="dark:text-"]) {
+  color: #cbd5e1 !important; /* slate-300, contrast > 8:1 */
+}
+
+.dark .text-gray-500:not([class*="dark:text-"]),
+.dark .text-slate-500:not([class*="dark:text-"]) {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+/* Badge and container backgrounds in dark mode */
+.dark .bg-bd-green-50,
+.dark .bg-bd-green-50\/50 {
+  background-color: rgba(6, 78, 59, 0.45) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(5, 150, 105, 0.5) !important;
+}
+
+.dark .bg-bd-green-100 {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+  color: #a7f3d0 !important;
+  border-color: rgba(5, 150, 105, 0.5) !important;
+}
+
+.dark .bg-blue-50 {
+  background-color: rgba(30, 58, 138, 0.45) !important;
+  color: #bfdbfe !important;
+  border-color: rgba(59, 130, 246, 0.5) !important;
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-50\/20,
+.dark .bg-amber-50\/40,
+.dark .bg-amber-50\/50 {
+  background-color: rgba(120, 53, 15, 0.35) !important;
+  color: #fde68a !important;
+  border-color: rgba(217, 119, 6, 0.5) !important;
+}
+
+.dark .bg-emerald-50\/40,
+.dark .bg-emerald-50\/50,
+.dark .bg-emerald-50\/20,
+.dark .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.45) !important;
+  border-color: rgba(5, 150, 105, 0.5) !important;
+}
+
+.dark .border-emerald-200\/80,
+.dark .border-emerald-200 {
+  border-color: rgba(5, 150, 105, 0.4) !important;
+}
+
+.dark .border-amber-200\/80,
+.dark .border-amber-200 {
+  border-color: rgba(217, 119, 6, 0.4) !important;
+}
+
+.dark .border-bd-green-200,
+.dark .border-bd-green-300,
+.dark .border-bd-green-100 {
+  border-color: rgba(5, 150, 105, 0.4) !important;
+}
+
+/* ==========================================================================
+   Report Card Two-Page Print & Screen Paper Preservation
+   Always maintains pristine crisp light paper aesthetics even in dark mode
+   ========================================================================== */
+.dark .report-card-two-page,
+.report-card-two-page {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+.dark .report-card-two-page .text-slate-700,
+.dark .report-card-two-page .text-slate-600,
+.dark .report-card-two-page .text-gray-700,
+.dark .report-card-two-page .text-gray-600 {
+  color: #1e293b !important; /* slate-800 on white (contrast > 12:1) */
+}
+
+.dark .report-card-two-page .text-slate-500,
+.dark .report-card-two-page .text-gray-500 {
+  color: #334155 !important; /* slate-700 (contrast > 9:1 on white) */
+}
+
+.dark .report-card-two-page .text-bd-green-950,
+.dark .report-card-two-page .text-bd-green-900,
+.dark .report-card-two-page .text-bd-green-800,
+.dark .report-card-two-page .text-emerald-950,
+.dark .report-card-two-page .text-emerald-900 {
+  color: #064e3b !important; /* deep forest green on white (contrast > 9:1) */
+}
+
+.dark .report-card-two-page .text-bd-green-700,
+.dark .report-card-two-page .text-emerald-800,
+.dark .report-card-two-page .text-emerald-700 {
+  color: #047857 !important; /* emerald-700 on white */
+}
+
+.dark .report-card-two-page .text-bd-red-600,
+.dark .report-card-two-page .text-bd-red-700 {
+  color: #b91c1c !important; /* red-700 on white */
+}
+
+.dark .report-card-two-page .text-amber-950,
+.dark .report-card-two-page .text-amber-900 {
+  color: #451a03 !important; /* amber-950 on white */
+}
+
+.dark .report-card-two-page .bg-white {
+  background-color: #ffffff !important;
+}
+
+.dark .report-card-two-page .bg-gray-50 {
+  background-color: #f8fafc !important;
+}
+
+.dark .report-card-two-page .bg-bd-green-50,
+.dark .report-card-two-page .bg-bd-green-50\/50,
+.dark .report-card-two-page .bg-bd-green-50\/30 {
+  background-color: #ecfdf5 !important;
+  color: #064e3b !important;
+  border-color: #a7f3d0 !important;
+}
+
+.dark .report-card-two-page .bg-bd-green-100 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+  border-color: #6ee7b7 !important;
+}
+
+.dark .report-card-two-page .bg-amber-50,
+.dark .report-card-two-page .bg-amber-100 {
+  background-color: #fffbeb !important;
+  color: #78350f !important;
+  border-color: #fde68a !important;
+}
+
+.dark .report-card-two-page .bg-blue-50 {
+  background-color: #eff6ff !important;
+  color: #1e3a8a !important;
+  border-color: #bfdbfe !important;
+}
+
+.dark .report-card-two-page .border-slate-500 {
+  border-color: #64748b !important;
+}
+
+/* Windows High Contrast / Forced Colors: preserve print preview sheet */
+@media (forced-colors: active) {
+  .report-card-two-page,
+  .report-card-two-page * {
+    forced-color-adjust: none !important;
+  }
+}
+
 /* Hind Siliguri — self-hosted Bengali + Latin, offline-first */
 @font-face {
   font-family: "Hind Siliguri";

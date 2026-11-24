@@ -32,7 +32,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-gray-600">{label}</span>
+      <span className="text-sm font-medium text-gray-600 dark:text-slate-300">{label}</span>
       <input
         type={type}
         className="glass-input mt-1.5"

@@ -19,6 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     6. Playwright E2E test suite running against `vite preview` with automatic HTML trace artifacts uploaded on failure (`trace-artifacts`).
   - **Flagship Golden Journey E2E Spec (`tests/e2e/golden-journey.spec.ts`)**:
     - Complete teacher lifecycle verification from scratch: Teacher Signup → Add Class 1 Student → Edit Details → Mark Entry in Data Entry Console → FLN Diagnostic Rubric Scoring → Dashboard & Skill-Gap Heatmap Update → Report Card Screen & A4 Print Emulation → Plain JSON Backup Export → IndexedDB Wipe & Restore → Offline PWA Reload with Service Worker Verification.
+  - **Exact 2-Page Report Card Print Hardening**:
+    - Architected strict A4 print geometry in `src/print.css` (`height: 288mm !important; max-height: 288mm !important; overflow: hidden !important`) ensuring every report card prints to exactly 2 physical pages.
+    - Page 1 (Front): Full scholastic academic evaluation, student metadata & rank, grade distribution, summary chips, co-scholastic/discipline evaluation, teacher observation, and official 3-party signatures.
+    - Page 2 (Back): Full Foundational Literacy & Numeracy (FLN) diagnostic skill rubrics (Bangla, Math, English with 10 skills each = 30 skills), cutoff risk benchmarks, and authentication signatures.
+    - Automated E2E verification in `tests/e2e/print-parity.spec.ts` guaranteeing 2 pages for single prints and exact $2N$ pages for whole-class batch printing ($N$ students $\times$ 2 pages).
   - **Typography & Professional Bilingual Font Stack Hardening**:
     - Self-hosted full 5 native weights of `Hind Siliguri` (Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700 in WOFF2 format), preventing browser faux-bolding and matra smearing on medium/semibold weights.
     - Paired `Hind Siliguri` with `Inter` and modern system UI fonts (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, `Roboto`) for clean, crisp bilingual Bengali/English interfaces.

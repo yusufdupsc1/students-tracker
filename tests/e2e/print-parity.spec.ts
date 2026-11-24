@@ -67,6 +67,12 @@ test.describe('Signup flow + print parity', () => {
     await page.emulateMedia({ media: 'print' })
     await expect(page.getByRole('button', { name: 'প্রিন্ট করুন' })).toBeHidden()
     await expect(page.locator('.report-card-two-page').first()).toBeVisible()
+
+    const batchPdf = await page.pdf({ format: 'A4', printBackground: true })
+    const batchPages = (batchPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+    console.log(`>>> BATCH CARDS COUNT: ${cardCount}, BATCH PDF PAGES: ${batchPages} (expected: ${cardCount * 2}) <<<`)
+    expect(batchPages).toBe(cardCount * 2)
+
     await page.emulateMedia({ media: 'screen' })
   })
 
@@ -87,6 +93,11 @@ test.describe('Signup flow + print parity', () => {
     // Check signature block present
     await expect(firstCard.getByText(/শ্রেণি শিক্ষক/).first()).toBeVisible()
     await expect(firstCard.getByText(/প্রধান শিক্ষক/).first()).toBeVisible()
+
+    // Exact 2-page print parity guarantee (Front: Results, Back: FLN Rubrics)
+    const pdfBuffer = await page.pdf({ format: 'A4', printBackground: true })
+    const pdfPages = (pdfBuffer.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+    expect(pdfPages).toBe(2)
 
     await page.emulateMedia({ media: 'screen' })
   })

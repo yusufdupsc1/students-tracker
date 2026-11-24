@@ -27,17 +27,32 @@ footer {
   padding: 0 !important;
   margin: 0 !important;
   max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  display: block !important;
 }
 
+/* Ensure all ancestor containers allow multi-page document pagination */
 html,
 body,
 #root,
+.min-h-full,
+.min-h-screen,
 .fln-root {
   background: #ffffff !important;
   color: #000000 !important;
   font-family: "Hind Siliguri", "Inter", "Noto Sans Bengali", "HindSiliguri-Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+  display: block !important;
+  position: static !important;
   font-size: clamp(13px, 1.5vw + 5px, 17px) !important;
   line-height: 1.65 !important;
   font-weight: 600 !important;
@@ -45,7 +60,7 @@ body,
 
 @page {
   size: A4 portrait;
-  margin: 3mm 4mm;
+  margin: 4mm 5mm;
 }
 
 /* Universal SVG protection in print */
@@ -56,323 +71,427 @@ svg {
 
 /* ============================================================================
    TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages per student
+   Front: Scholastic Academic Results (Page 1)
+   Back:  FLN Foundational Learning Rubrics (Page 2)
    ============================================================================ */
 
-/* Outer wrapper — one sheet per student, full page width, no blank leading page */
+/* Outer wrapper — exactly one 2-page report card per student */
 .report-card-two-page {
   width: 100% !important;
   max-width: none !important;
-  margin: 0 auto !important;
-  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
+  display: block !important;
+  height: auto !important;
+  background: #ffffff !important;
+  overflow: visible !important;
 }
 
-/* First card starts on page 1 — no blank leading page */
+/* First card starts on page 1 without leading blank page */
 .report-card-two-page:first-of-type {
   break-before: auto !important;
   page-break-before: auto !important;
 }
 
-/* Every subsequent card starts cleanly on a new A4 page */
-.report-card-two-page:not(:first-of-type) {
+/* Every subsequent card in batch mode starts cleanly on a fresh odd page */
+.report-card-two-page:not(:first-of-type),
+.batch-report-card:not(:first-child) {
   break-before: page !important;
   page-break-before: page !important;
 }
 
-/* Page 1 — FRONT: Scholastic results */
+/* Universal report page geometry — strictly fits A4 printable boundary */
 .report-page {
   width: 100% !important;
-  max-width: none !important;
-  padding: 3mm 4mm !important;
+  max-width: 100% !important;
+  height: 288mm !important;
+  max-height: 288mm !important;
+  padding: 2.5mm 3.5mm !important;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  font-size: clamp(12px, 1.3vw + 4px, 15px) !important;
-  line-height: 1.6 !important;
-  font-weight: 600 !important;
+  font-size: 8.5pt !important;
+  line-height: 1.3 !important;
+  font-weight: 500 !important;
   color: #000000 !important;
   background: #ffffff !important;
-}
-
-/* Page 1 — FRONT: starts on page 1, ends exactly at page 1 */
-.page-front {
-  break-before: page !important;
-  page-break-before: page !important;
-  page-break-after: always !important;
-  break-after: page !important;
+  display: block !important;
+  overflow: hidden !important;
   page-break-inside: avoid !important;
   break-inside: avoid !important;
-  border-bottom: 0 !important;
-  max-height: 291mm !important; /* A4 height minus 3mm top/bottom margins */
-  overflow-wrap: break-word !important;
 }
 
-/* Page 2 — BACK: FLN detailed skills — starts on page 2, fits exactly one page */
+/* ============================================================================
+   PAGE 1 — FRONT: Scholastic Academic Results
+   ============================================================================ */
+.page-front {
+  break-before: auto !important;
+  page-break-before: auto !important;
+  break-after: page !important;
+  page-break-after: always !important;
+  border-bottom: 0 !important;
+}
+
+/* Header section on Front Page */
+.page-front .text-center.relative.pb-2 {
+  padding-bottom: 1mm !important;
+  border-bottom-width: 2px !important;
+  border-color: #065f46 !important;
+}
+
+.page-front img {
+  max-height: 10mm !important;
+  width: auto !important;
+  margin-bottom: 0.5mm !important;
+}
+
+.page-front .font-heading.font-bold.text-bd-green-900.tracking-tight {
+  font-size: 15pt !important;
+  line-height: 1.15 !important;
+  margin-bottom: 0.5mm !important;
+}
+
+.page-front .text-sm.sm\:text-base.font-medium {
+  font-size: 7.5pt !important;
+  line-height: 1.15 !important;
+}
+
+.page-front .text-xs.sm\:text-sm.text-slate-600 {
+  font-size: 7.5pt !important;
+  line-height: 1.15 !important;
+}
+
+.page-front .rounded-full.bg-gradient-to-r {
+  font-size: 8pt !important;
+  padding: 0.4mm 2.5mm !important;
+  margin-top: 1mm !important;
+}
+
+.page-front .mt-1\.5.text-sm.font-semibold {
+  font-size: 8pt !important;
+  margin-top: 0.8mm !important;
+}
+
+/* Student Demographic Info Grid */
+.page-front .mt-2.flex.flex-row {
+  margin-top: 1.2mm !important;
+  padding: 1mm 1.5mm !important;
+  gap: 1.5mm !important;
+}
+
+.page-front .grid.grid-cols-3 {
+  gap: 1.2mm !important;
+}
+
+.page-front .grid.grid-cols-3 > div {
+  padding: 0.8mm 1.2mm !important;
+}
+
+.page-front .grid.grid-cols-3 span {
+  font-size: 7pt !important;
+  line-height: 1.1 !important;
+}
+
+.page-front .grid.grid-cols-3 b {
+  font-size: 8.5pt !important;
+  line-height: 1.2 !important;
+}
+
+.page-front .w-\[180px\],
+.page-front .w-160px {
+  width: 38mm !important;
+  min-width: 38mm !important;
+  padding: 0.5mm !important;
+}
+
+.page-front .inline-flex.items-center.gap-1\.5 {
+  font-size: 7.5pt !important;
+  padding: 0.4mm 1.5mm !important;
+}
+
+/* Annual 3-Term Comparison Bar (if present) */
+.page-front .bg-emerald-50\/60 {
+  margin-top: 1.2mm !important;
+  padding: 1mm !important;
+  font-size: 7.5pt !important;
+}
+
+/* Scholastic Results Table */
+.page-front .mt-2\.5 {
+  margin-top: 1.2mm !important;
+}
+
+.page-front .text-sm.font-heading.font-bold {
+  font-size: 8pt !important;
+  margin-bottom: 0.8mm !important;
+}
+
+.page-front table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: 7.5pt !important;
+  line-height: 1.2 !important;
+  table-layout: fixed !important;
+}
+
+.page-front th,
+.page-front td {
+  padding: 0.7mm 1mm !important;
+  font-size: 7.5pt !important;
+  border: 0.5px solid #64748b !important;
+  vertical-align: middle !important;
+}
+
+.page-front th {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.page-front td b,
+.page-front td span {
+  font-size: 7.5pt !important;
+}
+
+/* Summary Chips (6 columns) */
+.page-front .grid-cols-3.sm\:grid-cols-6 {
+  margin-top: 1.2mm !important;
+  gap: 1mm !important;
+}
+
+.page-front .grid-cols-3.sm\:grid-cols-6 > div {
+  padding: 0.8mm 1mm !important;
+}
+
+.page-front .grid-cols-3.sm\:grid-cols-6 span {
+  font-size: 7pt !important;
+}
+
+.page-front .grid-cols-3.sm\:grid-cols-6 b {
+  font-size: 8.5pt !important;
+}
+
+/* FLN Progress Bars (3 phases) on Front Page */
+.page-front .mt-3.border.border-bd-green-200 {
+  margin-top: 1.2mm !important;
+  padding: 1mm 1.5mm !important;
+}
+
+.page-front .space-y-2\.5 {
+  margin-top: 0.5mm !important;
+}
+
+.page-front .space-y-2\.5 > div {
+  padding: 0.8mm 1.2mm !important;
+  margin-bottom: 0.8mm !important;
+}
+
+.page-front .space-y-2\.5 span {
+  font-size: 7.5pt !important;
+}
+
+.page-front .space-y-2\.5 .h-2\.5 {
+  height: 1.8mm !important;
+  margin-top: 0.3mm !important;
+  margin-bottom: 0.3mm !important;
+}
+
+.page-front .space-y-2\.5 .text-micro {
+  font-size: 6.8pt !important;
+  margin-top: 0.3mm !important;
+  gap: 2mm !important;
+}
+
+/* Co-Scholastic & Discipline */
+.page-front .mt-2.grid.grid-cols-2 {
+  margin-top: 1.2mm !important;
+  gap: 1.5mm !important;
+}
+
+.page-front .grid.grid-cols-2 > div {
+  padding: 0.8mm 1.2mm !important;
+}
+
+.page-front .grid.grid-cols-2 .text-xs {
+  font-size: 7.5pt !important;
+}
+
+.page-front .grid.grid-cols-2 .space-y-0\.5 > div {
+  font-size: 7pt !important;
+  line-height: 1.2 !important;
+}
+
+.page-front .grid.grid-cols-2 span.rounded {
+  font-size: 6.8pt !important;
+  padding: 0.2mm 1mm !important;
+}
+
+/* Grading Scale Legend */
+.page-front .mt-2.border.border-gray-200 {
+  margin-top: 1.2mm !important;
+  padding: 0.8mm 1.2mm !important;
+  font-size: 7pt !important;
+}
+
+.page-front .grid.grid-cols-4.sm\:grid-cols-7 {
+  gap: 0.8mm !important;
+}
+
+.page-front .grid.grid-cols-4.sm\:grid-cols-7 > div {
+  padding: 0.4mm 0.6mm !important;
+  font-size: 6.8pt !important;
+}
+
+/* Auto Remark */
+.page-front .mt-2\.5.text-xs.font-medium {
+  margin-top: 1.2mm !important;
+  padding-top: 0.8mm !important;
+  font-size: 7.5pt !important;
+  line-height: 1.2 !important;
+}
+
+/* Signatures on Front Page */
+.page-front .mt-3.flex.justify-between {
+  margin-top: 2mm !important;
+  font-size: 7.5pt !important;
+}
+
+.page-front .border-t.border-slate-500 {
+  padding-top: 0.8mm !important;
+  font-size: 7.5pt !important;
+}
+
+.page-front .text-micro.font-normal.text-gray-500 {
+  font-size: 6.8pt !important;
+  margin-top: 0.3mm !important;
+}
+
+/* ============================================================================
+   PAGE 2 — BACK: FLN Foundational Learning Rubrics
+   ============================================================================ */
 .page-back {
   break-before: page !important;
   page-break-before: page !important;
-  page-break-after: auto !important;
-  break-after: auto !important;
-  page-break-inside: avoid !important;
-  break-inside: avoid !important;
+  break-after: page !important;
+  page-break-after: always !important;
   border-top: 0 !important;
-  max-height: 291mm !important; /* A4 height minus 3mm top/bottom margins */
-  overflow-wrap: break-word !important;
 }
 
-/* Keep each subject block together on the back page so FLN detail never splits */
-.page-back > .border,
-.page-back section,
-.page-back [class*="mb-3"] {
-  break-inside: avoid !important;
-  page-break-inside: avoid !important;
+/* Last card in batch does not produce trailing page break */
+.report-card-two-page:last-child .page-back,
+.batch-report-card:last-child .page-back {
+  break-after: auto !important;
+  page-break-after: auto !important;
 }
 
-/* Compact back-page tables so 3 subjects × 10 skills fit one A4 sheet */
-.page-back table {
-  font-size: clamp(8px, 1vw + 2px, 10px) !important;
-  line-height: 1.35 !important;
+/* Back page Header */
+.page-back .text-center.mb-3 {
   margin-bottom: 1.5mm !important;
 }
+
+.page-back .text-lg.font-heading.font-bold {
+  font-size: 12pt !important;
+  line-height: 1.2 !important;
+  color: #064e3b !important;
+}
+
+.page-back .text-xs.text-slate-700 {
+  font-size: 7.5pt !important;
+  margin-top: 0.3mm !important;
+}
+
+/* 3 Subject blocks (Bangla, Math, English) */
+.page-back .mb-3.border.border-bd-green-200 {
+  margin-bottom: 1.2mm !important;
+  border-radius: 1mm !important;
+  border: 0.8px solid #cbd5e1 !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
+.page-back .mb-3 > div:first-child {
+  padding: 0.6mm 1.5mm !important;
+  font-size: 8pt !important;
+  font-weight: 700 !important;
+}
+
+.page-back table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: 7pt !important;
+  line-height: 1.15 !important;
+  table-layout: fixed !important;
+}
+
 .page-back th,
 .page-back td {
-  padding: 0.8mm 1mm !important;
-  font-size: clamp(8px, 1vw + 2px, 10px) !important;
-  line-height: 1.35 !important;
-}
-.page-back .border-b-2,
-.page-back .border-t-2 {
-  margin-bottom: 1.5mm !important;
-  margin-top: 1.5mm !important;
-}
-.page-back > div:first-child {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
+  padding: 0.5mm 0.8mm !important;
+  font-size: 7pt !important;
+  border: 0.4px solid #cbd5e1 !important;
+  vertical-align: middle !important;
 }
 
-/* Ensure report-card-two-page does not spill to 3rd+ pages */
-.report-card-two-page .report-page:last-child {
-  page-break-after: auto !important;
-  break-after: auto !important;
+.page-back th {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  font-weight: 700 !important;
 }
 
-/* Force exactly 2 pages: hide any accidental overflow beyond page 2 */
+.page-back td.text-left {
+  font-size: 7pt !important;
+  font-weight: 500 !important;
+  color: #1f2937 !important;
+}
+
+.page-back td span {
+  font-size: 7pt !important;
+}
+
+/* Legend note */
+.page-back p.mt-2\.5 {
+  margin-top: 1mm !important;
+  margin-bottom: 1mm !important;
+  font-size: 6.8pt !important;
+  color: #475569 !important;
+}
+
+/* Signatures on Back Page */
+.page-back .mt-5.flex.justify-between {
+  margin-top: 1.8mm !important;
+  font-size: 7.5pt !important;
+}
+
+.page-back .border-t.border-slate-500 {
+  padding-top: 0.8mm !important;
+  font-size: 7.5pt !important;
+}
+
+.page-back .text-micro.font-normal.text-gray-500 {
+  font-size: 6.8pt !important;
+  margin-top: 0.3mm !important;
+}
+
+/* ============================================================================
+   Universal Safety Limits — No accidental 3rd+ pages
+   ============================================================================ */
 .report-card-two-page > .report-page:nth-child(n+3) {
   display: none !important;
 }
 
-/* ============================================================================
-   Readability — larger font sizes, heavier weights, taller line-height
-   ============================================================================ */
-
-/* Base text — larger and heavier for professional readability */
-.report-page,
-.report-page p,
-.report-page span,
-.report-page div {
-  font-size: clamp(12px, 1.3vw + 4px, 15px) !important;
-  font-weight: 600 !important;
-  line-height: 1.6 !important;
-}
-
-.report-page h1,
-.report-page h2,
-.report-page h3,
-.report-page .font-heading,
-.report-page [class*="font-heading"] {
-  font-size: clamp(18px, 1.8vw + 6px, 22px) !important;
-  line-height: 1.3 !important;
-  font-weight: 800 !important;
-}
-
-.report-page .text-xs,
-.report-page [class*="text-xs"] {
-  font-size: clamp(11px, 1.1vw + 3px, 13px) !important;
-  line-height: 1.4 !important;
-  font-weight: 700 !important;
-}
-
-.report-page .text-sm,
-.report-page [class*="text-sm"] {
-  font-size: clamp(11.5px, 1.2vw + 3px, 14px) !important;
-  line-height: 1.5 !important;
-  font-weight: 700 !important;
-}
-
-.report-page .text-base,
-.report-page [class*="text-base"] {
-  font-size: clamp(12.5px, 1.3vw + 4px, 15px) !important;
-  line-height: 1.55 !important;
-  font-weight: 600 !important;
-}
-
-.report-page .font-medium,
-.report-page [class*="font-medium"] {
-  font-weight: 600 !important;
-}
-
-.report-page .font-semibold,
-.report-page [class*="font-semibold"] {
-  font-weight: 700 !important;
-}
-
-.report-page .font-bold,
-.report-page [class*="font-bold"] {
-  font-weight: 800 !important;
-}
-
-/* Headings specifically larger */
-.report-page h1,
-.report-page h2,
-.report-page h3 {
-  font-size: clamp(18px, 1.8vw + 6px, 22px) !important;
-  margin-bottom: 2.5mm !important;
-}
-
-/* Table readability — larger, heavier, full width */
-.report-page table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  font-size: clamp(11px, 1.2vw + 3px, 14px) !important;
-  line-height: 1.5 !important;
-  font-weight: 600 !important;
-  margin-bottom: 2.5mm !important;
-}
-
-.report-page thead {
-  display: table-header-group !important;
-}
-
-.report-page th,
-.report-page td {
-  padding: 1.5mm 2mm !important;
-  border: 0.8px solid #6b7280 !important;
-  font-size: clamp(10.5px, 1.1vw + 3px, 13px) !important;
-  font-weight: 600 !important;
-  line-height: 1.45 !important;
-  vertical-align: middle !important;
-}
-
-.report-page th {
-  background: #e5e7eb !important;
-  color: #111827 !important;
-  font-weight: 800 !important;
-  text-align: center !important;
-}
-
-.report-page tr {
-  page-break-inside: avoid !important;
-  page-break-after: auto !important;
-}
-
-/* Cards / panels — heavier borders, more padding to fill space */
-.report-page .rounded-lg,
-.report-page .rounded-md,
-.report-page .rounded-xl {
-  border-radius: 2mm !important;
-  border: 1px solid #374151 !important;
-  padding: 2mm 2.5mm !important;
-  margin-bottom: 2.5mm !important;
-  background: #ffffff !important;
-}
-
-.report-page .bg-white,
-.report-page .bg-gray-50,
-.report-page .bg-bd-green-50 {
-  background: #ffffff !important;
-}
-
-.report-page .border-bd-green-800,
-.report-page .border-bd-green-900 {
-  border-color: #064e3b !important;
-}
-
-/* Badges — larger, heavier, prominent */
-.report-page .inline-flex.items-center {
-  font-size: clamp(10px, 1vw + 3px, 12px) !important;
-  font-weight: 800 !important;
-  padding: 1mm 2mm !important;
-}
-
-/* Progress bars — taller */
-.report-page .progress-bar,
-.report-page .h-3 {
-  height: 4mm !important;
-  margin-top: 1.5mm !important;
-}
-
-/* Signatures — larger, clearer */
-.report-page .border-t {
-  border-top-width: 1.5px !important;
-  border-color: #1f2937 !important;
-  padding-top: 2mm !important;
-  font-size: clamp(11px, 1.2vw + 3px, 13px) !important;
-  font-weight: 700 !important;
-}
-
-/* Auto remark & footer text */
-.report-page .text-xs,
-.report-page .text-10px {
-  font-size: clamp(10px, 1vw + 2px, 12px) !important;
-  line-height: 1.45 !important;
-  font-weight: 600 !important;
-}
-
-/* Ensure no element overflows the page width */
-.report-page,
-.report-page * {
-  max-width: 100% !important;
-  overflow-wrap: break-word !important;
-}
-
-/* Scholastic table specifically — fit within page width */
-.report-page table[tabindex],
-.report-page table.w-full {
-  table-layout: fixed !important;
-  width: 100% !important;
-}
-
-/* FLN subject tables on back page — larger and full width */
-.report-page .page-back table {
-  font-size: clamp(10px, 1.1vw + 3px, 13px) !important;
-  width: 100% !important;
-}
-
-.report-page .page-back th,
-.report-page .page-back td {
-  padding: 1.2mm 1.5mm !important;
-  font-size: clamp(10px, 1.1vw + 3px, 13px) !important;
-}
-
-/* Header banner — more prominent */
-.report-page .border-b-2 {
-  border-width: 3px !important;
-  border-color: #064e3b !important;
-  padding-bottom: 2mm !important;
-  margin-bottom: 2.5mm !important;
-}
-
-/* Student info grid — larger gaps to fill space */
-.report-page .grid {
-  gap: 2mm !important;
-}
-
-/* Achievement badge area — more prominent */
-.report-page .w-160px {
-  min-width: 160px !important;
-}
-
-/* WhatsApp and action buttons hidden in print */
+/* WhatsApp, toolbars and screen buttons strictly hidden */
 .report-page .no-print,
-.report-page .print-hidden {
+.report-page .print-hidden,
+.no-print {
   display: none !important;
 }
 
 /* ============================================================================
-   Other print layouts
+   Other print layouts (QR IDs, Skill-Gap, Official Print)
    ============================================================================ */
 
 .skill-gap-print-page {

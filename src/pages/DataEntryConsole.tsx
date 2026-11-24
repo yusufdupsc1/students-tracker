@@ -198,6 +198,21 @@ export default function DataEntryConsole({
           rawMarks,
           requireAtLeastOne: false,
         });
+        setCellEdits((prev) => {
+          const row = prev[studentId];
+          if (!row) return prev;
+          const remaining: Record<string, CellEdit> = {};
+          for (const [k, v] of Object.entries(row)) {
+            if (v.validation.isError) remaining[k] = v;
+          }
+          const next = { ...prev };
+          if (Object.keys(remaining).length === 0) {
+            delete next[studentId];
+          } else {
+            next[studentId] = remaining;
+          }
+          return next;
+        });
         setRowSaveStatus((prev) => ({
           ...prev,
           [studentId]: { state: "saved", lastSavedAt: new Date() },

@@ -13,6 +13,7 @@ import {
   QrIcon,
   ImportIcon,
   SettingsIcon,
+  CalendarIcon,
 } from "./Icons";
 
 type Command = {
@@ -94,6 +95,13 @@ export function CommandPalette() {
         desc: "Class Roster ও শিক্ষার্থী যোগ",
         icon: <RosterIcon size={17} />,
         action: () => navigate("/app/roster"),
+      },
+      {
+        id: "attendance",
+        label: "দৈনিক উপস্থিতি",
+        desc: "শ্রেণিভিত্তিক দৈনিক হাজিরা গ্রহণ",
+        icon: <CalendarIcon size={17} />,
+        action: () => navigate("/app/attendance"),
       },
       {
         id: "skill-gap",

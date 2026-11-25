@@ -76,6 +76,7 @@ export function getAppRouteTitle(pathname: string): string {
   if (clean === "/app" || clean === "/app/fln") return "ড্যাশবোর্ড (FLN ককপিট)";
   if (clean === "/app/dashboard") return "অ্যাকাডেমিক ড্যাশবোর্ড";
   if (clean === "/app/roster") return "শ্রেণি তালিকা";
+  if (clean === "/app/attendance") return "দৈনিক উপস্থিতি";
   if (clean === "/app/report-card") return "ফলাফল কার্ড";
   if (clean === "/app/mtr") return "FLN ও MTR ট্র্যাকিং";
   if (clean === "/app/data-entry") return "ডেটা এন্ট্রি ককপিট";

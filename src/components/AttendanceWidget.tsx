@@ -44,12 +44,14 @@ export interface AttendanceWidgetProps {
   classes: ClassConfig[];
   students: Student[];
   schoolId?: string;
+  fullHeight?: boolean;
 }
 
 export function AttendanceWidget({
   classes,
   students,
   schoolId,
+  fullHeight = false,
 }: AttendanceWidgetProps) {
   const { show } = useToast();
   const [classId, setClassId] = useState<number>(() => classes[0]?.id ?? 1);
@@ -268,7 +270,11 @@ export function AttendanceWidget({
           এই শ্রেণিতে কোনো শিক্ষার্থী নেই।
         </p>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[360px] overflow-y-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+        <div
+          className={`divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-800 ${
+            fullHeight ? "" : "max-h-[360px] overflow-y-auto"
+          }`}
+        >
           {classStudents.map((s) => {
             const current = draftStatuses[s.id];
             const rate = computeStudentAttendanceRate(
@@ -278,7 +284,7 @@ export function AttendanceWidget({
             return (
               <div
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -300,7 +306,7 @@ export function AttendanceWidget({
                 <div
                   role="group"
                   aria-label={`${s.name} উপস্থিতি`}
-                  className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-800"
+                  className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-800"
                 >
                   {STATUS_OPTIONS.map((opt) => {
                     const active = current === opt.value;
@@ -310,7 +316,7 @@ export function AttendanceWidget({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setStudentStatus(s.id, opt.value)}
-                        className={`px-3 py-1.5 text-xs transition-all ${
+                        className={`flex-1 sm:flex-initial min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs transition-all ${
                           active
                             ? opt.activeClass
                             : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium"

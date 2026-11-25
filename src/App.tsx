@@ -46,6 +46,9 @@ const QrIds = lazy(safeLazyImport(() => import("./pages/QrIds")));
 const DataEntryConsole = lazy(
   safeLazyImport(() => import("./pages/DataEntryConsole")),
 );
+const DailyAttendance = lazy(
+  safeLazyImport(() => import("./pages/DailyAttendance")),
+);
 const SkillGapHeatmap = lazy(
   safeLazyImport(() => import("./pages/SkillGapHeatmap")),
 );
@@ -138,6 +141,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
             <Route path="dashboard" element={lazyPage(<Dashboard />)} />
             <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
             <Route path="roster" element={lazyPage(<ClassRoster />)} />
+            <Route path="attendance" element={lazyPage(<DailyAttendance />)} />
             <Route path="report-card" element={lazyPage(<ReportCard />)} />
             <Route path="mtr" element={lazyPage(<MtrTracking />)} />
             <Route path="data-entry" element={lazyPage(<DataEntryConsole />)} />

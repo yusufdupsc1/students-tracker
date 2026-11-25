@@ -34,6 +34,7 @@ import {
   CheckIcon,
   ShieldCheckIcon,
   AppLogoMark,
+  CalendarIcon,
 } from "./Icons";
 
 type NavItem = {
@@ -44,9 +45,16 @@ type NavItem = {
   badge?: string;
 };
 
+const ATTENDANCE_NAV_ITEM: NavItem = {
+  to: "/app/attendance",
+  label: "দৈনিক উপস্থিতি",
+  icon: CalendarIcon,
+};
+
 const PRIMARY_NAV: NavItem[] = [
   { to: "/app", label: "ড্যাশবোর্ড", icon: DashboardIcon, end: true },
   { to: "/app/roster", label: "তালিকা", icon: RosterIcon },
+  ATTENDANCE_NAV_ITEM,
   { to: "/app/data-entry", label: "নম্বর এন্ট্রি", icon: DataEntryIcon },
   { to: "/app/report-card", label: "ফলাফল", icon: ReportCardIcon },
   { to: "#more", label: "আরও", icon: MoreIcon },
@@ -439,7 +447,21 @@ export default function Layout() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <NavLink
+              to="/app/attendance"
+              aria-label="দৈনিক উপস্থিতি নিন"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
+                  isActive
+                    ? "bg-bd-green-800 text-white border-bd-green-800"
+                    : "bg-emerald-50 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
+                }`
+              }
+            >
+              <CalendarIcon className="w-3.5 h-3.5" />
+              <span>উপস্থিতি</span>
+            </NavLink>
             <div
               className={`w-2.5 h-2.5 rounded-full ${storage?.persisted ? "bg-emerald-600" : "bg-amber-600"}`}
               title={
@@ -602,6 +624,7 @@ export default function Layout() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               {[
+                ATTENDANCE_NAV_ITEM,
                 ...BASE_SHEET_NAV,
                 ...(profile?.role === "admin" ? ADMIN_SHEET_NAV : []),
               ].map((item) => (
@@ -610,6 +633,8 @@ export default function Layout() {
                   to={item.to}
                   className={({ isActive }) =>
                     `p-4 rounded-2xl border text-left transition-all ${
+                      item.to === ATTENDANCE_NAV_ITEM.to ? "col-span-2 flex items-center gap-3 " : ""
+                    }${
                       isActive
                         ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
                         : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
@@ -617,10 +642,21 @@ export default function Layout() {
                   }
                   onClick={() => setSheetOpen(false)}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400 flex items-center justify-center mb-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400 flex items-center justify-center shrink-0 ${
+                      item.to === ATTENDANCE_NAV_ITEM.to ? "" : "mb-2.5"
+                    }`}
+                  >
                     <item.icon className="w-5 h-5" />
                   </div>
-                  <div className="text-sm font-semibold">{item.label}</div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">{item.label}</div>
+                    {item.to === ATTENDANCE_NAV_ITEM.to && (
+                      <div className="text-xs opacity-80">
+                        সব শ্রেণির দৈনিক হাজিরা দ্রুত গ্রহণ করুন
+                      </div>
+                    )}
+                  </div>
                 </NavLink>
               ))}
             </div>

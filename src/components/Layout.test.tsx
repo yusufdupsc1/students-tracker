@@ -137,4 +137,40 @@ describe("Layout - Smart Backup SLA Banner", () => {
       expect(screen.queryByText(/শেষ ব্যাকআপ 8 দিন আগের/)).not.toBeInTheDocument();
     });
   });
+
+  it("renders daily attendance menu in desktop sidebar, mobile topbar, and mobile More sheet", async () => {
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="app" element={<Layout />}>
+              <Route index element={<div>কন্টেন্ট</div>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    const sidebarAttendanceLink = await screen.findByRole("link", {
+      name: "দৈনিক উপস্থিতি",
+    });
+    expect(sidebarAttendanceLink).toHaveAttribute("href", "/app/attendance");
+
+    const mobileQuickAttendance = screen.getByRole("link", {
+      name: "দৈনিক উপস্থিতি নিন",
+    });
+    expect(mobileQuickAttendance).toHaveAttribute("href", "/app/attendance");
+
+    fireEvent.click(screen.getByRole("button", { name: /আরও মেনু খুলুন/ }));
+    const sheetDialog = await screen.findByRole("dialog");
+    expect(sheetDialog).toBeInTheDocument();
+    const sheetLinks = Array.from(sheetDialog.querySelectorAll("a"));
+    expect(
+      sheetLinks.some(
+        (a) =>
+          a.getAttribute("href") === "/app/attendance" &&
+          a.textContent?.includes("দৈনিক উপস্থিতি"),
+      ),
+    ).toBe(true);
+  });
 });

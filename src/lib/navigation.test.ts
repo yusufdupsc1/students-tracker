@@ -90,6 +90,7 @@ describe("getAppRouteTitle", () => {
     expect(getAppRouteTitle("/app/dashboard")).toBe("অ্যাকাডেমিক ড্যাশবোর্ড");
     expect(getAppRouteTitle("/app/report-card")).toBe("ফলাফল কার্ড");
     expect(getAppRouteTitle("/app/roster")).toBe("শ্রেণি তালিকা");
+    expect(getAppRouteTitle("/app/attendance")).toBe("দৈনিক উপস্থিতি");
     expect(getAppRouteTitle("/app/mtr")).toBe("FLN ও MTR ট্র্যাকিং");
     expect(getAppRouteTitle("/app/data-entry")).toBe("ডেটা এন্ট্রি ককপিট");
     expect(getAppRouteTitle("/app/skill-gap")).toBe("স্কিল-গ্যাপ হিটম্যাপ");

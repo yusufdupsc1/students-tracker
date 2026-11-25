@@ -24,7 +24,6 @@ import {
   RosterIcon,
   ReportCardIcon,
   SearchIcon,
-  MoreIcon,
   SkillGapIcon,
   DataEntryIcon,
   ProgressIcon,
@@ -35,44 +34,73 @@ import {
   ShieldCheckIcon,
   AppLogoMark,
   CalendarIcon,
+  SparklesIcon,
+  EditIcon,
 } from "./Icons";
 
 type NavItem = {
   to: string;
   label: string;
+  subtitle?: string;
   icon: React.ComponentType<{ className?: string }>;
   end?: boolean;
-  badge?: string;
+};
+
+type NavGroup = {
+  id: string;
+  title: string;
+  items: NavItem[];
 };
 
 const ATTENDANCE_NAV_ITEM: NavItem = {
   to: "/app/attendance",
   label: "দৈনিক উপস্থিতি",
+  subtitle: "সব শ্রেণির দৈনিক হাজিরা দ্রুত গ্রহণ করুন",
   icon: CalendarIcon,
 };
 
-const PRIMARY_NAV: NavItem[] = [
-  { to: "/app", label: "ড্যাশবোর্ড", icon: DashboardIcon, end: true },
-  { to: "/app/roster", label: "তালিকা", icon: RosterIcon },
-  ATTENDANCE_NAV_ITEM,
-  { to: "/app/data-entry", label: "নম্বর এন্ট্রি", icon: DataEntryIcon },
-  { to: "/app/report-card", label: "ফলাফল", icon: ReportCardIcon },
-  { to: "#more", label: "আরও", icon: MoreIcon },
-];
+const DAILY_GROUP: NavGroup = {
+  id: "daily",
+  title: "দৈনন্দিন কার্যক্রম",
+  items: [
+    { to: "/app", label: "ড্যাশবোর্ড", icon: DashboardIcon, end: true },
+    ATTENDANCE_NAV_ITEM,
+    { to: "/app/data-entry", label: "নম্বর এন্ট্রি", icon: DataEntryIcon },
+    { to: "/app/report-card", label: "ফলাফল কার্ড", icon: ReportCardIcon },
+  ],
+};
 
-const BASE_SHEET_NAV: NavItem[] = [
-  { to: "/app/search", label: "অনুসন্ধান", icon: SearchIcon },
-  { to: "/app/fln", label: "FLN ককপিট", icon: SkillGapIcon },
-  { to: "/app/skill-gap", label: "স্কিল-গ্যাপ হিটম্যাপ", icon: SkillGapIcon },
-  { to: "/app/mtr", label: "Progress ট্র্যাকিং", icon: ProgressIcon },
-  { to: "/app/qr-ids", label: "QR আইডি", icon: QrIcon },
+const STUDENT_GROUP: NavGroup = {
+  id: "students",
+  title: "শিক্ষার্থী ব্যবস্থাপনা",
+  items: [
+    { to: "/app/roster", label: "শ্রেণি তালিকা", icon: RosterIcon },
+    { to: "/app/search", label: "শিক্ষার্থী অনুসন্ধান", icon: SearchIcon },
+    { to: "/app/qr-ids", label: "QR আইডি", icon: QrIcon },
+  ],
+};
+
+const FLN_ANALYTICS_GROUP: NavGroup = {
+  id: "analytics",
+  title: "FLN ও বিশ্লেষণ",
+  items: [
+    { to: "/app/dashboard", label: "অ্যাকাডেমিক ড্যাশবোর্ড", icon: SparklesIcon },
+    { to: "/app/fln-entry", label: "FLN রুব্রিক এন্ট্রি", icon: EditIcon },
+    { to: "/app/skill-gap", label: "স্কিল-গ্যাপ হিটম্যাপ", icon: SkillGapIcon },
+    { to: "/app/mtr", label: "Progress ট্র্যাকিং", icon: ProgressIcon },
+  ],
+};
+
+const BASE_SYSTEM_ITEMS: NavItem[] = [
   { to: "/app/import", label: "ইমপোর্ট ও ব্যাকআপ", icon: ImportIcon },
   { to: "/app/settings", label: "সেটিংস", icon: SettingsIcon },
 ];
 
-const ADMIN_SHEET_NAV: NavItem[] = [
-  { to: "/app/admin", label: "অ্যাডমিন ড্যাশবোর্ড", icon: ShieldCheckIcon },
-];
+const ADMIN_SYSTEM_ITEM: NavItem = {
+  to: "/app/admin",
+  label: "অ্যাডমিন ড্যাশবোর্ড",
+  icon: ShieldCheckIcon,
+};
 
 function linkClass({ isActive }: { isActive: boolean }) {
   return isActive
@@ -312,45 +340,55 @@ export default function Layout() {
           </div>
         </div>
 
-        <nav className="relative flex flex-col p-3 gap-1 flex-1 overflow-y-auto">
-          <p className="px-3 pt-2 pb-1 text-xs font-semibold text-emerald-200">
-            মেনু
-          </p>
-          {PRIMARY_NAV.filter((item) => item.to !== "#more").map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
-              }
-            >
-              <span className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center">
-                <item.icon className="w-4 h-4" />
-              </span>
-              {item.label}
-            </NavLink>
-          ))}
-          <div className="my-3 border-t border-white/10" />
-          <p className="px-3 pb-1 text-xs font-semibold text-emerald-200">
-            টুলস
-          </p>
+        <nav
+          aria-label="প্রধান সাইডবার নেভিগেশন"
+          className="relative flex flex-col p-3 gap-1 flex-1 overflow-y-auto"
+        >
           {[
-            ...BASE_SHEET_NAV,
-            ...(profile?.role === "admin" ? ADMIN_SHEET_NAV : []),
-          ].map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
-              }
-            >
-              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                <item.icon className="w-4 h-4" />
-              </span>
-              {item.label}
-            </NavLink>
+            DAILY_GROUP,
+            STUDENT_GROUP,
+            FLN_ANALYTICS_GROUP,
+            {
+              id: "system",
+              title: "সিস্টেম ও ব্যাকআপ",
+              items: [
+                ...BASE_SYSTEM_ITEMS,
+                ...(profile?.role === "admin" ? [ADMIN_SYSTEM_ITEM] : []),
+              ],
+            },
+          ].map((group, groupIdx) => (
+            <div key={group.id} className={groupIdx > 0 ? "mt-2.5 pt-2.5 border-t border-white/10" : ""}>
+              <p className="px-3 pb-1.5 text-overline font-bold uppercase tracking-wider text-emerald-200/80">
+                {group.title}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                            isActive
+                              ? "bg-emerald-900/15 text-emerald-950 dark:bg-white/15 dark:text-white"
+                              : "bg-white/10 text-emerald-100"
+                          }`}
+                        >
+                          <item.icon className="w-4 h-4" />
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
@@ -622,42 +660,99 @@ export default function Layout() {
                 </span>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ATTENDANCE_NAV_ITEM,
-                ...BASE_SHEET_NAV,
-                ...(profile?.role === "admin" ? ADMIN_SHEET_NAV : []),
-              ].map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `p-4 rounded-2xl border text-left transition-all ${
-                      item.to === ATTENDANCE_NAV_ITEM.to ? "col-span-2 flex items-center gap-3 " : ""
-                    }${
-                      isActive
-                        ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
-                        : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
-                    }`
-                  }
-                  onClick={() => setSheetOpen(false)}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-xl bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400 flex items-center justify-center shrink-0 ${
-                      item.to === ATTENDANCE_NAV_ITEM.to ? "" : "mb-2.5"
-                    }`}
-                  >
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold">{item.label}</div>
-                    {item.to === ATTENDANCE_NAV_ITEM.to && (
-                      <div className="text-xs opacity-80">
-                        সব শ্রেণির দৈনিক হাজিরা দ্রুত গ্রহণ করুন
+            <div className="space-y-4">
+              {/* Highlighted Quick Action on Mobile */}
+              <NavLink
+                to={ATTENDANCE_NAV_ITEM.to}
+                onClick={() => setSheetOpen(false)}
+                className={({ isActive }) =>
+                  `p-3.5 rounded-2xl border flex items-center gap-3 transition-all ${
+                    isActive
+                      ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
+                      : "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? "bg-white/15 text-white"
+                          : "bg-bd-green-800 text-white"
+                      }`}
+                    >
+                      <ATTENDANCE_NAV_ITEM.icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold">
+                        {ATTENDANCE_NAV_ITEM.label}
                       </div>
-                    )}
+                      <div className="text-xs opacity-80">
+                        {ATTENDANCE_NAV_ITEM.subtitle}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </NavLink>
+
+              {[
+                {
+                  id: "mobile-students",
+                  title: "শিক্ষার্থী ও আইডি",
+                  items: [
+                    STUDENT_GROUP.items[1],
+                    STUDENT_GROUP.items[2],
+                  ],
+                },
+                FLN_ANALYTICS_GROUP,
+                {
+                  id: "mobile-system",
+                  title: "সিস্টেম ও ব্যাকআপ",
+                  items: [
+                    ...BASE_SYSTEM_ITEMS,
+                    ...(profile?.role === "admin" ? [ADMIN_SYSTEM_ITEM] : []),
+                  ],
+                },
+              ].map((group) => (
+                <div key={group.id}>
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 px-1">
+                    {group.title}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {group.items.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setSheetOpen(false)}
+                        className={({ isActive }) =>
+                          `p-3.5 rounded-2xl border text-left transition-all flex items-center gap-2.5 min-h-[56px] ${
+                            isActive
+                              ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
+                              : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <div
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? "bg-white/15 text-white"
+                                  : "bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400"
+                              }`}
+                            >
+                              <item.icon className="w-4 h-4" />
+                            </div>
+                            <span className="text-xs sm:text-sm font-semibold leading-tight">
+                              {item.label}
+                            </span>
+                          </>
+                        )}
+                      </NavLink>
+                    ))}
                   </div>
-                </NavLink>
+                </div>
               ))}
             </div>
             <button

@@ -80,11 +80,13 @@ export function getAppRouteTitle(pathname: string): string {
   if (clean === "/app/report-card") return "ফলাফল কার্ড";
   if (clean === "/app/mtr") return "FLN ও MTR ট্র্যাকিং";
   if (clean === "/app/data-entry") return "ডেটা এন্ট্রি ককপিট";
+  if (clean === "/app/fln-entry") return "FLN রুব্রিক এন্ট্রি";
   if (clean === "/app/skill-gap") return "স্কিল-গ্যাপ হিটম্যাপ";
   if (clean === "/app/search") return "শিক্ষার্থী অনুসন্ধান";
   if (clean === "/app/import") return "ইমপোর্ট ও ব্যাকআপ";
   if (clean === "/app/settings") return "সিস্টেম সেটিংস";
   if (clean === "/app/qr-ids") return "ডিজিটাল QR আইডি";
+  if (clean === "/app/admin") return "অ্যাডমিন ড্যাশবোর্ড";
   if (clean === "/login") return "লগইন";
   if (clean === "/signup") return "সাইন আপ";
   if (clean === "/") return "হোম";

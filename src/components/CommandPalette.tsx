@@ -14,6 +14,7 @@ import {
   ImportIcon,
   SettingsIcon,
   CalendarIcon,
+  SparklesIcon,
 } from "./Icons";
 
 type Command = {
@@ -85,9 +86,16 @@ export function CommandPalette() {
       {
         id: "dashboard",
         label: "ড্যাশবোর্ড",
-        desc: "সারসংক্ষেপ ও অ্যানালিটিক্স",
+        desc: "FLN ককপিট ও সারসংক্ষেপ",
         icon: <DashboardIcon size={17} />,
         action: () => navigate("/app"),
+      },
+      {
+        id: "academic-dashboard",
+        label: "অ্যাকাডেমিক ড্যাশবোর্ড",
+        desc: "শ্রেণিভিত্তিক ফলাফল ও বিশ্লেষণ",
+        icon: <SparklesIcon size={17} />,
+        action: () => navigate("/app/dashboard"),
       },
       {
         id: "roster",

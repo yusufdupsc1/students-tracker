@@ -151,6 +151,14 @@ describe("Layout - Smart Backup SLA Banner", () => {
       </MemoryRouter>,
     );
 
+    const sidebar = screen.getByRole("navigation", {
+      name: "প্রধান সাইডবার নেভিগেশন",
+    });
+    expect(sidebar).toHaveTextContent("দৈনন্দিন কার্যক্রম");
+    expect(sidebar).toHaveTextContent("শিক্ষার্থী ব্যবস্থাপনা");
+    expect(sidebar).toHaveTextContent("FLN ও বিশ্লেষণ");
+    expect(sidebar).toHaveTextContent("সিস্টেম ও ব্যাকআপ");
+
     const sidebarAttendanceLink = await screen.findByRole("link", {
       name: "দৈনিক উপস্থিতি",
     });
@@ -164,6 +172,9 @@ describe("Layout - Smart Backup SLA Banner", () => {
     fireEvent.click(screen.getByRole("button", { name: /আরও মেনু খুলুন/ }));
     const sheetDialog = await screen.findByRole("dialog");
     expect(sheetDialog).toBeInTheDocument();
+    expect(sheetDialog).toHaveTextContent("শিক্ষার্থী ও আইডি");
+    expect(sheetDialog).toHaveTextContent("FLN ও বিশ্লেষণ");
+    expect(sheetDialog).toHaveTextContent("সিস্টেম ও ব্যাকআপ");
     const sheetLinks = Array.from(sheetDialog.querySelectorAll("a"));
     expect(
       sheetLinks.some(

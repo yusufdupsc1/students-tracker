@@ -93,11 +93,13 @@ describe("getAppRouteTitle", () => {
     expect(getAppRouteTitle("/app/attendance")).toBe("দৈনিক উপস্থিতি");
     expect(getAppRouteTitle("/app/mtr")).toBe("FLN ও MTR ট্র্যাকিং");
     expect(getAppRouteTitle("/app/data-entry")).toBe("ডেটা এন্ট্রি ককপিট");
+    expect(getAppRouteTitle("/app/fln-entry")).toBe("FLN রুব্রিক এন্ট্রি");
     expect(getAppRouteTitle("/app/skill-gap")).toBe("স্কিল-গ্যাপ হিটম্যাপ");
     expect(getAppRouteTitle("/app/search")).toBe("শিক্ষার্থী অনুসন্ধান");
     expect(getAppRouteTitle("/app/import")).toBe("ইমপোর্ট ও ব্যাকআপ");
     expect(getAppRouteTitle("/app/settings")).toBe("সিস্টেম সেটিংস");
     expect(getAppRouteTitle("/app/qr-ids")).toBe("ডিজিটাল QR আইডি");
+    expect(getAppRouteTitle("/app/admin")).toBe("অ্যাডমিন ড্যাশবোর্ড");
     expect(getAppRouteTitle("/login")).toBe("লগইন");
     expect(getAppRouteTitle("/signup")).toBe("সাইন আপ");
     expect(getAppRouteTitle("/")).toBe("হোম");

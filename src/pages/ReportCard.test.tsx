@@ -237,7 +237,7 @@ describe("ReportCard page", () => {
       phase: "baseline",
       subject: "bangla",
       scores: {
-        bn_1: 8,
+        bn_1: 24,
         bn_2: 7,
       },
       updatedAt: new Date().toISOString(),
@@ -255,7 +255,7 @@ describe("ReportCard page", () => {
       ).toBeInTheDocument(),
     );
     await waitFor(() => {
-      expect(screen.getByText("8 (80%)")).toBeInTheDocument();
+      expect(screen.getByText("24 (80%)")).toBeInTheDocument();
       expect(screen.getByText("7 (70%)")).toBeInTheDocument();
     });
   });

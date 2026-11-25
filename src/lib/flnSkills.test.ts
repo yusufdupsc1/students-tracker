@@ -64,4 +64,11 @@ describe("flnSkills", () => {
     expect(CLASS_NAMES_FLN[4]).toBe("চতুর্থ");
     expect(CLASS_NAMES_FLN[5]).toBe("পঞ্চম");
   });
+
+  it("uses updated Bangla rubric scores and labels for bn_1, bn_8, and bn_10", () => {
+    const byKey = new Map(FLN_SKILLS_BANGLA.map((s) => [s.key, s]));
+    expect(byKey.get("bn_1")?.maxScore).toBe(30);
+    expect(byKey.get("bn_8")?.label).toBe("শ্রুতি লেখন");
+    expect(byKey.get("bn_10")?.label).toBe("বাচনভঙ্গি ও বক্তৃতা");
+  });
 });

@@ -128,16 +128,16 @@ export function SkillGapHeatmapSection({
     >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-1.5">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-1.5 max-w-full">
             <SkillGapIcon size={13} />
-            <span>লাইভ FLN স্কিল-গ্যাপ হিটম্যাপ</span>
+            <span className="truncate">লাইভ FLN স্কিল-গ্যাপ হিটম্যাপ</span>
           </div>
-          <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-slate-100">
+          <h3 className="font-heading font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 leading-snug break-words">
             দক্ষতাভিত্তিক ঝুঁকি ও অর্জনের হিটম্যাপ ({SUBJECT_LABELS[subject]} •{" "}
             {PHASE_LABELS[phase]})
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
             উপরের FLN এন্ট্রি থেকে সরাসরি গণনাকৃত — কোন দক্ষতায় কত% শিক্ষার্থী{" "}
             {toBn(cutoff)}%-এর নিচে রয়েছে।
           </p>
@@ -242,7 +242,7 @@ export function SkillGapHeatmapSection({
 
       {/* Matrix Table */}
       <div
-        className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
+        className="overflow-x-auto pb-2 rounded-xl border border-slate-200 dark:border-slate-700"
         tabIndex={0}
         role="region"
         aria-label="FLN স্কিল-গ্যাপ হিটম্যাপ ম্যাট্রিক্স"
@@ -252,7 +252,7 @@ export function SkillGapHeatmapSection({
             <tr className="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
               <th
                 scope="col"
-                className="py-2.5 px-3 text-left font-bold min-w-[115px]"
+                className="py-2.5 px-3 text-left font-bold min-w-[110px] sm:min-w-[120px] align-middle"
               >
                 শ্রেণি
               </th>
@@ -260,25 +260,25 @@ export function SkillGapHeatmapSection({
                 <th
                   key={st.key}
                   scope="col"
-                  className="py-2.5 px-2 font-semibold min-w-[92px]"
+                  className="py-2.5 px-2 font-semibold min-w-[100px] sm:min-w-[112px] align-top"
                 >
-                  <div className="text-micro leading-snug">
+                  <div className="text-micro sm:text-xs leading-snug break-words">
                     {toBn(idx + 1)}. {st.label}
                   </div>
-                  <div className="text-micro font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  <div className="text-micro font-normal text-slate-500 dark:text-slate-400 mt-1 tabular-nums whitespace-nowrap">
                     পূর্ণমান: {toBn(st.maxScore)}
                   </div>
                 </th>
               ))}
               <th
                 scope="col"
-                className="py-2.5 px-3 font-bold bg-slate-100/90 dark:bg-slate-800 min-w-[96px]"
+                className="py-2.5 px-3 font-bold bg-slate-100/90 dark:bg-slate-800 min-w-[96px] align-middle leading-snug"
               >
                 গড় ঝুঁকি %
               </th>
               <th
                 scope="col"
-                className="py-2.5 px-3 font-bold bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 min-w-[96px]"
+                className="py-2.5 px-3 font-bold bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 min-w-[96px] align-middle whitespace-nowrap"
               >
                 উপস্থিতি
               </th>

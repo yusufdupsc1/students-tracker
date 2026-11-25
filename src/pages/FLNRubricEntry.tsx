@@ -856,7 +856,7 @@ export default function FLNRubricEntry() {
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto pb-2">
           <table
             className="w-full text-center border-collapse text-sm border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden"
             role="grid"
@@ -865,7 +865,7 @@ export default function FLNRubricEntry() {
             <thead className="bg-bd-green-800 text-white sticky top-0 z-10">
               <tr>
                 <th
-                  className="py-3 px-3 text-left font-semibold min-w-[120px]"
+                  className="py-3 px-3 text-left font-semibold min-w-[125px] align-middle"
                   scope="col"
                 >
                   শিক্ষার্থী (রোল)
@@ -873,16 +873,21 @@ export default function FLNRubricEntry() {
                 {subtasks.map((st) => (
                   <th
                     key={st.key}
-                    className="py-3 px-2 font-semibold min-w-[90px]"
+                    className="py-3 px-2 font-semibold min-w-[100px] sm:min-w-[108px] align-top"
                     scope="col"
                   >
-                    <div className="text-micro">{st.label}</div>
-                    <div className="text-micro opacity-80 mt-0.5">
-                      ↻{st.maxScore}
+                    <div className="text-micro sm:text-xs leading-snug break-words">
+                      {st.label}
+                    </div>
+                    <div className="text-micro opacity-85 mt-1 tabular-nums whitespace-nowrap">
+                      পূর্ণমান: {st.maxScore}
                     </div>
                   </th>
                 ))}
-                <th className="py-3 px-2 font-semibold" scope="col">
+                <th
+                  className="py-3 px-2.5 font-semibold min-w-[72px] align-middle"
+                  scope="col"
+                >
                   মোট
                 </th>
               </tr>

@@ -19,16 +19,16 @@ export interface FLNSkillDef {
 }
 
 export const FLN_SKILLS_BANGLA: FLNSkillDef[] = [
-  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 10 },
+  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 30 },
   { key: "bn_2", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
   { key: "bn_3", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
   { key: "bn_4", label: "মৌখিক সাবলীলতা (cwpm)", maxScore: 60 },
   { key: "bn_5", label: "পঠন-বোধগম্যতা", maxScore: 5 },
   { key: "bn_6", label: "শ্রবণ-বোধগম্যতা (0/1)", maxScore: 1 },
   { key: "bn_7", label: "শব্দভান্ডার", maxScore: 5 },
-  { key: "bn_8", label: "তুক লিখন (Copy Writing)", maxScore: 10 },
+  { key: "bn_8", label: "শ্রুতি লেখন", maxScore: 10 },
   { key: "bn_9", label: "বাক্য গঠন", maxScore: 5 },
-  { key: "bn_10", label: "কবিতা পাঠ", maxScore: 5 },
+  { key: "bn_10", label: "বাচনভঙ্গি ও বক্তৃতা", maxScore: 5 },
 ];
 
 export const FLN_SKILLS_MATH: FLNSkillDef[] = [

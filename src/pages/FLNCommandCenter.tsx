@@ -202,46 +202,48 @@ export default function FLNCommandCenter() {
   const bnTime = toBn(timeStr);
 
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="space-y-6 xl:space-y-8">
       {/* FLN Cockpit Hero Header */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <AppLogoMark size={32} />
-              <p className="font-heading font-semibold text-sm text-emerald-800 dark:text-emerald-300">
+      <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-7 shadow-sm overflow-hidden">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-2 min-w-0">
+              <AppLogoMark size={30} />
+              <p className="font-heading font-semibold text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 truncate">
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
               </p>
             </div>
             <h2
               lang="en"
-              className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1"
+              className="text-micro sm:text-xs font-heading font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1 leading-relaxed break-words"
             >
               FLN COCKPIT • FOUNDATIONAL LITERACY &amp; NUMERACY
             </h2>
-            <h1 className="text-2xl md:text-3xl font-heading font-extrabold text-slate-900 dark:text-slate-100">
+            <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-extrabold text-slate-900 dark:text-slate-100 leading-snug break-words">
               FLN ককপিট — মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
-              <span>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-medium">
                 শিক্ষাবর্ষ{" "}
                 {toBn(school?.academicYear || new Date().getFullYear())}
               </span>
-              <span>•</span>
+              <span aria-hidden="true" className="hidden lg:inline">
+                •
+              </span>
               <span>১০-দক্ষতা বেইজলাইন, মিডলাইন ও এন্ডলাইন মনিটরিং</span>
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-sm shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>FLN রুব্রিক লাইভ • লোকাল DB</span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="truncate">FLN রুব্রিক লাইভ • লোকাল DB</span>
             </div>
-            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
-              <span className="text-slate-600 dark:text-slate-200 text-xs mr-1 font-normal">
+            <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap select-none shadow-xs">
+              <span className="text-slate-600 dark:text-slate-300 text-xs font-normal">
                 সময়:
               </span>
-              <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center">
+              <span className="font-mono tabular-nums text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
                 {bnTime}
               </span>
             </div>
@@ -348,25 +350,25 @@ export default function FLNCommandCenter() {
       {/* Class-wise FLN Phase Progress Matrix */}
       <section
         aria-label="শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি"
-        className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
+        className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm space-y-4 overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-bd-green-800 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-bd-green-800 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50 shrink-0 mt-0.5">
               <SparklesIcon size={16} />
             </span>
-            <div>
-              <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h3 className="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-snug break-words">
                 শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি ({SUBJECT_LABELS[flnSubject]})
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-0.5 break-words">
                 বেইজলাইন, মিডলাইন ও এন্ডলাইন রুব্রিক এন্ট্রির সম্পূর্ণ অবস্থা
               </p>
             </div>
           </div>
           <Link
             to="/app/mtr"
-            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="w-full lg:w-auto inline-flex items-center justify-center text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 whitespace-nowrap"
           >
             MTR ও Progress ট্র্যাকিং →
           </Link>
@@ -378,18 +380,18 @@ export default function FLNCommandCenter() {
               key={row.id}
               type="button"
               onClick={() => setFlnClassId(row.id)}
-              className={`w-full text-left flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all ${
+              className={`w-full text-left flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 rounded-xl border px-3.5 sm:px-4 py-3 transition-all ${
                 flnClassId === row.id
                   ? "border-bd-green-500 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs"
                   : "border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/60"
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-lg bg-bd-green-800 text-white text-xs font-bold flex items-center justify-center">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-bd-green-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {toBn(row.id)}
                 </span>
-                <div>
-                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                     {row.name} শ্রেণি
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-400">
@@ -398,14 +400,14 @@ export default function FLNCommandCenter() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
-                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+              <div className="grid grid-cols-3 xl:inline-flex items-stretch gap-1.5 sm:gap-2 w-full xl:w-auto text-micro sm:text-xs font-semibold tabular-nums">
+                <span className="px-1.5 sm:px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-center leading-snug">
                   বেইজলাইন {toBn(row.baseline)}/{toBn(row.total)}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                <span className="px-1.5 sm:px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-center leading-snug">
                   মিডলাইন {toBn(row.midline)}/{toBn(row.total)}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                <span className="px-1.5 sm:px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-center leading-snug">
                   এন্ডলাইন {toBn(row.endline)}/{toBn(row.total)}
                 </span>
               </div>

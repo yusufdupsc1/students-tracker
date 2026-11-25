@@ -148,33 +148,34 @@ export default function SkillGapHeatmap() {
   return (
     <div className="skill-gap-print-page space-y-4 print:space-y-2">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 print:hidden">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-2">
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-            EGRA/EGMA ডায়াগনস্টিক ইঞ্জিন
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 print:hidden">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-2 max-w-full">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+            <span className="truncate">EGRA/EGMA ডায়াগনস্টিক ইঞ্জিন</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
-            স্কিল-গ্যাপ হিটম্যাপ (Skill-Gap Heatmap)
+          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug break-words">
+            স্কিল-গ্যাপ হিটম্যাপ{" "}
+            <span className="inline-block">(Skill-Gap Heatmap)</span>
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1 leading-relaxed">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1.5 leading-relaxed break-words">
             {school?.name || "বিদ্যালয়"} • প্রতিটি সাব-টাস্কে কত% শিক্ষার্থী ঝুঁকিপূর্ণ
             (at-risk) অঞ্চলে রয়েছে — সরাসরি রিমিডিয়াল ইন্টারভেনশন গাইড।
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             to="/app/fln"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap"
           >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
+            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
             <span>FLN ককপিটে যান</span>
           </Link>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap"
           >
-            <PrinterIcon className="w-4 h-4" />
+            <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>হিটম্যাপ প্রিন্ট করুন</span>
           </button>
         </div>
@@ -309,28 +310,30 @@ export default function SkillGapHeatmap() {
 
       {/* Main Heatmap Matrix Table */}
       <div className="glass-card border border-gray-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl print:rounded-lg overflow-hidden shadow-sm print:shadow-none">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto pb-2 print:pb-0">
           <table className="w-full text-center border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-gray-50/80 dark:bg-slate-800/80 border-b border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300">
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-micro">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-micro align-middle">
                   শ্রেণি
                 </th>
                 {matrix.skills.map((st) => (
                   <th
                     key={st.key}
-                    className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[100px] print:min-w-0 print:text-micro"
+                    className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[104px] sm:min-w-[114px] print:min-w-0 print:text-micro align-top"
                   >
-                    <div>{st.label}</div>
-                    <div className="text-micro text-gray-400 font-normal mt-0.5 tabular-nums">
+                    <div className="text-micro sm:text-xs leading-snug break-words">
+                      {st.label}
+                    </div>
+                    <div className="text-micro text-slate-500 dark:text-slate-400 font-normal mt-1 tabular-nums whitespace-nowrap">
                       পূর্ণমান: {toBn(st.maxScore)}
                     </div>
                   </th>
                 ))}
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 dark:text-slate-100 bg-gray-100/80 dark:bg-slate-800 min-w-[100px] print:min-w-0 print:text-micro">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 dark:text-slate-100 bg-gray-100/80 dark:bg-slate-800 min-w-[108px] print:min-w-0 print:text-micro align-middle leading-snug">
                   গড় ঝুঁকিপূর্ণ %
                 </th>
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/40 min-w-[95px] print:min-w-0 print:text-micro">
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/40 min-w-[96px] print:min-w-0 print:text-micro align-middle whitespace-nowrap">
                   উপস্থিতি
                 </th>
               </tr>

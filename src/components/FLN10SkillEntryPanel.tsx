@@ -494,7 +494,7 @@ export function FLN10SkillEntryPanel({
         </div>
 
         {/* Controls Bar: Class + Subject + Phase */}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
           {/* Class Selector */}
           <label className="inline-flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -506,7 +506,7 @@ export function FLN10SkillEntryPanel({
               onChange={(e) => {
                 if (e.target.value) onClassChange(Number(e.target.value));
               }}
-              className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+              className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -518,7 +518,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Subject Switcher */}
           <div
-            className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700"
+            className="grid grid-cols-3 sm:inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 w-full sm:w-auto gap-1"
             role="group"
             aria-label="FLN বিষয় নির্বাচন"
           >
@@ -527,7 +527,7 @@ export function FLN10SkillEntryPanel({
                 key={t.id}
                 type="button"
                 onClick={() => onSubjectChange(t.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   subject === t.id
                     ? "bg-bd-green-800 text-white shadow-xs"
                     : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
@@ -540,7 +540,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Phase Switcher */}
           <div
-            className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700"
+            className="grid grid-cols-3 sm:inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 w-full sm:w-auto gap-1"
             role="group"
             aria-label="FLN পর্যায় নির্বাচন"
           >
@@ -549,7 +549,7 @@ export function FLN10SkillEntryPanel({
                 key={p.id}
                 type="button"
                 onClick={() => onPhaseChange(p.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   phase === p.id
                     ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                     : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
@@ -573,7 +573,7 @@ export function FLN10SkillEntryPanel({
 
         {/* Selected 10 Skills Filter Chips */}
         <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
               নির্বাচিত ১০টি দক্ষতা ({toBn(activeSkills.length)}/১০ সক্রিয়):
             </span>
@@ -587,7 +587,7 @@ export function FLN10SkillEntryPanel({
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-2">
             {allSkills.map((sk, idx) => {
               const isSelected = activeSkills.some((a) => a.key === sk.key);
               return (
@@ -596,13 +596,24 @@ export function FLN10SkillEntryPanel({
                   type="button"
                   onClick={() => toggleSkillSelection(sk.key)}
                   aria-pressed={isSelected}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                  className={`w-full text-left px-2.5 py-2 rounded-lg text-xs border transition-all flex items-start justify-between gap-1.5 min-w-0 ${
                     isSelected
                       ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 font-semibold"
-                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium"
                   }`}
                 >
-                  {toBn(idx + 1)}. {sk.label} (/{toBn(sk.maxScore)})
+                  <span className="leading-snug break-words min-w-0">
+                    {toBn(idx + 1)}. {sk.label}
+                  </span>
+                  <span
+                    className={`shrink-0 text-micro font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                      isSelected
+                        ? "bg-emerald-100/80 dark:bg-emerald-900/70 text-emerald-900 dark:text-emerald-200"
+                        : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    /{toBn(sk.maxScore)}
+                  </span>
                 </button>
               );
             })}
@@ -646,7 +657,7 @@ export function FLN10SkillEntryPanel({
         </div>
       ) : (
         <div
-          className="overflow-x-auto max-h-[520px] overflow-y-auto"
+          className="overflow-x-auto max-h-[520px] overflow-y-auto pb-2"
           tabIndex={0}
           role="region"
           aria-label="FLN ১০টি দক্ষতা নম্বর এন্ট্রি টেবিল"
@@ -659,7 +670,7 @@ export function FLN10SkillEntryPanel({
               <tr>
                 <th
                   scope="col"
-                  className="py-2.5 px-3 text-left font-semibold min-w-[150px]"
+                  className="py-2.5 px-3 text-left font-semibold min-w-[140px] sm:min-w-[155px] align-middle"
                 >
                   শিক্ষার্থী (রোল)
                 </th>
@@ -667,25 +678,25 @@ export function FLN10SkillEntryPanel({
                   <th
                     key={st.key}
                     scope="col"
-                    className="py-2.5 px-1.5 font-semibold min-w-[84px]"
+                    className="py-2.5 px-2 font-semibold min-w-[96px] sm:min-w-[108px] align-top"
                   >
-                    <div className="text-micro leading-tight">
+                    <div className="text-micro sm:text-xs leading-snug break-words">
                       {toBn(idx + 1)}. {st.label}
                     </div>
-                    <div className="text-micro opacity-80 mt-0.5 tabular-nums">
+                    <div className="text-micro text-emerald-100/85 mt-1 font-normal tabular-nums whitespace-nowrap">
                       পূর্ণমান: {toBn(st.maxScore)}
                     </div>
                   </th>
                 ))}
                 <th
                   scope="col"
-                  className="py-2.5 px-2 font-semibold min-w-[72px]"
+                  className="py-2.5 px-2.5 font-semibold min-w-[74px] align-middle whitespace-nowrap"
                 >
                   মোট
                 </th>
                 <th
                   scope="col"
-                  className="py-2.5 px-2 font-semibold min-w-[86px]"
+                  className="py-2.5 px-2.5 font-semibold min-w-[86px] align-middle whitespace-nowrap"
                 >
                   কার্ড
                 </th>

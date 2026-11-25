@@ -127,6 +127,16 @@ describe("DailyAttendance page", () => {
       name: "রিয়া উপস্থিতি",
     });
 
+    expect(
+      within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }),
+    ).toBeInTheDocument();
+    expect(
+      within(meghnaGroup).getByRole("button", { name: "অনুপস্থিত" }),
+    ).toBeInTheDocument();
+    expect(
+      within(meghnaGroup).getByRole("button", { name: "ছুটি" }),
+    ).toBeInTheDocument();
+
     fireEvent.click(
       within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }),
     );

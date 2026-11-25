@@ -25,18 +25,17 @@ const STATUS_OPTIONS: {
   {
     value: "present",
     label: "উপস্থিত",
-    activeClass:
-      "bg-bd-green-700 text-white border-bd-green-700 font-bold shadow-xs",
+    activeClass: "bg-bd-green-700 text-white font-bold shadow-xs",
   },
   {
     value: "absent",
     label: "অনুপস্থিত",
-    activeClass: "bg-rose-600 text-white border-rose-600 font-bold shadow-xs",
+    activeClass: "bg-rose-600 text-white font-bold shadow-xs",
   },
   {
     value: "leave",
     label: "ছুটি",
-    activeClass: "bg-amber-600 text-white border-amber-600 font-bold shadow-xs",
+    activeClass: "bg-amber-600 text-white font-bold shadow-xs",
   },
 ];
 
@@ -284,7 +283,7 @@ export function AttendanceWidget({
             return (
               <div
                 key={s.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -306,7 +305,7 @@ export function AttendanceWidget({
                 <div
                   role="group"
                   aria-label={`${s.name} উপস্থিতি`}
-                  className="inline-flex w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-800"
+                  className="grid grid-cols-3 w-full lg:w-72 lg:shrink-0 gap-1 p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
                 >
                   {STATUS_OPTIONS.map((opt) => {
                     const active = current === opt.value;
@@ -316,10 +315,10 @@ export function AttendanceWidget({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setStudentStatus(s.id, opt.value)}
-                        className={`flex-1 sm:flex-initial min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs transition-all ${
+                        className={`min-h-[38px] lg:min-h-[34px] px-2 py-1.5 rounded-md text-xs text-center whitespace-nowrap flex items-center justify-center transition-all ${
                           active
                             ? opt.activeClass
-                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium"
+                            : "text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700 font-semibold"
                         }`}
                       >
                         {opt.label}

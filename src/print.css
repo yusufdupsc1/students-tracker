@@ -184,28 +184,28 @@ svg {
 }
 
 /* Student Demographic Info Grid */
-.page-front .mt-2\.5.flex.flex-row {
+.page-front .rc-info-card {
   margin-top: 1.2mm !important;
   padding: 1.2mm 1.5mm !important;
   gap: 1.5mm !important;
   border-width: 1pt !important;
 }
 
-.page-front .grid.grid-cols-3 {
+.page-front .rc-info-grid {
   gap: 1.2mm !important;
 }
 
-.page-front .grid.grid-cols-3 > div {
+.page-front .rc-info-grid > div {
   padding: 0.8mm 1.4mm !important;
 }
 
-.page-front .grid.grid-cols-3 span {
+.page-front .rc-info-grid span {
   font-size: 7.5pt !important;
   font-weight: 700 !important;
   line-height: 1.12 !important;
 }
 
-.page-front .grid.grid-cols-3 b {
+.page-front .rc-info-grid b {
   font-size: 9pt !important;
   font-weight: 800 !important;
   line-height: 1.2 !important;
@@ -275,21 +275,21 @@ svg {
 }
 
 /* Summary Chips (6 columns) */
-.page-front .grid-cols-3.sm\:grid-cols-6 {
+.page-front .rc-summary-grid {
   margin-top: 1.3mm !important;
   gap: 1mm !important;
 }
 
-.page-front .grid-cols-3.sm\:grid-cols-6 > div {
+.page-front .rc-summary-grid > div {
   padding: 0.9mm 1mm !important;
 }
 
-.page-front .grid-cols-3.sm\:grid-cols-6 span {
+.page-front .rc-summary-grid span {
   font-size: 7.5pt !important;
   font-weight: 700 !important;
 }
 
-.page-front .grid-cols-3.sm\:grid-cols-6 b {
+.page-front .rc-summary-grid b {
   font-size: 9.2pt !important;
   font-weight: 800 !important;
 }
@@ -328,27 +328,27 @@ svg {
 }
 
 /* Co-Scholastic & Discipline */
-.page-front .mt-2\.5.grid.grid-cols-2 {
+.page-front .rc-coscholastic-grid {
   margin-top: 1.2mm !important;
   gap: 1.5mm !important;
 }
 
-.page-front .grid.grid-cols-2 > div {
+.page-front .rc-coscholastic-grid > div {
   padding: 0.9mm 1.2mm !important;
 }
 
-.page-front .grid.grid-cols-2 .font-heading {
+.page-front .rc-coscholastic-grid .font-heading {
   font-size: 8pt !important;
   font-weight: 800 !important;
 }
 
-.page-front .grid.grid-cols-2 .space-y-1 > div {
+.page-front .rc-coscholastic-grid .space-y-1 > div {
   font-size: 7.6pt !important;
   font-weight: 600 !important;
   line-height: 1.2 !important;
 }
 
-.page-front .grid.grid-cols-2 span.rounded {
+.page-front .rc-coscholastic-grid span.rounded {
   font-size: 7.2pt !important;
   font-weight: 700 !important;
   padding: 0.2mm 1mm !important;
@@ -362,11 +362,11 @@ svg {
   font-weight: 600 !important;
 }
 
-.page-front .grid.grid-cols-4.sm\:grid-cols-7 {
+.page-front .rc-scale-grid {
   gap: 0.8mm !important;
 }
 
-.page-front .grid.grid-cols-4.sm\:grid-cols-7 > div {
+.page-front .rc-scale-grid > div {
   padding: 0.45mm 0.6mm !important;
   font-size: 7.2pt !important;
   font-weight: 700 !important;
@@ -382,7 +382,7 @@ svg {
 }
 
 /* Signatures on Front Page */
-.page-front .mt-4.flex.justify-between {
+.page-front .rc-signatures {
   margin-top: 2.2mm !important;
   font-size: 8.2pt !important;
   font-weight: 700 !important;
@@ -497,7 +497,7 @@ svg {
 }
 
 /* Signatures on Back Page */
-.page-back .mt-5.flex.justify-between {
+.page-back .rc-signatures {
   margin-top: 2mm !important;
   font-size: 8.2pt !important;
   font-weight: 700 !important;

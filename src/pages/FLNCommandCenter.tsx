@@ -321,7 +321,7 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme */}
-      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-6 md:p-8 shadow-2xl shadow-emerald-950/50 text-white">
+      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
         <div className="flex flex-col items-center">
           {/* BD Flag Thematic Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
@@ -438,44 +438,44 @@ export default function FLNCommandCenter() {
           </div>
 
           {/* Stats Row — 5-stat Unified HUD (Styled for BD Flag Theme) */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 w-full max-w-4xl">
-            <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4 text-center hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-white">
+          <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
+            <div className="rounded-xl border border-white/15 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
                 {toBn(totalStudents)}
               </div>
-              <div className="text-xs font-medium text-emerald-100/80 mt-1">
+              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
                 মোট শিক্ষার্থী
               </div>
             </div>
-            <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-4 text-center hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-emerald-200">
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-200 tabular-nums">
                 {toBn(activeClasses.length)}
               </div>
-              <div className="text-xs font-medium text-emerald-100/80 mt-1">
+              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
                 সক্রিয় শ্রেণি
               </div>
             </div>
-            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-4 text-center hover:bg-emerald-500/35 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-emerald-100">
+            <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/35 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
                 {toBn(assessed.achieved)}
               </div>
-              <div className="text-xs font-medium text-emerald-100 mt-1">
+              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
                 অর্জিত (৮০%+)
               </div>
             </div>
-            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-4 text-center hover:bg-rose-500/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-rose-200">
+            <div className="rounded-xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-500/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-200 tabular-nums">
                 {toBn(assessed.atRisk)}
               </div>
-              <div className="text-xs font-medium text-rose-100 mt-1">
+              <div className="text-xs font-medium text-rose-100 mt-1 leading-snug">
                 ঝুঁকিপূর্ণ (&lt;৫০%)
               </div>
             </div>
-            <div className="rounded-2xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-4 text-center col-span-2 sm:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
-              <div className="text-2xl font-bold font-heading text-amber-200">
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-200 tabular-nums">
                 {toBn(assessed.pending)}
               </div>
-              <div className="text-xs font-medium text-amber-100 mt-1">
+              <div className="text-xs font-medium text-amber-100 mt-1 leading-snug">
                 মূল্যায়ন বাকি
               </div>
             </div>
@@ -603,7 +603,7 @@ export default function FLNCommandCenter() {
             tabIndex={0}
             role="region"
             aria-label="শিক্ষার্থী তালিকা কার্ড গ্রিড"
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"
+            className="grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6 gap-2.5 lg:gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"
           >
             {filteredStudents.slice(0, 24).map((s) => (
               <button

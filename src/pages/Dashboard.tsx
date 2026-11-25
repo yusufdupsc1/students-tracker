@@ -261,8 +261,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Header — institutional bento style */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+        <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold mb-2">
             <span>◆</span>
             <span lang="en">ULTIMATE SCHOOL RESULT COMMAND CENTER</span>
@@ -283,8 +283,8 @@ export default function Dashboard() {
             <span>১০০% অফলাইন IndexedDB</span>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex flex-wrap rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
             <button
               onClick={() => setActiveTab("matrix")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
@@ -316,8 +316,8 @@ export default function Dashboard() {
       </div>
 
       {/* KPI HUD Widgets */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-        <div className="rounded-2xl bg-gradient-to-br from-bd-green-900 via-bd-green-800 to-bd-green-900 p-4 sm:p-5 text-white shadow-soft">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 xl:gap-4">
+        <div className="rounded-xl bg-gradient-to-br from-bd-green-900 via-bd-green-800 to-bd-green-900 p-4 sm:p-5 text-white shadow-soft min-w-0">
           <p className="text-xs font-semibold text-bd-green-200">
             মোট শিক্ষার্থী
           </p>
@@ -605,12 +605,12 @@ export default function Dashboard() {
           )}
 
           {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {/* Top High Achievers Leaderboard */}
-            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 shadow-soft">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
-                <div className="flex items-center gap-2">
-                  <TrophyIcon size={16} className="text-amber-600" />
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <TrophyIcon size={16} className="text-amber-600 shrink-0" />
                   <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
                     শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)
                   </h3>
@@ -623,11 +623,11 @@ export default function Dashboard() {
                 {topAchievers.map((item, index) => (
                   <div
                     key={item.student.id}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/60 hover:bg-bd-green-50/30 dark:hover:bg-bd-green-950/30 transition-colors border border-gray-100 dark:border-slate-800"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/60 hover:bg-bd-green-50/30 dark:hover:bg-bd-green-950/30 transition-colors border border-gray-100 dark:border-slate-800"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                           index === 0
                             ? "bg-gold text-gray-900 shadow-sm"
                             : index === 1
@@ -639,8 +639,8 @@ export default function Dashboard() {
                       >
                         {index + 1}
                       </span>
-                      <div>
-                        <div className="font-semibold text-gray-900 dark:text-slate-100 text-xs sm:text-sm">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-gray-900 dark:text-slate-100 text-xs sm:text-sm truncate">
                           {item.student.name}
                         </div>
                         <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
@@ -648,7 +648,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                       <div className="font-bold text-bd-green-900 dark:text-emerald-300 text-xs sm:text-sm">
                         {item.avg.toFixed(2)}%
                       </div>
@@ -662,8 +662,8 @@ export default function Dashboard() {
             </section>
 
             {/* Subject Competency & Skill Gap Breakdown */}
-            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 shadow-soft">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-bd-green-700 dark:text-emerald-400 text-base">
                     ■

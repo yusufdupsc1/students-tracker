@@ -245,8 +245,8 @@ export function AttendanceTrendWidget({
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
               উপস্থিতির মানদণ্ড বিভাজন
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/50 p-2.5">
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/50 p-2.5 min-w-0">
                 <div className="text-lg font-heading font-bold text-emerald-800 dark:text-emerald-200 tabular-nums">
                   {toBn(summary.bands.regular)}
                 </div>
@@ -338,7 +338,7 @@ export function AttendanceTrendWidget({
                 className="rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 tabular-nums"
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <select
                 aria-label="উপস্থিতি আপডেট শিক্ষার্থী"
                 value={activeEditStudent?.id ?? ""}

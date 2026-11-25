@@ -391,8 +391,8 @@ function ReportCardView({
         </div>
 
         {/* Student Info Grid & Achievement Badge */}
-        <div className="mt-2.5 flex flex-row items-center justify-between gap-3 border-2 border-bd-green-200 rounded-xl p-2.5 bg-gradient-to-r from-bd-green-50/40 via-white to-amber-50/30">
-          <div className="grid grid-cols-3 gap-2 text-sm sm:text-base flex-1">
+        <div className="rc-info-card mt-2.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-2 border-bd-green-200 rounded-xl p-2.5 bg-gradient-to-r from-bd-green-50/40 via-white to-amber-50/30 print:flex-row print:items-center">
+          <div className="rc-info-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm sm:text-base flex-1 min-w-0 print:grid-cols-3">
             <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
               <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 শিক্ষার্থীর নাম
@@ -457,7 +457,7 @@ function ReportCardView({
               </b>
             </div>
           </div>
-          <div className="w-[180px] shrink-0 flex flex-col items-center justify-center p-2 text-center">
+          <div className="w-full lg:w-[180px] print:w-[180px] shrink-0 flex flex-col items-center justify-center p-2 pt-3 lg:pt-2 border-t lg:border-t-0 lg:border-l print:border-t-0 print:border-l border-bd-green-100 text-center">
             <span className="text-xs sm:text-sm text-slate-700 font-bold mb-1.5">
               অ্যাকাডেমিক সম্মাননা
             </span>
@@ -474,7 +474,7 @@ function ReportCardView({
                 ৩ প্রান্তিক ফলাফল অগ্রগতি ও ওজনযুক্ত সমন্বয় (Term-wise Weighting):
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5 text-center">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 text-center print:grid-cols-4">
               <div className="bg-white p-1.5 rounded border border-emerald-100">
                 <span className="text-slate-700 font-semibold block text-xs">
                   ১ম প্রান্তিক (৩৪%)
@@ -527,9 +527,9 @@ function ReportCardView({
             tabIndex={0}
             role="region"
             aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল"
-            className="print:block print:overflow-visible rounded-lg overflow-hidden border border-bd-green-300"
+            className="overflow-x-auto print:block print:overflow-visible rounded-lg border border-bd-green-300"
           >
-            <table className="w-full border-collapse text-sm sm:text-base leading-6">
+            <table className="w-full min-w-[540px] print:min-w-0 border-collapse text-sm sm:text-base leading-6">
               <thead>
                 <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
                   <th
@@ -624,7 +624,7 @@ function ReportCardView({
         </div>
 
         {/* Summary Chips */}
-        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-sm">
+        <div className="rc-summary-grid mt-3 grid grid-cols-2 lg:grid-cols-6 gap-2 text-center text-sm print:grid-cols-6">
           <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
             <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               মোট নম্বর
@@ -729,7 +729,7 @@ function ReportCardView({
                       }}
                     />
                   </div>
-                  <div className="mt-1 flex gap-4 text-xs font-semibold text-slate-700">
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-700">
                     <span>
                       বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}
                     </span>
@@ -748,7 +748,7 @@ function ReportCardView({
         </div>
 
         {/* Co-Scholastic & Discipline */}
-        <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:text-sm">
+        <div className="rc-coscholastic-grid mt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs sm:text-sm print:grid-cols-2">
           <div className="border border-bd-green-200 rounded-xl p-2 bg-white">
             <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs sm:text-sm">
               <StarIcon size={13} className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -817,7 +817,7 @@ function ReportCardView({
             <span>◆</span>
             <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
           </div>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-semibold">
+          <div className="rc-scale-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-1.5 text-center font-semibold print:grid-cols-7">
             <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">80-100%:</b> A+ (5.00)
             </div>
@@ -851,22 +851,22 @@ function ReportCardView({
         </div>
 
         {/* Signatures */}
-        <div className="mt-4 flex justify-between text-xs sm:text-sm text-slate-800 font-bold">
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
+        <div className="rc-signatures mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
+          <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             শ্রেণি শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center font-extrabold text-gray-900">
+          <div className="border-t-2 border-slate-500 pt-1 text-center font-extrabold text-gray-900 print:w-1/4">
             প্রধান শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
+          <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             অভিভাবকের স্বাক্ষর
           </div>
         </div>
@@ -1020,22 +1020,22 @@ function ReportCardView({
         </p>
 
         {/* Signatures on back page too */}
-        <div className="mt-5 flex justify-between text-xs sm:text-sm text-slate-800 font-bold">
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
+        <div className="rc-signatures mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
+          <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             শ্রেণি শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center font-extrabold text-gray-900">
+          <div className="border-t-2 border-slate-500 pt-1 text-center font-extrabold text-gray-900 print:w-1/4">
             প্রধান শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
+          <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             অভিভাবকের স্বাক্ষর
           </div>
         </div>
@@ -1369,7 +1369,7 @@ export default function ReportCard() {
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
             ফলাফল কার্ড (২-পৃষ্ঠা A4)
           </h1>
-          <div className="inline-flex rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
+          <div className="inline-flex flex-wrap rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
             <button
               onClick={() => setTerm("term1")}
               className={`px-3 py-1.5 rounded-lg transition-all ${term === "term1" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
@@ -1416,7 +1416,7 @@ export default function ReportCard() {
         <div className="flex flex-wrap gap-3 items-center justify-between pt-1">
           {!batch && (
             <select
-              className="glass-input max-w-xs"
+              className="glass-input w-full lg:w-auto lg:max-w-xs"
               value={selected?.id ?? ""}
               onChange={(e) => setStudentId(e.target.value)}
               aria-label="শিক্ষার্থী বাছুন"
@@ -1428,7 +1428,7 @@ export default function ReportCard() {
               ))}
             </select>
           )}
-          <div className="flex flex-wrap items-center gap-3 ml-auto">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:ml-auto">
             {!batch && selected && (
               <button
                 ref={waTriggerRef}

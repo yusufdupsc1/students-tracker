@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { computeAttendanceTrends } from "./attendanceAnalytics";
-import type { ClassConfig, Student } from "../types";
+import { getTodayIsoDate } from "./attendance";
+import type { AttendanceRecord, ClassConfig, Student } from "../types";
 
 const CLASSES: ClassConfig[] = [
   { id: 1, name: "প্রথম", subjects: [] },
@@ -101,5 +102,45 @@ describe("attendanceAnalytics", () => {
     const summary = computeAttendanceTrends(students, CLASSES);
     expect(summary.recordedCount).toBe(1);
     expect(summary.overallAvgPct).toBe(85);
+  });
+
+  it("derives live todaySummary and rates from daily AttendanceRecord logs", () => {
+    const today = getTodayIsoDate();
+    const students: Student[] = [
+      { id: "1_1", classId: 1, roll: 1, name: "S1", marks: {}, attendance: 50 },
+      { id: "1_2", classId: 1, roll: 2, name: "S2", marks: {}, attendance: 50 },
+    ];
+    const logs: AttendanceRecord[] = [
+      {
+        id: `1_1_${today}`,
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        date: today,
+        status: "present",
+        updatedAt: today,
+      },
+      {
+        id: `1_2_${today}`,
+        schoolId: "school",
+        studentId: "1_2",
+        classId: 1,
+        date: today,
+        status: "leave",
+        updatedAt: today,
+      },
+    ];
+
+    const summary = computeAttendanceTrends(students, CLASSES, logs);
+    expect(summary.overallAvgPct).toBe(50);
+    expect(summary.todaySummary).toEqual({
+      date: today,
+      present: 1,
+      absent: 0,
+      leave: 1,
+      recorded: 2,
+    });
+    expect(summary.classTrends[0]?.todayPresentCount).toBe(1);
+    expect(summary.classTrends[0]?.todayRecordedCount).toBe(2);
   });
 });

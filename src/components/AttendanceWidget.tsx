@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import {
+  computeStudentAttendanceRate,
   getTodayIsoDate,
   saveClassAttendance,
   summarizeAttendance,
@@ -9,7 +10,12 @@ import {
 import { toBn } from "../lib/numerals";
 import { useToast } from "./Toast";
 import { CalendarIcon, CheckIcon, ChevronDownIcon } from "./Icons";
-import type { AttendanceStatus, ClassConfig, Student } from "../types";
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  ClassConfig,
+  Student,
+} from "../types";
 
 const STATUS_OPTIONS: {
   value: AttendanceStatus;
@@ -72,6 +78,20 @@ export function AttendanceWidget({
     () => db.attendance.where("[classId+date]").equals([classId, date]).toArray(),
     [classId, date],
   );
+  const classAllRecords = useLiveQuery(
+    () => db.attendance.where("classId").equals(classId).toArray(),
+    [classId],
+  );
+
+  const recordsByStudent = useMemo(() => {
+    const map = new Map<string, AttendanceRecord[]>();
+    for (const r of classAllRecords ?? []) {
+      const arr = map.get(r.studentId);
+      if (arr) arr.push(r);
+      else map.set(r.studentId, [r]);
+    }
+    return map;
+  }, [classAllRecords]);
 
   useEffect(() => {
     const next: Record<string, AttendanceStatus | undefined> = {};
@@ -134,13 +154,46 @@ export function AttendanceWidget({
         </h3>
         <div
           aria-live="polite"
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold"
+          className="flex flex-wrap items-center gap-2"
         >
-          <span>
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold">
             আজ উপস্থিত {toBn(summary.present)} / মোট {toBn(summary.total)}
           </span>
+          {summary.absent > 0 && (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold">
+              অনুপস্থিত {toBn(summary.absent)}
+            </span>
+          )}
+          {summary.leave > 0 && (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-bold">
+              ছুটি {toBn(summary.leave)}
+            </span>
+          )}
         </div>
       </div>
+
+      {/* Quick Class Tabs */}
+      {classes.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {classes.map((c) => {
+            const clsCount = students.filter((s) => s.classId === c.id).length;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setClassId(c.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  classId === c.id
+                    ? "bg-bd-green-800 text-white shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                }`}
+              >
+                {c.name} ({toBn(clsCount)})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Controls: Class, Date, Bulk Present, Save */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
@@ -218,18 +271,30 @@ export function AttendanceWidget({
         <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[360px] overflow-y-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
           {classStudents.map((s) => {
             const current = draftStatuses[s.id];
+            const rate = computeStudentAttendanceRate(
+              s,
+              recordsByStudent.get(s.id),
+            );
             return (
               <div
                 key={s.id}
                 className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
-                <div className="min-w-0">
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-2">
+                <div className="min-w-0 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     রোল {toBn(s.roll)}
                   </span>
                   <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {s.name}
                   </span>
+                  {rate.pct != null && (
+                    <span className="text-micro font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+                      {toBn(rate.pct)}%
+                      {rate.totalDays > 0
+                        ? ` (${toBn(rate.presentDays)}/${toBn(rate.totalDays)} দিন)`
+                        : ""}
+                    </span>
+                  )}
                 </div>
 
                 <div

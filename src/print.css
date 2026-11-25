@@ -110,15 +110,16 @@ svg {
   max-width: 100% !important;
   height: 288mm !important;
   max-height: 288mm !important;
-  padding: 2.5mm 3.5mm !important;
+  padding: 2.8mm 3.8mm !important;
   margin: 0 !important;
+  border: 1.2pt solid #065f46 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  font-size: 8.5pt !important;
-  line-height: 1.3 !important;
-  font-weight: 500 !important;
-  color: #000000 !important;
+  font-size: 9.5pt !important;
+  line-height: 1.28 !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
   background: #ffffff !important;
   display: block !important;
   overflow: hidden !important;
@@ -134,14 +135,13 @@ svg {
   page-break-before: auto !important;
   break-after: page !important;
   page-break-after: always !important;
-  border-bottom: 0 !important;
 }
 
 /* Header section on Front Page */
-.page-front .text-center.relative.pb-2 {
-  padding-bottom: 1mm !important;
-  border-bottom-width: 2px !important;
-  border-color: #065f46 !important;
+.page-front .text-center.relative {
+  padding-bottom: 1.2mm !important;
+  border-bottom-width: 1.5pt !important;
+  border-color: #d97706 !important;
 }
 
 .page-front img {
@@ -150,39 +150,45 @@ svg {
   margin-bottom: 0.5mm !important;
 }
 
-.page-front .font-heading.font-bold.text-bd-green-900.tracking-tight,
+.page-front .font-heading.font-extrabold,
 .page-front .font-heading.font-bold.text-bd-green-900 {
-  font-size: 15pt !important;
+  font-size: 16.5pt !important;
+  font-weight: 800 !important;
   line-height: 1.15 !important;
-  margin-bottom: 0.5mm !important;
+  margin-bottom: 0.4mm !important;
 }
 
-.page-front .text-sm.sm\:text-base.font-medium {
-  font-size: 7.5pt !important;
-  line-height: 1.15 !important;
+.page-front .text-sm.sm\:text-base.font-semibold {
+  font-size: 8.5pt !important;
+  font-weight: 600 !important;
+  line-height: 1.18 !important;
 }
 
-.page-front .text-xs.sm\:text-sm.text-slate-600 {
-  font-size: 7.5pt !important;
-  line-height: 1.15 !important;
+.page-front .text-sm.text-slate-700.font-semibold {
+  font-size: 8.2pt !important;
+  font-weight: 600 !important;
+  line-height: 1.18 !important;
 }
 
 .page-front .rounded-full.bg-gradient-to-r {
-  font-size: 8pt !important;
-  padding: 0.4mm 2.5mm !important;
+  font-size: 8.5pt !important;
+  font-weight: 800 !important;
+  padding: 0.5mm 3mm !important;
   margin-top: 1mm !important;
 }
 
-.page-front .mt-1\.5.text-sm.font-semibold {
-  font-size: 8pt !important;
+.page-front .mt-2.text-sm {
+  font-size: 8.8pt !important;
+  font-weight: 700 !important;
   margin-top: 0.8mm !important;
 }
 
 /* Student Demographic Info Grid */
-.page-front .mt-2.flex.flex-row {
+.page-front .mt-2\.5.flex.flex-row {
   margin-top: 1.2mm !important;
-  padding: 1mm 1.5mm !important;
+  padding: 1.2mm 1.5mm !important;
   gap: 1.5mm !important;
+  border-width: 1pt !important;
 }
 
 .page-front .grid.grid-cols-3 {
@@ -190,153 +196,170 @@ svg {
 }
 
 .page-front .grid.grid-cols-3 > div {
-  padding: 0.8mm 1.2mm !important;
+  padding: 0.8mm 1.4mm !important;
 }
 
 .page-front .grid.grid-cols-3 span {
-  font-size: 7pt !important;
-  line-height: 1.1 !important;
+  font-size: 7.5pt !important;
+  font-weight: 700 !important;
+  line-height: 1.12 !important;
 }
 
 .page-front .grid.grid-cols-3 b {
-  font-size: 8.5pt !important;
+  font-size: 9pt !important;
+  font-weight: 800 !important;
   line-height: 1.2 !important;
 }
 
 .page-front .w-\[180px\],
 .page-front .w-160px {
-  width: 38mm !important;
-  min-width: 38mm !important;
+  width: 40mm !important;
+  min-width: 40mm !important;
   padding: 0.5mm !important;
 }
 
 .page-front .inline-flex.items-center.gap-1\.5 {
-  font-size: 7.5pt !important;
-  padding: 0.4mm 1.5mm !important;
+  font-size: 8pt !important;
+  font-weight: 700 !important;
+  padding: 0.5mm 1.8mm !important;
 }
 
 /* Annual 3-Term Comparison Bar (if present) */
 .page-front .bg-emerald-50\/60 {
   margin-top: 1.2mm !important;
   padding: 1mm !important;
-  font-size: 7.5pt !important;
+  font-size: 8pt !important;
+  font-weight: 700 !important;
 }
 
 /* Scholastic Results Table */
-.page-front .mt-2\.5 {
-  margin-top: 1.2mm !important;
+.page-front .mt-3 {
+  margin-top: 1.4mm !important;
 }
 
+.page-front .text-sm.sm\:text-base.font-heading.font-extrabold,
 .page-front .text-sm.font-heading.font-bold {
-  font-size: 8pt !important;
+  font-size: 8.8pt !important;
+  font-weight: 800 !important;
   margin-bottom: 0.8mm !important;
 }
 
 .page-front table {
   width: 100% !important;
   border-collapse: collapse !important;
-  font-size: 7.5pt !important;
+  font-size: 8.5pt !important;
   line-height: 1.2 !important;
   table-layout: fixed !important;
 }
 
 .page-front th,
 .page-front td {
-  padding: 0.7mm 1mm !important;
-  font-size: 7.5pt !important;
-  border: 0.5px solid #64748b !important;
+  padding: 0.85mm 1.1mm !important;
+  font-size: 8.4pt !important;
+  font-weight: 600 !important;
+  border: 0.5pt solid #64748b !important;
   vertical-align: middle !important;
 }
 
 .page-front th {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
-  font-weight: 700 !important;
+  background: #064e3b !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
 }
 
+.page-front td:first-child,
 .page-front td b,
 .page-front td span {
-  font-size: 7.5pt !important;
+  font-size: 8.4pt !important;
+  font-weight: 700 !important;
 }
 
 /* Summary Chips (6 columns) */
 .page-front .grid-cols-3.sm\:grid-cols-6 {
-  margin-top: 1.2mm !important;
+  margin-top: 1.3mm !important;
   gap: 1mm !important;
 }
 
 .page-front .grid-cols-3.sm\:grid-cols-6 > div {
-  padding: 0.8mm 1mm !important;
+  padding: 0.9mm 1mm !important;
 }
 
 .page-front .grid-cols-3.sm\:grid-cols-6 span {
-  font-size: 7pt !important;
+  font-size: 7.5pt !important;
+  font-weight: 700 !important;
 }
 
 .page-front .grid-cols-3.sm\:grid-cols-6 b {
-  font-size: 8.5pt !important;
+  font-size: 9.2pt !important;
+  font-weight: 800 !important;
 }
 
 /* FLN Progress Bars (3 phases) on Front Page */
 .page-front .mt-3.border.border-bd-green-200 {
-  margin-top: 1.2mm !important;
-  padding: 1mm 1.5mm !important;
+  margin-top: 1.3mm !important;
+  padding: 1.1mm 1.5mm !important;
 }
 
-.page-front .space-y-2\.5 {
+.page-front .space-y-2 {
   margin-top: 0.5mm !important;
 }
 
-.page-front .space-y-2\.5 > div {
+.page-front .space-y-2 > div {
   padding: 0.8mm 1.2mm !important;
-  margin-bottom: 0.8mm !important;
+  margin-bottom: 0.7mm !important;
 }
 
-.page-front .space-y-2\.5 span {
-  font-size: 7.5pt !important;
+.page-front .space-y-2 span {
+  font-size: 8pt !important;
+  font-weight: 700 !important;
 }
 
-.page-front .space-y-2\.5 .h-2\.5 {
-  height: 1.8mm !important;
+.page-front .space-y-2 .h-2\.5 {
+  height: 2mm !important;
   margin-top: 0.3mm !important;
   margin-bottom: 0.3mm !important;
 }
 
-.page-front .space-y-2\.5 .text-micro {
-  font-size: 6.8pt !important;
+.page-front .space-y-2 .text-xs {
+  font-size: 7.4pt !important;
+  font-weight: 600 !important;
   margin-top: 0.3mm !important;
-  gap: 2mm !important;
+  gap: 2.5mm !important;
 }
 
 /* Co-Scholastic & Discipline */
-.page-front .mt-2.grid.grid-cols-2 {
+.page-front .mt-2\.5.grid.grid-cols-2 {
   margin-top: 1.2mm !important;
   gap: 1.5mm !important;
 }
 
 .page-front .grid.grid-cols-2 > div {
-  padding: 0.8mm 1.2mm !important;
+  padding: 0.9mm 1.2mm !important;
 }
 
-.page-front .grid.grid-cols-2 .text-xs {
-  font-size: 7.5pt !important;
+.page-front .grid.grid-cols-2 .font-heading {
+  font-size: 8pt !important;
+  font-weight: 800 !important;
 }
 
-.page-front .grid.grid-cols-2 .space-y-0\.5 > div {
-  font-size: 7pt !important;
+.page-front .grid.grid-cols-2 .space-y-1 > div {
+  font-size: 7.6pt !important;
+  font-weight: 600 !important;
   line-height: 1.2 !important;
 }
 
 .page-front .grid.grid-cols-2 span.rounded {
-  font-size: 6.8pt !important;
+  font-size: 7.2pt !important;
+  font-weight: 700 !important;
   padding: 0.2mm 1mm !important;
 }
 
 /* Grading Scale Legend */
-.page-front .mt-2.border.border-gray-200 {
+.page-front .mt-2\.5.border.border-gray-200 {
   margin-top: 1.2mm !important;
   padding: 0.8mm 1.2mm !important;
-  font-size: 7pt !important;
+  font-size: 7.4pt !important;
+  font-weight: 600 !important;
 }
 
 .page-front .grid.grid-cols-4.sm\:grid-cols-7 {
@@ -344,31 +367,36 @@ svg {
 }
 
 .page-front .grid.grid-cols-4.sm\:grid-cols-7 > div {
-  padding: 0.4mm 0.6mm !important;
-  font-size: 6.8pt !important;
+  padding: 0.45mm 0.6mm !important;
+  font-size: 7.2pt !important;
+  font-weight: 700 !important;
 }
 
 /* Auto Remark */
-.page-front .mt-2\.5.text-xs.font-medium {
+.page-front .mt-2\.5.text-xs.sm\:text-sm {
   margin-top: 1.2mm !important;
   padding-top: 0.8mm !important;
-  font-size: 7.5pt !important;
+  font-size: 8.2pt !important;
+  font-weight: 700 !important;
   line-height: 1.2 !important;
 }
 
 /* Signatures on Front Page */
-.page-front .mt-3.flex.justify-between {
-  margin-top: 2mm !important;
-  font-size: 7.5pt !important;
+.page-front .mt-4.flex.justify-between {
+  margin-top: 2.2mm !important;
+  font-size: 8.2pt !important;
+  font-weight: 700 !important;
 }
 
-.page-front .border-t.border-slate-500 {
+.page-front .border-t-2.border-slate-500 {
   padding-top: 0.8mm !important;
-  font-size: 7.5pt !important;
+  font-size: 8.2pt !important;
+  font-weight: 700 !important;
 }
 
-.page-front .text-micro.font-normal.text-gray-500 {
-  font-size: 6.8pt !important;
+.page-front .border-t-2.border-slate-500 span {
+  font-size: 7.2pt !important;
+  font-weight: 600 !important;
   margin-top: 0.3mm !important;
 }
 
@@ -380,7 +408,6 @@ svg {
   page-break-before: page !important;
   break-after: page !important;
   page-break-after: always !important;
-  border-top: 0 !important;
 }
 
 /* Last card in batch does not produce trailing page break */
@@ -393,87 +420,98 @@ svg {
 /* Back page Header */
 .page-back .text-center.mb-3 {
   margin-bottom: 1.5mm !important;
+  padding-bottom: 1mm !important;
 }
 
+.page-back .text-xl.sm\:text-2xl.font-heading,
 .page-back .text-lg.font-heading.font-bold {
-  font-size: 12pt !important;
+  font-size: 13.5pt !important;
+  font-weight: 800 !important;
   line-height: 1.2 !important;
   color: #064e3b !important;
 }
 
+.page-back .text-sm.font-bold.text-slate-700,
 .page-back .text-xs.text-slate-700 {
-  font-size: 7.5pt !important;
-  margin-top: 0.3mm !important;
+  font-size: 8.6pt !important;
+  font-weight: 700 !important;
+  margin-top: 0.4mm !important;
 }
 
 /* 3 Subject blocks (Bangla, Math, English) */
 .page-back .mb-3.border.border-bd-green-200 {
-  margin-bottom: 1.2mm !important;
+  margin-bottom: 1.4mm !important;
   border-radius: 1mm !important;
-  border: 0.8px solid #cbd5e1 !important;
+  border: 0.8pt solid #94a3b8 !important;
   break-inside: avoid !important;
   page-break-inside: avoid !important;
 }
 
 .page-back .mb-3 > div:first-child {
-  padding: 0.6mm 1.5mm !important;
-  font-size: 8pt !important;
-  font-weight: 700 !important;
+  padding: 0.8mm 1.5mm !important;
+  font-size: 8.8pt !important;
+  font-weight: 800 !important;
 }
 
 .page-back table {
   width: 100% !important;
   border-collapse: collapse !important;
-  font-size: 7pt !important;
-  line-height: 1.15 !important;
+  font-size: 7.8pt !important;
+  line-height: 1.2 !important;
   table-layout: fixed !important;
 }
 
 .page-back th,
 .page-back td {
-  padding: 0.5mm 0.8mm !important;
-  font-size: 7pt !important;
-  border: 0.4px solid #cbd5e1 !important;
+  padding: 0.65mm 0.9mm !important;
+  font-size: 7.8pt !important;
+  font-weight: 600 !important;
+  border: 0.4pt solid #cbd5e1 !important;
   vertical-align: middle !important;
 }
 
 .page-back th {
   background: #f1f5f9 !important;
-  color: #1e293b !important;
-  font-weight: 700 !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
 }
 
 .page-back td.text-left {
-  font-size: 7pt !important;
-  font-weight: 500 !important;
-  color: #1f2937 !important;
+  font-size: 7.8pt !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
 }
 
 .page-back td span {
-  font-size: 7pt !important;
+  font-size: 7.8pt !important;
+  font-weight: 700 !important;
 }
 
 /* Legend note */
 .page-back p.mt-2\.5 {
-  margin-top: 1mm !important;
-  margin-bottom: 1mm !important;
-  font-size: 6.8pt !important;
-  color: #475569 !important;
+  margin-top: 1.2mm !important;
+  margin-bottom: 1.2mm !important;
+  font-size: 7.6pt !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
 }
 
 /* Signatures on Back Page */
 .page-back .mt-5.flex.justify-between {
-  margin-top: 1.8mm !important;
-  font-size: 7.5pt !important;
+  margin-top: 2mm !important;
+  font-size: 8.2pt !important;
+  font-weight: 700 !important;
 }
 
-.page-back .border-t.border-slate-500 {
+.page-back .border-t-2.border-slate-500 {
   padding-top: 0.8mm !important;
-  font-size: 7.5pt !important;
+  font-size: 8.2pt !important;
+  font-weight: 700 !important;
 }
 
-.page-back .text-micro.font-normal.text-gray-500 {
-  font-size: 6.8pt !important;
+.page-back .border-t-2.border-slate-500 span {
+  font-size: 7.2pt !important;
+  font-weight: 600 !important;
   margin-top: 0.3mm !important;
 }
 

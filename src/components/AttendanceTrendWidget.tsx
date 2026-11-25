@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
 import { toBn } from "../lib/numerals";
-import type { ClassConfig, Student } from "../types";
+import type { AttendanceRecord, ClassConfig, Student } from "../types";
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -15,17 +16,25 @@ import {
 export interface AttendanceTrendWidgetProps {
   students: Student[];
   classes: ClassConfig[];
+  attendanceRecords?: AttendanceRecord[];
   allowQuickUpdate?: boolean;
 }
 
 export function AttendanceTrendWidget({
   students,
   classes,
+  attendanceRecords: attendanceProp,
   allowQuickUpdate = true,
 }: AttendanceTrendWidgetProps) {
+  const liveAttendance = useLiveQuery(
+    () => (attendanceProp ? Promise.resolve(attendanceProp) : db.attendance.toArray()),
+    [attendanceProp],
+  );
+  const attendanceRecords = attendanceProp ?? liveAttendance;
+
   const summary = useMemo(
-    () => computeAttendanceTrends(students, classes),
-    [students, classes],
+    () => computeAttendanceTrends(students, classes, attendanceRecords),
+    [students, classes, attendanceRecords],
   );
 
   const [editClassId, setEditClassId] = useState<number>(
@@ -154,6 +163,17 @@ export function AttendanceTrendWidget({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {summary.todaySummary.recorded > 0 && (
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-200 inline-flex items-center gap-2 tabular-nums">
+              <span>
+                আজ উপস্থিত:{" "}
+                <b className="font-bold">
+                  {toBn(summary.todaySummary.present)}/
+                  {toBn(summary.todaySummary.recorded)} জন
+                </b>
+              </span>
+            </div>
+          )}
           <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 tabular-nums">
             <CalendarIcon
               size={14}

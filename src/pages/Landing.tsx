@@ -400,7 +400,7 @@ export default function Landing() {
       <footer className="border-t border-gray-100 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400">
           <p>
-            © {new Date().getFullYear()} Bgps — ওপেন সোর্স • MIT •
+            © {new Date().getFullYear()} BD-gps — ওপেন সোর্স • MIT •
             অফলাইন PWA
           </p>
           <div className="flex items-center gap-6">

@@ -10,13 +10,8 @@ import {
   lookupGpaAndGrade,
 } from "../lib/calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "../lib/flnSkills";
-import { parseLocalizedNumber } from "../lib/numerals";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { exportCsv, downloadCsv } from "../lib/importCsv";
-import {
-  clearBrowserCachePreservingData,
-  manualFactoryReset,
-} from "../lib/factoryReset";
 import { FLNMarkEntryModal } from "../components/FLNMarkEntryModal";
 import { AttendanceWidget } from "../components/AttendanceWidget";
 import DataEntryConsole from "./DataEntryConsole";
@@ -26,10 +21,7 @@ import { SkillGapHeatmapSection } from "../components/SkillGapHeatmapSection";
 import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
 import {
   FileTextIcon,
-  TrashIcon,
   CheckIcon,
-  SearchIcon,
-  ChevronDownIcon,
   AppLogoMark,
   DataEntryIcon,
 } from "../components/Icons";
@@ -55,9 +47,7 @@ export default function FLNCommandCenter() {
   const [selectedSkillKeys, setSelectedSkillKeys] = useState<string[]>(() =>
     getFLSkills("bangla").map((s) => s.key),
   );
-  const [surveyClass, setSurveyClass] = useState(1);
-  const [surveyRoll, setSurveyRoll] = useState("");
-  const [surveyError, setSurveyError] = useState("");
+  const [exportError, setExportError] = useState("");
   const [exportBusy, setExportBusy] = useState(false);
   const [entryModal, setEntryModal] = useState<{
     classId: number;
@@ -95,6 +85,13 @@ export default function FLNCommandCenter() {
       schoolId
         ? db.flnPhases.where("schoolId").equals(schoolId).toArray()
         : db.flnPhases.toArray(),
+    [schoolId],
+  );
+  const attendanceRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : db.attendance.toArray(),
     [schoolId],
   );
   const school = useLiveQuery(() => db.school.get("school"));
@@ -227,30 +224,6 @@ export default function FLNCommandCenter() {
     return actionFeed.reduce((sum, a) => sum + a.pending, 0);
   }, [actionFeed]);
 
-  const weakestSkills = useMemo(() => {
-    // Subject-wise average across the school — the lowest ones surface here.
-    if (!scale || scale.length === 0) return [];
-    const sums = new Map<string, { sum: number; n: number }>();
-    for (const s of students ?? []) {
-      const cc = classMap.get(s.classId);
-      if (!cc) continue;
-      for (const subj of cc.subjects) {
-        if (subj.fullMarks <= 0) continue;
-        const m = s.marks?.[subj.name];
-        if (m == null) continue;
-        const e = sums.get(subj.name) ?? { sum: 0, n: 0 };
-        e.sum += (m / subj.fullMarks) * 100;
-        e.n++;
-        sums.set(subj.name, e);
-      }
-    }
-    return [...sums.entries()]
-      .map(([name, e]) => ({ name, avg: e.n ? e.sum / e.n : 0, n: e.n }))
-      .filter((x) => x.n > 0)
-      .sort((a, b) => a.avg - b.avg)
-      .slice(0, 4);
-  }, [students, classMap, scale]);
-
   function openClassEntryModal(targetClassId: number) {
     const cls = classMap.get(targetClassId);
     const list = [...(studentListByClass.get(targetClassId) ?? [])].sort(
@@ -265,30 +238,10 @@ export default function FLNCommandCenter() {
       studentId: (firstPending ?? list[0])?.id,
     });
   }
-  function openSurveyProfile() {
-    setSurveyError("");
-    const parsedRoll = parseLocalizedNumber(surveyRoll);
-    const roll = parsedRoll == null ? NaN : parsedRoll;
-    if (!Number.isInteger(roll) || roll < 1) {
-      setSurveyError("সঠিক রোল নম্বর দিন");
-      return;
-    }
-    const found = (students ?? []).find(
-      (s) => s.classId === surveyClass && s.roll === roll,
-    );
-    if (!found) {
-      setSurveyError(
-        `ক্লাস ${CLASS_NAMES[surveyClass] ?? surveyClass}-এ রোল ${roll} পাওয়া যায়নি`,
-      );
-      return;
-    }
-    navigate(
-      `/app/report-card?classId=${found.classId}&studentId=${encodeURIComponent(found.id)}`,
-    );
-  }
 
   async function handleExport() {
     setExportBusy(true);
+    setExportError("");
     try {
       const csv = await exportCsv();
       downloadCsv(
@@ -296,24 +249,11 @@ export default function FLNCommandCenter() {
         `fln-action-brief-${new Date().toISOString().slice(0, 10)}.csv`,
       );
     } catch {
-      setSurveyError("এক্সপোর্ট করার মতো কোনো শিক্ষার্থী নেই");
-      setTimeout(() => setSurveyError(""), 3000);
+      setExportError("এক্সপোর্ট করার মতো কোনো শিক্ষার্থী নেই");
+      setTimeout(() => setExportError(""), 3000);
     } finally {
       setExportBusy(false);
     }
-  }
-
-  async function handleClearCacheRefresh() {
-    await clearBrowserCachePreservingData();
-    window.location.reload();
-  }
-
-  async function handleReset() {
-    if (!window.confirm("সব তথ্য মুছে ফেলবেন? এই কাজটি ফিরিয়ে আনা যাবে না।"))
-      return;
-    const typed = window.prompt("নিশ্চিত করতে RESET লিখুন");
-    if (typed !== "RESET") return;
-    await manualFactoryReset();
   }
 
   const timeStr = time.toLocaleTimeString("bn-BD", {
@@ -335,9 +275,8 @@ export default function FLNCommandCenter() {
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Hero Header */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-50 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20 opacity-60" />
-        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <AppLogoMark size={32} />
@@ -349,10 +288,10 @@ export default function FLNCommandCenter() {
               lang="en"
               className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1"
             >
-              FLN COMMAND CENTER
+              FLN COCKPIT • FLN COMMAND CENTER
             </h2>
             <h1 className="text-2xl md:text-3xl font-heading font-extrabold text-slate-900 dark:text-slate-100">
-              মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
+              FLN ককপিট — মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
               <span>
@@ -382,16 +321,8 @@ export default function FLNCommandCenter() {
       </div>
 
       {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme */}
-      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-6 md:p-8 shadow-2xl shadow-emerald-950/50 relative overflow-hidden text-white">
-        {/* Animated Emerald Aura & Drift Layers */}
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none animate-bd-drift-1" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-teal-300/15 blur-3xl pointer-events-none animate-bd-drift-2" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(ellipse_at_center,rgba(4,120,87,0.25)_0%,transparent_70%)] pointer-events-none" />
-
-        {/* Subtle Decorative Grid Pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none opacity-40" />
-
-        <div className="relative z-10 flex flex-col items-center">
+      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-6 md:p-8 shadow-2xl shadow-emerald-950/50 text-white">
+        <div className="flex flex-col items-center">
           {/* BD Flag Thematic Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
             <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
@@ -400,8 +331,6 @@ export default function FLNCommandCenter() {
 
           {/* Bangladesh Flag Theme: Glowing Red Sun Circular Progress Gauge */}
           <div className="relative w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group">
-            {/* Ambient Red Sun Glow Behind Gauge */}
-            <div className="absolute inset-4 rounded-full bg-gradient-to-tr from-[#dc2626] to-[#f42a41] blur-2xl opacity-35 animate-bd-sun pointer-events-none" />
 
             <svg
               className="w-full h-full transform -rotate-90 relative z-10"
@@ -558,6 +487,7 @@ export default function FLNCommandCenter() {
       <AttendanceTrendWidget
         students={students ?? []}
         classes={activeClasses}
+        attendanceRecords={attendanceRecords ?? []}
         allowQuickUpdate
       />
 
@@ -580,88 +510,18 @@ export default function FLNCommandCenter() {
         schoolId={schoolId}
       />
 
-      {/* Live FLN 10-Skill Gap Heatmap (auto-updates from FLN entries above) */}
+      {/* Live FLN 10-Skill Gap Heatmap (auto-updates from FLN entries & attendance) */}
       <SkillGapHeatmapSection
         students={students ?? []}
         flnRecords={flnRecords ?? []}
         classes={activeClasses}
+        attendanceRecords={attendanceRecords ?? []}
         subject={flnSubject}
         onSubjectChange={handleFlnSubjectChange}
         phase={flnPhase}
         onPhaseChange={setFlnPhase}
         selectedSkillKeys={selectedSkillKeys}
       />
-
-      {/* Baseline Survey — opens real student profile */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm border border-emerald-100 dark:border-emerald-900/50">
-              <SearchIcon size={16} />
-            </span>
-            বেইজলাইন সার্ভে
-          </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
-            যেকোনো শ্রেণি · যেকোনো সময়
-          </span>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-3">
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              শ্রেণি নির্বাচন করুন
-            </span>
-            <div className="mt-1.5 relative">
-              <select
-                value={surveyClass}
-                onChange={(e) => setSurveyClass(Number(e.target.value))}
-                className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-4 py-3 pr-10 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
-              >
-                {(classes ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none">
-                <ChevronDownIcon className="w-4 h-4" />
-              </span>
-            </div>
-          </label>
-
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              রোল নম্বর
-            </span>
-            <input
-              value={surveyRoll}
-              onChange={(e) => setSurveyRoll(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") openSurveyProfile();
-              }}
-              inputMode="numeric"
-              placeholder="যেমন: ৭"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
-            />
-          </label>
-          <div className="flex items-end">
-            <button
-              onClick={openSurveyProfile}
-              className="w-full rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white font-semibold py-3 text-sm transition-colors shadow-sm"
-            >
-              শিক্ষার্থীর প্রোফাইল খুলুন →
-            </button>
-          </div>
-        </div>
-        {surveyError && (
-          <p
-            className="mt-3 text-sm text-rose-600 dark:text-rose-400 font-medium"
-            role="alert"
-          >
-            {surveyError}
-          </p>
-        )}
-      </div>
 
       {/* Filter Bar — working class filter */}
       <div
@@ -852,39 +712,6 @@ export default function FLNCommandCenter() {
         </div>
       </div>
 
-      {/* Skill-Gap Analysis */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
-        <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 mb-3">
-          স্কিল-গ্যাপ বিশ্লেষণ
-        </h3>
-        {weakestSkills.length === 0 ? (
-          <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-            তথ্য এন্ট্রি শুরু হলে এখানে সবচেয়ে দুর্বল বিষয় ও দক্ষতা মাত্রাগুলো দেখা যাবে।
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {weakestSkills.map((w) => (
-              <div key={w.name}>
-                <div className="flex items-center justify-between text-sm mb-1.5">
-                  <span className="text-slate-800 dark:text-slate-200 font-semibold">
-                    {w.name}
-                  </span>
-                  <span className="font-bold text-emerald-800 dark:text-emerald-200">
-                    {toBn(w.avg.toFixed(1))}%
-                  </span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all"
-                    style={{ width: `${Math.min(100, Math.max(0, w.avg))}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Attendance Widget */}
       <AttendanceWidget
         classes={activeClasses}
@@ -910,43 +737,28 @@ export default function FLNCommandCenter() {
         </div>
         <DataEntryConsole embedded />
       </section>
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <button
-          onClick={handleExport}
-          disabled={exportBusy}
-          className="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-50 text-slate-800 dark:text-slate-200 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
-        >
-          <FileTextIcon
-            size={16}
-            className="text-slate-600 dark:text-slate-400"
-          />
-          <span>
-            {exportBusy
-              ? "এক্সপোর্ট হচ্ছে…"
-              : "সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)"}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleClearCacheRefresh()}
-          className="rounded-xl border border-sky-200 dark:border-sky-800 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-900/20 text-sky-800 dark:text-sky-300 py-3 px-4 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
-        >
-          <span>ক্যাশ পরিষ্কার ও রিফ্রেশ</span>
-        </button>
-        <button
-          onClick={handleReset}
-          className="rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-900/20 text-rose-700 dark:text-rose-300 py-3 px-4 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
-        >
-          <TrashIcon size={16} className="text-rose-600 dark:text-rose-400" />
-          <span>ডেটা রিসেট</span>
-        </button>
-      </div>
 
-      {/* Footer Info */}
-      <p className="text-center text-xs text-slate-700 dark:text-slate-300 font-medium py-2">
-        ১০০% অফলাইন • স্থানীয় ব্রাউজার IndexedDB স্টোরেজ • ডেটা সুরক্ষিত
-      </p>
+      {/* Action Export */}
+      <button
+        onClick={handleExport}
+        disabled={exportBusy}
+        className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-50 text-slate-800 dark:text-slate-200 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
+      >
+        <FileTextIcon
+          size={16}
+          className="text-slate-600 dark:text-slate-400"
+        />
+        <span>
+          {exportBusy
+            ? "এক্সপোর্ট হচ্ছে…"
+            : "সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)"}
+        </span>
+      </button>
+      {exportError && (
+        <p className="text-sm text-rose-600 dark:text-rose-400 font-medium" role="alert">
+          {exportError}
+        </p>
+      )}
 
       {entryModal && (
         <FLNMarkEntryModal

@@ -24,7 +24,9 @@ import {
 } from "../lib/calculations";
 import { useAuth } from "../contexts/AuthContext";
 import { validateBdPhone } from "../lib/phone";
+import { computeStudentAttendanceRate } from "../lib/attendance";
 import type {
+  AttendanceRecord,
   Student,
   ClassConfig,
   GradingScaleRow,
@@ -211,6 +213,7 @@ function ReportCardView({
   rank,
   term = "term1",
   flnRecords,
+  attendanceRecords,
 }: {
   student: Student;
   classConfig: ClassConfig;
@@ -219,6 +222,7 @@ function ReportCardView({
   rank?: number;
   term?: "term1" | "term2" | "term3" | "annual";
   flnRecords: FLNPhaseRecord[];
+  attendanceRecords: AttendanceRecord[];
 }) {
   const active = getActiveSubjects(classConfig);
   const isAnnual = term === "annual";
@@ -271,10 +275,16 @@ function ReportCardView({
     null,
   )?.name;
 
+  const liveAttendance = useMemo(
+    () => computeStudentAttendanceRate(student, attendanceRecords),
+    [student, attendanceRecords],
+  );
+  const attendancePct = liveAttendance.pct;
+
   const autoRemark = generateAutoRemarks({
     gpa,
     grade,
-    attendance: student.attendance,
+    attendance: attendancePct ?? undefined,
     weakestSubject,
   });
 
@@ -321,37 +331,44 @@ function ReportCardView({
   };
 
   return (
-    <div className="report-card report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] border-2 border-bd-green-800 bg-white text-gray-900 print:border print:border-gray-800 print:shadow-none print:max-w-none">
+    <div className="report-card report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] rounded-2xl overflow-hidden border-2 border-bd-green-800 bg-white text-gray-900 shadow-xl print:border-0 print:rounded-none print:shadow-none print:max-w-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
-      <div className="report-page page-front p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
+      <div className="report-page page-front p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
+        <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
         {/* School Header: logo, name, EIIN, location, academic year */}
-        <div className="text-center relative pb-2 border-b-2 border-gold/40">
+        <div className="text-center relative pb-2.5 border-b-2 border-amber-400/60">
           {school.logoUrl && (
             <img
               src={school.logoUrl}
-              alt={`সchool crest: ${school.name}`}
-              className="mx-auto h-10 sm:h-12 w-auto object-contain mb-1 print:h-12 print:w-auto"
+              alt={`School crest: ${school.name}`}
+              className="mx-auto h-12 sm:h-14 w-auto object-contain mb-1.5 print:h-11 print:w-auto"
             />
           )}
-          <div className="text-xl sm:text-2xl lg:text-3xl font-heading font-bold text-bd-green-900">
+          <div className="text-2xl sm:text-3xl font-heading font-extrabold text-bd-green-950 tracking-tight">
             {school.name}
           </div>
-          <div className="text-sm sm:text-base font-medium mt-0.5">
+          <div className="text-sm sm:text-base font-semibold text-slate-700 mt-0.5">
             {school.village ? `গ্রাম: ${school.village}` : ""}
             {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ""}
             {school.upazila ? `, উপজেলা: ${school.upazila}` : ""}
             {school.district ? `, জেলা: ${school.district}` : ""}
           </div>
-          <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
-            EIIN: <b className="text-bd-green-900">{school.eiin || "১১০৫৪০"}</b>
+          <div className="text-sm text-slate-700 font-semibold mt-0.5 flex items-center justify-center gap-3 flex-wrap">
+            <span>
+              EIIN: <b className="text-bd-green-900 font-extrabold">{school.eiin || "১১০৫৪০"}</b>
+            </span>
+            <span>•</span>
+            <span>
+              শিক্ষাবর্ষ:{" "}
+              <b className="text-bd-green-900 font-extrabold">{school.academicYear || "২০২৬"}</b>
+            </span>
+            <span>•</span>
+            <span>
+              মেয়াদ:{" "}
+              <b className="text-bd-green-900 font-extrabold">{school.session || "২০২৬-২০২৭"}</b>
+            </span>
           </div>
-          <div className="text-xs sm:text-sm text-slate-600 mt-0.5">
-            শিক্ষাবর্ষ:{" "}
-            <b className="text-bd-green-900">{school.academicYear || "২০২৬"}</b>
-            &nbsp;•&nbsp; মেয়াদ:{" "}
-            <b className="text-bd-green-900">{school.session || "২০২৬-২০২৭"}</b>
-          </div>
-          <div lang="en" className="mt-1.5 inline-flex items-center gap-1.5 px-4 py-0.75 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm font-bold tracking-wider shadow-sm">
+          <div lang="en" className="mt-2 inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm sm:text-base font-extrabold tracking-wider shadow-sm border border-amber-400/40">
             <span>◆</span>
             <span>
               {isAnnual
@@ -360,74 +377,89 @@ function ReportCardView({
             </span>
             <span>◆</span>
           </div>
-          <div className="mt-1.5 text-sm font-semibold flex items-center justify-center gap-2.5 flex-wrap">
+          <div className="mt-2 text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 flex-wrap">
             <span
-              className={`px-2 py-0.5 rounded border font-bold text-xs ${isAnnual ? "bg-bd-green-900 text-gold border-gold/30" : "bg-bd-green-50 text-bd-green-900 border-bd-green-200"}`}
+              className={`px-3 py-0.5 rounded-lg border font-extrabold text-xs sm:text-sm ${isAnnual ? "bg-bd-green-900 text-gold border-amber-400/40" : "bg-bd-green-50 text-bd-green-950 border-bd-green-300"}`}
             >
               {examName}
             </span>
-            <span className="text-slate-600">•</span>
-            <span>
-              শ্রেণি: <b className="text-bd-green-900">{classConfig.name}</b>
+            <span className="text-slate-500">•</span>
+            <span className="text-slate-800">
+              শ্রেণি: <b className="text-bd-green-950 font-extrabold">{classConfig.name}</b>
             </span>
           </div>
         </div>
 
         {/* Student Info Grid & Achievement Badge */}
-        <div className="mt-2 flex flex-row items-center justify-between gap-3 border border-bd-green-200 rounded-lg p-2 bg-bd-green-50/25">
-          <div className="grid grid-cols-3 gap-2 text-sm flex-1">
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+        <div className="mt-2.5 flex flex-row items-center justify-between gap-3 border-2 border-bd-green-200 rounded-xl p-2.5 bg-gradient-to-r from-bd-green-50/40 via-white to-amber-50/30">
+          <div className="grid grid-cols-3 gap-2 text-sm sm:text-base flex-1">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 শিক্ষার্থীর নাম
               </span>
-              <b className="text-bd-green-950 text-sm font-semibold">
+              <b className="text-bd-green-950 text-sm sm:text-base font-extrabold">
                 {student.name}
               </b>
             </div>
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 রোল নম্বর
               </span>
-              <b className="text-bd-green-950 text-sm font-semibold">
+              <b className="text-bd-green-950 text-sm sm:text-base font-extrabold tabular-nums">
                 {student.roll}
               </b>
             </div>
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 মেধাক্রম (Rank)
               </span>
-              <b className="text-bd-green-950 text-sm font-semibold">
+              <b className="text-bd-green-950 text-sm sm:text-base font-extrabold tabular-nums">
                 {rank ?? "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 অভিভাবকের নাম
               </span>
-              <b className="text-gray-800 text-sm font-semibold">
+              <b className="text-gray-900 text-sm sm:text-base font-bold">
                 {student.guardian || "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 গ্রাম / ঠিকানা
               </span>
-              <b className="text-gray-800 text-sm font-semibold">
+              <b className="text-gray-900 text-sm sm:text-base font-bold">
                 {student.village || "—"}
               </b>
             </div>
-            <div className="bg-white/95 px-2.5 py-1 rounded border border-bd-green-100">
-              <span className="text-slate-700 font-semibold block text-sm">
+            <div className="bg-white px-3 py-1.5 rounded-lg border border-bd-green-100 shadow-2xs">
+              <span className="text-slate-600 font-bold block text-xs sm:text-sm">
                 উপস্থিতির হার
               </span>
-              <b className="text-bd-green-950 text-sm font-semibold">
-                {student.attendance != null ? `${student.attendance}%` : "—"}
+              <b
+                className={`text-sm sm:text-base font-extrabold tabular-nums ${
+                  attendancePct == null
+                    ? "text-bd-green-950"
+                    : attendancePct >= 90
+                      ? "text-emerald-700"
+                      : attendancePct >= 75
+                        ? "text-amber-700"
+                        : "text-rose-700"
+                }`}
+              >
+                {attendancePct != null ? `${attendancePct}%` : "—"}
+                {liveAttendance.totalDays > 0 && (
+                  <span className="text-xs font-semibold text-slate-600 ml-1">
+                    ({liveAttendance.presentDays}/{liveAttendance.totalDays} দিন)
+                  </span>
+                )}
               </b>
             </div>
           </div>
           <div className="w-[180px] shrink-0 flex flex-col items-center justify-center p-2 text-center">
-            <span className="text-sm text-slate-700 font-semibold mb-1">
-              অ্যাকাডেমিক সম্মাননা:
+            <span className="text-xs sm:text-sm text-slate-700 font-bold mb-1.5">
+              অ্যাকাডেমিক সম্মাননা
             </span>
             <AchievementBadge grade={grade} gpa={gpa} />
           </div>
@@ -486,8 +518,8 @@ function ReportCardView({
         )}
 
         {/* Scholastic Area Table */}
-        <div className="mt-2.5">
-          <div className="text-sm font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-1.5">
+        <div className="mt-3">
+          <div className="text-sm sm:text-base font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-1.5">
             <span className="text-bd-green-700">■</span>
             <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
           </div>
@@ -495,56 +527,56 @@ function ReportCardView({
             tabIndex={0}
             role="region"
             aria-label="শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন ফলাফল টেবিল"
-            className="print:block print:overflow-visible"
+            className="print:block print:overflow-visible rounded-lg overflow-hidden border border-bd-green-300"
           >
-            <table className="w-full border-collapse text-sm leading-5">
+            <table className="w-full border-collapse text-sm sm:text-base leading-6">
               <thead>
                 <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white">
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-3 py-1.5 text-left font-bold text-sm"
+                    className="border border-bd-green-700 px-3 py-2 text-left font-extrabold text-sm sm:text-base"
                   >
                     বিষয় (Subject)
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-16"
                   >
                     পূর্ণমান
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-16"
                   >
                     প্রাপ্ত
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-16"
                   >
                     %
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-16"
                   >
                     GPA
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-20"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-20"
                   >
                     গ্রেড
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-2 py-1.5 text-center font-bold text-sm w-16"
+                    className="border border-bd-green-700 px-2 py-2 text-center font-extrabold text-sm w-20"
                   >
                     স্ট্যাটাস
                   </th>
                   <th
                     scope="col"
-                    className="border border-bd-green-700 px-3 py-1.5 text-left font-bold text-sm"
+                    className="border border-bd-green-700 px-3 py-2 text-left font-extrabold text-sm"
                   >
                     মন্তব্য
                   </th>
@@ -554,34 +586,34 @@ function ReportCardView({
                 {rows.map((r) => (
                   <tr
                     key={r.name}
-                    className="hover:bg-bd-green-50/30 transition-colors duration-150"
+                    className="even:bg-bd-green-50/30 hover:bg-bd-green-50/50 transition-colors duration-150"
                   >
-                    <td className="border border-bd-green-200 px-3 py-1.5 font-bold text-gray-800 text-sm">
+                    <td className="border border-bd-green-200 px-3 py-1.5 font-extrabold text-gray-900 text-sm sm:text-base">
                       {r.name}
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-700 font-semibold text-sm">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-700 font-bold text-sm sm:text-base">
                       {r.full}
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-bd-green-900 text-sm">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-extrabold text-bd-green-950 text-sm sm:text-base">
                       {r.obtained}
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-800 font-semibold text-sm">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center text-slate-800 font-bold text-sm sm:text-base">
                       {r.pct}
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-gray-800 text-sm">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-extrabold text-gray-900 text-sm sm:text-base">
                       {r.gpa}
                     </td>
-                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-bold text-bd-green-900 text-sm">
+                    <td className="border border-bd-green-200 px-2 py-1.5 text-center font-extrabold text-bd-green-950 text-sm sm:text-base">
                       {r.grade}
                     </td>
                     <td className="border border-bd-green-200 px-2 py-1.5 text-center">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-sm font-bold border ${r.status === "Pass" ? "bg-bd-green-100 text-bd-green-800 border-bd-green-300" : r.status === "Fail" ? "bg-bd-red-100 text-bd-red-800 border-bd-red-300" : "bg-amber-100 text-amber-950 border-amber-300"}`}
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${r.status === "Pass" ? "bg-bd-green-100 text-bd-green-900 border-bd-green-300" : r.status === "Fail" ? "bg-bd-red-100 text-bd-red-800 border-bd-red-300" : "bg-amber-100 text-amber-950 border-amber-300"}`}
                       >
                         {r.status}
                       </span>
                     </td>
-                    <td className="border border-bd-green-200 px-3 py-1.5 text-slate-800 font-medium text-sm">
+                    <td className="border border-bd-green-200 px-3 py-1.5 text-slate-800 font-semibold text-sm">
                       {r.remark}
                     </td>
                   </tr>
@@ -592,70 +624,72 @@ function ReportCardView({
         </div>
 
         {/* Summary Chips */}
-        <div className="mt-2.5 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-sm">
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-sm">
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               মোট নম্বর
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">
+            <b className="text-bd-green-950 text-base font-extrabold">
               {total} / {totalFull}
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               গড় শতকরা
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">
+            <b className="text-bd-green-950 text-base font-extrabold">
               {avg.toFixed(2)}%
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               সামগ্রিক GPA
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">
+            <b className="text-bd-green-950 text-base font-extrabold">
               {gpa.toFixed(2)}
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">গ্রেড</span>
-            <b className="text-bd-green-900 text-sm font-bold">{grade}</b>
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
+              গ্রেড
+            </span>
+            <b className="text-bd-green-950 text-base font-extrabold">{grade}</b>
           </div>
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               ফলাফল
             </span>
             <b
-              className={`text-sm font-bold ${result === "Pass" ? "text-bd-green-800" : "text-bd-red-700"}`}
+              className={`text-base font-extrabold ${result === "Pass" ? "text-bd-green-800" : "text-bd-red-700"}`}
             >
               {result}
             </b>
           </div>
-          <div className="bg-bd-green-50/80 p-2 rounded-md border border-bd-green-200">
-            <span className="text-slate-700 font-bold block text-sm">
+          <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
+            <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               পদোন্নতি
             </span>
-            <b className="text-bd-green-900 text-sm font-bold">
+            <b className="text-bd-green-950 text-sm sm:text-base font-extrabold">
               {promotionLabel(result)}
             </b>
           </div>
         </div>
 
         {/* FLN Progress Bars - 3 Phases */}
-        <div className="mt-3 border border-bd-green-200 rounded-lg p-3 bg-bd-green-50/30">
-          <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1.5 mb-2.5 text-sm">
+        <div className="mt-3 border border-bd-green-200 rounded-xl p-3 bg-bd-green-50/30">
+          <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-2 text-sm sm:text-base">
             <SparklesIcon
-              size={12}
-              className="w-3 h-3 text-amber-600 shrink-0"
+              size={14}
+              className="w-3.5 h-3.5 text-amber-600 shrink-0"
             />
             <span>FLN অগ্রগতি সমাবেশ (৩ ফেজ)</span>
           </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {[
               {
                 phase: "baseline" as const,
                 label: "বেইজলাইন (১ম পর্যায়)",
-                color: "bg-blue-500",
+                color: "bg-blue-600",
               },
               {
                 phase: "midline" as const,
@@ -665,7 +699,7 @@ function ReportCardView({
               {
                 phase: "endline" as const,
                 label: "এন্ডলাইন (৩য় পর্যায়)",
-                color: "bg-emerald-500",
+                color: "bg-emerald-600",
               },
             ].map(({ phase, label, color }) => {
               const overall = overallPhaseAvg(phase);
@@ -675,14 +709,14 @@ function ReportCardView({
               return (
                 <div
                   key={phase}
-                  className="bg-white p-2 rounded border border-bd-green-100"
+                  className="bg-white p-2 rounded-lg border border-bd-green-100"
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-semibold text-slate-700 text-xs">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-bold text-slate-800 text-xs sm:text-sm">
                       {label}
                     </span>
                     <span
-                      className={`text-xs font-bold ${overall != null ? (overall >= 60 ? "text-emerald-700" : overall >= 40 ? "text-amber-700" : "text-rose-700") : "text-slate-600"}`}
+                      className={`text-xs sm:text-sm font-extrabold ${overall != null ? (overall >= 60 ? "text-emerald-700" : overall >= 40 ? "text-amber-700" : "text-rose-700") : "text-slate-600"}`}
                     >
                       {overall != null ? `${overall.toFixed(1)}%` : "ডেটা নেই"}
                     </span>
@@ -695,7 +729,7 @@ function ReportCardView({
                       }}
                     />
                   </div>
-                  <div className="mt-1 flex gap-4 text-micro text-slate-600">
+                  <div className="mt-1 flex gap-4 text-xs font-semibold text-slate-700">
                     <span>
                       বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}
                     </span>
@@ -714,57 +748,57 @@ function ReportCardView({
         </div>
 
         {/* Co-Scholastic & Discipline */}
-        <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-          <div className="border border-bd-green-200 rounded-lg p-1.5 bg-white">
-            <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs">
-              <StarIcon size={12} className="w-3 h-3 text-amber-600 shrink-0" />
+        <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:text-sm">
+          <div className="border border-bd-green-200 rounded-xl p-2 bg-white">
+            <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs sm:text-sm">
+              <StarIcon size={13} className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span>
             </div>
-            <div className="mt-1 space-y-0.5">
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+            <div className="mt-1.5 space-y-1">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>কর্ম ও জীবনমুখী শিক্ষা</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   সন্তোষজনক
                 </span>
               </div>
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>চারু ও কারুকলা</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   সন্তোষজনক
                 </span>
               </div>
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>শারীরিক ও স্বাস্থ্য শিক্ষা</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   সন্তোষজনক
                 </span>
               </div>
             </div>
           </div>
-          <div className="border border-bd-green-200 rounded-lg p-1.5 bg-white">
-            <div className="font-heading font-bold text-bd-green-900 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs">
+          <div className="border border-bd-green-200 rounded-xl p-2 bg-white">
+            <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs sm:text-sm">
               <CheckIcon
-                size={12}
-                className="w-3 h-3 text-bd-green-700 shrink-0"
+                size={13}
+                className="w-3.5 h-3.5 text-bd-green-700 shrink-0"
               />
               <span>DISCIPLINE & VALUES / শৃঙ্খলা ও মূল্যবোধ</span>
             </div>
-            <div className="mt-1 space-y-0.5">
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+            <div className="mt-1.5 space-y-1">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>নিয়মানুবর্তিতা</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   উত্তম
                 </span>
               </div>
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>আন্তরিকতা ও শিষ্টাচার</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   উত্তম
                 </span>
               </div>
-              <div className="flex justify-between items-center text-slate-800 text-xs">
+              <div className="flex justify-between items-center text-slate-800 text-xs sm:text-sm font-semibold">
                 <span>আচরণ ও মূল্যবোধ</span>
-                <span className="px-1.5 py-0 rounded bg-bd-green-50 text-bd-green-900 font-semibold border border-bd-green-200 text-xs">
+                <span className="px-2 py-0.5 rounded bg-bd-green-50 text-bd-green-900 font-bold border border-bd-green-200 text-xs">
                   চমৎকার
                 </span>
               </div>
@@ -777,75 +811,77 @@ function ReportCardView({
           tabIndex={0}
           role="region"
           aria-label="অফিসিয়াল গ্রেড স্কেল নির্দেশিকা"
-          className="mt-2 border border-gray-200 rounded-md p-1.5 bg-gray-50/70 text-xs text-slate-700"
+          className="mt-2.5 border border-gray-200 rounded-lg p-2 bg-gray-50/80 text-xs text-slate-800"
         >
-          <div className="font-bold text-slate-800 mb-0.5 flex items-center gap-1 text-xs">
+          <div className="font-extrabold text-slate-900 mb-1 flex items-center gap-1 text-xs sm:text-sm">
             <span>◆</span>
             <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
           </div>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-medium">
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-center font-semibold">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">80-100%:</b> A+ (5.00)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">70-79%:</b> A (4.00)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">60-69%:</b> A- (3.50)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">50-59%:</b> B (3.00)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">40-49%:</b> C (2.00)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">33-39%:</b> D (1.00)
             </div>
-            <div className="bg-white p-0.5 rounded border border-gray-200">
+            <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-red-700">0-32%:</b> F (0.00)
             </div>
           </div>
         </div>
 
         {/* Auto Remark */}
-        <div className="mt-2.5 text-xs font-medium border-t border-bd-green-100 pt-1 flex items-center justify-between">
+        <div className="mt-2.5 text-xs sm:text-sm font-semibold border-t border-bd-green-200 pt-1.5 flex items-center justify-between">
           <div>
             শিক্ষকের মূল্যায়ন ও পর্যবেক্ষণ:{" "}
-            <b className="text-bd-green-900">{autoRemark}</b>
+            <b className="text-bd-green-950 font-extrabold">{autoRemark}</b>
           </div>
         </div>
 
         {/* Signatures */}
-        <div className="mt-3 flex justify-between text-xs text-slate-700 font-medium">
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
+        <div className="mt-4 flex justify-between text-xs sm:text-sm text-slate-800 font-bold">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
             শ্রেণি শিক্ষক
             <br />
-            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
+            <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center font-extrabold text-gray-900">
             প্রধান শিক্ষক
             <br />
-            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
+            <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
             অভিভাবকের স্বাক্ষর
           </div>
         </div>
       </div>
 
       {/* ============ PAGE 2: BACK - FLN DETAILED ============ */}
-      <div className="report-page page-back p-3 sm:p-4 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
-        <div className="text-center mb-3">
-          <div className="text-lg font-heading font-bold text-bd-green-900">
+      <div className="report-page page-back p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
+        <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
+        <div className="text-center mb-3 pb-2 border-b-2 border-amber-400/50">
+          <div className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-950">
             FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন
           </div>
-          <div className="text-xs text-slate-700 mt-0.5">
+          <div className="text-sm font-bold text-slate-700 mt-0.5">
             {student.name} • রোল: {student.roll} • শ্রেণি: {classConfig.name}
+            {attendancePct != null ? ` • উপস্থিতি: ${attendancePct}%` : ""}
           </div>
         </div>
 
@@ -884,31 +920,31 @@ function ReportCardView({
           return (
             <div
               key={subject}
-              className="mb-3 border border-bd-green-200 rounded-lg bg-white overflow-hidden"
+              className="mb-3 border border-bd-green-200 rounded-xl bg-white overflow-hidden"
             >
               <div
-                className={`px-2.5 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-semibold text-xs flex items-center gap-1`}
+                className={`px-3 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-extrabold text-sm flex items-center gap-1.5`}
               >
-                <SparklesIcon size={10} />
-                <span>{subjectLabel} - ১০টি দক্ষতা</span>
+                <SparklesIcon size={12} />
+                <span>{subjectLabel} — ১০টি দক্ষতা</span>
               </div>
               <div className="overflow-x-auto print:block print:overflow-visible">
-                <table className="w-full text-center border-collapse text-micro">
+                <table className="w-full text-center border-collapse text-xs sm:text-sm">
                   <thead className="bg-bd-green-50 border-b border-bd-green-200">
                     <tr>
-                      <th className="px-1 py-1 text-left font-semibold text-slate-700">
+                      <th className="px-2 py-1 text-left font-extrabold text-slate-800">
                         দক্ষতা
                       </th>
-                      <th className="px-1 py-1 font-semibold text-slate-700">
+                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
                         পূর্ণমান
                       </th>
-                      <th className="px-1 py-1 font-semibold text-slate-700">
+                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
                         বেইজলাইন
                       </th>
-                      <th className="px-1 py-1 font-semibold text-slate-700">
+                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
                         মিডলাইন
                       </th>
-                      <th className="px-1 py-1 font-semibold text-slate-700">
+                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
                         এন্ডলাইন
                       </th>
                     </tr>
@@ -939,31 +975,31 @@ function ReportCardView({
                       return (
                         <tr
                           key={skill.key}
-                          className="hover:bg-gray-50 transition-colors"
+                          className="even:bg-slate-50/60 hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-1 py-1 text-left text-micro font-medium text-gray-800">
+                          <td className="px-2 py-1 text-left text-xs sm:text-sm font-bold text-gray-900">
                             {skill.label}
                           </td>
-                          <td className="px-1 py-1 text-micro text-slate-500">
+                          <td className="px-1.5 py-1 text-xs sm:text-sm font-semibold text-slate-700">
                             {skill.maxScore}
                           </td>
-                          <td className="px-1 py-1 text-micro">
+                          <td className="px-1.5 py-1 text-xs sm:text-sm">
                             <span
-                              className={`font-semibold ${bVal == null ? "text-slate-600" : isBRisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-bold ${bVal == null ? "text-slate-600" : isBRisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
                               {bVal == null ? "—" : `${bVal} (${bPct})`}
                             </span>
                           </td>
-                          <td className="px-1 py-1 text-micro">
+                          <td className="px-1.5 py-1 text-xs sm:text-sm">
                             <span
-                              className={`font-semibold ${mVal == null ? "text-slate-600" : isMRisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-bold ${mVal == null ? "text-slate-600" : isMRisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
                               {mVal == null ? "—" : `${mVal} (${mPct})`}
                             </span>
                           </td>
-                          <td className="px-1 py-1 text-micro">
+                          <td className="px-1.5 py-1 text-xs sm:text-sm">
                             <span
-                              className={`font-semibold ${eVal == null ? "text-slate-600" : isERisk ? "text-rose-700" : "text-bd-green-700"}`}
+                              className={`font-bold ${eVal == null ? "text-slate-600" : isERisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
                               {eVal == null ? "—" : `${eVal} (${ePct})`}
                             </span>
@@ -978,28 +1014,28 @@ function ReportCardView({
           );
         })}
 
-        <p className="mt-2.5 text-micro text-gray-500 text-center">
+        <p className="mt-2.5 text-xs font-semibold text-gray-700 text-center">
           লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত ত্রিবিধ নিরীক্ষা প্রয়োজন) • সবুজ →
           কাটঅফ উপরে
         </p>
 
         {/* Signatures on back page too */}
-        <div className="mt-5 flex justify-between text-xs text-slate-700 font-medium">
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
+        <div className="mt-5 flex justify-between text-xs sm:text-sm text-slate-800 font-bold">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
             শ্রেণি শিক্ষক
             <br />
-            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
+            <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.classTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center font-semibold text-gray-800">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center font-extrabold text-gray-900">
             প্রধান শিক্ষক
             <br />
-            <span className="text-micro font-normal text-gray-500 mt-0.5 block">
+            <span className="text-xs font-medium text-gray-600 mt-0.5 block">
               {school.headTeacherName || "________________"}
             </span>
           </div>
-          <div className="border-t border-slate-500 pt-1 w-1/4 text-center">
+          <div className="border-t-2 border-slate-500 pt-1 w-1/4 text-center">
             অভিভাবকের স্বাক্ষর
           </div>
         </div>
@@ -1134,6 +1170,13 @@ export default function ReportCard() {
       schoolId
         ? db.flnPhases.where("schoolId").equals(schoolId).toArray()
         : db.flnPhases.toArray(),
+    [schoolId],
+  );
+  const attendanceRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : db.attendance.toArray(),
     [schoolId],
   );
 
@@ -1706,6 +1749,7 @@ export default function ReportCard() {
           rank={ranks[student.id]}
           term={term}
           flnRecords={flnRecords ?? []}
+          attendanceRecords={attendanceRecords ?? []}
         />
       ))}
     </div>

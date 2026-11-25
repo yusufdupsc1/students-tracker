@@ -9,8 +9,16 @@ import {
   calculateResult,
   calculateMeritRank,
 } from "../lib/calculations";
+import { computeStudentAttendanceRate } from "../lib/attendance";
+import { toBn } from "../lib/numerals";
 import { useAuth } from "../contexts/AuthContext";
-import type { Student, ClassConfig, MTRRecord, MTRSkillStatus } from "../types";
+import type {
+  AttendanceRecord,
+  Student,
+  ClassConfig,
+  MTRRecord,
+  MTRSkillStatus,
+} from "../types";
 import { CLASS_NAMES } from "../lib/classes";
 import { CloseIcon, CheckIcon, SearchIcon } from "../components/Icons";
 
@@ -106,6 +114,21 @@ export default function StudentSearch() {
       ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
       : db.mtrRecords.toArray(),
   );
+  const attendanceAll = useLiveQuery(() =>
+    schoolId
+      ? db.attendance.where("schoolId").equals(schoolId).toArray()
+      : db.attendance.toArray(),
+  );
+
+  const attendanceByStudent = useMemo(() => {
+    const map = new Map<string, AttendanceRecord[]>();
+    for (const r of attendanceAll ?? []) {
+      const arr = map.get(r.studentId);
+      if (arr) arr.push(r);
+      else map.set(r.studentId, [r]);
+    }
+    return map;
+  }, [attendanceAll]);
 
   const classMap = useMemo(() => {
     const m = new Map<number, ClassConfig>();
@@ -420,11 +443,49 @@ export default function StudentSearch() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                  <div className="text-xs text-gray-500 dark:text-slate-400">
-                    উপস্থিতি:{" "}
-                    <b className="text-gray-900 dark:text-slate-100">{s.attendance ?? 100}%</b>
-                  </div>
+                <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  {(() => {
+                    const att = computeStudentAttendanceRate(
+                      s,
+                      attendanceByStudent.get(s.id),
+                    );
+                    const statusText =
+                      att.latestStatus === "present"
+                        ? "উপস্থিত"
+                        : att.latestStatus === "absent"
+                          ? "অনুপস্থিত"
+                          : att.latestStatus === "leave"
+                            ? "ছুটি"
+                            : null;
+                    return (
+                      <div className="text-xs text-gray-600 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
+                        <span>
+                          উপস্থিতি:{" "}
+                          <b className="text-gray-900 dark:text-slate-100 tabular-nums">
+                            {att.pct != null ? `${toBn(att.pct)}%` : "—"}
+                          </b>
+                        </span>
+                        {att.totalDays > 0 && (
+                          <span className="text-micro text-slate-500 dark:text-slate-400 tabular-nums">
+                            ({toBn(att.presentDays)}/{toBn(att.totalDays)} দিন)
+                          </span>
+                        )}
+                        {statusText && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-micro font-bold ${
+                              att.latestStatus === "present"
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                : att.latestStatus === "absent"
+                                  ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                            }`}
+                          >
+                            {statusText}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <Link
                     to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-all shadow-xs"

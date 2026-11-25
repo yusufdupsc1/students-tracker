@@ -1,4 +1,5 @@
-import type { ClassConfig, Student } from "../types";
+import type { AttendanceRecord, ClassConfig, Student } from "../types";
+import { computeStudentAttendanceRate, getTodayIsoDate } from "./attendance";
 
 export interface ClassAttendanceTrend {
   classId: number;
@@ -12,6 +13,8 @@ export interface ClassAttendanceTrend {
   deltaFromSchoolAvg: number | null;
   rank: number | null;
   isBest: boolean;
+  todayPresentCount?: number;
+  todayRecordedCount?: number;
 }
 
 export interface StudentAttendanceItem {
@@ -31,6 +34,13 @@ export interface AttendanceTrendSummary {
     regular: number;
     moderate: number;
     atRisk: number;
+  };
+  todaySummary: {
+    date: string;
+    present: number;
+    absent: number;
+    leave: number;
+    recorded: number;
   };
   classTrends: ClassAttendanceTrend[];
   bestTrendingClass: ClassAttendanceTrend | null;
@@ -52,8 +62,10 @@ const DEFAULT_CLASS_NAMES: Record<number, string> = {
 export function computeAttendanceTrends(
   students: Student[] | undefined,
   classes: ClassConfig[] | undefined,
+  attendanceRecords?: AttendanceRecord[],
 ): AttendanceTrendSummary {
   const list = students ?? [];
+  const today = getTodayIsoDate();
   const classNameMap = new Map<number, string>();
   for (const c of classes ?? []) {
     classNameMap.set(c.id, c.name);
@@ -64,25 +76,49 @@ export function computeAttendanceTrends(
   let regular = 0;
   let moderate = 0;
   let atRisk = 0;
+  let todayPresent = 0;
+  let todayAbsent = 0;
+  let todayLeave = 0;
+  let todayRecorded = 0;
 
   const byClass = new Map<number, Student[]>();
+  const studentPctMap = new Map<string, number>();
   const studentItems: StudentAttendanceItem[] = [];
+
+  const recordsByStudent = new Map<string, AttendanceRecord[]>();
+  for (const rec of attendanceRecords ?? []) {
+    const arr = recordsByStudent.get(rec.studentId);
+    if (arr) arr.push(rec);
+    else recordsByStudent.set(rec.studentId, [rec]);
+  }
+
+  const todayByStudent = new Map<string, AttendanceRecord>();
+  for (const rec of attendanceRecords ?? []) {
+    if (rec.date === today) {
+      todayByStudent.set(rec.studentId, rec);
+    }
+  }
 
   for (const s of list) {
     const arr = byClass.get(s.classId);
     if (arr) arr.push(s);
     else byClass.set(s.classId, [s]);
 
-    if (
-      s.attendance != null &&
-      Number.isFinite(s.attendance) &&
-      s.attendance >= 0 &&
-      s.attendance <= 100
-    ) {
-      overallSum += s.attendance;
+    const todayRec = todayByStudent.get(s.id);
+    if (todayRec) {
+      todayRecorded++;
+      if (todayRec.status === "present") todayPresent++;
+      else if (todayRec.status === "absent") todayAbsent++;
+      else if (todayRec.status === "leave") todayLeave++;
+    }
+
+    const rate = computeStudentAttendanceRate(s, recordsByStudent.get(s.id));
+    if (rate.pct != null) {
+      studentPctMap.set(s.id, rate.pct);
+      overallSum += rate.pct;
       recordedCount++;
-      if (s.attendance >= 90) regular++;
-      else if (s.attendance >= 75) moderate++;
+      if (rate.pct >= 90) regular++;
+      else if (rate.pct >= 75) moderate++;
       else atRisk++;
 
       studentItems.push({
@@ -94,7 +130,7 @@ export function computeAttendanceTrends(
           DEFAULT_CLASS_NAMES[s.classId] ??
           `ক্লাস ${s.classId}`,
         roll: s.roll,
-        attendance: s.attendance,
+        attendance: rate.pct,
       });
     }
   }
@@ -118,18 +154,21 @@ export function computeAttendanceTrends(
       let reg = 0;
       let mod = 0;
       let risk = 0;
+      let clsTodayPresent = 0;
+      let clsTodayRecorded = 0;
 
       for (const s of clsStudents) {
-        if (
-          s.attendance != null &&
-          Number.isFinite(s.attendance) &&
-          s.attendance >= 0 &&
-          s.attendance <= 100
-        ) {
-          sum += s.attendance;
+        const tRec = todayByStudent.get(s.id);
+        if (tRec) {
+          clsTodayRecorded++;
+          if (tRec.status === "present") clsTodayPresent++;
+        }
+        const pct = studentPctMap.get(s.id);
+        if (pct != null) {
+          sum += pct;
           rec++;
-          if (s.attendance >= 90) reg++;
-          else if (s.attendance >= 75) mod++;
+          if (pct >= 90) reg++;
+          else if (pct >= 75) mod++;
           else risk++;
         }
       }
@@ -153,6 +192,8 @@ export function computeAttendanceTrends(
         deltaFromSchoolAvg,
         rank: null,
         isBest: false,
+        todayPresentCount: clsTodayPresent,
+        todayRecordedCount: clsTodayRecorded,
       };
     })
     .filter((x): x is ClassAttendanceTrend => x !== null);
@@ -193,6 +234,13 @@ export function computeAttendanceTrends(
     recordedCount,
     overallAvgPct,
     bands: { regular, moderate, atRisk },
+    todaySummary: {
+      date: today,
+      present: todayPresent,
+      absent: todayAbsent,
+      leave: todayLeave,
+      recorded: todayRecorded,
+    },
     classTrends: rawTrends,
     bestTrendingClass,
     topStudents,

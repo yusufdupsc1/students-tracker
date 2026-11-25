@@ -13,6 +13,10 @@ import {
   SparklesIcon,
 } from "../components/Icons";
 import { computeSkillGapMatrix } from "../lib/flnAnalytics";
+import {
+  computeClassDailyAttendanceSummary,
+  getTodayIsoDate,
+} from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import {
   PHASE_LABELS,
@@ -86,6 +90,43 @@ export default function SkillGapHeatmap() {
         ? db.flnPhases.where("schoolId").equals(schoolId).toArray()
         : db.flnPhases.toArray(),
     [schoolId],
+  );
+  const attendanceRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : db.attendance.toArray(),
+    [schoolId],
+  );
+
+  const todayDate = getTodayIsoDate();
+  const classAttendanceById = useMemo(() => {
+    const map = new Map<
+      number,
+      ReturnType<typeof computeClassDailyAttendanceSummary>
+    >();
+    const list = students ?? [];
+    for (const cls of classes ?? []) {
+      map.set(
+        cls.id,
+        computeClassDailyAttendanceSummary(
+          list.filter((s) => s.classId === cls.id),
+          attendanceRecords,
+          todayDate,
+        ),
+      );
+    }
+    return map;
+  }, [classes, students, attendanceRecords, todayDate]);
+
+  const schoolAttendanceSummary = useMemo(
+    () =>
+      computeClassDailyAttendanceSummary(
+        students ?? [],
+        attendanceRecords,
+        todayDate,
+      ),
+    [students, attendanceRecords, todayDate],
   );
 
   const matrix = useMemo(
@@ -254,6 +295,16 @@ export default function SkillGapHeatmap() {
           <AlertCircleIcon className="w-4 h-4 text-rose-500" />
           <span>জরুরি রিমিডিয়াল প্রয়োজন (≥ ৫০% ঝুঁকি)</span>
         </div>
+        {schoolAttendanceSummary.cumulativePct != null && (
+          <div className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-bold tabular-nums">
+            <span>
+              সার্বিক উপস্থিতি: {toBn(schoolAttendanceSummary.cumulativePct)}%
+              {schoolAttendanceSummary.recorded > 0
+                ? ` • আজ ${toBn(schoolAttendanceSummary.present)}/${toBn(schoolAttendanceSummary.total)}`
+                : ""}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Main Heatmap Matrix Table */}
@@ -279,56 +330,76 @@ export default function SkillGapHeatmap() {
                 <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 dark:text-slate-100 bg-gray-100/80 dark:bg-slate-800 min-w-[100px] print:min-w-0 print:text-micro">
                   গড় ঝুঁকিপূর্ণ %
                 </th>
+                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/40 min-w-[95px] print:min-w-0 print:text-micro">
+                  উপস্থিতি
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-              {matrix.rows.map((row) => (
-                <tr
-                  key={row.classId}
-                  className="hover:bg-gray-50/40 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 dark:text-slate-100 print:text-caption">
-                    {row.className} শ্রেণি
-                    <div className="text-overline print:text-micro font-normal text-gray-400 tabular-nums">
-                      মূল্যায়ন: {toBn(row.evaluatedStudents)}/
-                      {toBn(row.totalStudents)} জন
-                    </div>
-                  </td>
-                  {matrix.skills.map((st) => {
-                    const taskStat = row.tasks[st.key];
-                    const pct = taskStat?.atRiskPct ?? null;
-                    return (
-                      <td key={st.key} className="p-2 print:p-0.5">
-                        <div
-                          className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md transition-all duration-200 ${getHeatColor(
-                            pct,
-                          )}`}
-                        >
-                          <div className="text-sm print:text-xs font-heading font-semibold tabular-nums">
-                            {pct != null ? `${toBn(pct)}%` : "—"}
+              {matrix.rows.map((row) => {
+                const clsAtt = classAttendanceById.get(row.classId);
+                return (
+                  <tr
+                    key={row.classId}
+                    className="hover:bg-gray-50/40 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 dark:text-slate-100 print:text-caption">
+                      {row.className} শ্রেণি
+                      <div className="text-overline print:text-micro font-normal text-gray-400 tabular-nums">
+                        মূল্যায়ন: {toBn(row.evaluatedStudents)}/
+                        {toBn(row.totalStudents)} জন
+                      </div>
+                    </td>
+                    {matrix.skills.map((st) => {
+                      const taskStat = row.tasks[st.key];
+                      const pct = taskStat?.atRiskPct ?? null;
+                      return (
+                        <td key={st.key} className="p-2 print:p-0.5">
+                          <div
+                            className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md transition-all duration-200 ${getHeatColor(
+                              pct,
+                            )}`}
+                          >
+                            <div className="text-sm print:text-xs font-heading font-semibold tabular-nums">
+                              {pct != null ? `${toBn(pct)}%` : "—"}
+                            </div>
+                            <div className="text-micro opacity-80 mt-0.5 tabular-nums">
+                              {taskStat && taskStat.evaluatedCount > 0
+                                ? `${toBn(taskStat.atRiskCount)}/${toBn(taskStat.evaluatedCount)} জন`
+                                : "অপেক্ষমান"}
+                            </div>
                           </div>
-                          <div className="text-micro opacity-80 mt-0.5 tabular-nums">
-                            {taskStat && taskStat.evaluatedCount > 0
-                              ? `${toBn(taskStat.atRiskCount)}/${toBn(taskStat.evaluatedCount)} জন`
-                              : "অপেক্ষমান"}
-                          </div>
+                        </td>
+                      );
+                    })}
+                    <td className="p-2 print:p-0.5 bg-gray-50/60 dark:bg-slate-800/40">
+                      <div
+                        className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md font-bold font-heading text-sm print:text-xs tabular-nums ${getHeatColor(
+                          row.avgRiskPct,
+                        )}`}
+                      >
+                        {row.avgRiskPct != null
+                          ? `${toBn(row.avgRiskPct)}%`
+                          : "—"}
+                      </div>
+                    </td>
+                    <td className="p-2 print:p-0.5 bg-emerald-50/40 dark:bg-emerald-950/20">
+                      <div className="py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md bg-white/90 dark:bg-slate-900/80 border border-emerald-200/70 dark:border-emerald-800/40 tabular-nums">
+                        <div className="text-sm print:text-xs font-heading font-bold text-emerald-800 dark:text-emerald-300">
+                          {clsAtt?.cumulativePct != null
+                            ? `${toBn(clsAtt.cumulativePct)}%`
+                            : "—"}
                         </div>
-                      </td>
-                    );
-                  })}
-                  <td className="p-2 print:p-0.5 bg-gray-50/60 dark:bg-slate-800/40">
-                    <div
-                      className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md font-bold font-heading text-sm print:text-xs tabular-nums ${getHeatColor(
-                        row.avgRiskPct,
-                      )}`}
-                    >
-                      {row.avgRiskPct != null
-                        ? `${toBn(row.avgRiskPct)}%`
-                        : "—"}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        <div className="text-micro text-slate-600 dark:text-slate-400">
+                          {clsAtt && clsAtt.recorded > 0
+                            ? `আজ ${toBn(clsAtt.present)}/${toBn(clsAtt.total)}`
+                            : "দৈনিক বাকি"}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
             <tfoot>
               <tr className="bg-gray-100/90 dark:bg-slate-800 border-t-2 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-slate-100 font-bold">
@@ -350,6 +421,11 @@ export default function SkillGapHeatmap() {
                 <td className="p-2 print:p-0.5 bg-gray-200/80 dark:bg-slate-700 text-center font-heading text-sm print:text-xs font-bold tabular-nums">
                   {matrix.overallRiskPct != null
                     ? `${toBn(matrix.overallRiskPct)}%`
+                    : "—"}
+                </td>
+                <td className="p-2 print:p-0.5 bg-emerald-100/80 dark:bg-emerald-950/50 text-center font-heading text-sm print:text-xs font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
+                  {schoolAttendanceSummary.cumulativePct != null
+                    ? `${toBn(schoolAttendanceSummary.cumulativePct)}%`
                     : "—"}
                 </td>
               </tr>

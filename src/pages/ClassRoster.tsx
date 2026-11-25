@@ -17,8 +17,15 @@ import {
 } from "../lib/calculations";
 import { useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import type { Student, ClassConfig, GradingScaleRow, TermKey } from "../types";
+import type {
+  AttendanceRecord,
+  Student,
+  ClassConfig,
+  GradingScaleRow,
+  TermKey,
+} from "../types";
 import { CLASS_NAMES } from "../lib/classes";
+import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { useToast } from "../components/Toast";
 import {
@@ -228,6 +235,20 @@ export default function ClassRoster() {
         ? DEFAULT_GRADING_SCALE
         : scaleRaw;
   const school = useLiveQuery(() => db.school.get("school"));
+  const classAttendanceRecords = useLiveQuery(
+    () => db.attendance.where("classId").equals(classId).toArray(),
+    [classId],
+  );
+
+  const attendanceByStudent = useMemo(() => {
+    const map = new Map<string, AttendanceRecord[]>();
+    for (const r of classAttendanceRecords ?? []) {
+      const arr = map.get(r.studentId);
+      if (arr) arr.push(r);
+      else map.set(r.studentId, [r]);
+    }
+    return map;
+  }, [classAttendanceRecords]);
 
   const active = useMemo<{ name: string; fullMarks: number }[]>(() => {
     const cfg = modal ? (modalClassConfig ?? classConfig) : classConfig;
@@ -1075,6 +1096,7 @@ export default function ClassRoster() {
                   <th className="px-3 py-2 text-left">রোল</th>
                   <th className="px-3 py-2 text-left">নাম</th>
                   <th className="px-3 py-2 text-center">মেধা</th>
+                  <th className="px-3 py-2 text-center">উপস্থিতি</th>
                   {active.map((s) => (
                     <th key={s.name} className="px-3 py-2 text-center">
                       {s.name}
@@ -1126,6 +1148,32 @@ export default function ClassRoster() {
                       <td className="px-3 py-2">{s.name}</td>
                       <td className="px-3 py-2 text-center">
                         {ranks[s.id] ?? "—"}
+                      </td>
+                      <td className="px-3 py-2 text-center text-xs font-semibold tabular-nums">
+                        {(() => {
+                          const att = computeStudentAttendanceRate(
+                            s,
+                            attendanceByStudent.get(s.id),
+                          );
+                          return att.pct != null ? (
+                            <span
+                              className={
+                                att.pct >= 90
+                                  ? "text-emerald-700 dark:text-emerald-300"
+                                  : att.pct >= 75
+                                    ? "text-amber-700 dark:text-amber-300"
+                                    : "text-rose-700 dark:text-rose-300"
+                              }
+                            >
+                              {att.pct}%
+                              {att.totalDays > 0
+                                ? ` (${att.presentDays}/${att.totalDays})`
+                                : ""}
+                            </span>
+                          ) : (
+                            "—"
+                          );
+                        })()}
                       </td>
                       {active.map((sub, colIndex) => {
                         const edit = studentEdits[sub.name];
@@ -1308,8 +1356,21 @@ export default function ClassRoster() {
                         রোল {s.roll} — {s.name}
                       </div>
                       <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
-                        মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
-                        {s.attendance != null ? s.attendance + "%" : "—"}
+                        {(() => {
+                          const att = computeStudentAttendanceRate(
+                            s,
+                            attendanceByStudent.get(s.id),
+                          );
+                          return (
+                            <>
+                              মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
+                              {att.pct != null ? `${att.pct}%` : "—"}
+                              {att.totalDays > 0
+                                ? ` (${att.presentDays}/${att.totalDays} দিন)`
+                                : ""}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                     <ResultBadge result={result} />

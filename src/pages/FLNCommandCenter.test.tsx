@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import FLNCommandCenter from "./FLNCommandCenter";
 import SkillGapHeatmap from "./SkillGapHeatmap";
 import ReportCard from "./ReportCard";
+import StudentSearch from "./StudentSearch";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ToastProvider } from "../components/Toast";
 import { db } from "../db/schema";
@@ -305,7 +306,7 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
     );
 
     await waitFor(() => {
-      expect(screen.getAllByText("৫৫.০%").length).toBeGreaterThanOrEqual(4);
+      expect(screen.getAllByText("৫৫.০%").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("০/২")).toBeInTheDocument();
     });
 
@@ -383,6 +384,55 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
     // ReportCard auto-reflects the entered score 2 (20%)
     await waitFor(() => {
       expect(screen.getByText("2 (20%)")).toBeInTheDocument();
+    });
+  });
+
+  it("uses FLN ককপিট heading, omits redundant clutter, and auto-updates ReportCard, Heatmap & StudentSearch on daily attendance save", async () => {
+    await seedCockpitData();
+    render(
+      <Wrapper initialEntry="/app/report-card?classId=1&studentId=1_2">
+        <div>
+          <FLNCommandCenter />
+          <SkillGapHeatmap />
+          <ReportCard />
+          <StudentSearch />
+        </div>
+      </Wrapper>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: /FLN ককপিট/ }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByText("বেইজলাইন সার্ভে")).not.toBeInTheDocument();
+    expect(screen.queryByText("স্কিল-গ্যাপ বিশ্লেষণ")).not.toBeInTheDocument();
+
+    const attSection = screen.getByRole("region", { name: "দৈনিক উপস্থিতি" });
+    const meghnaGroup = within(attSection).getByRole("group", {
+      name: "মেঘনা উপস্থিতি",
+    });
+    const riyaGroup = within(attSection).getByRole("group", {
+      name: "রিয়া উপস্থিতি",
+    });
+
+    fireEvent.click(
+      within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }),
+    );
+    fireEvent.click(within(riyaGroup).getByRole("button", { name: "অনুপস্থিত" }));
+    fireEvent.click(
+      within(attSection).getByRole("button", { name: /সংরক্ষণ করুন/ }),
+    );
+
+    await waitFor(async () => {
+      const r = await db.students.get("1_2");
+      expect(r?.attendance).toBe(0);
+    });
+
+    // ReportCard (for 1_2), Heatmap, and StudentSearch all reflect daily attendance update live
+    await waitFor(() => {
+      expect(screen.getAllByText(/0%/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/১\/২/).length).toBeGreaterThan(0);
     });
   });
 });

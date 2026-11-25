@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import Dexie from "dexie";
 import { AppDB, db } from "../db/schema";
 import {
+  computeClassDailyAttendanceSummary,
+  computeStudentAttendanceRate,
   getTodayIsoDate,
   makeAttendanceId,
   saveClassAttendance,
@@ -11,6 +13,7 @@ import {
 describe("attendance store & migration (T4, T5, T6)", () => {
   beforeEach(async () => {
     await db.attendance.clear();
+    await db.students.clear();
   });
 
   it("T4: saving twice for the same (classId, date, studentId) keeps 1 row with the latest status", async () => {
@@ -82,6 +85,64 @@ describe("attendance store & migration (T4, T5, T6)", () => {
       total: 4,
     });
     expect(getTodayIsoDate(new Date(2026, 10, 24))).toBe("2026-11-24");
+  });
+
+  it("syncs student.attendance and computes daily & cumulative rates across multiple days", async () => {
+    await db.students.bulkPut([
+      {
+        id: "1_1",
+        schoolId: "school",
+        classId: 1,
+        roll: 1,
+        name: "মেঘনা",
+        marks: {},
+      },
+      {
+        id: "1_2",
+        schoolId: "school",
+        classId: 1,
+        roll: 2,
+        name: "রিয়া",
+        marks: {},
+      },
+    ]);
+
+    await saveClassAttendance({
+      classId: 1,
+      date: "2026-11-24",
+      statuses: { "1_1": "present", "1_2": "absent" },
+    });
+    await saveClassAttendance({
+      classId: 1,
+      date: "2026-11-25",
+      statuses: { "1_1": "present", "1_2": "present" },
+    });
+
+    const s1 = await db.students.get("1_1");
+    const s2 = await db.students.get("1_2");
+    expect(s1?.attendance).toBe(100);
+    expect(s2?.attendance).toBe(50);
+
+    const allLogs = await db.attendance.toArray();
+    const s2Rate = computeStudentAttendanceRate(s2!, allLogs);
+    expect(s2Rate).toEqual({
+      pct: 50,
+      presentDays: 1,
+      absentDays: 1,
+      leaveDays: 0,
+      totalDays: 2,
+      latestStatus: "present",
+      latestDate: "2026-11-25",
+    });
+
+    const classSum = computeClassDailyAttendanceSummary(
+      [s1!, s2!],
+      allLogs,
+      "2026-11-25",
+    );
+    expect(classSum.present).toBe(2);
+    expect(classSum.todayPct).toBe(100);
+    expect(classSum.cumulativePct).toBe(75);
   });
 
   it("T6: Dexie v7 -> v8 migration preserves all existing v7 data intact and adds attendance", async () => {

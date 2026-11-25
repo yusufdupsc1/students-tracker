@@ -602,43 +602,43 @@ export default function FLNRubricEntry() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 no-print">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 no-print">
+        <div className="min-w-0">
           <Link
             to="/app/data-entry"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
           >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
+            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
             <span>এন্ট্রি ককপিটে ফিরে যান</span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
+          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2.5 leading-snug break-words">
             FLN রুব্রিক নম্বর এন্ট্রি
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 leading-relaxed break-words">
             {school?.name || "বিদ্যালয়"} • {subjectLabel} • {phaseLabel} • শ্রেণি{" "}
             {classId ?? ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto xl:shrink-0">
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all print:hidden"
+            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden"
           >
-            <PrinterIcon className="w-4 h-4" />
+            <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>প্রিন্ট করুন</span>
           </button>
           <Link
             to="/app/skill-gap"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all print:hidden"
+            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap print:hidden"
           >
-            <DataEntryIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
+            <DataEntryIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
             <span>স্কিল-গ্যাপ হিটম্যাপ দেখুন</span>
           </Link>
         </div>
       </div>
 
       {/* KPI */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
             <span>শ্রেণি</span>
@@ -675,7 +675,7 @@ export default function FLNRubricEntry() {
             {phaseLabel}
           </div>
         </div>
-        <div className="glass-card p-4 border border-blue-100 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/40 col-span-2 lg:col-span-1">
+        <div className="glass-card p-4 border border-blue-100 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/40">
           <div className="flex items-center justify-between text-xs font-semibold text-blue-800 dark:text-blue-300">
             <span>এন্ট্রি পূর্ণতা</span>
             <DataEntryIcon
@@ -701,26 +701,26 @@ export default function FLNRubricEntry() {
       </div>
 
       {/* Bulk Actions Toolbar */}
-      <div className="glass-card p-3 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
-        <div className="flex items-center gap-3 flex-wrap">
+      <div className="glass-card p-3 sm:p-3.5 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 no-print">
+        <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto">
           <button
             onClick={copyFromPreviousTerm}
             disabled={phase === "baseline" || !clsStudents.length}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
-            <CopyIcon size={14} />
+            <CopyIcon size={14} className="shrink-0" />
             <span>গত পর্যায় থেকে কপি</span>
           </button>
           <button
             onClick={fillAbsentAsBlank}
             disabled={!clsStudents.length}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
-            <XCircleIcon size={14} />
+            <XCircleIcon size={14} className="shrink-0" />
             <span>অনুপস্থিত = খালি</span>
           </button>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer transition-all">
-            <FilterIcon size={14} />
+          <label className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer transition-all whitespace-nowrap">
+            <FilterIcon size={14} className="shrink-0" />
             <input
               type="checkbox"
               checked={showIncompleteOnly}
@@ -730,18 +730,18 @@ export default function FLNRubricEntry() {
             <span>অসম্পূর্ণ শিক্ষার্থী</span>
           </label>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {lastSnapshotId && (
             <button
               onClick={handleUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all"
+              className="flex-1 sm:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all whitespace-nowrap"
             >
-              <UndoIcon size={14} />
+              <UndoIcon size={14} className="shrink-0" />
               <span>বাতিল করুন</span>
             </button>
           )}
           {anyDirty && (
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1 whitespace-nowrap">
               <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
             </span>
           )}
@@ -749,49 +749,55 @@ export default function FLNRubricEntry() {
       </div>
 
       {/* Controls */}
-      <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <div className="glass-card p-3.5 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-wrap items-stretch gap-3 no-print overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 flex-[2] basis-[310px] max-w-full 2xl:flex-initial min-w-0">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             বিষয়:
           </span>
-          {[
-            { id: "bangla", label: "বাংলা রুব্রিক" },
-            { id: "math", label: "গণিত রুব্রিক" },
-            { id: "english", label: "ইংরেজি রুব্রিক" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveSubject(tab.id as SubjectTab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeSubject === tab.id
-                  ? "bg-bd-green-800 text-white shadow-sm"
-                  : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-stretch gap-1.5 flex-1 min-w-0">
+            {[
+              { id: "bangla", label: "বাংলা রুব্রিক" },
+              { id: "math", label: "গণিত রুব্রিক" },
+              { id: "english", label: "ইংরেজি রুব্রিক" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSubject(tab.id as SubjectTab)}
+                className={`flex-1 min-w-fit px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all text-center whitespace-nowrap ${
+                  activeSubject === tab.id
+                    ? "bg-bd-green-800 text-white shadow-sm"
+                    : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[250px] max-w-full 2xl:flex-initial min-w-0">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             পর্যায়:
           </span>
-          {PHASES.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => setPhase(p.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                phase === p.id
-                  ? "bg-bd-green-800 text-white shadow-sm"
-                  : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-stretch gap-1.5 flex-1 min-w-0">
+            {PHASES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPhase(p.id)}
+                className={`flex-1 min-w-fit px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all text-center whitespace-nowrap ${
+                  phase === p.id
+                    ? "bg-bd-green-800 text-white shadow-sm"
+                    : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="flex items-center justify-between gap-2 flex-1 basis-[175px] max-w-full 2xl:flex-initial min-w-0">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             শ্রেণি:
           </span>
           <select
@@ -799,7 +805,7 @@ export default function FLNRubricEntry() {
             onChange={(e) =>
               setClassId(e.target.value ? Number(e.target.value) : null)
             }
-            className="glass-input px-3 py-2 rounded-xl text-sm font-medium border-bd-green-300 bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+            className="flex-1 min-w-0 px-3 py-1.5 min-h-[36px] rounded-lg text-xs sm:text-sm font-medium border border-bd-green-300 bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 focus:border-bd-green-600 focus:outline-none cursor-pointer"
             disabled={!classes || classes.length === 0}
           >
             <option value="">শ্রেণি বেছে নিন</option>
@@ -809,7 +815,7 @@ export default function FLNRubricEntry() {
               </option>
             ))}
           </select>
-        </div>
+        </label>
       </div>
 
       {/* Entry Grid */}
@@ -963,48 +969,50 @@ export default function FLNRubricEntry() {
                         : ""
                     }`}
                   >
-                    <td className="py-2 px-3 text-left font-medium text-gray-900 dark:text-slate-100 relative">
+                    <td className="py-2 px-3 text-left font-medium text-gray-900 dark:text-slate-100">
                       <div>{s.name}</div>
-                      <div className="text-overline text-gray-500 dark:text-slate-400">
-                        রোল {s.roll}
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                        <span className="text-overline text-gray-500 dark:text-slate-400 tabular-nums">
+                          রোল {s.roll}
+                        </span>
+                        {rowStatus.state !== "idle" && (
+                          <span
+                            className={`inline-flex items-center gap-1 text-micro font-medium ${
+                              rowStatus.state === "saving"
+                                ? "text-blue-600"
+                                : rowStatus.state === "saved"
+                                  ? "text-emerald-600"
+                                  : rowStatus.state === "dirty"
+                                    ? "text-amber-600"
+                                    : "text-rose-600"
+                            }`}
+                            aria-live="polite"
+                          >
+                            {rowStatus.state === "saving" && (
+                              <>
+                                <span className="animate-spin">⟳</span>
+                                সংরক্ষণ হচ্ছে…
+                              </>
+                            )}
+                            {rowStatus.state === "saved" && (
+                              <>
+                                <CheckCircleIcon size={10} />
+                                সংরক্ষিত
+                              </>
+                            )}
+                            {rowStatus.state === "dirty" && (
+                              <>
+                                <ClockIcon size={10} /> অপেক্ষমান
+                              </>
+                            )}
+                            {rowStatus.state === "error" && (
+                              <>
+                                <XCircleIcon size={10} /> ত্রুটি
+                              </>
+                            )}
+                          </span>
+                        )}
                       </div>
-                      {rowStatus.state !== "idle" && (
-                        <div
-                          className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-micro font-medium ${
-                            rowStatus.state === "saving"
-                              ? "text-blue-600"
-                              : rowStatus.state === "saved"
-                                ? "text-emerald-600"
-                                : rowStatus.state === "dirty"
-                                  ? "text-amber-600"
-                                  : "text-rose-600"
-                          }`}
-                          aria-live="polite"
-                        >
-                          {rowStatus.state === "saving" && (
-                            <>
-                              <span className="animate-spin">⟳</span>
-                              সংরক্ষণ হচ্ছে…
-                            </>
-                          )}
-                          {rowStatus.state === "saved" && (
-                            <>
-                              <CheckCircleIcon size={10} />
-                              সংরক্ষিত
-                            </>
-                          )}
-                          {rowStatus.state === "dirty" && (
-                            <>
-                              <ClockIcon size={10} /> অপেক্ষমান
-                            </>
-                          )}
-                          {rowStatus.state === "error" && (
-                            <>
-                              <XCircleIcon size={10} /> ত্রুটি
-                            </>
-                          )}
-                        </div>
-                      )}
                     </td>
                     {subtaskRows}
                     <td className="py-2 px-2 font-bold text-bd-green-800 dark:text-emerald-300 bg-gray-50 dark:bg-slate-800/60">
@@ -1020,20 +1028,20 @@ export default function FLNRubricEntry() {
 
       {/* Save Bar */}
       {classId != null && filteredStudents.length > 0 && (
-        <div className="no-print flex items-center justify-between gap-3 px-4 py-3 bg-bd-green-50 dark:bg-emerald-950/40 border border-bd-green-200 dark:border-emerald-800/50 rounded-xl">
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
+        <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3 bg-bd-green-50 dark:bg-emerald-950/40 border border-bd-green-200 dark:border-emerald-800/50 rounded-xl">
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-gray-600 dark:text-slate-300">
             <span>
               {enteredCount} / {totalExpected} নম্বর এন্ট্রি করা হয়েছে
             </span>
             {allEntered && (
-              <span className="text-emerald-700 dark:text-emerald-300 font-bold">
+              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
                 <CheckCircleIcon size={14} /> সব সম্পন্ন
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {saved && (
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap">
                 <CheckCircleIcon size={12} /> স্বয়ংক্রিয় সংরক্ষিত
               </span>
             )}
@@ -1041,14 +1049,14 @@ export default function FLNRubricEntry() {
               type="button"
               onClick={saveAllScores}
               disabled={saving || enteredCount === 0}
-              className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm font-bold transition-all ${
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || enteredCount === 0
                   ? "opacity-50 cursor-not-allowed bg-gray-200 dark:bg-slate-800 text-gray-500 dark:text-slate-400"
                   : "bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15"
               }`}
             >
-              <SaveIcon size={14} />
-              {saving ? "সংরক্ষণ হচ্ছে…" : "এখন সংরক্ষণ করুন"}
+              <SaveIcon size={14} className="shrink-0" />
+              <span>{saving ? "সংরক্ষণ হচ্ছে…" : "এখন সংরক্ষণ করুন"}</span>
             </button>
           </div>
         </div>

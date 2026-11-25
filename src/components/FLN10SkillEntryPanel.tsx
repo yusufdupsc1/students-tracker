@@ -496,7 +496,7 @@ export function FLN10SkillEntryPanel({
         {/* Controls Bar: Class + Subject + Phase */}
         <div className="mt-4 flex flex-wrap items-stretch gap-2.5">
           {/* Class Selector */}
-          <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[38px] flex-1 basis-[140px] 2xl:flex-initial max-w-full">
+          <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[38px] flex-1 basis-[140px] min-w-0 2xl:flex-initial max-w-full">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
               শ্রেণি:
             </span>
@@ -518,7 +518,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Subject Switcher */}
           <div
-            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-[2] basis-[320px] max-w-full 2xl:flex-initial gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-[2] basis-[360px] min-w-0 max-w-full 2xl:flex-initial gap-1"
             role="group"
             aria-label="FLN বিষয় নির্বাচন"
           >
@@ -540,7 +540,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Phase Switcher */}
           <div
-            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-1 basis-[230px] max-w-full 2xl:flex-initial gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-1 basis-[230px] min-w-0 max-w-full 2xl:flex-initial gap-1"
             role="group"
             aria-label="FLN পর্যায় নির্বাচন"
           >

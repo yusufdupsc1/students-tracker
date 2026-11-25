@@ -221,13 +221,14 @@ export default function SkillGapHeatmap() {
       </div>
 
       {/* Control Panel: Subject + Phase + Cutoff (Hidden in print) */}
-      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-xl">
+      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl flex flex-wrap items-stretch justify-between gap-2.5 shadow-xs overflow-hidden">
+        <div className="flex flex-wrap items-stretch gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-lg flex-[2] basis-[270px] max-w-full 2xl:flex-initial">
           {HEATMAP_SUBJECTS.map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveSubject(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex-1 min-w-fit px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                 activeSubject === tab.id
                   ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                   : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
@@ -238,19 +239,20 @@ export default function SkillGapHeatmap() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[240px] max-w-full 2xl:flex-initial">
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 whitespace-nowrap">
             পর্যায়:
           </span>
-          <div className="inline-flex rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 text-xs">
+          <div className="flex flex-wrap items-stretch flex-1 min-w-0 p-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100/90 dark:bg-slate-800 gap-1 text-xs">
             {HEATMAP_PHASES.map((p) => (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => setPhase(p.id)}
-                className={`px-3 py-1.5 font-medium transition-all ${
+                className={`flex-1 min-w-fit px-2.5 py-1.5 min-h-[30px] rounded-md font-medium transition-all text-center whitespace-nowrap ${
                   phase === p.id
-                    ? "bg-bd-green-800 text-white font-semibold"
-                    : "text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800"
+                    ? "bg-bd-green-800 text-white font-semibold shadow-xs"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
                 }`}
               >
                 {p.label}
@@ -259,14 +261,16 @@ export default function SkillGapHeatmap() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-slate-700">
-          <SlidersIcon className="w-4 h-4 text-gray-500 dark:text-slate-400" />
-          <label className="text-xs font-medium text-gray-600 dark:text-slate-300">
-            ঝুঁকিপূর্ণ কাটঅফ:{" "}
-            <span className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
-              {toBn(cutoff)}%
-            </span>
-          </label>
+        <div className="flex items-center justify-between gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 min-h-[38px] rounded-lg border border-gray-200/80 dark:border-slate-700 flex-1 basis-[210px] max-w-full 2xl:flex-initial">
+          <div className="inline-flex items-center gap-1.5 shrink-0">
+            <SlidersIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
+            <label className="text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap">
+              ঝুঁকিপূর্ণ কাটঅফ:{" "}
+              <span className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
+                {toBn(cutoff)}%
+              </span>
+            </label>
+          </div>
           <input
             type="range"
             min={20}
@@ -274,7 +278,7 @@ export default function SkillGapHeatmap() {
             step={5}
             value={cutoff}
             onChange={(e) => setCutoff(Number(e.target.value))}
-            className="w-20 sm:w-24 accent-bd-green-800 cursor-pointer"
+            className="flex-1 w-full min-w-0 max-w-[120px] accent-bd-green-800 cursor-pointer"
           />
         </div>
       </div>

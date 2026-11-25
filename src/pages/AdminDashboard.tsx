@@ -12,9 +12,12 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_BADGE_COLORS: Record<string, string> = {
-  admin: "bg-rose-50 text-rose-700 border-rose-100",
-  teacher: "bg-amber-50 text-amber-700 border-amber-100",
-  viewer: "bg-emerald-50 text-emerald-700 border-emerald-100",
+  admin:
+    "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-100 dark:border-rose-800/60",
+  teacher:
+    "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-100 dark:border-amber-800/60",
+  viewer:
+    "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-100 dark:border-emerald-800/60",
 };
 
 export default function AdminDashboard() {
@@ -117,16 +120,17 @@ export default function AdminDashboard() {
   if (!isAdmin) {
     return (
       <div
-        className="glass-card rounded-2xl border border-rose-100 bg-rose-50 p-6 sm:p-10 text-center shadow-sm"
+        className="glass-card rounded-2xl border border-rose-100 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-6 sm:p-10 text-center shadow-sm"
         role="alert"
       >
-        <h2 className="font-heading font-bold text-rose-900 text-lg sm:text-xl mb-2">
+        <h2 className="font-heading font-bold text-rose-900 dark:text-rose-200 text-lg sm:text-xl mb-2">
           অ্যাক্সেস নেই
         </h2>
-        <p className="text-rose-700 mb-6">
+        <p className="text-rose-700 dark:text-rose-300 mb-6">
           শুধুমাত্র অ্যাডমিন এই পৃষ্ঠাটি ব্যবহার করতে পারবেন।
         </p>
         <button
+          type="button"
           onClick={() => navigate("/app")}
           className="px-4 py-2 rounded-xl bg-rose-800 text-white text-sm font-semibold hover:bg-rose-900 transition-colors"
         >
@@ -229,7 +233,7 @@ export default function AdminDashboard() {
             ব্যবহারকারী ব্যবস্থাপনা
           </h2>
           <p className="text-xs text-gray-500 dark:text-slate-400">
-            সমস্ত নিবন্ধিত ব্যবহারকারী য acceder করতে পারেন
+            সমস্ত নিবন্ধিত ব্যবহারকারী যারা অ্যাক্সেস করতে পারেন
           </p>
         </div>
 
@@ -324,7 +328,9 @@ export default function AdminDashboard() {
                       ) : (
                         <div className="flex items-center justify-center gap-2">
                           <button
+                            type="button"
                             onClick={() => {
+                              setDeletingUser(null);
                               setEditingUser(u.id);
                               setNewRole(u.role);
                             }}
@@ -335,7 +341,11 @@ export default function AdminDashboard() {
                           </button>
                           {u.role !== "admin" || adminCount > 1 ? (
                             <button
-                              onClick={() => setDeletingUser(u.id)}
+                              type="button"
+                              onClick={() => {
+                                setEditingUser(null);
+                                setDeletingUser(u.id);
+                              }}
                               className="p-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400"
                               title="ব্যবহারকারী অপসারণ করুন"
                             >
@@ -429,8 +439,8 @@ export default function AdminDashboard() {
         <div
           className={`rounded-xl p-3 border ${
             message.type === "success"
-              ? "bg-emerald-50 border-emerald-100 text-emerald-700"
-              : "bg-rose-50 border-rose-100 text-rose-700"
+              ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-100 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300"
+              : "bg-rose-50 dark:bg-rose-950/50 border-rose-100 dark:border-rose-800/60 text-rose-700 dark:text-rose-300"
           }`}
           role="alert"
         >

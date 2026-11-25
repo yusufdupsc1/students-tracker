@@ -1,8 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function TokenShowcase() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light",
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // non-fatal
+    }
+  }, [theme]);
 
   const colors = [
     { name: "surface", label: "Surface (Base)", light: "oklch(100% 0 0)", dark: "oklch(17% 0.014 150)", desc: "Default screen background" },
@@ -20,17 +34,17 @@ export default function TokenShowcase() {
   ];
 
   const typeScales = [
-    { token: "display", size: "36px - 56px", sampleBn: "প্রাথমিক শিক্ষা ট্র্যাকার", sampleEn: "Foundational Literacy Cockpit" },
-    { token: "h1", size: "28px - 40px", sampleBn: "শিক্ষার্থীর বার্ষিক ফলাফল ও মূল্যায়ন", sampleEn: "Student Academic Progression" },
-    { token: "h2", size: "22px - 30px", sampleBn: "দক্ষতা ঘাটতি ও রিমিডিয়াল ম্যাট্রিক্স", sampleEn: "Skill Gap & Remedial Matrix" },
-    { token: "h3", size: "18px - 22px", sampleBn: "শ্রেণিভিত্তিক নম্বর ও উপস্থিতি সংরক্ষণ", sampleEn: "Class Roster & Mark Entry" },
-    { token: "title", size: "17px - 20px", sampleBn: "১ম প্রান্তিক মূল্যায়ন ২০২৬", sampleEn: "Term 1 Diagnostic Assessment" },
-    { token: "body-lg", size: "17px - 19px", sampleBn: "যুক্তবর্ণ উচ্চারণ ও সাবলীল পঠন অনুশীলন (CWPM)", sampleEn: "Fluency & Phonics Diagnostic Drills" },
-    { token: "body", size: "16px - 17px", sampleBn: "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়, শিবচর, মাদারীপুর। সকল তথ্য ডিভাইসে সুরক্ষিত।", sampleEn: "Offline-first IndexedDB persistence with zero cloud leakage." },
-    { token: "body-sm", size: "14px - 15px", sampleBn: "কাটঅফ ৪০% এর নিচে থাকা শিক্ষার্থীদের নিবিড় পরিচর্যা প্রয়োজন।", sampleEn: "At-risk students requiring tier-3 targeted remedial action." },
-    { token: "caption", size: "12px - 13px", sampleBn: "নম্বর পূর্ণমান: ৫০ • পাস মার্ক: ১৬ • গ্রেড: এ+", sampleEn: "Full Marks: 50 • Pass: 16 • Grade: A+" },
-    { token: "overline", size: "11px - 12px", sampleBn: "জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB)", sampleEn: "NCTB CURRICULUM COMPLIANT" },
-    { token: "micro", size: "10px", sampleBn: "স্বয়ংক্রিয় সেভ • শেষ সিঙ্ক: দুপুর ২:৩০", sampleEn: "AUTOSAVED • LOCAL STORAGE PERSISTED" },
+    { token: "display", className: "text-display", size: "36px - 56px", sampleBn: "প্রাথমিক শিক্ষা ট্র্যাকার", sampleEn: "Foundational Literacy Cockpit" },
+    { token: "h1", className: "text-h1", size: "28px - 40px", sampleBn: "শিক্ষার্থীর বার্ষিক ফলাফল ও মূল্যায়ন", sampleEn: "Student Academic Progression" },
+    { token: "h2", className: "text-h2", size: "22px - 30px", sampleBn: "দক্ষতা ঘাটতি ও রিমিডিয়াল ম্যাট্রিক্স", sampleEn: "Skill Gap & Remedial Matrix" },
+    { token: "h3", className: "text-h3", size: "18px - 22px", sampleBn: "শ্রেণিভিত্তিক নম্বর ও উপস্থিতি সংরক্ষণ", sampleEn: "Class Roster & Mark Entry" },
+    { token: "title", className: "text-title", size: "17px - 20px", sampleBn: "১ম প্রান্তিক মূল্যায়ন ২০২৬", sampleEn: "Term 1 Diagnostic Assessment" },
+    { token: "body-lg", className: "text-body-lg", size: "17px - 19px", sampleBn: "যুক্তবর্ণ উচ্চারণ ও সাবলীল পঠন অনুশীলন (CWPM)", sampleEn: "Fluency & Phonics Diagnostic Drills" },
+    { token: "body", className: "text-body", size: "16px - 17px", sampleBn: "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়, শিবচর, মাদারীপুর। সকল তথ্য ডিভাইসে সুরক্ষিত।", sampleEn: "Offline-first IndexedDB persistence with zero cloud leakage." },
+    { token: "body-sm", className: "text-body-sm", size: "14px - 15px", sampleBn: "কাটঅফ ৪০% এর নিচে থাকা শিক্ষার্থীদের নিবিড় পরিচর্যা প্রয়োজন।", sampleEn: "At-risk students requiring tier-3 targeted remedial action." },
+    { token: "caption", className: "text-caption", size: "12px - 13px", sampleBn: "নম্বর পূর্ণমান: ৫০ • পাস মার্ক: ১৬ • গ্রেড: এ+", sampleEn: "Full Marks: 50 • Pass: 16 • Grade: A+" },
+    { token: "overline", className: "text-overline", size: "11px - 12px", sampleBn: "জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB)", sampleEn: "NCTB CURRICULUM COMPLIANT" },
+    { token: "micro", className: "text-micro", size: "10px", sampleBn: "স্বয়ংক্রিয় সেভ • শেষ সিঙ্ক: দুপুর ২:৩০", sampleEn: "AUTOSAVED • LOCAL STORAGE PERSISTED" },
   ];
 
   const spacingRhythm = [0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96];
@@ -124,10 +138,10 @@ export default function TokenShowcase() {
                     text-{t.token} ({t.size})
                   </span>
                 </div>
-                <div className={`text-${t.token} font-heading font-bold text-text-primary leading-tight`}>
+                <div className={`${t.className} font-heading font-bold text-text-primary leading-tight`}>
                   {t.sampleBn}
                 </div>
-                <div className={`text-${t.token} font-sans font-medium text-text-secondary`}>
+                <div className={`${t.className} font-sans font-medium text-text-secondary`}>
                   {t.sampleEn}
                 </div>
               </div>

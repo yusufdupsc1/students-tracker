@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   importXlsxFile,
@@ -197,11 +197,15 @@ export default function Import() {
 
       if (!parsed) throw new Error("পার্স করা যায়নি");
       if (parsed.students.length === 0) {
+        setDiff(null);
         setError("কোনো শিক্ষার্থী পাওয়া যায়নি। ফাইল যাচাই করুন।");
         return;
       }
       setResult(parsed);
-      void computeImportDiff(parsed).then(setDiff);
+      const run = ++diffRunRef.current;
+      void computeImportDiff(parsed).then((computed) => {
+        if (diffRunRef.current === run) setDiff(computed);
+      });
     } catch (e) {
       setDiff(null);
       const msg = e instanceof Error ? e.message : "ফাইল পড়া যায়নি";
@@ -230,6 +234,7 @@ export default function Import() {
       await applyImport(result);
       setDone(true);
       setResult(null);
+      setDiff(null);
       setFileName("");
       setFileType("");
       show("ইমপোর্ট সফল হয়েছে ✓", "success");
@@ -240,7 +245,7 @@ export default function Import() {
     }
   }
 
-  // Encrypted Backup Export (Primary & Default)
+  const diffRunRef = useRef(0);
   async function onEncryptedExport() {
     if (!encExportPassword.trim()) {
       setEncError("দয়া করে একটি পাসওয়ার্ড দিন।");
@@ -513,7 +518,7 @@ export default function Import() {
           নষ্ট বা ডেটা মুছে যাওয়া এড়াতে এই ৪টি ধাপ অনুসরণ করুন:
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4 text-xs">
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ১
             </span>
@@ -523,7 +528,7 @@ export default function Import() {
               রাখুন।
             </span>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ২
             </span>
@@ -533,7 +538,7 @@ export default function Import() {
               রাখুন।
             </span>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-xs">
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ৩
             </span>
@@ -545,7 +550,7 @@ export default function Import() {
               করলেই সব ডেটা ফিরবে।
             </span>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-2xs">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/50 shadow-xs">
             <span className="w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ৪
             </span>
@@ -574,7 +579,7 @@ export default function Import() {
             <span>ডিফল্ট ও নিরাপদ পদ্ধতি (Recommended)</span>
           </span>
         </div>
-        <p className="text-sm text-slate-700 font-medium mb-5 leading-relaxed">
+        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-5 leading-relaxed">
           আপনার পাসওয়ার্ড ব্যবহার করে সম্পূর্ণ অফলাইনে সামরিক গ্রেড AES-256-GCM
           এনক্রিপশন দিয়ে ব্যাকআপ তৈরি ও পুনরুদ্ধার করুন। সঠিক পাসওয়ার্ড ছাড়া এই ফাইল
           কেউ খুলতে পারবে না।
@@ -582,12 +587,12 @@ export default function Import() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Encrypted Export Card */}
-          <div className="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-200/80 flex flex-col justify-between">
+          <div className="bg-emerald-50/40 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 flex flex-col justify-between">
             <div>
-              <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
+              <h3 className="font-heading font-bold text-emerald-950 dark:text-emerald-200 text-sm mb-1">
                 এনক্রিপ্টেড ব্যাকআপ ডাউনলোড
               </h3>
-              <p className="text-xs text-slate-700 font-medium mb-3">
+              <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-3">
                 একটি গোপন পাসওয়ার্ড দিন। ব্যাকআপ ফাইলটি সুরক্ষিত অবস্থায় ডাউনলোড হবে।
               </p>
               <input
@@ -604,7 +609,7 @@ export default function Import() {
                     শক্তি: {encPasswordStrength.score}/{encPasswordStrength.max}
                   </span>
                   {encPasswordStrength.feedback.length > 0 && (
-                    <ul className="list-disc pl-3 mt-1 text-xs text-amber-700 font-medium">
+                    <ul className="list-disc pl-3 mt-1 text-xs text-amber-700 dark:text-amber-300 font-medium">
                       {encPasswordStrength.feedback.map((f, i) => (
                         <li key={i}>{f}</li>
                       ))}
@@ -623,12 +628,12 @@ export default function Import() {
           </div>
 
           {/* Encrypted Restore Card */}
-          <div className="bg-emerald-50/40 p-4 rounded-2xl border border-emerald-200/80 flex flex-col justify-between">
+          <div className="bg-emerald-50/40 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 flex flex-col justify-between">
             <div>
-              <h3 className="font-heading font-bold text-emerald-950 text-sm mb-1">
+              <h3 className="font-heading font-bold text-emerald-950 dark:text-emerald-200 text-sm mb-1">
                 এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধার
               </h3>
-              <p className="text-xs text-slate-700 font-medium mb-3">
+              <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mb-3">
                 পূর্বে ডাউনলোড করা এনক্রিপ্টেড `.enc.json` ফাইল ও পাসওয়ার্ড দিয়ে ডেটা
                 পুনরুদ্ধার করুন।
               </p>
@@ -636,7 +641,7 @@ export default function Import() {
                 <input
                   type="file"
                   accept=".enc.json,.json,application/json"
-                  className="block w-full text-xs text-slate-700 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
+                  className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
                   aria-label="এনক্রিপ্টেড ব্যাকআপ .enc.json ফাইল নির্বাচন করুন"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
@@ -657,7 +662,7 @@ export default function Import() {
             <button
               onClick={onEncryptedImport}
               disabled={encBusy || !encFile || !encImportPassword.trim()}
-              className="btn-primary w-full text-sm font-semibold bg-emerald-800 hover:bg-emerald-900"
+              className="btn-primary w-full text-sm font-semibold"
             >
               {encBusy ? "ডিক্রিপ্ট হচ্ছে…" : "⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন"}
             </button>
@@ -719,42 +724,42 @@ export default function Import() {
         </label>
 
         {error && (
-          <div className="mt-4 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">
+          <div className="mt-4 rounded-xl bg-bd-red-50 dark:bg-rose-950/50 border border-bd-red-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-200 text-sm px-4 py-2.5">
             {error}
           </div>
         )}
 
         {result && (
-          <div className="mt-4 rounded-2xl border border-bd-green-200 bg-bd-green-50/50 p-5">
-            <div className="text-sm font-heading font-semibold text-bd-green-900">
+          <div className="mt-4 rounded-2xl border border-bd-green-200 dark:border-emerald-800/50 bg-bd-green-50/50 dark:bg-emerald-950/30 p-5">
+            <div className="text-sm font-heading font-semibold text-bd-green-900 dark:text-emerald-200">
               প্রিভিউ — {fileType.toUpperCase()} {fileName && `(${fileName})`}
             </div>
             <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
+                <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   স্কুল
                 </span>
-                <b className="text-gray-900 truncate block">
+                <b className="text-gray-900 dark:text-slate-100 truncate block">
                   {result.school.name}
                 </b>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
+                <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   শিক্ষার্থী
                 </span>
-                <b className="text-gray-900">{result.students.length} জন</b>
+                <b className="text-gray-900 dark:text-slate-100">{result.students.length} জন</b>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
+                <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   ক্লাস সংখ্যা
                 </span>
-                <b className="text-gray-900">{result.classes.length} টি</b>
+                <b className="text-gray-900 dark:text-slate-100">{result.classes.length} টি</b>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-bd-green-100">
-                <span className="text-slate-700 text-xs font-medium block">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
+                <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   গ্রেড স্কেল
                 </span>
-                <b className="text-gray-900">
+                <b className="text-gray-900 dark:text-slate-100">
                   {result.gradingScale.length} সারি
                 </b>
               </div>
@@ -763,7 +768,7 @@ export default function Import() {
               {result.classes.map((c) => (
                 <span
                   key={c.id}
-                  className="rounded-full bg-white border border-bd-green-200 px-3 py-1 text-xs font-medium text-slate-800"
+                  className="rounded-full bg-white dark:bg-slate-900 border border-bd-green-200 dark:border-slate-700 px-3 py-1 text-xs font-medium text-slate-800 dark:text-slate-200"
                 >
                   {CLASS_NAMES[c.id]}: {classCounts[c.id] ?? 0} •{" "}
                   {c.subjects.length} বিষয়
@@ -773,10 +778,10 @@ export default function Import() {
 
             {result.issues.length > 0 && (
               <details className="mt-4">
-                <summary className="text-sm text-amber-900 font-bold cursor-pointer hover:text-amber-950 transition-colors duration-200">
+                <summary className="text-sm text-amber-900 dark:text-amber-300 font-bold cursor-pointer hover:text-amber-950 dark:hover:text-amber-200 transition-colors duration-200">
                   {result.issues.length} টি সতর্কতা বা ডুপ্লিকেট নোটিশ (দেখুন)
                 </summary>
-                <ul className="mt-2 list-disc pl-5 text-xs text-slate-700 font-medium space-y-1 max-h-40 overflow-y-auto">
+                <ul className="mt-2 list-disc pl-5 text-xs text-slate-700 dark:text-slate-300 font-medium space-y-1 max-h-40 overflow-y-auto">
                   {result.issues.map((iss, i) => (
                     <li key={i}>{iss}</li>
                   ))}
@@ -785,62 +790,62 @@ export default function Import() {
             )}
 
             {diff && (
-              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-950/30 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-amber-700">📋</span>
-                  <h3 className="font-heading font-bold text-amber-900 text-sm">
+                  <span className="text-amber-700 dark:text-amber-300">📋</span>
+                  <h3 className="font-heading font-bold text-amber-900 dark:text-amber-200 text-sm">
                     ইমপোর্ট পার্থক্য সারಾಂশ (Diff Preview)
                   </h3>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
-                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
-                    <span className="text-slate-700 text-xs font-medium block">
-                      প্রਭাবিত ক্লাস
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-amber-100 dark:border-slate-700">
+                    <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
+                      প্রভাবিত ক্লাস
                     </span>
-                    <b className="text-gray-900 block">
+                    <b className="text-gray-900 dark:text-slate-100 block">
                       {diff.classesAffected
                         .map((c) => CLASS_NAMES[c] || `ক্লাস ${c}`)
                         .join("、")}
                     </b>
                   </div>
-                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
-                    <span className="text-slate-700 text-xs font-medium block">
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-amber-100 dark:border-slate-700">
+                    <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                       নতুন শিক্ষার্থী
                     </span>
-                    <b className="text-bd-green-700 block">
+                    <b className="text-bd-green-700 dark:text-emerald-400 block">
                       {diff.added.length} জন
                     </b>
                   </div>
-                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
-                    <span className="text-slate-700 text-xs font-medium block">
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-amber-100 dark:border-slate-700">
+                    <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                       আপডেট হবে
                     </span>
-                    <b className="text-blue-700 block">
+                    <b className="text-blue-700 dark:text-blue-400 block">
                       {diff.updated.length} জন
                     </b>
                   </div>
-                  <div className="bg-white p-2.5 rounded-xl border border-amber-100">
-                    <span className="text-slate-700 text-xs font-medium block">
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-amber-100 dark:border-slate-700">
+                    <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                       অপরিবর্তিত / বাদ
                     </span>
-                    <b className="text-gray-900 block">
+                    <b className="text-gray-900 dark:text-slate-100 block">
                       {diff.unchanged} / {diff.skipped}
                     </b>
                   </div>
                 </div>
                 {diff.duplicateRollWarnings.length > 0 && (
                   <div className="mb-3">
-                    <p className="text-xs text-amber-800 font-medium mb-1">
+                    <p className="text-xs text-amber-800 dark:text-amber-200 font-medium mb-1">
                       ডুপ্লিকেট রোল সতর্কতা
                     </p>
-                    <ul className="list-disc pl-4 text-xs text-amber-700 font-medium space-y-1">
+                    <ul className="list-disc pl-4 text-xs text-amber-700 dark:text-amber-300 font-medium space-y-1">
                       {diff.duplicateRollWarnings.map((w, i) => (
                         <li key={i}>{w}</li>
                       ))}
                     </ul>
                   </div>
                 )}
-                <p className="text-xs text-slate-700 font-medium">
+                <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                   লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি পূর্বাবস্থা স্ন্যাপশট (Undo Snapshot) নেওয়া হবে — পরবর্তীতে যেকোনো সময় "স্ন্যাপশট (Undo)" থেকে ফিরে আসা যাবে।
                 </p>
               </div>
@@ -886,19 +891,19 @@ export default function Import() {
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={() => requestPlainExport("csv")}
-            className="rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
+            className="rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors shadow-xs"
           >
             CSV এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport("json")}
-            className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
+            className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors shadow-xs"
           >
             JSON এক্সপোর্ট (Plain)
           </button>
           <button
             onClick={() => requestPlainExport("backup")}
-            className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
+            className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors shadow-xs"
           >
             আন-এনক্রিপ্টেড ব্যাকআপ (.json)
           </button>
@@ -914,7 +919,7 @@ export default function Import() {
               পূর্বের কোনো পাসওয়ার্ডবিহীন .json ফাইল থেকে ডেটা রিস্টোর করুন
             </span>
           </div>
-          <label className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-700 transition-all font-semibold shadow-2xs">
+          <label className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-700 transition-all font-semibold shadow-xs">
             ফাইল নির্বাচন করুন
             <input
               type="file"
@@ -937,8 +942,8 @@ export default function Import() {
         </div>
 
         {backupFile && (
-          <div className="mt-3 flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-200">
-            <span className="text-xs sm:text-sm text-gray-700 font-medium truncate flex-1">
+          <div className="mt-3 flex items-center gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-gray-200 dark:border-slate-700">
+            <span className="text-xs sm:text-sm text-gray-700 dark:text-slate-200 font-medium truncate flex-1">
               {backupFile.name}
             </span>
             <button
@@ -951,7 +956,7 @@ export default function Import() {
           </div>
         )}
         {backupError && (
-          <div className="mt-3 rounded-xl bg-bd-red-50 border border-bd-red-300 text-bd-red-700 text-sm px-4 py-2.5">
+          <div className="mt-3 rounded-xl bg-bd-red-50 dark:bg-rose-950/50 border border-bd-red-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-200 text-sm px-4 py-2.5">
             {backupError}
           </div>
         )}
@@ -1080,7 +1085,7 @@ export default function Import() {
                         }
                       }
                     }}
-                    className="shrink-0 rounded-xl border border-bd-green-700 text-bd-green-700 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 transition-all"
+                    className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all"
                   >
                     পুনরুদ্ধার
                   </button>
@@ -1097,31 +1102,31 @@ export default function Import() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="plain-export-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs no-print"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm no-print"
         >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-2.5 text-amber-700 pb-3 border-b border-gray-100">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-200 dark:border-amber-800/60">
+            <div className="flex items-center gap-2.5 text-amber-700 dark:text-amber-400 pb-3 border-b border-gray-100 dark:border-slate-800">
               <span className="text-2xl">⚠️</span>
               <h3
                 id="plain-export-modal-title"
-                className="font-heading font-bold text-gray-900 text-base sm:text-lg"
+                className="font-heading font-bold text-gray-900 dark:text-slate-100 text-base sm:text-lg"
               >
                 সংবেদনশীল ডেটা এক্সপোর্ট সতর্কতা
               </h3>
             </div>
 
-            <div className="mt-4 space-y-3.5 text-xs sm:text-sm text-gray-700 leading-relaxed">
+            <div className="mt-4 space-y-3.5 text-xs sm:text-sm text-gray-700 dark:text-slate-300 leading-relaxed">
               <p>
                 আপনি পাসওয়ার্ড সুরক্ষা ছাড়া একটি{" "}
                 <b>আন-এনক্রিপ্টেড (Plain) {pendingExport.toUpperCase()}</b> ফাইল
                 ডাউনলোড করতে যাচ্ছেন।
               </p>
-              <div className="rounded-xl bg-amber-50 p-3 border border-amber-200 text-amber-900 text-xs font-medium">
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/50 p-3 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-medium">
                 <b>ঝুঁকি সতর্কতা:</b> এই ফাইলে শিক্ষার্থীদের নাম, রোল, উপস্থিতির হার,
                 সকল বিষয়ের প্রাপ্ত নম্বর ও ফলাফল সাধারণ লেখায় থাকবে। অরক্ষিত ডিভাইসে
                 এই ফাইল রাখলে শিক্ষার্থীদের ব্যক্তিগত তথ্যের গোপনীয়তা ক্ষুণ্ন হতে পারে।
               </div>
-              <p className="text-xs text-slate-700 font-medium">
+              <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                 সুপারিশ: নিরাপদ সংরক্ষণের জন্য অনুগ্রহ করে উপরে থাকা{" "}
                 <b>এনক্রিপ্টেড ব্যাকআপ</b> ব্যবহার করুন।
               </p>
@@ -1133,13 +1138,13 @@ export default function Import() {
                   onChange={(e) => setAckWarning(e.target.checked)}
                   className="mt-0.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
                 />
-                <span className="text-xs font-medium text-gray-800">
+                <span className="text-xs font-medium text-gray-800 dark:text-slate-200">
                   আমি ঝুঁকি বুঝেছি এবং আন-এনক্রিপ্টেড ফাইল ডাউনলোড করতে সম্মতি দিচ্ছি।
                 </span>
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-3 mt-6 pt-3 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-3 mt-6 pt-3 border-t border-gray-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => {
@@ -1154,10 +1159,10 @@ export default function Import() {
                 type="button"
                 onClick={executePlainExport}
                 disabled={!ackWarning}
-                className={`btn-primary text-xs sm:text-sm py-2 px-4 ${
+                className={`inline-flex items-center justify-center rounded-xl font-semibold transition-all text-xs sm:text-sm py-2 px-4 min-h-[44px] ${
                   ackWarning
-                    ? "bg-amber-600 hover:bg-amber-700 border-amber-600 text-white"
-                    : "opacity-50 cursor-not-allowed bg-gray-300 border-transparent text-gray-500"
+                    ? "bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+                    : "opacity-50 cursor-not-allowed bg-gray-300 dark:bg-slate-700 text-gray-500 dark:text-slate-400"
                 }`}
               >
                 ডাউনলোড নিশ্চিত করুন

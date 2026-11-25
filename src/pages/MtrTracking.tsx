@@ -260,6 +260,13 @@ export default function MTRTracking() {
     };
   }
 
+  // Auto-hide saved indicator after 1.5s
+  useEffect(() => {
+    if (!savedAt) return;
+    const t = setTimeout(() => setSavedAt(0), 1500);
+    return () => clearTimeout(t);
+  }, [savedAt]);
+
   // Print the official form only.
   useEffect(() => {
     if (!printing) return;
@@ -272,16 +279,29 @@ export default function MTRTracking() {
   if (!school) return <p className="text-gray-500 dark:text-slate-400 p-4">লোড হচ্ছে…</p>;
 
   if (printing) {
-    return <OfficialForm school={school} skillCounts={skillCounts} />;
+    return (
+      <div>
+        <div className="no-print mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setPrinting(false)}
+            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700"
+          >
+            ← প্রিন্ট ভিউ থেকে ফিরুন
+          </button>
+        </div>
+        <OfficialForm school={school} skillCounts={skillCounts} />
+      </div>
+    );
   }
 
-  const showSaved = Date.now() - savedAt < 1500;
+  const showSaved = savedAt > 0 && Date.now() - savedAt < 1500;
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
             Progress ট্র্যাকিং (MTR & FLN)
           </h1>
           <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
@@ -292,14 +312,14 @@ export default function MTRTracking() {
         <div className="flex items-center gap-2">
           <Link
             to="/app/skill-gap"
-            className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-bd-green-50 text-bd-green-800 border-bd-green-300 hover:bg-bd-green-100 font-semibold"
+            className="rounded-xl border px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-800 dark:text-emerald-300 border-bd-green-300 dark:border-emerald-800 hover:bg-bd-green-100 dark:hover:bg-emerald-900/50 font-semibold transition-colors"
           >
             <SkillGapIcon size={15} />
             <span>স্কিল-গ্যাপ হিটম্যাপ</span>
           </Link>
           <Link
             to="/app/data-entry"
-            className="btn-secondary text-xs sm:text-sm flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 font-semibold"
+            className="rounded-xl border px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-semibold transition-colors"
           >
             <DataEntryIcon size={15} />
             <span>এন্ট্রি ককপিট</span>
@@ -363,7 +383,7 @@ export default function MTRTracking() {
           </div>
 
           {studentsInClass.map((s) => {
-            const rec = records[s.id] ?? defaultRecord(s);
+            const rec = records[s.id] ?? defaultRecord(s, phase);
             return (
               <div
                 key={s.id}
@@ -393,7 +413,7 @@ export default function MTRTracking() {
             <p className="text-gray-500 dark:text-slate-400">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
           )}
           {showSaved && (
-            <div className="no-print fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
+            <div className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
               <CheckIcon size={14} />
               <span>সংরক্ষিত</span>
             </div>
@@ -528,7 +548,7 @@ function OfficialForm({
             return (
               <tr
                 key={row.label}
-                className="hover:bg-bd-green-50/30 transition-colors duration-150"
+                className="hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors duration-150"
               >
                 <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
                   {i + 1}

@@ -28,8 +28,10 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
-  const students = useLiveQuery(() => db.students.limit(50).toArray());
+  const students = useLiveQuery(() => db.students.toArray());
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const prevFocusedRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -66,9 +68,14 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (open) {
+      prevFocusedRef.current = document.activeElement as HTMLElement | null;
       setActive(0);
       // Focus after mount
-      setTimeout(() => inputRef.current?.focus(), 0);
+      const timer = setTimeout(() => inputRef.current?.focus(), 0);
+      return () => {
+        clearTimeout(timer);
+        prevFocusedRef.current?.focus();
+      };
     }
   }, [open]);
 
@@ -215,8 +222,9 @@ export function CommandPalette() {
   if (!open) {
     return (
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs text-gray-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-600 transition-colors no-print"
+        className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-xs text-gray-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-600 transition-colors no-print"
         aria-label="কমান্ড প্যালেট খুলুন (Ctrl+K)"
       >
         <span>⌘K</span> সার্চ
@@ -224,17 +232,49 @@ export function CommandPalette() {
     );
   }
 
+  const activeDescendantId =
+    active < filtered.length
+      ? filtered[active]
+        ? `cmd-option-${filtered[active].id}`
+        : undefined
+      : matchedStudents[active - filtered.length]
+        ? `cmd-student-${matchedStudents[active - filtered.length].id}`
+        : undefined;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh] p-4"
       role="dialog"
+      aria-modal="true"
       aria-label="কমান্ড প্যালেট"
+      onKeyDown={(e) => {
+        if (e.key === "Tab" && dialogRef.current) {
+          const focusables = Array.from(
+            dialogRef.current.querySelectorAll<HTMLElement>(
+              'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          );
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }}
     >
       <div
         className="absolute inset-0 bg-gray-900/20 backdrop-blur-sm"
         onClick={close}
       />
-      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[1.5rem] shadow-2xl border border-gray-200 dark:border-slate-800 overflow-hidden text-gray-900 dark:text-slate-100">
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[1.5rem] shadow-2xl border border-gray-200 dark:border-slate-800 overflow-hidden text-gray-900 dark:text-slate-100"
+      >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-slate-800">
           <SearchIcon size={18} className="text-gray-400 shrink-0" />
           <input
@@ -250,8 +290,10 @@ export function CommandPalette() {
             role="combobox"
             aria-expanded="true"
             aria-controls="cmd-list"
+            aria-activedescendant={activeDescendantId}
           />
           <button
+            type="button"
             onClick={close}
             className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-overline font-mono font-medium text-gray-500 dark:text-slate-400"
             aria-label="বন্ধ করুন"
@@ -266,6 +308,8 @@ export function CommandPalette() {
         >
           {filtered.map((c, i) => (
             <button
+              type="button"
+              id={`cmd-option-${c.id}`}
               key={c.id}
               onClick={() => runCommand(c)}
               onMouseEnter={() => setActive(i)}
@@ -296,6 +340,8 @@ export function CommandPalette() {
             const idx = filtered.length + j;
             return (
               <button
+                type="button"
+                id={`cmd-student-${s.id}`}
                 key={s.id}
                 onClick={() => openStudent(s.id, s.classId)}
                 onMouseEnter={() => setActive(idx)}
@@ -308,7 +354,7 @@ export function CommandPalette() {
             );
           })}
           {totalItems === 0 && (
-            <div className="p-8 text-center text-sm text-gray-400">
+            <div className="p-8 text-center text-sm text-gray-500 dark:text-slate-400">
               কোনো ফলাফল নেই
             </div>
           )}

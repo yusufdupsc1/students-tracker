@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
@@ -95,11 +95,13 @@ export default function Settings() {
     [schoolId],
   );
   const [scale, setScale] = useState<ScaleRowLocal[]>([]);
+  const scaleHydratedRef = useRef(false);
   useEffect(() => {
-    if (scaleLive && scale.length === 0) {
+    if (scaleLive && !scaleHydratedRef.current) {
+      scaleHydratedRef.current = true;
       setScale(scaleLive.map((r) => ({ ...r, _uid: uid() })));
     }
-  }, [scaleLive, scale.length]);
+  }, [scaleLive]);
 
   const saveScale = useDebouncedCallback((rows: ScaleRowLocal[]) => {
     const clean = rows.map(({ _uid, ...r }) => r);
@@ -158,6 +160,7 @@ export default function Settings() {
       { _uid: uid(), minPercent, gpa: 0, grade: "N", remark: "" },
     ];
     setScale(next);
+    if (rowsValid(next)) saveScale(next);
   };
   const removeScaleRow = (u: string) => {
     const next = scale.filter((r) => r._uid !== u);
@@ -179,7 +182,7 @@ export default function Settings() {
   }, [classesLive, classes.length]);
 
   const saveClasses = useDebouncedCallback((all: ClassConfig[]) => {
-    void db.classes.bulkPut(all);
+    void db.classes.bulkPut(stampSchoolId(all));
     setSavedAt(Date.now());
   }, 600);
 
@@ -417,7 +420,8 @@ export default function Settings() {
                   </td>
                   <td className="py-2.5">
                     <button
-                      className="text-bd-red-600 text-sm font-medium hover:text-bd-red-800 transition-colors duration-200"
+                      type="button"
+                      className="text-bd-red-600 dark:text-rose-400 text-sm font-medium hover:text-bd-red-800 dark:hover:text-rose-300 transition-colors duration-200"
                       onClick={() => removeScaleRow(r._uid)}
                       aria-label={`সারি মুছুন (${r.grade || "গ্রেড"})`}
                     >
@@ -466,7 +470,8 @@ export default function Settings() {
                 ক্লাস {cls.name}
               </h3>
               <button
-                className="rounded-xl border border-bd-green-700 px-4 py-2 text-bd-green-700 text-sm font-semibold disabled:opacity-40 hover:bg-bd-green-50 transition-all duration-200"
+                type="button"
+                className="rounded-xl border border-bd-green-700 dark:border-emerald-500 px-4 py-2 text-bd-green-700 dark:text-emerald-300 text-sm font-semibold disabled:opacity-40 hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all duration-200"
                 disabled={cls.subjects.length >= 8}
                 onClick={() => addSubject(cls.id)}
               >
@@ -495,8 +500,8 @@ export default function Settings() {
                 <tbody>
                   {cls.subjects.map((s, sIdx) => (
                     <tr
-                      key={`${cls.id}-${s.id || sIdx}-${s.name}`}
-                      className="border-t border-bd-green-100"
+                      key={`${cls.id}-${s.id || sIdx}`}
+                      className="border-t border-bd-green-100 dark:border-slate-800"
                     >
                       <td className="py-2.5 pr-3">
                         <input
@@ -525,7 +530,8 @@ export default function Settings() {
                       </td>
                       <td className="py-2.5">
                         <button
-                          className="text-bd-red-600 text-sm font-medium hover:text-bd-red-800 transition-colors duration-200"
+                          type="button"
+                          className="text-bd-red-600 dark:text-rose-400 text-sm font-medium hover:text-bd-red-800 dark:hover:text-rose-300 transition-colors duration-200"
                           onClick={() => removeSubject(cls.id, s.id)}
                           aria-label={`বিষয় মুছুন (${s.name || "নতুন বিষয়"})`}
                         >
@@ -802,8 +808,9 @@ export default function Settings() {
         </p>
         <div className="flex flex-col sm:flex-row gap-3">
           <button
+            type="button"
             onClick={() => void downloadBackup()}
-            className="rounded-xl border-2 border-bd-green-600 text-bd-green-700 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 transition-colors"
+            className="rounded-xl border-2 border-bd-green-600 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-colors"
           >
             ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
           </button>

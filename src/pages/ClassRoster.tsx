@@ -335,7 +335,7 @@ export default function ClassRoster() {
       return;
     }
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
-    const existing = await db.students.get(id);
+    const existing = await db.students.get(modal.id ?? id);
     const existingTermMarks = existing?.termMarks ?? {
       term1: existing?.marks ?? {},
       term2: {},
@@ -347,7 +347,7 @@ export default function ClassRoster() {
     };
 
     const student: Student = {
-      schoolId: SCHOOL_ID,
+      schoolId: existing?.schoolId ?? SCHOOL_ID,
       id,
       classId: targetClassId,
       roll: rollNum,
@@ -355,7 +355,7 @@ export default function ClassRoster() {
       guardian: modal.guardian.trim() || undefined,
       village: modal.village.trim() || undefined,
       attendance,
-      marks: currentTerm === "term1" ? marks : (existing?.marks ?? marks),
+      marks: currentTerm === "term1" ? marks : (existing?.marks ?? {}),
       termMarks: updatedTermMarks,
       section: modal.section.trim() || undefined,
       gender: (modal.gender as Student["gender"]) || undefined,
@@ -364,29 +364,63 @@ export default function ClassRoster() {
       bloodGroup: modal.bloodGroup.trim() || undefined,
       religion: modal.religion.trim() || undefined,
       address: modal.address.trim() || undefined,
+      group: modal.group.trim() || undefined,
     };
 
     try {
-      await db.transaction("rw", db.students, db.mtrRecords, async () => {
-        if (modal.id && modal.id !== id) {
-          await db.students.delete(modal.id);
-          const oldMtr = await db.mtrRecords
-            .where("studentId")
-            .equals(modal.id)
-            .first();
-          if (oldMtr) {
-            await db.mtrRecords.delete(oldMtr.id);
-            await db.mtrRecords.put({
-              ...oldMtr,
-              id,
-              studentId: id,
-              classId: targetClassId,
-              roll: rollNum,
-            });
+      await db.transaction(
+        "rw",
+        [db.students, db.mtrRecords, db.flnPhases, db.attendance],
+        async () => {
+          if (modal.id && modal.id !== id) {
+            await db.students.delete(modal.id);
+            const oldMtrs = await db.mtrRecords
+              .where("studentId")
+              .equals(modal.id)
+              .toArray();
+            for (const oldMtr of oldMtrs) {
+              await db.mtrRecords.delete(oldMtr.id);
+              await db.mtrRecords.put({
+                ...oldMtr,
+                id,
+                studentId: id,
+                classId: targetClassId,
+                roll: rollNum,
+              });
+            }
+            const oldFlns = await db.flnPhases
+              .where("studentId")
+              .equals(modal.id)
+              .toArray();
+            for (const oldFln of oldFlns) {
+              const newFlnId = `${targetClassId}_${rollNum}_${oldFln.phase}_${oldFln.subject}`;
+              await db.flnPhases.delete(oldFln.id);
+              await db.flnPhases.put({
+                ...oldFln,
+                id: newFlnId,
+                studentId: id,
+                classId: targetClassId,
+                roll: rollNum,
+              });
+            }
+            const oldAtts = await db.attendance
+              .where("studentId")
+              .equals(modal.id)
+              .toArray();
+            for (const oldAtt of oldAtts) {
+              const newAttId = `${id}_${oldAtt.date}`;
+              await db.attendance.delete(oldAtt.id);
+              await db.attendance.put({
+                ...oldAtt,
+                id: newAttId,
+                studentId: id,
+                classId: targetClassId,
+              });
+            }
           }
-        }
-        await db.students.put(student);
-      });
+          await db.students.put(student);
+        },
+      );
       setModal(null);
       setError("");
       show(
@@ -458,15 +492,11 @@ export default function ClassRoster() {
 
     setCellEdits((prev) => {
       const row = { ...(prev[studentId] ?? {}) };
-      if (rawValue === "") {
-        delete row[subjectName];
-      } else {
-        row[subjectName] = {
-          value: rawValue,
-          isDirty: true,
-          validation,
-        };
-      }
+      row[subjectName] = {
+        value: rawValue,
+        isDirty: true,
+        validation,
+      };
       return { ...prev, [studentId]: row };
     });
 
@@ -477,11 +507,16 @@ export default function ClassRoster() {
   }
 
   async function saveRowEdits(studentId: string) {
-    const student = filteredStudents.find((s) => s.id === studentId);
+    const student = sorted.find((s) => s.id === studentId);
     if (!student || !classConfig) return;
 
     const rowEdits = cellEdits[studentId];
     if (!rowEdits || Object.keys(rowEdits).length === 0) return;
+
+    const validEntries = Object.entries(rowEdits).filter(
+      ([, edit]) => edit.isDirty && edit.validation.isValid,
+    );
+    if (validEntries.length === 0) return;
 
     setRowSaveStatus((prev) => ({
       ...prev,
@@ -490,15 +525,16 @@ export default function ClassRoster() {
 
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
     const existing = await db.students.get(student.id);
-    const existingTermMarks = existing?.termMarks ?? {
-      term1: existing?.marks ?? {},
+    const base = existing ?? student;
+    const existingTermMarks = base.termMarks ?? {
+      term1: base.marks ?? {},
       term2: {},
       term3: {},
     };
     const currentMarks = { ...(existingTermMarks[currentTerm] ?? {}) };
 
-    for (const [subName, edit] of Object.entries(rowEdits)) {
-      const parsed = parseCellInput(edit.value);
+    for (const [subName, edit] of validEntries) {
+      const parsed = edit.value.trim() === "" ? null : parseCellInput(edit.value);
       currentMarks[subName] = parsed;
     }
 
@@ -508,8 +544,8 @@ export default function ClassRoster() {
     };
 
     const updatedStudent: Student = {
-      ...student,
-      marks: currentTerm === "term1" ? currentMarks : student.marks,
+      ...base,
+      marks: currentTerm === "term1" ? currentMarks : base.marks,
       termMarks: updatedTermMarks,
     };
 
@@ -524,7 +560,13 @@ export default function ClassRoster() {
         if (next[studentId]) {
           const cleanedRow: Record<string, CellEdit> = {};
           for (const [k, v] of Object.entries(next[studentId])) {
-            cleanedRow[k] = { ...v, isDirty: false };
+            if (v.validation.isValid) {
+              if (v.value.trim() !== "") {
+                cleanedRow[k] = { ...v, isDirty: false };
+              }
+            } else {
+              cleanedRow[k] = v;
+            }
           }
           next[studentId] = cleanedRow;
         }
@@ -588,22 +630,25 @@ export default function ClassRoster() {
     if (snap) setLastSnapshotId(snap.id!);
 
     for (const s of filteredStudents) {
-      const prevMarks = s.termMarks?.[prevTerm];
-      if (!prevMarks) continue;
-
       const existing = await db.students.get(s.id);
-      const existingTermMarks = existing?.termMarks ?? {
-        term1: existing?.marks ?? {},
+      const base = existing ?? s;
+      const existingTermMarks = base.termMarks ?? {
+        term1: base.marks ?? {},
         term2: {},
         term3: {},
       };
+      const prevMarks =
+        existingTermMarks[prevTerm] ??
+        (prevTerm === "term1" ? base.marks : undefined);
+      if (!prevMarks) continue;
+
       const updatedTermMarks = {
         ...existingTermMarks,
-        [term]: prevMarks,
+        [term]: { ...prevMarks },
       };
 
       await db.students.put({
-        ...s,
+        ...base,
         termMarks: updatedTermMarks,
       });
 
@@ -614,7 +659,7 @@ export default function ClassRoster() {
           if (mark != null) {
             next[s.id]![subName] = {
               value: String(mark),
-              isDirty: true,
+              isDirty: false,
               validation: { isValid: true, severity: "info" },
             };
           }
@@ -655,15 +700,16 @@ export default function ClassRoster() {
 
     for (const s of filteredStudents) {
       const existing = await db.students.get(s.id);
-      const existingTermMarks = existing?.termMarks ?? {
-        term1: existing?.marks ?? {},
+      const base = existing ?? s;
+      const existingTermMarks = base.termMarks ?? {
+        term1: base.marks ?? {},
         term2: {},
         term3: {},
       };
-      const currentMarks = existingTermMarks[term as TermKey] ?? {};
+      const currentMarks = { ...(existingTermMarks[term as TermKey] ?? {}) };
 
       for (const sub of active) {
-        if (currentMarks[sub.name] == null) continue;
+        if (currentMarks[sub.name] != null) continue;
         currentMarks[sub.name] = null;
       }
 
@@ -673,7 +719,8 @@ export default function ClassRoster() {
       };
 
       await db.students.put({
-        ...s,
+        ...base,
+        marks: term === "term1" ? currentMarks : base.marks,
         termMarks: updatedTermMarks,
       });
 
@@ -862,8 +909,9 @@ export default function ClassRoster() {
           )}
           {lastSnapshotId && (
             <button
+              type="button"
               onClick={handleUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all"
             >
               <UndoIcon size={14} />
               <span>বাতিল করুন</span>
@@ -931,7 +979,7 @@ export default function ClassRoster() {
                 return (
                   <tr
                     key={s.id}
-                    className="hover:bg-bd-green-50/40 transition-colors"
+                    className="hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors"
                   >
                     <td className="px-3 py-2.5 font-bold text-gray-900 dark:text-slate-100">
                       {s.roll}
@@ -1044,8 +1092,8 @@ export default function ClassRoster() {
                   return (
                     <tr
                       key={s.id}
-                      className={`border-t border-bd-green-100 dark:border-slate-700 hover:bg-bd-green-50/40 transition-colors duration-150 ${
-                        rowStatus.state === "error" ? "bg-rose-50" : ""
+                      className={`border-t border-bd-green-100 dark:border-slate-700 hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors duration-150 ${
+                        rowStatus.state === "error" ? "bg-rose-50 dark:bg-rose-950/40" : ""
                       }`}
                     >
                       <td className="px-3 py-2 font-medium">{s.roll}</td>
@@ -1061,7 +1109,7 @@ export default function ClassRoster() {
                           severity: "info",
                         };
                         const displayValue =
-                          rawValue !== ""
+                          edit != null
                             ? rawValue
                             : (studentMarks[sub.name] ?? "");
                         const cellId = createCellId(
@@ -1080,7 +1128,7 @@ export default function ClassRoster() {
                                   if (el) inputRefs.current[cellId] = el;
                                 }}
                                 type="text"
-                                inputMode="numeric"
+                                inputMode="decimal"
                                 value={displayValue}
                                 onChange={(e) =>
                                   handleCellChange(
@@ -1099,16 +1147,15 @@ export default function ClassRoster() {
                                 }}
                                 className={`w-[70px] mx-auto px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
                                   validation.severity === "error"
-                                    ? "border-rose-400 bg-rose-50 text-rose-900"
+                                    ? "border-rose-400 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
                                     : validation.severity === "warning"
-                                      ? "border-amber-400 bg-amber-50 text-amber-900"
+                                      ? "border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
                                       : rawValue !== "" && edit?.isDirty
-                                        ? "border-bd-green-400 bg-bd-green-50 text-bd-green-900"
+                                        ? "border-bd-green-400 dark:border-emerald-700 bg-bd-green-50 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-200"
                                         : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
                                 }`}
                                 aria-label={`${s.name} — ${sub.name}`}
                                 aria-invalid={validation.severity === "error"}
-                                maxLength={3}
                               />
                             ) : (
                               subjectCell(sub, studentMarks[sub.name] ?? null)
@@ -1328,7 +1375,7 @@ export default function ClassRoster() {
         <div className="mt-3 no-print flex items-center justify-center gap-4 text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800 p-2 rounded-xl border border-gray-200 dark:border-slate-700">
           <KeyboardIcon size={13} />
           <span>
-            Enter: নিচের সারি • Tab: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি
+            Enter: নিচের সারি • Tab: ডান দিক • তীর কী (Arrow): যেকোনো দিক • বাংলা/ইংরেজি
             সংখ্যা উভয়ই • Esc: বাতিল
           </span>
         </div>

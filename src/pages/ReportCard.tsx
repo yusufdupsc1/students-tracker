@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { db } from "../db/schema";
 import {
   calculateTotal,
@@ -8,6 +8,7 @@ import {
   lookupGpaAndGrade,
   calculateResult,
   calculateMeritRank,
+  calculateAnnualMeritRank,
   calculateAnnualSummary,
   getStudentTermMarks,
   generateAutoRemarks,
@@ -1110,9 +1111,21 @@ export default function ReportCard() {
     [students],
   );
   const ranks = useMemo(
-    () =>
-      classConfig && students ? calculateMeritRank(students, classConfig) : {},
-    [students, classConfig],
+    () => {
+      if (!classConfig || !students) return {};
+      if (term === "annual") {
+        return scale
+          ? calculateAnnualMeritRank(
+              students,
+              classConfig,
+              scale,
+              school?.termWeights,
+            )
+          : {};
+      }
+      return calculateMeritRank(students, classConfig, term);
+    },
+    [students, classConfig, term, scale, school?.termWeights],
   );
 
   const batchIncomplete = useMemo(() => {
@@ -1140,6 +1153,8 @@ export default function ReportCard() {
     if (selected && selected.id !== studentId) setStudentId(selected.id);
   }, [selected, studentId]);
 
+  const lastWrittenParamsRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!students) return;
     const next = new URLSearchParams();
@@ -1149,12 +1164,21 @@ export default function ReportCard() {
       next.set("studentId", selected.id);
       if (selected.roll) next.set("roll", String(selected.roll));
     }
-    setParams(next, { replace: true });
-  }, [students, classId, selected?.id, selected?.roll, batch, term, setParams]);
+    const nextStr = next.toString();
+    if (params.toString() !== nextStr) {
+      lastWrittenParamsRef.current = nextStr;
+      setParams(next, { replace: true });
+    }
+  }, [students, classId, selected?.id, selected?.roll, batch, term, params, setParams]);
 
   useEffect(() => {
+    const currentStr = params.toString();
+    if (lastWrittenParamsRef.current === currentStr) {
+      lastWrittenParamsRef.current = null;
+      return;
+    }
     const nextClass = Number(params.get("classId") || params.get("class"));
-    if (nextClass && nextClass !== classId) setClassId(nextClass);
+    if (nextClass) setClassId(nextClass);
     const nextTerm = params.get("term");
     if (
       nextTerm &&
@@ -1163,13 +1187,13 @@ export default function ReportCard() {
         nextTerm === "term3" ||
         nextTerm === "annual")
     ) {
-      if (nextTerm !== term) setTerm(nextTerm);
+      setTerm(nextTerm);
     }
     const nextStudent = params.get("studentId") || params.get("student");
-    if (nextStudent && nextStudent !== studentId) setStudentId(nextStudent);
+    if (nextStudent) setStudentId(nextStudent);
     const nextRoll = params.get("roll");
-    if (nextRoll !== roll) setRoll(nextRoll);
-  }, [params, classId, roll, studentId, term]);
+    if (nextRoll !== null) setRoll(nextRoll);
+  }, [params]);
 
   useEffect(() => {
     if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
@@ -1199,7 +1223,12 @@ export default function ReportCard() {
             ? "তৃতীয় প্রান্তিক মূল্যায়ন"
             : "বার্ষিক সমন্বিত ফলাফল";
     if (term === "annual") {
-      const summary = calculateAnnualSummary(selected, classConfig, scale);
+      const summary = calculateAnnualSummary(
+        selected,
+        classConfig,
+        scale,
+        school.termWeights,
+      );
       return generateWhatsAppMessage({
         student: selected,
         termTitle,
@@ -1331,7 +1360,7 @@ export default function ReportCard() {
                 ref={waTriggerRef}
                 type="button"
                 onClick={() => setShowWaModal(true)}
-                className="btn-secondary flex items-center gap-1.5 text-xs sm:text-sm bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-semibold"
+                className="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-xs sm:text-sm gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-semibold transition-colors min-h-[44px]"
               >
                 <WhatsAppIcon size={15} className="text-whatsapp" />
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
@@ -1387,14 +1416,14 @@ export default function ReportCard() {
               <p className="font-semibold text-amber-900">
                 ⚠️ {batchIncomplete.length} জন শিক্ষার্থীর নম্বর অসম্পূর্ণ রয়েছে
               </p>
-              <p className="mt-1 text-amber-800">
+              <p className="mt-1 text-amber-800 dark:text-amber-200">
                 নম্বর পূরণের জন্য{" "}
-                <a
-                  href="/app/marks-entry"
-                  className="underline font-medium text-bd-green-800 hover:text-bd-green-700"
+                <Link
+                  to="/app/data-entry"
+                  className="underline font-medium text-bd-green-800 dark:text-emerald-300 hover:text-bd-green-700"
                 >
                   নম্বর এন্ট্রি পেজে যান
-                </a>
+                </Link>
                 。
               </p>
             </div>
@@ -1568,7 +1597,7 @@ export default function ReportCard() {
                       editableMessage.trim()
                     )
                   }
-                  className={`btn-primary text-xs sm:text-sm flex items-center gap-1.5 ${phoneVal.valid && consentChecked && editableMessage.trim() ? "bg-whatsapp hover:bg-emerald-600 text-white border-transparent" : "opacity-50 pointer-events-none bg-gray-300 text-gray-600 border-gray-300 cursor-not-allowed"}`}
+                  className={`inline-flex items-center justify-center rounded-xl font-semibold transition-all text-xs sm:text-sm px-5 py-2.5 min-h-[44px] gap-1.5 ${phoneVal.valid && consentChecked && editableMessage.trim() ? "bg-whatsapp hover:bg-emerald-600 text-white shadow-md" : "opacity-50 pointer-events-none bg-gray-300 dark:bg-slate-700 text-gray-600 dark:text-slate-400 border border-gray-300 dark:border-slate-600 cursor-not-allowed"}`}
                 >
                   <WhatsAppIcon size={14} />
                   <span>WhatsApp-এ খুলুন</span>
@@ -1582,15 +1611,15 @@ export default function ReportCard() {
       {/* Pre-flight warning dialog */}
       {preflightIncomplete && preflightIncomplete.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm no-print">
-          <div className="bg-rose-50 border border-rose-200 rounded-2xl shadow-xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-rose-50 dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60 rounded-2xl shadow-xl max-w-lg w-full p-6">
             <div className="flex items-start gap-3 mb-4">
-              <AlertCircleIcon size={24} className="text-rose-600 shrink-0" />
+              <AlertCircleIcon size={24} className="text-rose-600 dark:text-rose-400 shrink-0" />
               <div>
-                <h3 className="font-heading font-bold text-rose-900 text-lg mb-1">
-                  প쇄-পূর্ব সতর্কতা (Pre-flight Check)
+                <h3 className="font-heading font-bold text-rose-900 dark:text-rose-200 text-lg mb-1">
+                  প্রিন্ট-পূর্ব সতর্কতা (Pre-flight Check)
                 </h3>
-                <p className="text-sm text-slate-700">
-                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা अधูरा আছে — প্রিন্ট করা যাবে
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা অসম্পূর্ণ আছে — প্রিন্ট করা যাবে
                   না যতক্ষণ পর্যন্ত পূরণ না করেন:
                 </p>
               </div>
@@ -1599,17 +1628,17 @@ export default function ReportCard() {
               {preflightIncomplete.map((s) => (
                 <div
                   key={s.id}
-                  className="bg-white p-3 rounded-lg border border-rose-100"
+                  className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-rose-100 dark:border-slate-700"
                 >
                   <div className="flex justify-between items-start mb-1">
-                    <span className="font-semibold text-slate-800">
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">
                       রোল {s.roll} — {s.name}
                     </span>
-                    <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                    <span className="text-xs font-bold text-rose-600 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded">
                       সতর্কতা
                     </span>
                   </div>
-                  <div className="text-sm text-slate-600">
+                  <div className="text-sm text-slate-600 dark:text-slate-300">
                     অনুপস্থিত: {s.missing.join(", ")}
                   </div>
                 </div>

@@ -5,7 +5,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
 import {
   getStoredSession,
   setStoredSession,
@@ -19,7 +18,6 @@ import {
   type LocalAuthUser,
   type LocalProfile,
 } from "../lib/localAuth";
-import { sanitizeReturnUrl } from "../lib/navigation";
 
 // Keep same export names so Login/Signup/ProtectedRoute don't need to change
 interface AuthContextType {
@@ -47,23 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LocalAuthUser | null>(null);
   const [profile, setProfile] = useState<LocalProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  /** Return-to target preserved by ProtectedRoute (state.from or ?returnTo=), sanitized. */
-  const returnTo = (() => {
-    const fromState = location.state?.from as string | undefined;
-    if (fromState) return sanitizeReturnUrl(fromState);
-    const q = new URLSearchParams(location.search);
-    return sanitizeReturnUrl(q.get("returnTo"));
-  })();
-
-  const goReturnTo = () => {
-    navigate(returnTo, { replace: true });
-  };
 
   useEffect(() => {
-    const cancelled = false;
+    let cancelled = false;
 
     async function init() {
       try {
@@ -164,7 +148,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   async function signIn(email: string, password: string) {
@@ -174,7 +161,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
       setProfile(p);
       setStoredSession(u);
-      goReturnTo();
       return { error: null };
     } catch (e) {
       const err = e as Error;
@@ -201,7 +187,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
       setProfile(p);
       setStoredSession(u);
-      goReturnTo();
       return { error: null };
     } catch (e) {
       const err = e as Error;

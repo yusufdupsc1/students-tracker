@@ -5,7 +5,7 @@ import {
   useLocation,
   useSearchParams,
 } from "react-router-dom";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
@@ -75,6 +75,8 @@ function linkClass({ isActive }: { isActive: boolean }) {
 export default function Layout() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const desktopUserMenuRef = useRef<HTMLDivElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
   const school = useLiveQuery(() => db.school.get("school"));
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
@@ -120,7 +122,7 @@ export default function Layout() {
     document.title = `${pageTitle} • ${schoolName}`;
   }, [pageTitle, school?.name]);
 
-  // Escape key handler for accessible modal dismissal
+  // Escape key & outside-click handler for accessible modal/menu dismissal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -128,9 +130,59 @@ export default function Layout() {
         if (userMenuOpen) setUserMenuOpen(false);
       }
     };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        userMenuOpen &&
+        desktopUserMenuRef.current &&
+        !desktopUserMenuRef.current.contains(e.target as Node)
+      ) {
+        setUserMenuOpen(false);
+      }
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
   }, [sheetOpen, userMenuOpen]);
+
+  // Focus management & Tab trap for Mobile More sheet
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const sheetEl = mobileSheetRef.current;
+    const getFocusable = () =>
+      sheetEl
+        ? Array.from(
+            sheetEl.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          )
+        : [];
+    const focusables = getFocusable();
+    focusables[0]?.focus();
+
+    const handleTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = getFocusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleTab);
+    return () => {
+      window.removeEventListener("keydown", handleTab);
+      prevFocused?.focus();
+    };
+  }, [sheetOpen]);
 
   // Load storage and backup status once (side effect — must be useEffect, not useState initializer)
   useEffect(() => {
@@ -187,7 +239,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-surface text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
+    <div className="min-h-full flex flex-col xl:flex-row relative font-body bg-surface text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
       {/* Accessible skip link: first focusable element for keyboard and screen reader users */}
       <a
         id="skip-to-content"
@@ -206,7 +258,7 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar — refined, professional */}
-      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[280px] md:shrink-0 z-20 bg-emerald-950 text-white relative overflow-hidden dark:bg-emerald-950 dark:text-white">
+      <aside className="app-sidebar hidden xl:flex xl:flex-col xl:w-[280px] xl:shrink-0 z-20 bg-emerald-950 text-white relative overflow-hidden dark:bg-emerald-950 dark:text-white">
         {/* Subtle mesh */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-600 rounded-full blur-[80px]" />
@@ -295,9 +347,10 @@ export default function Layout() {
         </nav>
 
         {/* User footer — professional */}
-        <div className="relative p-3 border-t border-white/10">
+        <div className="relative p-3 border-t border-white/10" ref={desktopUserMenuRef}>
           <div className="relative">
             <button
+              type="button"
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               aria-label="ব্যবহারকারী মেনু"
               aria-expanded={userMenuOpen}
@@ -342,6 +395,7 @@ export default function Layout() {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={handleSignOut}
                   className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 mt-1 font-medium"
                 >
@@ -372,7 +426,7 @@ export default function Layout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-surface dark:bg-gray-900">
         {/* Mobile top bar — enhanced */}
-        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
+        <header className="app-topbar xl:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
           <div className="flex items-center gap-2.5 min-w-0">
             <AppLogoMark size={32} />
             <div className="min-w-0">
@@ -393,6 +447,7 @@ export default function Layout() {
               }
             />
             <button
+              type="button"
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               aria-label="ব্যবহারকারী মেনু"
               aria-expanded={userMenuOpen}
@@ -406,7 +461,7 @@ export default function Layout() {
         {/* Mobile user menu */}
         {userMenuOpen && (
           <div
-            className="md:hidden fixed inset-0 z-20"
+            className="xl:hidden fixed inset-0 z-20"
             onClick={() => setUserMenuOpen(false)}
           >
             <div
@@ -422,6 +477,7 @@ export default function Layout() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={handleSignOut}
                 className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 mt-1 font-medium"
               >
@@ -431,7 +487,7 @@ export default function Layout() {
           </div>
         )}
 
-        <div className="hidden md:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
+        <div className="hidden xl:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
           <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
             <span className="text-slate-600 dark:text-slate-400 font-medium">অ্যাপ</span>
             <span className="text-slate-400">/</span>
@@ -452,7 +508,7 @@ export default function Layout() {
         <main
           id="app-main"
           tabIndex={-1}
-          className="app-main flex-1 w-full mx-auto p-4 md:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
+          className="app-main flex-1 w-full mx-auto p-4 xl:p-8 max-w-6xl pb-24 xl:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
         >
           {backupFreshness.needsBackup && !bannerDismissed && (
             <div
@@ -465,12 +521,14 @@ export default function Layout() {
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={handleBackupNow}
                   className="btn-primary text-xs sm:text-sm px-3 py-1.5"
                 >
                   এখনই ব্যাকআপ নিন
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setBannerDismissed(true);
                     try {
@@ -479,7 +537,7 @@ export default function Layout() {
                       // non-fatal
                     }
                   }}
-                  className="text-amber-700 dark:text-amber-300 hover:text-amber-900 p-1 text-base leading-none"
+                  className="text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 p-1 text-base leading-none"
                   aria-label="ব্যাকআপ বার্তা বন্ধ করুন"
                 >
                   ×
@@ -491,7 +549,7 @@ export default function Layout() {
         </main>
 
         {/* Footer — subtle, professional */}
-        <footer className="hidden md:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
+        <footer className="hidden xl:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
           <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs font-medium">
             <span>© {new Date().getFullYear()} bdgps • লোকাল DB • PWA</span>
             <span className="flex items-center gap-2">
@@ -515,16 +573,17 @@ export default function Layout() {
       {sheetOpen && (
         <>
           <div
-            className="fixed inset-0 z-30 bg-gray-900/30 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-30 bg-gray-900/30 backdrop-blur-sm xl:hidden"
             onClick={() => setSheetOpen(false)}
             aria-hidden="true"
           />
           <div
+            ref={mobileSheetRef}
             id="mobile-more-sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-more-sheet-title"
-            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-800"
+            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl xl:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-800"
           >
             <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-gray-300 dark:bg-gray-700" />
             <div className="flex items-center justify-between mb-4">
@@ -553,7 +612,7 @@ export default function Layout() {
                     `p-4 rounded-2xl border text-left transition-all ${
                       isActive
                         ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
-                        : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-750"
+                        : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
                     }`
                   }
                   onClick={() => setSheetOpen(false)}
@@ -566,6 +625,7 @@ export default function Layout() {
               ))}
             </div>
             <button
+              type="button"
               onClick={() => setSheetOpen(false)}
               aria-label="মেনু বন্ধ করুন"
               className="mt-4 w-full py-3 rounded-2xl font-semibold transition-colors bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center justify-center gap-2"

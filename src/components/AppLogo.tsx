@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 
 export interface AppLogoMarkProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
@@ -16,6 +16,11 @@ export function AppLogoMark({
   glow = true,
   ...props
 }: AppLogoMarkProps) {
+  const uid = useId().replace(/:/g, "");
+  const bgId = `logoBgGrad-${uid}`;
+  const goldId = `logoGoldGrad-${uid}`;
+  const pagesId = `logoPagesGrad-${uid}`;
+  const glowId = `logoGlow-${uid}`;
   const min = Math.max(20, Math.round(size * 0.65));
   const vw = size * 0.14;
   const max = size;
@@ -34,7 +39,7 @@ export function AppLogoMark({
       <defs>
         {/* Outer squircle gradient */}
         <linearGradient
-          id="logoBgGrad"
+          id={bgId}
           x1="0"
           y1="0"
           x2="48"
@@ -48,7 +53,7 @@ export function AppLogoMark({
 
         {/* Gold metallic gradient */}
         <linearGradient
-          id="logoGoldGrad"
+          id={goldId}
           x1="8"
           y1="8"
           x2="40"
@@ -63,7 +68,7 @@ export function AppLogoMark({
 
         {/* Book pages gradient */}
         <linearGradient
-          id="logoPagesGrad"
+          id={pagesId}
           x1="12"
           y1="20"
           x2="36"
@@ -77,7 +82,7 @@ export function AppLogoMark({
         {/* Subtle drop shadow / glow */}
         {glow && (
           <filter
-            id="logoGlow"
+            id={glowId}
             x="-20%"
             y="-20%"
             width="140%"
@@ -102,10 +107,10 @@ export function AppLogoMark({
         width="45"
         height="45"
         rx="13"
-        fill="url(#logoBgGrad)"
-        stroke="url(#logoGoldGrad)"
+        fill={`url(#${bgId})`}
+        stroke={`url(#${goldId})`}
         strokeWidth="1.5"
-        filter={glow ? "url(#logoGlow)" : undefined}
+        filter={glow ? `url(#${glowId})` : undefined}
       />
 
       {/* Subtle inner highlight border */}
@@ -122,10 +127,10 @@ export function AppLogoMark({
       />
 
       {/* Rising Sun / Dawn Rays at the top */}
-      <circle cx="24" cy="15" r="5" fill="url(#logoGoldGrad)" opacity="0.35" />
+      <circle cx="24" cy="15" r="5" fill={`url(#${goldId})`} opacity="0.35" />
       <path
         d="M24 7V9.5M19 8.5L20.5 10.5M29 8.5L27.5 10.5"
-        stroke="url(#logoGoldGrad)"
+        stroke={`url(#${goldId})`}
         strokeWidth="1.2"
         strokeLinecap="round"
       />
@@ -133,14 +138,14 @@ export function AppLogoMark({
       {/* Graduation Cap / Mortarboard Apex */}
       <polygon
         points="24,10 33,14 24,18 15,14"
-        fill="url(#logoGoldGrad)"
+        fill={`url(#${goldId})`}
         stroke="#78350f"
         strokeWidth="0.4"
       />
       <path
         d="M31 15v4c0 1.2-3.1 2.2-7 2.2s-7-1-7-2.2v-4"
         fill="none"
-        stroke="url(#logoGoldGrad)"
+        stroke={`url(#${goldId})`}
         strokeWidth="1.2"
         strokeLinecap="round"
       />
@@ -167,7 +172,7 @@ export function AppLogoMark({
         {/* Main open book pages */}
         <path
           d="M11 26C15.5 24.2 19.5 24.8 24 27C28.5 24.8 32.5 24.2 37 26V29C32.5 27.2 28.5 27.8 24 30C19.5 27.8 15.5 27.2 11 29V26Z"
-          fill="url(#logoPagesGrad)"
+          fill={`url(#${pagesId})`}
           stroke="#065f46"
           strokeWidth="0.6"
         />
@@ -186,7 +191,7 @@ export function AppLogoMark({
         {/* Golden Ribbon Marker Hanging Below */}
         <path
           d="M23 30.2V34.5L24 33.8L25 34.5V30.2H23Z"
-          fill="url(#logoGoldGrad)"
+          fill={`url(#${goldId})`}
         />
       </g>
 
@@ -229,6 +234,18 @@ export function AppLogo({
   return (
     <div
       onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
       className={`inline-flex items-center gap-3 select-none ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       <AppLogoMark size={size} />

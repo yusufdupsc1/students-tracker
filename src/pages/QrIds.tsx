@@ -41,42 +41,50 @@ export default function QrIds() {
   useEffect(() => {
     const myRun = ++runId.current;
     setQrDataUrls({});
-    if (!sorted.length) return;
+    if (!sorted.length) {
+      setGenerating(false);
+      return;
+    }
     let cancelled = false;
     setGenerating(true);
     const schoolName = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
     const origin = window.location.origin;
     (async () => {
-      const QRCode = (await import("qrcode")).default;
-      const out: Record<string, string> = {};
-      for (const s of sorted) {
-        if (cancelled || runId.current !== myRun) return;
-        // Deep link back into the app for this student's report card.
-        const payload = [
-          schoolName,
-          `নাম: ${s.name}`,
-          `ক্লাস: ${CLASS_NAMES[s.classId] ?? s.classId} (${s.classId})`,
-          `রোল: ${s.roll}`,
-          `ID: ${s.id}`,
-          `অভিভাবক ফোন: ${s.phone || s.guardianPhone || "—"}`,
-          `${origin}/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(
-            s.id,
-          )}`,
-        ].join("\n");
-        try {
-          out[s.id] = await QRCode.toDataURL(payload, {
-            width: 256,
-            margin: 2,
-            color: { dark: "#064e3b", light: "#ffffff" },
-          });
-        } catch {
-          // Skip failed codes; card still prints with details
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const out: Record<string, string> = {};
+        for (const s of sorted) {
+          if (cancelled || runId.current !== myRun) return;
+          // Deep link back into the app for this student's report card.
+          const payload = [
+            schoolName,
+            `নাম: ${s.name}`,
+            `ক্লাস: ${CLASS_NAMES[s.classId] ?? s.classId} (${s.classId})`,
+            `রোল: ${s.roll}`,
+            `ID: ${s.id}`,
+            `অভিভাবক ফোন: ${s.phone || s.guardianPhone || "—"}`,
+            `${origin}/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(
+              s.id,
+            )}`,
+          ].join("\n");
+          try {
+            out[s.id] = await QRCode.toDataURL(payload, {
+              width: 256,
+              margin: 2,
+              color: { dark: "#064e3b", light: "#ffffff" },
+            });
+          } catch {
+            // Skip failed codes; card still prints with details
+          }
+          await new Promise((r) => setTimeout(r, 0));
         }
-        await new Promise((r) => setTimeout(r, 0));
-      }
-      if (!cancelled && runId.current === myRun) {
-        setQrDataUrls(out);
-        setGenerating(false);
+        if (!cancelled && runId.current === myRun) {
+          setQrDataUrls(out);
+        }
+      } finally {
+        if (!cancelled && runId.current === myRun) {
+          setGenerating(false);
+        }
       }
     })();
     return () => {
@@ -155,7 +163,7 @@ export default function QrIds() {
                   className="max-w-full h-auto object-cover w-32 h-32 mt-2 rounded-xl border border-gray-100"
                 />
               ) : (
-                <div className="w-32 h-32 mt-2 rounded-xl bg-gray-100 animate-pulse flex items-center justify-center text-xs text-gray-400">
+                <div className="w-32 h-32 mt-2 rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse flex items-center justify-center text-xs text-gray-400 dark:text-slate-500">
                   QR…
                 </div>
               )}
@@ -175,11 +183,11 @@ export default function QrIds() {
               >
                 <div className="relative group">
                   {/* Cut line guides */}
-                  <div className="absolute inset-0 border border-dashed border-gray-300/50 pointer-events-none print:hidden" />
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
-                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400 print:hidden" />
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
-                  <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400 print:hidden" />
+                  <div className="absolute inset-0 border border-dashed border-gray-300/70 pointer-events-none" />
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400" />
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[1px] h-1 bg-gray-400" />
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400" />
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2 h-[1px] w-1 bg-gray-400" />
 
                   <div className="text-sm font-heading font-semibold text-bd-green-900 text-center mb-1">
                     {s.name}

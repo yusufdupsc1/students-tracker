@@ -380,7 +380,7 @@ export default function SkillGapHeatmap() {
                 {matrix.vulnerableSkills.map((v) => (
                   <div
                     key={`${v.classId}_${v.skillKey}`}
-                    className="bg-white/80 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/40 p-2.5 print:p-1.5 rounded-xl print:rounded-md shadow-2xs print:shadow-none"
+                    className="bg-white/80 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/40 p-2.5 print:p-1.5 rounded-xl print:rounded-md shadow-xs print:shadow-none"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs print:text-micro font-bold text-gray-900 dark:text-slate-100">
@@ -417,16 +417,16 @@ export default function SkillGapHeatmap() {
 
       {/* Entry Guidance */}
       {!students || students.length === 0 ? (
-        <div className="no-print flex items-center gap-3 px-4 py-4 bg-amber-50 border border-amber-200 rounded-xl mb-4">
-          <AlertCircleIcon className="w-4 h-4 text-amber-600" />
+        <div className="no-print flex items-center gap-3 px-4 py-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl mb-4">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           <div>
-            <p className="text-sm font-medium text-amber-700 mb-1 leading-relaxed">
+            <p className="text-sm font-medium text-amber-700 dark:text-amber-300 mb-1 leading-relaxed">
               ডাটাবেসে কোনো শিক্ষার্থী নেই। প্রথমে শিক্ষার্থী যোগ করুন, তারপর নম্বর
               এন্ট্রি করুন।
             </p>
             <Link
               to="/app/roster"
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-amber-600 bg-amber-100 rounded-lg border border-amber-200 hover:bg-amber-200 transition-all"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/50 rounded-lg border border-amber-200 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-900/70 transition-all"
             >
               <ArrowLeftIcon className="w-3 h-3" />
               শ্রেণি তালিকায় যান

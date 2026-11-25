@@ -60,6 +60,7 @@ export default function Signup() {
     if (error) {
       const msg = error.message || "";
       setError(msg || "সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।");
+      setBusy(false);
     } else {
       setSuccess("রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…");
       timer.current = setTimeout(
@@ -67,7 +68,6 @@ export default function Signup() {
         800,
       );
     }
-    setBusy(false);
   }
 
   return (

@@ -108,11 +108,13 @@ export function StudentFormModal({
     setForm({ ...form, marks: { ...form.marks, [name]: value } });
 
   const modalRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
-    // Focus first interactive element in modal
+    // Focus first interactive element in modal once on mount
     const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );
@@ -122,7 +124,7 @@ export function StudentFormModal({
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -159,7 +161,7 @@ export function StudentFormModal({
       window.removeEventListener("keydown", onKey);
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   // Build dynamic class options from classNames prop
   const classOptions = classNames
@@ -176,7 +178,7 @@ export function StudentFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="student-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-950/60 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-950/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
     >
       <div
         ref={modalRef}
@@ -205,8 +207,9 @@ export function StudentFormModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
             aria-label="বন্ধ করুন"
           >
             <CloseIcon size={18} />
@@ -216,15 +219,15 @@ export function StudentFormModal({
         {/* Modal Scrollable Body */}
         <div className="overflow-y-auto px-5 py-4 space-y-4 max-h-[calc(92vh-130px)]">
           {error && (
-            <div className="rounded-xl bg-bd-red-50 border border-bd-red-200 text-bd-red-700 text-xs font-semibold p-3 flex items-center gap-2">
+            <div className="rounded-xl bg-bd-red-50 dark:bg-rose-950/50 border border-bd-red-200 dark:border-rose-800 text-bd-red-700 dark:text-rose-200 text-xs font-semibold p-3 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-bd-red-500 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Section 1: Academic Information */}
-          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
-            <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
+          <div className="bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/80 dark:border-slate-700/80 rounded-xl p-3.5 space-y-3">
+            <div className="text-xs font-bold text-bd-green-900 dark:text-emerald-300 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
               <span>১. প্রাতিষ্ঠানিক তথ্য</span>
             </div>
@@ -281,8 +284,8 @@ export function StudentFormModal({
           </div>
 
           {/* Section 2: Personal & Contact Information */}
-          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
-            <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
+          <div className="bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/80 dark:border-slate-700/80 rounded-xl p-3.5 space-y-3">
+            <div className="text-xs font-bold text-bd-green-900 dark:text-emerald-300 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
               <span>২. শিক্ষার্থীর ব্যক্তিগত ও যোগাযোগ তথ্য</span>
             </div>
@@ -452,19 +455,19 @@ export function StudentFormModal({
           </div>
 
           {/* Section 3: Subject Marks Entry */}
-          <div className="bg-gray-50/70 border border-gray-200/80 rounded-xl p-3.5 space-y-3">
+          <div className="bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/80 dark:border-slate-700/80 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-bd-green-900 flex items-center gap-1.5">
+              <div className="text-xs font-bold text-bd-green-900 dark:text-emerald-300 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-bd-green-600" />
                 <span>৩. বিষয়ভিত্তিক নম্বর এন্ট্রি</span>
               </div>
-              <span className="text-xs text-slate-700 font-medium">
+              <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                 মোট সক্রিয় বিষয়: {active.length} টি
               </span>
             </div>
 
             {active.length === 0 ? (
-              <p className="text-xs text-slate-600 py-2">
+              <p className="text-xs text-slate-600 dark:text-slate-400 py-2">
                 এই ক্লাসে কোনো সক্রিয় বিষয় নেই — সেটিংস থেকে বিষয় কনফিগার করুন।
               </p>
             ) : (
@@ -479,7 +482,7 @@ export function StudentFormModal({
                   return (
                     <div
                       key={s.name}
-                      className="bg-white dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl p-2.5 shadow-2xs hover:border-bd-green-300 transition-colors"
+                      className="bg-white dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-xl p-2.5 shadow-xs hover:border-bd-green-300 transition-colors"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <label
@@ -503,7 +506,7 @@ export function StudentFormModal({
                           placeholder="প্রাপ্ত নম্বর"
                           aria-label={`${s.name} প্রাপ্ত নম্বর (পূর্ণমান ${s.fullMarks})`}
                           onChange={(e) => setMark(s.name, e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-2xs"
+                          className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-xs"
                         />
                         {pct != null && (
                           <span
@@ -530,12 +533,14 @@ export function StudentFormModal({
         {/* Modal Footer */}
         <div className="flex items-center justify-end gap-2.5 px-5 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50/90 dark:bg-gray-800/90 shrink-0">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shadow-2xs"
+            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shadow-xs"
           >
             বাতিল
           </button>
           <button
+            type="button"
             onClick={onSave}
             className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold rounded-xl"
           >

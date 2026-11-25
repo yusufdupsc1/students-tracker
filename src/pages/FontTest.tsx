@@ -49,14 +49,14 @@ export default function FontTest() {
       : TEST_SIZES.filter((s) => s.size === selectedSize);
 
   return (
-    <div className="min-h-screen bg-bg text-text p-4 sm:p-6 lg:p-8 space-y-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-surface text-text-primary p-4 sm:p-6 lg:p-8 space-y-8 max-w-7xl mx-auto">
       {/* Top Header & Breadcrumbs */}
       <header className="border-b border-border pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-text-secondary mb-2">
             <Link to="/app/dashboard" className="hover:text-bd-green-700 underline">ড্যাশবোর্ড</Link>
             <span>/</span>
-            <span className="text-text font-medium">টাইপোগ্রাফি ও যুক্তাক্ষর ভেরিফিকেশন</span>
+            <span className="text-text-primary font-medium">টাইপোগ্রাফি ও যুক্তাক্ষর ভেরিফিকেশন</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-bd-green-950 dark:text-emerald-400">
             Bangla Conjunct (যুক্তাক্ষর) Verification Lab
@@ -89,17 +89,17 @@ export default function FontTest() {
       <section className="bg-surface rounded-xl p-4 border border-border shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <div>
-            <label htmlFor="weight-filter" className="block text-xs font-semibold text-text-secondary mb-1">
+            <span id="weight-filter" className="block text-xs font-semibold text-text-secondary mb-1">
               ফন্ট ওয়েট (Font Weight):
-            </label>
-            <div className="flex items-center gap-1">
+            </span>
+            <div className="flex items-center gap-1" role="group" aria-labelledby="weight-filter">
               <button
                 type="button"
                 onClick={() => setSelectedWeight("all")}
                 className={`px-3 py-1 rounded text-xs font-medium border ${
                   selectedWeight === "all"
                     ? "bg-bd-green-700 text-white border-bd-green-700"
-                    : "bg-surface border-border text-text hover:bg-surface-hover"
+                    : "bg-surface border-border text-text-primary hover:bg-surface-raised"
                 }`}
               >
                 All (400-700)
@@ -112,7 +112,7 @@ export default function FontTest() {
                   className={`px-2.5 py-1 rounded text-xs font-medium border ${
                     selectedWeight === w.weight
                       ? "bg-bd-green-700 text-white border-bd-green-700"
-                      : "bg-surface border-border text-text hover:bg-surface-hover"
+                      : "bg-surface border-border text-text-primary hover:bg-surface-raised"
                   }`}
                 >
                   {w.weight}
@@ -122,17 +122,17 @@ export default function FontTest() {
           </div>
 
           <div>
-            <label htmlFor="size-filter" className="block text-xs font-semibold text-text-secondary mb-1">
+            <span id="size-filter" className="block text-xs font-semibold text-text-secondary mb-1">
               ফন্ট সাইজ (Font Size):
-            </label>
-            <div className="flex items-center gap-1">
+            </span>
+            <div className="flex items-center gap-1" role="group" aria-labelledby="size-filter">
               <button
                 type="button"
                 onClick={() => setSelectedSize("all")}
                 className={`px-3 py-1 rounded text-xs font-medium border ${
                   selectedSize === "all"
                     ? "bg-bd-green-700 text-white border-bd-green-700"
-                    : "bg-surface border-border text-text hover:bg-surface-hover"
+                    : "bg-surface border-border text-text-primary hover:bg-surface-raised"
                 }`}
               >
                 All Sizes
@@ -145,7 +145,7 @@ export default function FontTest() {
                   className={`px-2 py-1 rounded text-xs font-medium border ${
                     selectedSize === s.size
                       ? "bg-bd-green-700 text-white border-bd-green-700"
-                      : "bg-surface border-border text-text hover:bg-surface-hover"
+                      : "bg-surface border-border text-text-primary hover:bg-surface-raised"
                   }`}
                 >
                   {s.size}px
@@ -155,7 +155,7 @@ export default function FontTest() {
           </div>
         </div>
 
-        <div className="text-xs text-text-muted">
+        <div className="text-xs text-text-tertiary">
           CSS Variables: <code className="font-mono text-bd-green-700 dark:text-emerald-400">var(--font-latin), var(--font-bangla)</code>
         </div>
       </section>
@@ -186,10 +186,10 @@ export default function FontTest() {
                 <div
                   key={`${w.weight}-${idx}`}
                   style={{ fontWeight: w.weight }}
-                  className="p-2.5 rounded-lg bg-bg-secondary border border-border/80 flex flex-col items-center justify-center hover:border-bd-green-600 transition-colors"
+                  className="p-2.5 rounded-lg bg-surface-raised border border-border/80 flex flex-col items-center justify-center hover:border-bd-green-600 transition-colors"
                 >
-                  <span className="text-xl sm:text-2xl text-text leading-tight">{conjunct}</span>
-                  <span className="text-micro text-text-muted font-mono mt-1">U+{conjunct.charCodeAt(0).toString(16).toUpperCase()}</span>
+                  <span className="text-xl sm:text-2xl text-text-primary leading-tight">{conjunct}</span>
+                  <span className="text-micro text-text-tertiary font-mono mt-1">U+{conjunct.charCodeAt(0).toString(16).toUpperCase()}</span>
                 </div>
               ))}
             </div>
@@ -213,20 +213,20 @@ export default function FontTest() {
             <div key={s.size} className="space-y-2 border-b border-border/50 pb-4 last:border-b-0">
               <div className="text-xs font-bold text-text-secondary flex items-center justify-between">
                 <span>Font Size: {s.label} ({s.size}px)</span>
-                <span className="font-mono text-overline text-text-muted">line-height: 1.7</span>
+                <span className="font-mono text-overline text-text-tertiary">line-height: 1.7</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {TEST_WORDS.map((word) => (
                   <div
                     key={`${s.size}-${word}`}
-                    className="p-3 rounded-lg bg-bg-secondary border border-border/80 space-y-1.5"
+                    className="p-3 rounded-lg bg-surface-raised border border-border/80 space-y-1.5"
                   >
-                    <div className="text-overline text-text-muted font-semibold">{word}</div>
+                    <div className="text-overline text-text-tertiary font-semibold">{word}</div>
                     {filteredWeights.map((w) => (
                       <div
                         key={`${s.size}-${word}-${w.weight}`}
                         style={{ fontSize: `${s.size}px`, fontWeight: w.weight, lineHeight: 1.7 }}
-                        className="text-text truncate"
+                        className="text-text-primary truncate"
                         title={`${word} (${w.weight})`}
                       >
                         {word}
@@ -253,7 +253,7 @@ export default function FontTest() {
 
         <div className="space-y-4">
           {filteredSizes.map((s) => (
-            <div key={s.size} className="p-4 rounded-lg bg-bg-secondary border border-border space-y-2">
+            <div key={s.size} className="p-4 rounded-lg bg-surface-raised border border-border space-y-2">
               <div className="text-xs font-bold text-text-secondary">
                 Size: {s.label} ({s.size}px)
               </div>
@@ -262,10 +262,10 @@ export default function FontTest() {
                   <div
                     key={`${s.size}-${w.weight}`}
                     style={{ fontSize: `${s.size}px`, fontWeight: w.weight, lineHeight: 1.7 }}
-                    className="tabular-nums text-text flex items-baseline justify-between gap-4 border-b border-border/30 pb-1 last:border-b-0"
+                    className="tabular-nums text-text-primary flex items-baseline justify-between gap-4 border-b border-border/30 pb-1 last:border-b-0"
                   >
                     <span className="truncate">{MIXED_SCRIPT_STRING}</span>
-                    <span className="text-overline font-mono text-text-muted shrink-0">{w.weight}</span>
+                    <span className="text-overline font-mono text-text-tertiary shrink-0">{w.weight}</span>
                   </div>
                 ))}
               </div>
@@ -315,7 +315,7 @@ export default function FontTest() {
             </button>
             <button
               type="button"
-              className="px-4 py-2 rounded-lg border border-border bg-surface text-text font-medium text-sm hover:bg-surface-hover transition-colors"
+              className="px-4 py-2 rounded-lg border border-border bg-surface text-text-primary font-medium text-sm hover:bg-surface-raised transition-colors"
             >
               বিজ্ঞান ও সংস্কৃতি শাখা
             </button>
@@ -327,7 +327,7 @@ export default function FontTest() {
           <h3 className="text-sm font-bold text-text-secondary">খ) ডাটা টেবিল টেস্ট (Table Rendering)</h3>
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
-              <thead className="bg-bg-tertiary text-text-secondary font-semibold border-b border-border">
+              <thead className="bg-surface-raised text-text-secondary font-semibold border-b border-border">
                 <tr>
                   <th className="py-2.5 px-3">রোল</th>
                   <th className="py-2.5 px-3">শিক্ষার্থীর নাম (Student Name)</th>
@@ -339,9 +339,9 @@ export default function FontTest() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                <tr className="hover:bg-surface-hover">
+                <tr className="hover:bg-surface-raised">
                   <td className="py-2.5 px-3 font-mono tabular-nums">০১</td>
-                  <td className="py-2.5 px-3 font-semibold text-text">শ্রী কৃষ্ণ পদ দাস</td>
+                  <td className="py-2.5 px-3 font-semibold text-text-primary">শ্রী কৃষ্ণ পদ দাস</td>
                   <td className="py-2.5 px-3 text-text-secondary">বেজখণ্ড সঃ প্রাঃ বিদ্যালয় (ক শাখা)</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৪৯/৫০</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৪৮/৫০</td>
@@ -352,9 +352,9 @@ export default function FontTest() {
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-surface-hover">
+                <tr className="hover:bg-surface-raised">
                   <td className="py-2.5 px-3 font-mono tabular-nums">০২</td>
-                  <td className="py-2.5 px-3 font-semibold text-text">প্রিয়াংকা রানী ভৌমিক</td>
+                  <td className="py-2.5 px-3 font-semibold text-text-primary">প্রিয়াংকা রানী ভৌমিক</td>
                   <td className="py-2.5 px-3 text-text-secondary">বেজখণ্ড সঃ প্রাঃ বিদ্যালয় (বিজ্ঞান শাখা)</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৪৬/৫০</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৪৫/৫০</td>
@@ -365,9 +365,9 @@ export default function FontTest() {
                     </span>
                   </td>
                 </tr>
-                <tr className="hover:bg-surface-hover">
+                <tr className="hover:bg-surface-raised">
                   <td className="py-2.5 px-3 font-mono tabular-nums">০৩</td>
-                  <td className="py-2.5 px-3 font-semibold text-text">মোহাম্মদ আব্দুল্লাহ আল নোমান</td>
+                  <td className="py-2.5 px-3 font-semibold text-text-primary">মোহাম্মদ আব্দুল্লাহ আল নোমান</td>
                   <td className="py-2.5 px-3 text-text-secondary">বেজখণ্ড সঃ প্রাঃ বিদ্যালয় (খ শাখা)</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৪২/৫০</td>
                   <td className="py-2.5 px-3 font-mono tabular-nums text-right">৩৯/৫০</td>
@@ -388,7 +388,7 @@ export default function FontTest() {
           <h3 className="text-sm font-bold text-text-secondary">গ) ইনপুট ফিল্ড ও ফর্ম টেস্ট (Form Inputs & Selects)</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="test-input" className="block text-xs font-semibold text-text mb-1">
+              <label htmlFor="test-input" className="block text-xs font-semibold text-text-primary mb-1">
                 শিক্ষার্থীর পুরো নাম (Input with Conjuncts):
               </label>
               <input
@@ -397,16 +397,16 @@ export default function FontTest() {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder="উদাহরণ: শিক্ষার্থী শ্রীকৃষ্ণ কর্মকার"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-input-bg text-text focus:outline-none focus:ring-2 focus:ring-bd-green-600 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-bd-green-600 text-sm"
               />
             </div>
             <div>
-              <label htmlFor="test-select" className="block text-xs font-semibold text-text mb-1">
+              <label htmlFor="test-select" className="block text-xs font-semibold text-text-primary mb-1">
                 মূল্যায়ন ক্যাটাগরি (Select Dropdown):
               </label>
               <select
                 id="test-select"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-input-bg text-text focus:outline-none focus:ring-2 focus:ring-bd-green-600 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-bd-green-600 text-sm"
               >
                 <option value="1">প্রান্তিক মূল্যায়ন (১ম সাময়িক ২০২৬)</option>
                 <option value="2">FLN বুনিয়াদি পঠন ও সংখ্যাজ্ঞান দক্ষতা</option>
@@ -433,12 +433,12 @@ export default function FontTest() {
                   onMouseLeave={() => setActiveTooltip(null)}
                   onFocus={() => setActiveTooltip(item.id)}
                   onBlur={() => setActiveTooltip(null)}
-                  className="px-3 py-1.5 rounded-lg border border-border bg-bg-secondary text-xs font-medium hover:border-bd-green-600"
+                  className="px-3 py-1.5 rounded-lg border border-border bg-surface-raised text-xs font-medium hover:border-bd-green-600"
                 >
                   🔍 {item.label}
                 </button>
                 {activeTooltip === item.id && (
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 rounded-lg bg-slate-900 text-white text-xs shadow-lg z-20 pointer-events-none">
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs shadow-lg z-20 pointer-events-none">
                     <p className="leading-snug">{item.tip}</p>
                     <div className="w-2 h-2 bg-slate-900 rotate-45 mx-auto -mb-1 mt-1" />
                   </div>
@@ -451,7 +451,7 @@ export default function FontTest() {
 
       {/* 4E: MODAL DIALOG */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl max-w-lg w-full p-6 border border-border shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="text-lg font-heading font-bold text-bd-green-950 dark:text-emerald-400">
@@ -460,20 +460,20 @@ export default function FontTest() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-bg-secondary text-text-secondary flex items-center justify-center hover:bg-surface-hover"
+                className="w-8 h-8 rounded-full bg-surface-raised text-text-secondary flex items-center justify-center hover:bg-border/50"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-text leading-relaxed">
+            <div className="space-y-3 text-sm text-text-primary leading-relaxed">
               <p>
                 এই মডাল ডায়ালগের ভেতরে ফন্ট রেন্ডারিং এবং কমপ্লেক্স কনজাঙ্কট টেস্ট করা হচ্ছে।
               </p>
-              <div className="p-3 rounded-lg bg-bg-secondary border border-border font-semibold">
+              <div className="p-3 rounded-lg bg-surface-raised border border-border font-semibold">
                 &ldquo;Order #1042 - মোট ৳১,২৫০ - অর্ডার সফল হয়েছে&rdquo;
               </div>
-              <div className="p-3 rounded-lg bg-bg-secondary border border-border text-base font-bold">
+              <div className="p-3 rounded-lg bg-surface-raised border border-border text-base font-bold">
                 ক্ষ ক্ত ক্র ক্ল ক্ষ্ম ঙ্ক ঙ্গ ঙ্ক্ষ চ্ছ জ্ঞ ঞ্চ ত্র ত্ত ত্ত্ব ত্থ দ্ধ দ্ভ ন্ত ন্ত্র ন্দ ন্দ্র ন্ধ প্র ব্দ ব্ধ ভ্র ম্ব ম্ভ ম্র র‍্য শ্র শ্চ ষ্ট স্ক স্ক্র স্ত স্ত্র স্ব হ্ম হ্ন হ্ল
               </div>
             </div>
@@ -482,7 +482,7 @@ export default function FontTest() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-surface-hover"
+                className="px-4 py-2 rounded-lg border border-border text-sm font-medium hover:bg-surface-raised"
               >
                 বন্ধ করুন (Close)
               </button>

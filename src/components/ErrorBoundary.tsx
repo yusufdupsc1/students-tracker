@@ -41,9 +41,9 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-full flex items-center justify-center bg-gradient-to-br from-bd-green-50 via-white to-bd-green-50/50 p-6">
+        <div className="min-h-full flex items-center justify-center bg-gradient-to-br from-bd-green-50 via-white to-bd-green-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20 p-6">
           <div className="max-w-md w-full glass-card p-8 text-center shadow-soft-lg">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-bd-red-100 flex items-center justify-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-bd-red-100 dark:bg-rose-950/60 flex items-center justify-center">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 className="h-8 w-8 text-bd-red-600"
@@ -59,18 +59,18 @@ export default class ErrorBoundary extends Component<Props, State> {
                 />
               </svg>
             </div>
-            <h1 className="text-xl font-heading font-bold text-bd-red-700">
+            <h1 className="text-xl font-heading font-bold text-bd-red-700 dark:text-rose-400">
               কিছু একটা ভুল হয়েছে
             </h1>
-            <p className="text-sm text-gray-600 mt-3 font-medium">
+            <p className="text-sm text-gray-600 dark:text-slate-300 mt-3 font-medium">
               পৃষ্ঠাটি লোড করা যায়নি। {this.state.error?.message ?? ""}
             </p>
             {this.state.backupMessage && (
               <p
                 className={`mt-3 text-sm font-medium ${
                   this.state.backupMessage.includes("ব্যর্থ")
-                    ? "text-bd-red-700"
-                    : "text-bd-green-700"
+                    ? "text-bd-red-700 dark:text-rose-400"
+                    : "text-bd-green-700 dark:text-emerald-400"
                 }`}
               >
                 {this.state.backupMessage}
@@ -78,20 +78,23 @@ export default class ErrorBoundary extends Component<Props, State> {
             )}
             <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
               <button
+                type="button"
                 onClick={this.handleRetry}
                 className="btn-primary w-full sm:w-auto"
               >
                 পুনরায় চেষ্টা করুন
               </button>
               <button
+                type="button"
                 onClick={this.handleDashboard}
                 className="btn-secondary w-full sm:w-auto"
               >
                 ড্যাশবোর্ডে ফিরুন
               </button>
               <button
+                type="button"
                 onClick={this.handleBackupDownload}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-bd-green-600 text-bd-green-700 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-bd-green-600 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-colors"
               >
                 <span>⤓</span>
                 <span>ব্যাকআপ ডাউনলোড করুন</span>

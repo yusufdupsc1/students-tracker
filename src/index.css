@@ -276,7 +276,10 @@ html.dark .dm-error-text { color: var(--color-error) !important; }
 
 .dark .report-card-two-page .bg-bd-green-50,
 .dark .report-card-two-page .bg-bd-green-50\/50,
-.dark .report-card-two-page .bg-bd-green-50\/30 {
+.dark .report-card-two-page .bg-bd-green-50\/30,
+.dark .report-card-two-page .bg-emerald-50,
+.dark .report-card-two-page .bg-emerald-50\/40,
+.dark .report-card-two-page .bg-emerald-50\/50 {
   background-color: #ecfdf5 !important;
   color: #064e3b !important;
   border-color: #a7f3d0 !important;

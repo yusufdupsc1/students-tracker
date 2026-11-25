@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "../db/schema";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
@@ -34,6 +34,19 @@ export function AttendanceTrendWidget({
   const [editStudentId, setEditStudentId] = useState<string>("");
   const [editPct, setEditPct] = useState<string>("");
   const [saveNotice, setSaveNotice] = useState<string>("");
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (classes.length > 0 && !classes.some((c) => c.id === editClassId)) {
+      setEditClassId(classes[0].id);
+    }
+  }, [classes, editClassId]);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const classStudents = useMemo(
     () =>
@@ -57,12 +70,17 @@ export function AttendanceTrendWidget({
       setSaveNotice("০ থেকে ১০০ এর মধ্যে সঠিক উপস্থিতি % দিন");
       return;
     }
-    await db.students.update(activeEditStudent.id, {
-      attendance: Math.round(num * 10) / 10,
-    });
-    setSaveNotice(`${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`);
-    setEditPct("");
-    setTimeout(() => setSaveNotice(""), 2500);
+    try {
+      await db.students.update(activeEditStudent.id, {
+        attendance: Math.round(num * 10) / 10,
+      });
+      setSaveNotice(`${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`);
+      setEditPct("");
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = setTimeout(() => setSaveNotice(""), 2500);
+    } catch {
+      setSaveNotice("উপস্থিতি সংরক্ষণে সমস্যা হয়েছে");
+    }
   }
 
   // SVG Trend Chart Geometry (responsive viewBox 0..600 x 0..170)
@@ -547,7 +565,7 @@ export function AttendanceTrendWidget({
                   <Link
                     key={st.id}
                     to={`/app/report-card?classId=${st.classId}&studentId=${encodeURIComponent(st.id)}`}
-                    className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/40 hover:bg-rose-100/70 transition-colors"
+                    className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/40 hover:bg-rose-100/70 dark:hover:bg-rose-950/60 transition-colors"
                   >
                     <span className="text-slate-800 dark:text-slate-200 font-medium truncate">
                       {st.name} ({st.className}, রোল {toBn(st.roll)})

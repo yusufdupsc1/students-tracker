@@ -159,10 +159,13 @@ export function FLN10SkillEntryPanel({
     let list = classStudents;
     if (studentQuery.trim()) {
       const q = studentQuery.trim().normalize("NFC").toLowerCase();
+      const qDigits = parseCellInput(q);
       list = list.filter(
         (s) =>
           s.name.normalize("NFC").toLowerCase().includes(q) ||
-          String(s.roll).includes(q),
+          String(s.roll).includes(q) ||
+          toBn(s.roll).includes(q) ||
+          (qDigits !== null && s.roll === qDigits),
       );
     }
     if (showIncompleteOnly) {
@@ -211,18 +214,32 @@ export function FLN10SkillEntryPanel({
 
     if (rowsToSave.length === 0) return;
 
+    const snapshotClassId = classId;
+    const snapshotSubject = subject;
+    const snapshotPhase = phase;
+    const savedValuesByStudent = new Map<string, Record<string, string>>();
+    for (const { student: s, dirtyEntries } of rowsToSave) {
+      savedValuesByStudent.set(
+        s.id,
+        Object.fromEntries(dirtyEntries.map(([k, c]) => [k, c.value])),
+      );
+    }
+
     setSaving(true);
     try {
       const savedStudentIds: string[] = [];
       for (const { student: s, dirtyEntries } of rowsToSave) {
-        setRowSaveStatus((prev) => ({
-          ...prev,
-          [s.id]: { state: "saving" },
-        }));
+        if (isMounted.current) {
+          setRowSaveStatus((prev) => ({
+            ...prev,
+            [s.id]: { state: "saving" },
+          }));
+        }
 
-        const existing = findFLNRecord(flnRecords, s, subject, phase);
+        const existing = findFLNRecord(flnRecords, s, snapshotSubject, snapshotPhase);
         const recordId =
-          existing?.id ?? buildFLNRecordId(classId, s.roll, phase, subject);
+          existing?.id ??
+          buildFLNRecordId(snapshotClassId, s.roll, snapshotPhase, snapshotSubject);
         const scores: Record<string, number | null> = {
           ...(existing?.scores ?? {}),
         };
@@ -238,28 +255,31 @@ export function FLN10SkillEntryPanel({
           studentId: s.id,
           classId: s.classId,
           roll: s.roll,
-          phase,
-          subject,
+          phase: snapshotPhase,
+          subject: snapshotSubject,
           scores,
           updatedAt: new Date().toISOString(),
         });
 
         savedStudentIds.push(s.id);
-        setRowSaveStatus((prev) => ({
-          ...prev,
-          [s.id]: { state: "saved" },
-        }));
+        if (isMounted.current) {
+          setRowSaveStatus((prev) => ({
+            ...prev,
+            [s.id]: { state: "saved" },
+          }));
+        }
       }
 
-      if (savedStudentIds.length > 0) {
+      if (savedStudentIds.length > 0 && isMounted.current) {
         setCellEdits((prev) => {
           const next = { ...prev };
           for (const sId of savedStudentIds) {
             const row = next[sId];
             if (!row) continue;
+            const savedVals = savedValuesByStudent.get(sId) ?? {};
             const cleaned: Record<string, CellEdit> = {};
             for (const [k, cell] of Object.entries(row)) {
-              if (cell.validation.isValid) {
+              if (k in savedVals && cell.value === savedVals[k] && cell.validation.isValid) {
                 if (cell.value.trim() !== "") {
                   cleaned[k] = { ...cell, isDirty: false };
                 }
@@ -579,7 +599,7 @@ export function FLN10SkillEntryPanel({
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
                     isSelected
                       ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 font-semibold"
-                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100"
+                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                   }`}
                 >
                   {toBn(idx + 1)}. {sk.label} (/{toBn(sk.maxScore)})

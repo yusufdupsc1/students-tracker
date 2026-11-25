@@ -110,26 +110,26 @@ export function handleKeyboardNavigation(
   }
 
   if (key === "Tab") {
+    // Allow natural browser Tab navigation out of the grid at boundaries
+    if (
+      (shiftKey && current.rowIndex === 0 && current.colIndex === 0) ||
+      (!shiftKey &&
+        current.rowIndex === dims.rowCount - 1 &&
+        current.colIndex === dims.colCount - 1)
+    ) {
+      if (onEditCommit) onEditCommit();
+      return false;
+    }
     event.preventDefault();
     if (onEditCommit) onEditCommit();
-    const next = shiftKey
-      ? getNextCellCoordinate(current, dims, "left")
-      : getNextCellCoordinate(current, dims, "right");
-    if (
-      next.colIndex === 0 &&
-      !shiftKey &&
-      current.colIndex === dims.colCount - 1
-    ) {
-      const nextRow = getNextCellCoordinate(current, dims, "down");
-      onNavigate(nextRow);
-    } else if (
-      next.colIndex === dims.colCount - 1 &&
-      shiftKey &&
-      current.colIndex === 0
-    ) {
-      const prevRow = getNextCellCoordinate(current, dims, "up");
-      onNavigate(prevRow);
+    if (!shiftKey && current.colIndex === dims.colCount - 1) {
+      onNavigate({ rowIndex: Math.min(current.rowIndex + 1, dims.rowCount - 1), colIndex: 0 });
+    } else if (shiftKey && current.colIndex === 0) {
+      onNavigate({ rowIndex: Math.max(current.rowIndex - 1, 0), colIndex: dims.colCount - 1 });
     } else {
+      const next = shiftKey
+        ? getNextCellCoordinate(current, dims, "left")
+        : getNextCellCoordinate(current, dims, "right");
       onNavigate(next);
     }
     return true;

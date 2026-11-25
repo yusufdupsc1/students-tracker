@@ -38,9 +38,13 @@ export function VirtualList<T>({
   const shouldVirtualize = items.length > threshold;
 
   useEffect(() => {
-    if (!shouldVirtualize || !containerRef.current) return;
+    if (!shouldVirtualize || !containerRef.current) {
+      setScrollTop(0);
+      return;
+    }
 
     const el = containerRef.current;
+    setScrollTop(el.scrollTop);
     setViewportHeight(el.clientHeight || 600);
 
     const handleScroll = () => {
@@ -106,8 +110,13 @@ export function VirtualList<T>({
   return (
     <div
       ref={containerRef}
-      style={{ height: containerHeight, overflowY: "auto", position: "relative" }}
-      className={`w-full scroll-smooth scrollbar-gutter-stable ${className}`}
+      style={{
+        height: containerHeight,
+        overflowY: "auto",
+        position: "relative",
+        scrollbarGutter: "stable",
+      }}
+      className={`w-full scroll-smooth ${className}`}
       role="feed"
       aria-label={ariaLabel}
       tabIndex={0}

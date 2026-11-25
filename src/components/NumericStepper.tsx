@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useEffect } from "react";
+import React, { useCallback, useRef, useEffect, useState } from "react";
 import { parseLocalizedNumber, toBn } from "../lib/numerals";
 
 export interface NumericStepperProps {
@@ -40,8 +40,14 @@ export function NumericStepper({
   const inputRef = useRef<HTMLInputElement>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressIntervalRef = useRef<number | null>(null);
+  const didLongPressRef = useRef(false);
+  const [draft, setDraft] = useState<string | null>(null);
 
   const numericValue = typeof value === "number" && !isNaN(value) ? value : null;
+
+  useEffect(() => {
+    setDraft(null);
+  }, [numericValue]);
 
   const triggerHaptic = useCallback(() => {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -70,6 +76,9 @@ export function NumericStepper({
     },
     [disabled, triggerHaptic, numericValue, min, max, clamp, onChange]
   );
+
+  const latestIncrementRef = useRef(increment);
+  latestIncrementRef.current = increment;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (disabled) return;
@@ -109,23 +118,19 @@ export function NumericStepper({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
     if (raw.trim() === "") {
+      setDraft(null);
       onChange(null);
       return;
     }
+    if (/^[0-9০-৯]+\.$/.test(raw.trim())) {
+      setDraft(raw);
+      return;
+    }
     const parsed = parseLocalizedNumber(raw);
-    if (!isNaN(parsed)) {
+    if (parsed !== null && !isNaN(parsed)) {
+      setDraft(null);
       onChange(clamp(parsed));
     }
-  };
-
-  const startLongPress = (delta: number) => {
-    if (disabled) return;
-    increment(delta);
-    longPressTimerRef.current = window.setTimeout(() => {
-      longPressIntervalRef.current = window.setInterval(() => {
-        increment(delta);
-      }, 100);
-    }, 400);
   };
 
   const clearLongPress = () => {
@@ -139,11 +144,32 @@ export function NumericStepper({
     }
   };
 
+  const startLongPress = (delta: number) => {
+    if (disabled) return;
+    clearLongPress();
+    didLongPressRef.current = false;
+    longPressTimerRef.current = window.setTimeout(() => {
+      didLongPressRef.current = true;
+      latestIncrementRef.current(delta);
+      longPressIntervalRef.current = window.setInterval(() => {
+        latestIncrementRef.current(delta);
+      }, 100);
+    }, 400);
+  };
+
+  const handleStepClick = (delta: number) => {
+    if (didLongPressRef.current) {
+      didLongPressRef.current = false;
+      return;
+    }
+    increment(delta);
+  };
+
   useEffect(() => {
     return () => clearLongPress();
   }, []);
 
-  const displayString = numericValue !== null ? toBn(numericValue) : "";
+  const displayString = draft !== null ? draft : numericValue !== null ? toBn(numericValue) : "";
 
   return (
     <div
@@ -154,7 +180,7 @@ export function NumericStepper({
       <button
         type="button"
         disabled={disabled || (numericValue !== null && numericValue <= min)}
-        onClick={() => increment(-step)}
+        onClick={() => handleStepClick(-step)}
         onMouseDown={() => startLongPress(-step)}
         onMouseUp={clearLongPress}
         onMouseLeave={clearLongPress}
@@ -171,9 +197,10 @@ export function NumericStepper({
         id={id}
         type="text"
         inputMode="decimal"
-        pattern="[0-9০-৯]*"
+        pattern="[0-9০-৯.]*"
         value={displayString}
         onChange={handleInputChange}
+        onBlur={() => setDraft(null)}
         onKeyDown={handleKeyDown}
         disabled={disabled}
         autoFocus={autoFocus}
@@ -189,7 +216,7 @@ export function NumericStepper({
       <button
         type="button"
         disabled={disabled || (numericValue !== null && numericValue >= max)}
-        onClick={() => increment(step)}
+        onClick={() => handleStepClick(step)}
         onMouseDown={() => startLongPress(step)}
         onMouseUp={clearLongPress}
         onMouseLeave={clearLongPress}

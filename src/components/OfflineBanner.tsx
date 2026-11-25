@@ -26,15 +26,21 @@ export function OfflineBanner({
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
     const handleOnline = () => {
       setIsOffline(false);
       setJustReconnected(true);
       setDismissed(false);
-      const timer = setTimeout(() => setJustReconnected(false), 3500);
-      return () => clearTimeout(timer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => setJustReconnected(false), 3500);
     };
 
     const handleOffline = () => {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
       setIsOffline(true);
       setJustReconnected(false);
       setDismissed(false);
@@ -44,6 +50,7 @@ export function OfflineBanner({
     window.addEventListener("offline", handleOffline);
 
     return () => {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };

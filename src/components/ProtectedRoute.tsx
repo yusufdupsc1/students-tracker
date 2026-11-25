@@ -42,27 +42,29 @@ export function ProtectedRoute({
   // If profile missing (very old session), show recovery.
   if (!profile) {
     return (
-      <div className="min-h-full flex items-center justify-center bg-gradient-to-br from-bd-green-50 via-white to-bd-green-50/50 p-4">
+      <div className="min-h-full flex items-center justify-center bg-gradient-to-br from-bd-green-50 via-white to-bd-green-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20 p-4">
         <div className="glass-card p-8 max-w-md text-center">
-          <h1 className="text-lg font-heading font-bold text-amber-700 mb-3">
+          <h1 className="text-lg font-heading font-bold text-amber-700 dark:text-amber-400 mb-3">
             প্রোফাইল পাওয়া যায়নি
           </h1>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 dark:text-slate-300 mb-4">
             আপনার সেশন পুরানো। অনুগ্রহ করে লগআউট করে আবার লগইন করুন।
           </p>
           <div className="flex gap-3 justify-center">
             <button
+              type="button"
               onClick={() => window.location.reload()}
               className="btn-primary"
             >
               রিফ্রেশ
             </button>
             <button
+              type="button"
               onClick={async () => {
                 localStorage.removeItem("bejkhonda-session");
                 window.location.href = "/login";
               }}
-              className="rounded-xl border border-gray-300 px-4 py-2 text-sm"
+              className="rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 px-4 py-2 text-sm font-medium transition-colors"
             >
               লগআউট
             </button>

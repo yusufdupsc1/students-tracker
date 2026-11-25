@@ -50,9 +50,9 @@ const TERMS: { k: TermKey; label: string }[] = [
 ];
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
-  Pass: "bg-bd-green-100 text-bd-green-800 border-bd-green-300",
-  Fail: "bg-bd-red-100 text-bd-red-800 border-bd-red-300",
-  Incomplete: "bg-amber-100 text-amber-950 border-amber-300",
+  Pass: "bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-200 border-bd-green-300 dark:border-emerald-800",
+  Fail: "bg-bd-red-100 dark:bg-rose-950/60 text-bd-red-800 dark:text-rose-200 border-bd-red-300 dark:border-rose-800",
+  Incomplete: "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-800",
 };
 const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "উত্তীর্ণ",
@@ -142,12 +142,13 @@ export default function DataEntryConsole({
   const filteredStudents = useMemo(() => {
     if (!showIncompleteOnly) return clsStudents;
     return clsStudents.filter((s) => {
+      // Keep rows with pending active edits visible so typing doesn't unmount the focused input mid-entry
+      if (cellEdits[s.id] && Object.keys(cellEdits[s.id]).length > 0) {
+        return true;
+      }
       const saved = getStudentTermMarks(s, term);
       return active.some((sub) => {
-        const enteredRaw = cellEdits[s.id]?.[sub.name]?.value ?? "";
-        const raw =
-          enteredRaw !== "" ? enteredRaw : String(saved[sub.name] ?? "");
-        return parseLocalizedNumber(raw) == null;
+        return parseLocalizedNumber(String(saved[sub.name] ?? "")) == null;
       });
     });
   }, [clsStudents, cellEdits, active, term, showIncompleteOnly]);
@@ -169,9 +170,14 @@ export default function DataEntryConsole({
     return validateMarkInput(rawValue, fullMarks, true);
   }
 
+  const activeTermRef = useRef(term);
+  activeTermRef.current = term;
+  const activeClassIdRef = useRef(classId);
+  activeClassIdRef.current = classId;
+
   const saveRowEdits = useCallback(
     async (studentId: string) => {
-      const student = filteredStudents.find((s) => s.id === studentId);
+      const student = clsStudents.find((s) => s.id === studentId);
       if (!student || !classConfig) return;
 
       const rowEdits = cellEdits[studentId];
@@ -185,25 +191,39 @@ export default function DataEntryConsole({
       }
       if (Object.keys(rawMarks).length === 0) return;
 
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [studentId]: { state: "saving" },
-      }));
+      const snapshotTerm = term;
+      const snapshotClassId = classId;
+
+      if (isMounted.current) {
+        setRowSaveStatus((prev) => ({
+          ...prev,
+          [studentId]: { state: "saving" },
+        }));
+      }
 
       try {
         await saveStudentTermMarks({
           studentId: student.id,
           classConfig,
-          term,
+          term: snapshotTerm,
           rawMarks,
           requireAtLeastOne: false,
         });
+        if (
+          !isMounted.current ||
+          activeTermRef.current !== snapshotTerm ||
+          activeClassIdRef.current !== snapshotClassId
+        ) {
+          return;
+        }
         setCellEdits((prev) => {
           const row = prev[studentId];
           if (!row) return prev;
           const remaining: Record<string, CellEdit> = {};
           for (const [k, v] of Object.entries(row)) {
-            if (v.validation.isError) remaining[k] = v;
+            if (v.validation.isError || (k in rawMarks && v.value !== rawMarks[k])) {
+              remaining[k] = v;
+            }
           }
           const next = { ...prev };
           if (Object.keys(remaining).length === 0) {
@@ -218,6 +238,13 @@ export default function DataEntryConsole({
           [studentId]: { state: "saved", lastSavedAt: new Date() },
         }));
       } catch (err) {
+        if (
+          !isMounted.current ||
+          activeTermRef.current !== snapshotTerm ||
+          activeClassIdRef.current !== snapshotClassId
+        ) {
+          return;
+        }
         setRowSaveStatus((prev) => ({
           ...prev,
           [studentId]: {
@@ -228,16 +255,16 @@ export default function DataEntryConsole({
         }));
       }
     },
-    [cellEdits, filteredStudents, classConfig, term],
+    [cellEdits, clsStudents, classConfig, term, classId],
   );
 
   const saveDirtyRows = useCallback(async () => {
-    for (const s of filteredStudents) {
+    for (const s of clsStudents) {
       const rowEdits = cellEdits[s.id];
       if (!rowEdits || Object.keys(rowEdits).length === 0) continue;
       await saveRowEdits(s.id);
     }
-  }, [cellEdits, filteredStudents, saveRowEdits]);
+  }, [cellEdits, clsStudents, saveRowEdits]);
 
   useEffect(() => {
     if (!isMounted.current) return;
@@ -283,8 +310,9 @@ export default function DataEntryConsole({
 
     for (const s of filteredStudents) {
       const existing = await db.students.get(s.id);
-      const existingTermMarks = existing?.termMarks ?? {
-        term1: existing?.marks ?? {},
+      const base = existing ?? s;
+      const existingTermMarks = base.termMarks ?? {
+        term1: base.marks ?? {},
         term2: {},
         term3: {},
       };
@@ -303,21 +331,14 @@ export default function DataEntryConsole({
       };
 
       await db.students.put({
-        ...s,
+        ...base,
+        marks: base.marks,
         termMarks: updatedTermMarks,
       });
 
       setCellEdits((prevEdits) => {
         const next = { ...prevEdits };
-        next[s.id] = {};
-        for (const [subName, mark] of Object.entries(currentMarks)) {
-          if (mark != null) {
-            next[s.id]![subName] = {
-              value: String(mark),
-              validation: { isValid: true, isError: false },
-            };
-          }
-        }
+        delete next[s.id];
         return next;
       });
 
@@ -354,8 +375,9 @@ export default function DataEntryConsole({
 
     for (const s of filteredStudents) {
       const existing = await db.students.get(s.id);
-      const existingTermMarks = existing?.termMarks ?? {
-        term1: existing?.marks ?? {},
+      const base = existing ?? s;
+      const existingTermMarks = base.termMarks ?? {
+        term1: base.marks ?? {},
         term2: {},
         term3: {},
       };
@@ -373,7 +395,8 @@ export default function DataEntryConsole({
       };
 
       await db.students.put({
-        ...s,
+        ...base,
+        marks: term === "term1" ? currentMarks : base.marks,
         termMarks: updatedTermMarks,
       });
 
@@ -412,11 +435,7 @@ export default function DataEntryConsole({
 
     setCellEdits((prev) => {
       const row = { ...(prev[studentId] ?? {}) };
-      if (rawValue === "") {
-        delete row[subjectName];
-      } else {
-        row[subjectName] = { value: rawValue, validation };
-      }
+      row[subjectName] = { value: rawValue, validation };
       return { ...prev, [studentId]: row };
     });
 
@@ -458,11 +477,11 @@ export default function DataEntryConsole({
   if (!classId || !classConfig || !classes) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <DataEntryIcon className="w-16 h-16 text-gray-300 mb-4" />
-        <h2 className="text-lg font-heading font-bold text-gray-900 mb-2">
+        <DataEntryIcon className="w-16 h-16 text-gray-300 dark:text-slate-600 mb-4" />
+        <h2 className="text-lg font-heading font-bold text-gray-900 dark:text-slate-100 mb-2">
           একটি শ্রেণি নির্বাচন করুন
         </h2>
-        <p className="text-gray-500 max-w-md">
+        <p className="text-gray-500 dark:text-slate-400 max-w-md">
           ডেটা এন্ট্রি শুরু করার জন্য উপরে একটি শ্রেণি বেছে নিন।
         </p>
       </div>
@@ -477,10 +496,10 @@ export default function DataEntryConsole({
       {!embedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
+            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
               ডেটা এন্ট্রি কনসোল
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
               শ্রেণি ও প্রান্তিক বেছে নেওয়ার পর শিক্ষার্থীদের টার্ম নম্বর এন্ট্রি করুন এবং
               অগ্রগতি দেখুন।
             </p>
@@ -641,7 +660,7 @@ export default function DataEntryConsole({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {filteredStudents.map((s, rowIndex) => {
                 const studentMarks = getStudentTermMarks(s, term);
                 const studentEdits = cellEdits[s.id] ?? {};
@@ -724,7 +743,6 @@ export default function DataEntryConsole({
                             }`}
                             aria-label={`${s.name} — ${sub.name}`}
                             aria-invalid={validation.isError}
-                            maxLength={3}
                           />
                           {validation.isError && edit != null && (
                             <div

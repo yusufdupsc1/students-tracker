@@ -48,10 +48,10 @@ export default function Login() {
     const { error } = await signIn(email, password);
     if (error) {
       setError(error.message || "লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।");
+      setBusy(false);
     } else {
       navigate(destination, { replace: true });
     }
-    setBusy(false);
   }
 
   return (

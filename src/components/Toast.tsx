@@ -3,6 +3,8 @@ import {
   useContext,
   useState,
   useCallback,
+  useEffect,
+  useRef,
   type ReactNode,
 } from "react";
 
@@ -38,9 +40,23 @@ let idCounter = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   const removeToast = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    const t = timersRef.current.get(id);
+    if (t) {
+      clearTimeout(t);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+      timers.clear();
+    };
   }, []);
 
   const show = useCallback(
@@ -62,7 +78,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           createdAt: Date.now(),
         },
       ]);
-      setTimeout(() => removeToast(id), durationMs);
+      const t = setTimeout(() => removeToast(id), durationMs);
+      timersRef.current.set(id, t);
     },
     [removeToast]
   );
@@ -90,7 +107,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           createdAt: Date.now(),
         },
       ]);
-      setTimeout(() => removeToast(id), durationMs);
+      const t = setTimeout(() => removeToast(id), durationMs);
+      timersRef.current.set(id, t);
     },
     [removeToast]
   );
@@ -99,7 +117,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ show, showUndo }}>
       {children}
       <div
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-full max-w-md px-4 no-print pb-[env(safe-area-inset-bottom,0px)]"
+        className="fixed bottom-20 xl:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-full max-w-md px-4 no-print pb-[env(safe-area-inset-bottom,0px)]"
         aria-live="polite"
         aria-atomic="true"
         role="status"

@@ -39,20 +39,49 @@ export function ConflictResolverDialog({
 }: ConflictResolverDialogProps) {
   const [selected, setSelected] = useState<"local" | "remote">("local");
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const getFocusable = () =>
+      dialogRef.current
+        ? Array.from(
+            dialogRef.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [role="radio"], [tabindex]:not([tabindex="-1"])',
+            ),
+          )
+        : [];
+    getFocusable()[0]?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const items = getFocusable();
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      prevFocused?.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -89,11 +118,15 @@ export function ConflictResolverDialog({
             onClick={() => setSelected("local")}
             role="radio"
             aria-checked={selected === "local"}
-            tabIndex={0}
+            tabIndex={selected === "local" ? 0 : -1}
             onKeyDown={(e) => {
               if (e.key === " " || e.key === "Enter") {
                 e.preventDefault();
                 setSelected("local");
+              } else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setSelected("remote");
+                (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
               }
             }}
             className={`p-4 rounded-lg border cursor-pointer transition-all min-h-[100px] flex flex-col justify-between ${
@@ -121,11 +154,15 @@ export function ConflictResolverDialog({
             onClick={() => setSelected("remote")}
             role="radio"
             aria-checked={selected === "remote"}
-            tabIndex={0}
+            tabIndex={selected === "remote" ? 0 : -1}
             onKeyDown={(e) => {
               if (e.key === " " || e.key === "Enter") {
                 e.preventDefault();
                 setSelected("remote");
+              } else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setSelected("local");
+                (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
               }
             }}
             className={`p-4 rounded-lg border cursor-pointer transition-all min-h-[100px] flex flex-col justify-between ${

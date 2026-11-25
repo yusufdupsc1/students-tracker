@@ -49,7 +49,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="মোবাইল প্রধান নেভিগেশন"
-      className={`app-bottomnav fixed bottom-0 inset-x-0 z-30 border-t border-border bg-surface shadow-lg no-print md:hidden pb-[env(safe-area-inset-bottom,0px)] ${className}`}
+      className={`app-bottomnav fixed bottom-0 inset-x-0 z-30 border-t border-border bg-surface shadow-lg no-print xl:hidden pb-[env(safe-area-inset-bottom,0px)] ${className}`}
     >
       <div className="grid grid-cols-5 w-full h-[60px] max-w-lg mx-auto px-1 items-stretch">
         {PRIMARY_NAV_ITEMS.map((item) => {
@@ -71,7 +71,7 @@ export function BottomNav({
                   {outboxCount > 0 && (
                     <span
                       aria-label={`${outboxCount}টি সিঙ্ক অপেক্ষমাণ`}
-                      className="absolute -top-1 -right-2 px-1.5 py-0.2 text-micro font-bold text-white bg-warning rounded-full border border-surface tabular-nums"
+                      className="absolute -top-1 -right-2 px-1.5 py-0.5 text-micro font-bold text-white bg-warning rounded-full border border-surface tabular-nums"
                     >
                       {outboxCount}
                     </span>

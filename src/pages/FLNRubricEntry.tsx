@@ -66,8 +66,16 @@ export default function FLNRubricEntry() {
   const [searchParams] = useSearchParams();
 
   const urlClassId = searchParams.get("classId");
-  const urlSubject = (searchParams.get("subject") as SubjectTab) || "bangla";
-  const urlPhase = (searchParams.get("phase") as FLNPhase) || "baseline";
+  const rawSubject = searchParams.get("subject");
+  const urlSubject: SubjectTab =
+    rawSubject === "bangla" || rawSubject === "math" || rawSubject === "english"
+      ? rawSubject
+      : "bangla";
+  const rawPhase = searchParams.get("phase");
+  const urlPhase: FLNPhase =
+    rawPhase === "baseline" || rawPhase === "midline" || rawPhase === "endline"
+      ? rawPhase
+      : "baseline";
 
   const [classId, setClassId] = useState<number | null>(
     urlClassId ? Number(urlClassId) : null,
@@ -87,9 +95,11 @@ export default function FLNRubricEntry() {
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
 
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
+  const lastScopeRef = useRef<string>("");
 
   const school = useLiveQuery(() => db.school.get("school"));
   const classes = useLiveQuery(
@@ -127,15 +137,15 @@ export default function FLNRubricEntry() {
     if (!showIncompleteOnly) return clsStudents;
     return clsStudents.filter((s) => {
       const studentEdits = cellEdits[s.id] ?? {};
+      // Keep rows with in-progress dirty edits visible until saved so typing doesn't unmount the row mid-entry
+      if (Object.values(studentEdits).some((c) => c?.isDirty)) {
+        return true;
+      }
       const savedRecord = flnRecords?.find(
         (r) => r.id === `${classId}_${s.roll}_${phase}_${activeSubject}`,
       );
       const savedScores = savedRecord?.scores ?? {};
-      return subtasks.some((st) => {
-        const editVal = studentEdits[st.key]?.value;
-        const savedVal = savedScores[st.key];
-        return editVal === undefined && savedVal == null;
-      });
+      return subtasks.some((st) => savedScores[st.key] == null);
     });
   }, [
     clsStudents,
@@ -157,6 +167,14 @@ export default function FLNRubricEntry() {
   );
 
   useEffect(() => {
+    const scopeKey = `${classId ?? ""}:${activeSubject}:${phase}`;
+    const scopeChanged = lastScopeRef.current !== scopeKey;
+    lastScopeRef.current = scopeKey;
+    if (scopeChanged && autosaveTimer.current) {
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
+
     const next: Record<string, Record<string, CellEdit>> = {};
     if (classId != null && students && flnRecords) {
       for (const s of clsStudents) {
@@ -177,6 +195,7 @@ export default function FLNRubricEntry() {
       }
     }
     setCellEdits((prev) => {
+      if (scopeChanged) return next;
       const merged: Record<string, Record<string, CellEdit>> = { ...next };
       for (const [sId, row] of Object.entries(prev)) {
         for (const [k, cell] of Object.entries(row)) {
@@ -189,6 +208,7 @@ export default function FLNRubricEntry() {
       return merged;
     });
     setRowSaveStatus((prev) => {
+      if (scopeChanged) return {};
       const nextStatus: Record<string, RowSaveStatus> = {};
       for (const [sId, status] of Object.entries(prev)) {
         if (status.state === "dirty") nextStatus[sId] = status;
@@ -288,10 +308,13 @@ export default function FLNRubricEntry() {
           return next;
         });
         setSaved(true);
-        setTimeout(() => setSaved(false), 1500);
+        if (savedTimer.current) clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => {
+          if (isMounted.current) setSaved(false);
+        }, 1500);
       }
     } finally {
-      setSaving(false);
+      if (isMounted.current) setSaving(false);
     }
   }, [
     classId,
@@ -323,6 +346,7 @@ export default function FLNRubricEntry() {
     return () => {
       isMounted.current = false;
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+      if (savedTimer.current) clearTimeout(savedTimer.current);
     };
   }, []);
 
@@ -442,7 +466,7 @@ export default function FLNRubricEntry() {
           if (v != null) {
             row[k] = {
               value: String(v),
-              isDirty: true,
+              isDirty: false,
               validation: { isValid: true, severity: "info" },
             };
           }
@@ -481,11 +505,24 @@ export default function FLNRubricEntry() {
     for (const s of clsStudents) {
       const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
       const existing = flnRecords?.find((r) => r.id === id);
-      if (!existing) continue;
+      const scores: Record<string, number | null> = {
+        ...(existing?.scores ?? {}),
+      };
+      for (const st of subtasks) {
+        if (scores[st.key] == null) {
+          scores[st.key] = null;
+        }
+      }
 
       await db.flnPhases.put({
-        ...existing,
-        scores: {},
+        id,
+        schoolId,
+        studentId: s.id,
+        classId,
+        roll: s.roll,
+        phase,
+        subject: activeSubject,
+        scores,
         updatedAt: new Date().toISOString(),
       });
 
@@ -527,13 +564,22 @@ export default function FLNRubricEntry() {
   const allEntered = filteredStudents.every((s) => {
     const studentEdits = cellEdits[s.id];
     if (!studentEdits) return false;
-    return subtasks.every((st) => studentEdits[st.key] != null);
+    return subtasks.every((st) => {
+      const cell = studentEdits[st.key];
+      return cell != null && cell.value.trim() !== "";
+    });
   });
 
   const enteredCount = filteredStudents.reduce((acc, s) => {
     const studentEdits = cellEdits[s.id];
     if (!studentEdits) return acc;
-    return acc + subtasks.filter((st) => studentEdits[st.key] != null).length;
+    return (
+      acc +
+      subtasks.filter((st) => {
+        const cell = studentEdits[st.key];
+        return cell != null && cell.value.trim() !== "";
+      }).length
+    );
   }, 0);
 
   const totalExpected = filteredStudents.length * subtasks.length;
@@ -837,7 +883,7 @@ export default function FLNRubricEntry() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
               {filteredStudents.map((s, rowIndex) => {
                 const studentEdits = cellEdits[s.id] ?? {};
                 const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
@@ -879,7 +925,6 @@ export default function FLNRubricEntry() {
                         }`}
                         aria-label={`${s.name} — ${st.label}`}
                         aria-invalid={validation.severity === "error"}
-                        maxLength={3}
                       />
                       {validation.severity !== "info" && (
                         <div
@@ -896,8 +941,8 @@ export default function FLNRubricEntry() {
                     </td>
                   );
                 });
-                const total = Object.values(studentEdits).reduce(
-                  (a, b) => a + (parseCellInput(b.value) ?? 0),
+                const total = subtasks.reduce(
+                  (a, st) => a + (parseCellInput(studentEdits[st.key]?.value ?? "") ?? 0),
                   0,
                 );
                 return (
@@ -953,7 +998,7 @@ export default function FLNRubricEntry() {
                       )}
                     </td>
                     {subtaskRows}
-                    <td className="py-2 px-2 font-bold text-bd-green-800 bg-gray-50">
+                    <td className="py-2 px-2 font-bold text-bd-green-800 dark:text-emerald-300 bg-gray-50 dark:bg-slate-800/60">
                       {total || "—"}
                     </td>
                   </tr>
@@ -966,29 +1011,30 @@ export default function FLNRubricEntry() {
 
       {/* Save Bar */}
       {classId != null && filteredStudents.length > 0 && (
-        <div className="no-print flex items-center justify-between gap-3 px-4 py-3 bg-bd-green-50 border border-bd-green-200 rounded-xl">
-          <div className="flex items-center gap-2 text-sm text-gray-600">
+        <div className="no-print flex items-center justify-between gap-3 px-4 py-3 bg-bd-green-50 dark:bg-emerald-950/40 border border-bd-green-200 dark:border-emerald-800/50 rounded-xl">
+          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
             <span>
               {enteredCount} / {totalExpected} নম্বর এন্ট্রি করা হয়েছে
             </span>
             {allEntered && (
-              <span className="text-emerald-700 font-bold">
+              <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                 <CheckCircleIcon size={14} /> সব সম্পন্ন
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
             {saved && (
-              <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                 <CheckCircleIcon size={12} /> স্বয়ংক্রিয় সংরক্ষিত
               </span>
             )}
             <button
+              type="button"
               onClick={saveAllScores}
               disabled={saving || enteredCount === 0}
               className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm font-bold transition-all ${
                 saving || enteredCount === 0
-                  ? "opacity-50 cursor-not-allowed bg-gray-200 text-gray-500"
+                  ? "opacity-50 cursor-not-allowed bg-gray-200 dark:bg-slate-800 text-gray-500 dark:text-slate-400"
                   : "bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15"
               }`}
             >
@@ -999,8 +1045,8 @@ export default function FLNRubricEntry() {
         </div>
       )}
 
-      <div className="mt-4 text-xs text-gray-400 text-center print:hidden">
-        এন্টার: নিচের সারি • ট্যাব: ডান দিক • ফ্লèche: যেকোনো দিক • বাংলা/ইংরেজি
+      <div className="mt-4 text-xs text-gray-400 dark:text-slate-400 text-center print:hidden">
+        এন্টার: নিচের সারি • ট্যাব: ডান দিক • তীর কী (Arrow): যেকোনো দিক • বাংলা/ইংরেজি
         সংখ্যা উভয়ই গ্রহণযোগ্য • প্রতিটি পরিবর্তন {DEBOUNCE_MS / 1000} সেকেন্ডে
         স্বয়ংক্রিয় সংরক্ষিত
       </div>

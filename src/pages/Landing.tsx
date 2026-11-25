@@ -269,13 +269,12 @@ export default function Landing() {
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
-                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${
-                  i === 0
+                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${i === 0
                     ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
                       ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
                       : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
-                }`}
+                  }`}
               >
                 <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
                   {f.icon}
@@ -401,7 +400,7 @@ export default function Landing() {
       <footer className="border-t border-gray-100 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400">
           <p>
-            © {new Date().getFullYear()} বেজখণ্ড স্কুল ট্র্যাকার — ওপেন সোর্স • MIT •
+            © {new Date().getFullYear()} Bgps — ওপেন সোর্স • MIT •
             অফলাইন PWA
           </p>
           <div className="flex items-center gap-6">

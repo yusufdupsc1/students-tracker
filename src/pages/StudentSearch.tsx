@@ -22,9 +22,9 @@ const SKILLS: { key: SkillKey; label: string }[] = [
 ];
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
-  Pass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Fail: "bg-red-50 text-red-700 border-red-200",
-  Incomplete: "bg-amber-50 text-amber-700 border-amber-200",
+  Pass: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60",
+  Fail: "bg-red-50 dark:bg-rose-950/50 text-red-700 dark:text-rose-300 border-red-200 dark:border-rose-800/60",
+  Incomplete: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
 };
 const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "উত্তীর্ণ",
@@ -50,7 +50,7 @@ function skillPill(v: MTRSkillStatus) {
     no: { t: "না", c: "bg-red-600 text-white" },
     unassessed: {
       t: "—",
-      c: "bg-gray-100 text-gray-500 border border-gray-200",
+      c: "bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border border-gray-200 dark:border-slate-700",
     },
   };
   const { t, c } = map[v];
@@ -114,8 +114,32 @@ export default function StudentSearch() {
   }, [classes]);
 
   const mtrMap = useMemo(() => {
+    const phaseRank: Record<string, number> = {
+      baseline: 1,
+      midline: 2,
+      endline: 3,
+    };
+    const assessedCount = (r: MTRRecord) =>
+      (r.banglaReading !== "unassessed" ? 1 : 0) +
+      (r.mathFourRules !== "unassessed" ? 1 : 0) +
+      (r.englishReading !== "unassessed" ? 1 : 0);
+
     const m = new Map<string, MTRRecord>();
-    for (const r of mtrAll ?? []) m.set(r.studentId, r);
+    for (const r of mtrAll ?? []) {
+      const prev = m.get(r.studentId);
+      if (!prev) {
+        m.set(r.studentId, r);
+        continue;
+      }
+      const rPhase = phaseRank[r.phase ?? "baseline"] ?? 0;
+      const pPhase = phaseRank[prev.phase ?? "baseline"] ?? 0;
+      if (
+        assessedCount(r) > assessedCount(prev) ||
+        (assessedCount(r) === assessedCount(prev) && rPhase > pPhase)
+      ) {
+        m.set(r.studentId, r);
+      }
+    }
     return m;
   }, [mtrAll]);
 
@@ -174,9 +198,9 @@ export default function StudentSearch() {
   if (!students || !classes || !scale || scale.length === 0) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-8 bg-gray-100 rounded-xl w-48" />
-        <div className="h-14 bg-gray-100 rounded-2xl" />
-        <div className="h-32 bg-gray-100 rounded-2xl" />
+        <div className="h-8 bg-gray-100 dark:bg-slate-800 rounded-xl w-48" />
+        <div className="h-14 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
+        <div className="h-32 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
       </div>
     );
   }
@@ -184,10 +208,10 @@ export default function StudentSearch() {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold text-gray-900">
+        <h1 className="text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
           অনুসন্ধান
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
           নাম, রোল, গ্রাম বা ফোন দিয়ে খুঁজুন — সব ডেটা লোকাল
         </p>
       </div>
@@ -255,7 +279,7 @@ export default function StudentSearch() {
               <button
                 key={r}
                 onClick={() => setQuery(r)}
-                className="px-2.5 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-xs text-gray-600 transition-colors"
+                className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-xs text-gray-600 dark:text-slate-300 transition-colors"
               >
                 {r}
               </button>

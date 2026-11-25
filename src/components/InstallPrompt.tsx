@@ -43,9 +43,12 @@ export function InstallPrompt() {
 
   const handleInstall = async () => {
     if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice;
-    if (choice.outcome === "accepted") {
+    try {
+      await deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+    } catch {
+      // Prompt may be dismissed or unavailable
+    } finally {
       setDeferredPrompt(null);
     }
   };
@@ -66,9 +69,8 @@ export function InstallPrompt() {
 
   return (
     <aside
-      role="banner"
       aria-label="অ্যাপ ইনস্টলেশন পরামর্শ"
-      className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-40 p-4 rounded-xl border border-border bg-surface-raised shadow-xl no-print animate-slide-up"
+      className="fixed bottom-20 xl:bottom-6 right-4 left-4 xl:left-auto xl:w-96 z-40 p-4 rounded-xl border border-border bg-surface-raised shadow-xl no-print animate-slide-up"
     >
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-lg bg-accent text-white flex items-center justify-center shrink-0 shadow-xs">

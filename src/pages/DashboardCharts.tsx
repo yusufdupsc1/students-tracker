@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -29,6 +30,35 @@ export default function DashboardCharts({
   failed,
   incomplete,
 }: DashboardChartsProps) {
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== "undefined"
+      ? document.documentElement.classList.contains("dark")
+      : false,
+  );
+
+  useEffect(() => {
+    const check = () =>
+      setIsDark(document.documentElement.classList.contains("dark"));
+    check();
+    const obs = new MutationObserver(check);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  const gridStroke = isDark ? "#1e293b" : "#f3f4f6";
+  const tickColor = isDark ? "#94a3b8" : "#475569";
+  const passBarFill = isDark ? "#e2e8f0" : "#111827";
+  const tooltipStyle = {
+    borderRadius: "12px",
+    border: isDark ? "1px solid #334155" : "1px solid #e5e7eb",
+    backgroundColor: isDark ? "#0f172a" : "#ffffff",
+    color: isDark ? "#f1f5f9" : "#111827",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+  };
+
   return (
     <div className="grid lg:grid-cols-3 gap-4">
       <section className="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 sm:p-6 shadow-soft">
@@ -44,29 +74,27 @@ export default function DashboardCharts({
               data={chartData}
               margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: "#475569", fontSize: 12 }}
+                tick={{ fill: tickColor, fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fill: "#475569", fontSize: 12 }}
+                tick={{ fill: tickColor, fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                contentStyle={{
-                  borderRadius: "12px",
-                  border: "1px solid #e5e7eb",
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
-                }}
+                contentStyle={tooltipStyle}
+                labelStyle={{ color: isDark ? "#f1f5f9" : "#111827", fontWeight: 600 }}
+                itemStyle={{ color: isDark ? "#e2e8f0" : "#1f2937" }}
               />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: "12px" }} />
               <Bar dataKey="গড়" fill="#047857" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="পাস" fill="#111827" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="পাস" fill={passBarFill} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -97,7 +125,10 @@ export default function DashboardCharts({
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: isDark ? "#e2e8f0" : "#1f2937" }}
+                />
                 <Legend verticalAlign="bottom" height={36} />
               </PieChart>
             </ResponsiveContainer>

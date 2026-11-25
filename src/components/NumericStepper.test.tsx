@@ -86,4 +86,27 @@ describe("NumericStepper", () => {
     fireEvent.change(input, { target: { value: "৪৮" } });
     expect(handleChange).toHaveBeenCalledWith(48);
   });
+
+  it("increments only once on mouseDown + mouseUp + click", () => {
+    const handleChange = vi.fn();
+    render(<NumericStepper value={10} onChange={handleChange} min={0} max={50} step={1} />);
+    const plusBtn = screen.getByLabelText(/বাড়ান/);
+
+    fireEvent.mouseDown(plusBtn);
+    fireEvent.mouseUp(plusBtn);
+    fireEvent.click(plusBtn);
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledWith(11);
+  });
+
+  it("allows typing decimal numbers without stripping trailing dot", () => {
+    const handleChange = vi.fn();
+    render(<NumericStepper value={12} onChange={handleChange} min={0} max={50} />);
+    const input = screen.getByRole("spinbutton");
+
+    fireEvent.change(input, { target: { value: "১২." } });
+    expect(input).toHaveValue("১২.");
+    fireEvent.change(input, { target: { value: "১২.৫" } });
+    expect(handleChange).toHaveBeenCalledWith(12.5);
+  });
 });

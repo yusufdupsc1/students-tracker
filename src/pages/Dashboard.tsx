@@ -38,20 +38,26 @@ export default function Dashboard() {
   const schoolId = profile?.school?.id || profile?.school_id;
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
 
-  const classes = useLiveQuery(() =>
-    schoolId
-      ? db.classes.where("schoolId").equals(schoolId).toArray()
-      : db.classes.toArray(),
+  const classes = useLiveQuery(
+    () =>
+      schoolId
+        ? db.classes.where("schoolId").equals(schoolId).toArray()
+        : db.classes.toArray(),
+    [schoolId],
   );
-  const students = useLiveQuery(() =>
-    schoolId
-      ? db.students.where("schoolId").equals(schoolId).toArray()
-      : db.students.toArray(),
+  const students = useLiveQuery(
+    () =>
+      schoolId
+        ? db.students.where("schoolId").equals(schoolId).toArray()
+        : db.students.toArray(),
+    [schoolId],
   );
-  const scale = useLiveQuery(() =>
-    schoolId
-      ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
-      : db.gradingScale.toArray(),
+  const scale = useLiveQuery(
+    () =>
+      schoolId
+        ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
+        : db.gradingScale.toArray(),
+    [schoolId],
   );
   const school = useLiveQuery(() => db.school.get("school"));
 
@@ -241,13 +247,13 @@ export default function Dashboard() {
   if (!ready) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-8 bg-gray-100 rounded-xl w-48" />
+        <div className="h-8 bg-gray-100 dark:bg-slate-800 rounded-xl w-48" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-gray-100 rounded-2xl" />
+            <div key={i} className="h-28 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
           ))}
         </div>
-        <div className="h-64 bg-gray-100 rounded-2xl" />
+        <div className="h-64 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
       </div>
     );
   }
@@ -257,19 +263,19 @@ export default function Dashboard() {
       {/* Header — institutional bento style */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 border border-bd-green-200 text-bd-green-800 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold mb-2">
             <span>◆</span>
             <span lang="en">ULTIMATE SCHOOL RESULT COMMAND CENTER</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
             {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 font-medium text-bd-green-700">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 font-medium text-bd-green-700 dark:text-emerald-400">
               <span className="w-2 h-2 bg-bd-green-600 rounded-full animate-pulse" />
               প্রথম প্রান্তিক মূল্যায়ন
             </span>
-            <span className="w-1 h-1 bg-gray-300 rounded-full" />
+            <span className="w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
             <span>
               শিক্ষাবর্ষ: <b>২০২৬</b>
             </span>
@@ -373,7 +379,7 @@ export default function Dashboard() {
             </Link>
             <Link
               to="/app/import"
-              className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 p-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-750 transition-colors"
+              className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 p-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
             >
               <span>এক্সেল ইমপোর্ট/ব্যাকআপ</span>
               <span>⤓</span>
@@ -461,52 +467,52 @@ export default function Dashboard() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                     {classSummaries.map((c) => (
                       <tr
                         key={c.id}
-                        className="hover:bg-bd-green-50/20 transition-colors"
+                        className="hover:bg-bd-green-50/20 dark:hover:bg-slate-800/50 transition-colors"
                       >
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2.5">
                             <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold">
                               {c.id}
                             </span>
-                            <span className="font-semibold text-gray-900">
+                            <span className="font-semibold text-gray-900 dark:text-slate-100">
                               {c.name}
                             </span>
                           </div>
                         </td>
-                        <td className="px-3 py-3.5 text-center font-medium text-gray-800">
+                        <td className="px-3 py-3.5 text-center font-medium text-gray-800 dark:text-slate-200">
                           {c.count} জন
                         </td>
-                        <td className="px-3 py-3.5 text-center text-slate-700">
+                        <td className="px-3 py-3.5 text-center text-slate-700 dark:text-slate-300">
                           {c.subjectCount} টি
                         </td>
-                        <td className="px-3 py-3.5 text-center font-semibold text-gray-900">
+                        <td className="px-3 py-3.5 text-center font-semibold text-gray-900 dark:text-slate-100">
                           {c.count ? `${c.avg.toFixed(1)}%` : "—"}
                         </td>
-                        <td className="px-3 py-3.5 text-center font-bold text-bd-green-800">
+                        <td className="px-3 py-3.5 text-center font-bold text-bd-green-800 dark:text-emerald-400">
                           {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
                         </td>
                         <td className="px-3 py-3.5 text-center">
-                          <span className="px-2 py-0.5 rounded-full bg-gold/15 text-yellow-950 font-bold text-xs">
+                          <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
                             {c.aPlusCount}
                           </span>
                         </td>
                         <td className="px-3 py-3.5 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? "bg-red-50 text-red-800" : "bg-gray-100 text-slate-700"}`}
+                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300" : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
                           >
                             {c.needsCareCount}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-center">
                           <div className="inline-flex items-center gap-2">
-                            <span className="font-bold text-gray-900">
+                            <span className="font-bold text-gray-900 dark:text-slate-100">
                               {c.count ? `${c.passRate.toFixed(0)}%` : "—"}
                             </span>
-                            <div className="w-12 h-1.5 bg-gray-100 rounded-full overflow-hidden hidden sm:block">
+                            <div className="w-12 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden hidden sm:block">
                               <div
                                 className="h-full bg-bd-green-600 rounded-full"
                                 style={{ width: `${c.passRate}%` }}
@@ -514,39 +520,39 @@ export default function Dashboard() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-3.5 text-center text-xs text-slate-700">
+                        <td className="px-3 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300">
                           {c.passedCount + c.failedCount}/{c.count}
                         </td>
                         <td className="px-3 py-3.5 text-center">
                           <span
                             className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${
                               c.status === "Excellent"
-                                ? "bg-emerald-50 text-emerald-900 border-emerald-300"
+                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/60"
                                 : c.status === "Good"
-                                  ? "bg-blue-50 text-blue-900 border-blue-300"
+                                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border-blue-300 dark:border-blue-800/60"
                                   : c.status === "Review"
-                                    ? "bg-amber-50 text-amber-900 border-amber-300"
-                                    : "bg-gray-100 text-slate-700 border-gray-200"
+                                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60"
+                                    : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
                             }`}
                           >
                             {c.status === "Excellent" ? (
                               <span className="inline-flex items-center gap-1">
                                 <CheckCircleIcon
                                   size={12}
-                                  className="text-emerald-700"
+                                  className="text-emerald-700 dark:text-emerald-400"
                                 />
                                 <span>Excellent</span>
                               </span>
                             ) : c.status === "Good" ? (
                               <span className="inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-blue-700" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
                                 <span>Good</span>
                               </span>
                             ) : c.status === "Review" ? (
                               <span className="inline-flex items-center gap-1">
                                 <AlertCircleIcon
                                   size={12}
-                                  className="text-amber-700"
+                                  className="text-amber-700 dark:text-amber-400"
                                 />
                                 <span>Review</span>
                               </span>
@@ -559,13 +565,13 @@ export default function Dashboard() {
                           <div className="inline-flex items-center gap-1.5">
                             <Link
                               to={`/app/roster?classId=${c.id}`}
-                              className="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium transition-colors"
+                              className="px-2 py-1 rounded bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-medium transition-colors"
                             >
                               রস্টার
                             </Link>
                             <Link
                               to={`/app/report-card?classId=${c.id}`}
-                              className="px-2 py-1 rounded bg-bd-green-50 hover:bg-bd-green-100 text-bd-green-800 text-xs font-semibold transition-colors"
+                              className="px-2 py-1 rounded bg-bd-green-50 dark:bg-emerald-950/50 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold transition-colors"
                             >
                               কার্ড
                             </Link>
@@ -673,20 +679,20 @@ export default function Dashboard() {
               <div className="space-y-3">
                 {subjectStats.map((subj) => (
                   <div key={subj.name} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold text-gray-800">
+                    <div className="flex justify-between text-xs font-semibold text-gray-800 dark:text-slate-200">
                       <span>{subj.name}</span>
-                      <span className="text-slate-700 font-medium">
+                      <span className="text-slate-700 dark:text-slate-300 font-medium">
                         গড়:{" "}
-                        <b className="text-bd-green-800">
+                        <b className="text-bd-green-800 dark:text-emerald-400">
                           {subj.avgPct.toFixed(1)}%
                         </b>{" "}
                         • পাস:{" "}
-                        <b className="text-gray-900">
+                        <b className="text-gray-900 dark:text-slate-100">
                           {subj.passRate.toFixed(0)}%
                         </b>
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           subj.passRate >= 80

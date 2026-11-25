@@ -10,6 +10,7 @@ import {
   lookupGpaAndGrade,
 } from "../lib/calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "../lib/flnSkills";
+import { parseLocalizedNumber } from "../lib/numerals";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { exportCsv, downloadCsv } from "../lib/importCsv";
 import {
@@ -266,7 +267,8 @@ export default function FLNCommandCenter() {
   }
   function openSurveyProfile() {
     setSurveyError("");
-    const roll = Number(surveyRoll);
+    const parsedRoll = parseLocalizedNumber(surveyRoll);
+    const roll = parsedRoll == null ? NaN : parsedRoll;
     if (!Number.isInteger(roll) || roll < 1) {
       setSurveyError("সঠিক রোল নম্বর দিন");
       return;
@@ -786,7 +788,7 @@ export default function FLNCommandCenter() {
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-950 flex items-center justify-center text-xs font-bold">
+            <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-950 dark:text-amber-200 flex items-center justify-center text-xs font-bold">
               !
             </span>
             অ্যাকশন ফিড

@@ -1376,7 +1376,7 @@ export default function ClassRoster() {
                     <ResultBadge result={result} />
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-center text-sm">
                     {active.map((sub) => {
                       const m = studentMarks[sub.name] ?? null;
                       const low =

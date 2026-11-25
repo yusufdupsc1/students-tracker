@@ -400,7 +400,7 @@ export default function StudentSearch() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+                <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2 text-center">
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
                     <div className="text-xs text-gray-500 dark:text-slate-400">মোট</div>
                     <div className="font-bold text-gray-900 dark:text-slate-100">{total}</div>

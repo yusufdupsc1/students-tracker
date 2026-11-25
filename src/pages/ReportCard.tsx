@@ -331,7 +331,7 @@ function ReportCardView({
   };
 
   return (
-    <div className="report-card report-card-two-page mx-auto max-w-[960px] sm:max-w-[1100px] lg:max-w-[1200px] rounded-2xl overflow-hidden border-2 border-bd-green-800 bg-white text-gray-900 shadow-xl print:border-0 print:rounded-none print:shadow-none print:max-w-none">
+    <div className="report-card report-card-two-page mx-auto max-w-[980px] rounded-xl overflow-hidden border-2 border-bd-green-800 bg-white text-gray-900 shadow-xl print:border-0 print:rounded-none print:shadow-none print:max-w-none">
       {/* ============ PAGE 1: FRONT - RESULTS ============ */}
       <div className="report-page page-front p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
         <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
@@ -817,7 +817,7 @@ function ReportCardView({
             <span>◆</span>
             <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
           </div>
-          <div className="rc-scale-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-1.5 text-center font-semibold print:grid-cols-7">
+          <div className="rc-scale-grid grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-1.5 text-center font-semibold print:grid-cols-7">
             <div className="bg-white p-1 rounded border border-gray-200">
               <b className="text-bd-green-900">80-100%:</b> A+ (5.00)
             </div>
@@ -851,7 +851,7 @@ function ReportCardView({
         </div>
 
         {/* Signatures */}
-        <div className="rc-signatures mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
+        <div className="rc-signatures mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
           <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             শ্রেণি শিক্ষক
             <br />
@@ -920,7 +920,7 @@ function ReportCardView({
           return (
             <div
               key={subject}
-              className="mb-3 border border-bd-green-200 rounded-xl bg-white overflow-hidden"
+              className="mb-3 border border-bd-green-200 rounded-lg bg-white overflow-hidden"
             >
               <div
                 className={`px-3 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-extrabold text-sm flex items-center gap-1.5`}
@@ -929,27 +929,27 @@ function ReportCardView({
                 <span>{subjectLabel} — ১০টি দক্ষতা</span>
               </div>
               <div className="overflow-x-auto print:block print:overflow-visible">
-                <table className="w-full text-center border-collapse text-xs sm:text-sm">
+                <table className="w-full min-w-[520px] print:min-w-0 table-fixed text-center border-collapse text-xs sm:text-sm">
                   <thead className="bg-bd-green-50 border-b border-bd-green-200">
                     <tr>
-                      <th className="px-2 py-1 text-left font-extrabold text-slate-800">
+                      <th className="w-[44%] px-3 py-1.5 text-left font-extrabold text-slate-800 border-r border-bd-green-100">
                         দক্ষতা
                       </th>
-                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
+                      <th className="w-[11%] px-2 py-1.5 font-extrabold text-slate-800 border-r border-bd-green-100">
                         পূর্ণমান
                       </th>
-                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
+                      <th className="w-[15%] px-2 py-1.5 font-extrabold text-slate-800 border-r border-bd-green-100">
                         বেইজলাইন
                       </th>
-                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
+                      <th className="w-[15%] px-2 py-1.5 font-extrabold text-slate-800 border-r border-bd-green-100">
                         মিডলাইন
                       </th>
-                      <th className="px-1.5 py-1 font-extrabold text-slate-800">
+                      <th className="w-[15%] px-2 py-1.5 font-extrabold text-slate-800">
                         এন্ডলাইন
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-slate-200">
                     {skills.map((skill) => {
                       const bVal = baselineRec?.scores?.[skill.key];
                       const mVal = midlineRec?.scores?.[skill.key];
@@ -977,27 +977,27 @@ function ReportCardView({
                           key={skill.key}
                           className="even:bg-slate-50/60 hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-2 py-1 text-left text-xs sm:text-sm font-bold text-gray-900">
+                          <td className="px-3 py-1.5 text-left text-xs sm:text-sm font-bold text-gray-900 border-r border-slate-200">
                             {skill.label}
                           </td>
-                          <td className="px-1.5 py-1 text-xs sm:text-sm font-semibold text-slate-700">
+                          <td className="px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 border-r border-slate-200">
                             {skill.maxScore}
                           </td>
-                          <td className="px-1.5 py-1 text-xs sm:text-sm">
+                          <td className="px-2 py-1.5 text-xs sm:text-sm border-r border-slate-200">
                             <span
                               className={`font-bold ${bVal == null ? "text-slate-600" : isBRisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
                               {bVal == null ? "—" : `${bVal} (${bPct})`}
                             </span>
                           </td>
-                          <td className="px-1.5 py-1 text-xs sm:text-sm">
+                          <td className="px-2 py-1.5 text-xs sm:text-sm border-r border-slate-200">
                             <span
                               className={`font-bold ${mVal == null ? "text-slate-600" : isMRisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
                               {mVal == null ? "—" : `${mVal} (${mPct})`}
                             </span>
                           </td>
-                          <td className="px-1.5 py-1 text-xs sm:text-sm">
+                          <td className="px-2 py-1.5 text-xs sm:text-sm">
                             <span
                               className={`font-bold ${eVal == null ? "text-slate-600" : isERisk ? "text-rose-700" : "text-bd-green-800"}`}
                             >
@@ -1020,7 +1020,7 @@ function ReportCardView({
         </p>
 
         {/* Signatures on back page too */}
-        <div className="rc-signatures mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
+        <div className="rc-signatures mt-5 grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-3 text-xs sm:text-sm text-slate-800 font-bold print:flex print:justify-between">
           <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
             শ্রেণি শিক্ষক
             <br />

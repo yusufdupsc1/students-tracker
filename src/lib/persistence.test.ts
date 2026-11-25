@@ -137,6 +137,44 @@ describe("persistence", () => {
       expect(result).toHaveProperty("available");
       (globalThis as { indexedDB?: IDBFactory }).indexedDB = originalIDB;
     });
+
+    it("returns available false on timeout or blocked request", async () => {
+      const originalIDB = window.indexedDB;
+      try {
+        const fakeOpen = vi.fn().mockImplementation(() => {
+          const req = {} as IDBOpenDBRequest;
+          setTimeout(() => {
+            req.onblocked?.(new Event("blocked") as IDBVersionChangeEvent);
+          }, 5);
+          return req;
+        });
+        Object.defineProperty(window, "indexedDB", {
+          value: { open: fakeOpen, deleteDatabase: vi.fn() },
+          writable: true,
+          configurable: true,
+        });
+
+        const blockedRes = await checkIndexedDBHealth(500);
+        expect(blockedRes.available).toBe(false);
+        expect(blockedRes.error).toBe("blocked");
+
+        const hangingOpen = vi.fn().mockReturnValue({});
+        Object.defineProperty(window, "indexedDB", {
+          value: { open: hangingOpen, deleteDatabase: vi.fn() },
+          writable: true,
+          configurable: true,
+        });
+        const timeoutRes = await checkIndexedDBHealth(20);
+        expect(timeoutRes.available).toBe(false);
+        expect(timeoutRes.error).toContain("timed out");
+      } finally {
+        Object.defineProperty(window, "indexedDB", {
+          value: originalIDB,
+          writable: true,
+          configurable: true,
+        });
+      }
+    });
   });
 
   describe("getStorageWarning", () => {

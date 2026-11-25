@@ -5,7 +5,7 @@ import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import "./print.css";
-import { db } from "./db/schema";
+import { db, openDatabaseSafely } from "./db/schema";
 import { seedDatabase } from "./db/seed";
 import {
   requestPersistentStorage,
@@ -14,50 +14,58 @@ import {
 import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
 
-// Upgrade check (non-destructive: cache refresh + data healing only) — runs
-// before init. Started immediately; no top-level await (ES2020 target).
+// Upgrade check (non-destructive: outdated cache cleanup + data healing only) —
+// runs before init. Started immediately; no top-level await (ES2020 target).
 const upgradePromise = allyFactoryResetIfNeeded().catch(() => false);
 
 // --- Persistent storage & DB initialization ---
-async function initializeApp() {
+async function initializeAppCore(): Promise<void> {
   // Wait for the upgrade check to complete (up to 1s)
   await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {
-    const health = await checkIndexedDBHealth();
+    // Open IndexedDB safely first with bounded timeout + versionchange/blocked guards.
+    const dbOpen = await openDatabaseSafely(3000);
+    if (!dbOpen.ok) {
+      console.warn(
+        "[Init] IndexedDB safe-open fallback:",
+        dbOpen.error || "unavailable",
+      );
+    }
+
+    // Health check & persistent storage run with short timeouts without blocking seed.
+    const health = await checkIndexedDBHealth(2000);
     if (!health.available) {
-      console.error("[Init] IndexedDB not available:", health.error);
+      console.warn("[Init] IndexedDB health check warning:", health.error);
     }
 
-    const persistPromise = requestPersistentStorage();
-    const timeout = new Promise<boolean>((resolve) =>
-      setTimeout(() => resolve(false), 3000),
-    );
-    await Promise.race([persistPromise, timeout]);
+    void requestPersistentStorage().catch(() => false);
 
-    await seedDatabase();
-    const studentCount = await db.students.count();
-    if (studentCount === 0) {
-      // Load all real student data from the baked-in spreadsheet (seed.json).
-      try {
-        const { seedRealData } = await import("./db/seedReal");
-        const realSeeded = await seedRealData();
-        if (realSeeded) {
-          console.log("[Init] Real student data loaded from spreadsheet ✓");
+    if (dbOpen.ok || db.isOpen()) {
+      await seedDatabase();
+      const studentCount = await db.students.count();
+      if (studentCount === 0) {
+        // Load all real student data from the baked-in spreadsheet (seed.json).
+        try {
+          const { seedRealData } = await import("./db/seedReal");
+          const realSeeded = await seedRealData();
+          if (realSeeded) {
+            console.log("[Init] Real student data loaded from spreadsheet ✓");
+          }
+        } catch (e) {
+          console.warn("[Init] Real student data load skipped:", e);
         }
-      } catch (e) {
-        console.warn("[Init] Real student data load skipped:", e);
+      } else {
+        console.log("[Init] Database already exists — using persistent data ✓");
       }
-    } else {
-      console.log("[Init] Database already exists — using persistent data ✓");
-    }
 
-    // Heal rows written by older versions that missed the schoolId stamp
-    // (without it, pages querying by schoolId see an empty database).
-    try {
-      await normalizeSchoolId();
-    } catch (e) {
-      console.warn("[Init] schoolId normalization skipped:", e);
+      // Heal rows written by older versions that missed the schoolId stamp
+      // (without it, pages querying by schoolId see an empty database).
+      try {
+        await normalizeSchoolId();
+      } catch (e) {
+        console.warn("[Init] schoolId normalization skipped:", e);
+      }
     }
 
     if ("storage" in navigator && "estimate" in navigator.storage) {
@@ -68,6 +76,24 @@ async function initializeApp() {
     }
   } catch (e) {
     console.error("[Init] Failed to initialize app:", e);
+  }
+}
+
+async function initializeApp(): Promise<void> {
+  // Never allow DB/storage initialization to hang indefinitely on loading screen.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      initializeAppCore(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          console.warn("[Init] Initialization timeout reached — continuing");
+          resolve();
+        }, 4500);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
@@ -99,7 +125,43 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 if ("serviceWorker" in navigator) {
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  let reloadingForSwUpdate = false;
+
+  // Automatically reload once when a new Service Worker takes over an active
+  // tab so users immediately see the latest deployed UI without manual refresh.
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    if (reloadingForSwUpdate) return;
+    reloadingForSwUpdate = true;
+    window.location.reload();
+  });
+
   import("virtual:pwa-register")
-    .then(({ registerSW }) => registerSW({ immediate: true }))
+    .then(({ registerSW }) => {
+      registerSW({
+        immediate: true,
+        onRegisteredSW(_swUrl, registration) {
+          if (!registration) return;
+          const checkForUpdate = () => {
+            if (navigator.onLine) {
+              void registration.update().catch(() => {});
+            }
+          };
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+              checkForUpdate();
+            }
+          });
+          setInterval(checkForUpdate, 30 * 60 * 1000);
+        },
+        onRegisterError(err) {
+          console.warn("[SW] Registration failed:", err);
+        },
+      });
+    })
     .catch(() => {});
 }

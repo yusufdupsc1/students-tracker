@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: ['icons/*', 'fonts/*', 'favicon.ico', 'favicon.svg'],
       manifest: {
@@ -26,12 +29,10 @@ export default defineConfig({
           { src: 'icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,woff,ttf,png,svg,ico}'],
-        navigateFallback: 'index.html',
-        cleanupOutdatedCaches: true,
-        skipWaiting: true,
-        clientsClaim: true
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,woff2,woff,ttf,png,svg,ico}'],
+        globIgnores: ['**/index.html'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       devOptions: {
         enabled: false

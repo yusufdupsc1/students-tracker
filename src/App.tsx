@@ -1,12 +1,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Layout from "./components/Layout";
 import { OfflineBanner } from "./components/OfflineBanner";
 import PageLoader from "./components/PageLoader";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { ToastProvider, useToast } from "./components/Toast";
+import { ToastProvider } from "./components/Toast";
 import { db } from "./db/schema";
 
 function safeLazyImport(
@@ -72,45 +72,6 @@ function lazyPage(node: React.ReactNode) {
   );
 }
 
-/**
- * PWA Update Listener — shows a Bengali toast when a new Service Worker
- * version is waiting to activate, with an "আপডেট করুন" (Update) button
- * that reloads the app to apply it. Non-disruptive: no abrupt reloads.
- */
-function PWAUpdateListener() {
-  const { show } = useToast();
-
-  const handleUpdate = useCallback(() => {
-    if ("serviceWorker" in navigator) {
-      import("virtual:pwa-register")
-        .then(({ registerSW }) => {
-          const updateSW = registerSW({
-            immediate: true,
-            onNeedRefresh: () => {
-              show(
-                "নতুন সংস্করণ প্রস্তুত — আপডেট করুন",
-                "info",
-                () => {
-                  updateSW(true);
-                },
-              );
-            },
-            onOfflineReady: () => {
-              // App is fully offline-ready; silent.
-            },
-          });
-        })
-        .catch(() => {});
-    }
-  }, [show]);
-
-  useEffect(() => {
-    handleUpdate();
-  }, [handleUpdate]);
-
-  return null;
-}
-
 export default function App({ initPromise }: { initPromise?: Promise<void> }) {
   const school = useLiveQuery(() => db.school.get("school"));
   const [initDone, setInitDone] = useState(false);
@@ -155,7 +116,6 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
 
   return (
     <ToastProvider>
-      <PWAUpdateListener />
       <OfflineBanner />
       <ErrorBoundary>
         <Routes>

@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link } from "react-router-dom";
 import { db } from "../db/schema";
+import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import type {
@@ -141,7 +143,9 @@ export default function MTRTracking() {
       ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
       : db.mtrRecords.toArray(),
   );
-  const school = useLiveQuery(() => db.school.get("school"));
+  const dbTimedOut = useDbFallbackTimeout(2500);
+  const schoolRaw = useLiveQuery(() => db.school.get("school"));
+  const school = schoolRaw ?? (dbTimedOut ? DEFAULT_SCHOOL : undefined);
 
   // Per-class data for the entry view.
   const studentsInClass = useMemo(

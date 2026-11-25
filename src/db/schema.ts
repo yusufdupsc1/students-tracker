@@ -145,7 +145,77 @@ export class AppDB extends Dexie {
       attendance:
         "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
     });
+
+    // Safe multi-tab upgrade coordination: cleanly close this connection when
+    // another tab requests a version upgrade (or deletion) so upgrades never deadlock.
+    this.on("versionchange", (event) => {
+      console.warn(
+        `[DB] versionchange detected (old=${event.oldVersion}, new=${event.newVersion}) — closing connection cleanly`,
+      );
+      this.close({ disableAutoOpen: false });
+    });
+
+    this.on("blocked", (event) => {
+      console.warn(
+        `[DB] IndexedDB open/upgrade blocked by another tab (old=${event.oldVersion}, new=${event.newVersion})`,
+      );
+    });
   }
 }
 
 export const db = new AppDB();
+
+export interface SafeDbOpenResult {
+  ok: boolean;
+  timedOut: boolean;
+  blocked: boolean;
+  error?: string;
+}
+
+/**
+ * Opens IndexedDB safely with a bounded timeout and blocked/error fallback.
+ * Never deletes or overwrites user data on failure so the app never hangs on
+ * the loading screen ("লোড হচ্ছে…").
+ */
+export async function openDatabaseSafely(
+  timeoutMs = 3000,
+): Promise<SafeDbOpenResult> {
+  if (db.isOpen()) {
+    return { ok: true, timedOut: false, blocked: false };
+  }
+
+  let blocked = false;
+  const onBlocked = () => {
+    blocked = true;
+  };
+  db.on("blocked", onBlocked);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const openPromise = db
+      .open()
+      .then(() => ({ ok: true, timedOut: false, blocked }))
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("[DB] Failed to open IndexedDB safely:", message);
+        return { ok: false, timedOut: false, blocked, error: message };
+      });
+
+    const timeoutPromise = new Promise<SafeDbOpenResult>((resolve) => {
+      timer = setTimeout(() => {
+        console.warn(`[DB] IndexedDB open timed out after ${timeoutMs}ms`);
+        resolve({
+          ok: false,
+          timedOut: true,
+          blocked,
+          error: `IndexedDB open timed out after ${timeoutMs}ms`,
+        });
+      }, timeoutMs);
+    });
+
+    return await Promise.race([openPromise, timeoutPromise]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    db.on("blocked").unsubscribe(onBlocked);
+  }
+}

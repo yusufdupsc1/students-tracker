@@ -98,10 +98,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Validate session: user must still exist in DB and session must not be invalidated by password change
-        const prof = await loadProfileLocal(session.id, session.lastAuth);
-        if (!prof) {
-          // Session stale (user deleted) → clear
+        // Validate session with a bounded timeout so IndexedDB hangs never freeze loading UI
+        const TIMED_OUT = Symbol("timeout");
+        const prof = await Promise.race([
+          loadProfileLocal(session.id, session.lastAuth),
+          new Promise<typeof TIMED_OUT>((resolve) =>
+            setTimeout(() => resolve(TIMED_OUT), 3000),
+          ),
+        ]);
+        if (prof === TIMED_OUT) {
+          console.warn("[LocalAuth] Profile load timed out — keeping cached session");
+          if (!cancelled) {
+            setUser(session);
+            setProfile({
+              id: session.id,
+              email: session.email,
+              full_name: session.email,
+              role: "teacher",
+              school_id: "school",
+              school: {
+                id: "school",
+                name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+                village: "",
+                postOffice: "",
+                upazila: "",
+                district: "",
+              },
+              created_at: session.lastAuth ?? "",
+              updated_at: session.lastAuth ?? "",
+            });
+          }
+        } else if (!prof) {
+          // Session stale (user deleted or password changed) → clear
           clearStoredSession();
           if (!cancelled) {
             setUser(null);

@@ -2,6 +2,8 @@ import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
+import { DEFAULT_SCHOOL } from "../db/seed";
+import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../components/Toast";
 import {
@@ -101,7 +103,9 @@ export default function FLNRubricEntry() {
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
   const lastScopeRef = useRef<string>("");
 
-  const school = useLiveQuery(() => db.school.get("school"));
+  const dbTimedOut = useDbFallbackTimeout(2500);
+  const schoolRaw = useLiveQuery(() => db.school.get("school"));
+  const school = schoolRaw ?? (dbTimedOut ? DEFAULT_SCHOOL : undefined);
   const classes = useLiveQuery(
     () =>
       schoolId

@@ -46,8 +46,14 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
     if ("caches" in window) {
       try {
         const names = await caches.keys();
-        await Promise.all(names.map((n) => caches.delete(n)));
-        console.log("[Upgrade] CacheStorage cleared ✓");
+        // Keep active Workbox precache & current HTML fallback cache intact so
+        // offline capability is never broken right after an update; Workbox's
+        // activate handler cleans up superseded precaches automatically.
+        const staleNames = names.filter(
+          (n) => !n.startsWith("workbox-precache-") && n !== "bejkhonda-html-v1",
+        );
+        await Promise.all(staleNames.map((n) => caches.delete(n)));
+        console.log("[Upgrade] Outdated CacheStorage cleared ✓");
       } catch {
         // non-fatal: best-effort
       }

@@ -3,6 +3,12 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSearchParams, Link } from "react-router-dom";
 import { db } from "../db/schema";
 import {
+  DEFAULT_CLASSES,
+  DEFAULT_GRADING_SCALE,
+  DEFAULT_SCHOOL,
+} from "../db/seed";
+import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
+import {
   calculateTotal,
   calculateAverage,
   lookupGpaAndGrade,
@@ -45,6 +51,8 @@ import {
   SparklesIcon,
   AlertCircleIcon,
 } from "../components/Icons";
+
+const EMPTY_STUDENTS: Student[] = [];
 
 function subjectRow(
   name: string,
@@ -1063,12 +1071,19 @@ export default function ReportCard() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showWaModal]);
 
-  const allClasses = useLiveQuery(
+  const dbTimedOut = useDbFallbackTimeout(2500);
+  const allClassesRaw = useLiveQuery(
     () => db.classes.orderBy("id").toArray(),
     [],
     [] as ClassConfig[],
   );
-  const classConfig = useLiveQuery(
+  const allClasses =
+    allClassesRaw.length > 0
+      ? allClassesRaw
+      : dbTimedOut
+        ? DEFAULT_CLASSES
+        : allClassesRaw;
+  const classConfigRaw = useLiveQuery(
     () =>
       schoolId
         ? db.classes
@@ -1079,7 +1094,12 @@ export default function ReportCard() {
         : db.classes.get(classId),
     [schoolId, classId],
   );
-  const students = useLiveQuery(
+  const classConfig =
+    classConfigRaw ??
+    (dbTimedOut
+      ? (DEFAULT_CLASSES.find((c) => c.id === classId) ?? DEFAULT_CLASSES[0])
+      : undefined);
+  const studentsRaw = useLiveQuery(
     () =>
       schoolId
         ? db.students
@@ -1090,14 +1110,25 @@ export default function ReportCard() {
         : db.students.where("classId").equals(classId).toArray(),
     [schoolId, classId],
   );
-  const scale = useLiveQuery(
+  const students = useMemo(
+    () => studentsRaw ?? (dbTimedOut ? EMPTY_STUDENTS : undefined),
+    [studentsRaw, dbTimedOut],
+  );
+  const scaleRaw = useLiveQuery(
     () =>
       schoolId
         ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
         : db.gradingScale.toArray(),
     [schoolId],
   );
-  const school = useLiveQuery(() => db.school.get("school"));
+  const scale =
+    scaleRaw && scaleRaw.length > 0
+      ? scaleRaw
+      : dbTimedOut
+        ? DEFAULT_GRADING_SCALE
+        : scaleRaw;
+  const schoolRaw = useLiveQuery(() => db.school.get("school"));
+  const school = schoolRaw ?? (dbTimedOut ? DEFAULT_SCHOOL : undefined);
   const flnRecords = useLiveQuery(
     () =>
       schoolId

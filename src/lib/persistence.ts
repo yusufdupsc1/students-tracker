@@ -50,13 +50,14 @@ export async function storageStatus(): Promise<{
   }
 }
 
-// Check if IndexedDB is available and working
-export async function checkIndexedDBHealth(): Promise<{
+// Check if IndexedDB is available and working (with bounded timeout + safe handlers)
+export async function checkIndexedDBHealth(timeoutMs = 2500): Promise<{
   available: boolean;
   error?: string;
 }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    if (!("indexedDB" in window)) {
+    if (typeof window === "undefined" || !("indexedDB" in window)) {
       return { available: false, error: "IndexedDB not available" };
     }
     // Try to open a test DB. The SAME name must be used for cleanup —
@@ -65,16 +66,46 @@ export async function checkIndexedDBHealth(): Promise<{
     const name = "health-check-" + Date.now();
     const test = window.indexedDB.open(name, 1);
     await new Promise<void>((resolve, reject) => {
-      test.onsuccess = () => {
-        test.result.close();
-        window.indexedDB.deleteDatabase(name);
-        resolve();
+      let settled = false;
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        if (timer !== undefined) clearTimeout(timer);
+        fn();
       };
-      test.onerror = () => reject(test.error);
-      test.onblocked = () => reject(new Error("blocked"));
+      timer = setTimeout(() => {
+        finish(() => reject(new Error("IndexedDB health check timed out")));
+      }, timeoutMs);
+
+      test.onupgradeneeded = () => {
+        // Fresh temporary database — no object stores needed for availability probe.
+      };
+      test.onsuccess = () => {
+        finish(() => {
+          const conn = test.result;
+          conn.onversionchange = () => {
+            try {
+              conn.close();
+            } catch {
+              // non-fatal
+            }
+          };
+          try {
+            conn.close();
+            window.indexedDB.deleteDatabase(name);
+          } catch {
+            // non-fatal cleanup
+          }
+          resolve();
+        });
+      };
+      test.onerror = () =>
+        finish(() => reject(test.error ?? new Error("IndexedDB open failed")));
+      test.onblocked = () => finish(() => reject(new Error("blocked")));
     });
     return { available: true };
   } catch (e) {
+    if (timer !== undefined) clearTimeout(timer);
     return { available: false, error: (e as Error).message };
   }
 }

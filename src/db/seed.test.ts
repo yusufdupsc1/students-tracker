@@ -82,4 +82,20 @@ describe("seedDatabase", () => {
     expect(await seedDatabase()).toBe(false);
     expect(await db.students.count()).toBe(0);
   }, 15000);
+
+  it("preserves a healthy 5-class database even when only 1 student exists", async () => {
+    expect(await seedDatabase()).toBe(true);
+    await db.students.put({
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "একক শিক্ষার্থী",
+      marks: {},
+    });
+
+    expect(await seedDatabase()).toBe(false);
+    expect(await db.students.count()).toBe(1);
+    expect((await db.students.get("1_1"))?.name).toBe("একক শিক্ষার্থী");
+  }, 15000);
 });

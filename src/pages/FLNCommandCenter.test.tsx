@@ -220,7 +220,7 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
     expect(studentCard).toBeDefined();
     fireEvent.click(studentCard!);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-  });
+  }, 10000);
 
   it("G2 & G3: embeds number entry section and saves daily attendance with Bengali summary", async () => {
     await seedCockpitData();

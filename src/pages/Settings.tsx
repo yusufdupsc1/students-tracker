@@ -355,12 +355,16 @@ export default function Settings() {
       </section>
 
       {/* Grading scale */}
-      <section className="glass-card p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-heading font-semibold text-bd-green-900">
+      <section className="glass-card p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-lg font-heading font-semibold text-bd-green-900 dark:text-emerald-300">
             গ্রেড স্কেল
           </h2>
-          <button className="btn-primary" onClick={addScaleRow}>
+          <button
+            type="button"
+            className="btn-primary rounded-lg px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap"
+            onClick={addScaleRow}
+          >
             + সারি যোগ করুন
           </button>
         </div>
@@ -368,25 +372,30 @@ export default function Settings() {
           tabIndex={0}
           role="region"
           aria-label="গ্রেড স্কেল কনফিগারেশন টেবিল"
-          className="overflow-x-auto rounded-xl border border-bd-green-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+          className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-700"
         >
           <table className="w-full text-left border-collapse">
             <caption className="sr-only">গ্রেড স্কেল ও শতাংশ হার</caption>
             <thead>
-              <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
-                <th className="py-3 pr-3 font-semibold">ন্যূনতম %</th>
-                <th className="py-3 pr-3 font-semibold">GPA</th>
-                <th className="py-3 pr-3 font-semibold">গ্রেড</th>
-                <th className="py-3"></th>
+              <tr className="text-xs sm:text-sm text-bd-green-800 dark:text-emerald-300 bg-bd-green-50/50 dark:bg-slate-800/80">
+                <th className="py-2.5 px-2 sm:px-3 font-semibold">ন্যূনতম %</th>
+                <th className="py-2.5 px-2 sm:px-3 font-semibold">GPA</th>
+                <th className="py-2.5 px-2 sm:px-3 font-semibold">গ্রেড</th>
+                <th className="py-2.5 px-2 sm:px-3 text-right font-semibold">
+                  অ্যাকশন
+                </th>
               </tr>
             </thead>
             <tbody>
               {scaleSorted.map((r) => (
-                <tr key={r._uid} className="border-t border-bd-green-100">
-                  <td className="py-2.5 pr-3">
+                <tr
+                  key={r._uid}
+                  className="border-t border-bd-green-100 dark:border-slate-800"
+                >
+                  <td className="py-2 px-2 sm:px-3">
                     <input
                       type="number"
-                      className="glass-input w-24"
+                      className="w-full max-w-[76px] sm:max-w-[96px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none tabular-nums"
                       value={r.minPercent}
                       onChange={(e) =>
                         updateScaleRow(r._uid, {
@@ -396,11 +405,11 @@ export default function Settings() {
                       aria-label={`ন্যূনতম % (${r.grade || "গ্রেড"})`}
                     />
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2 px-2 sm:px-3">
                     <input
                       type="number"
                       step="0.01"
-                      className="glass-input w-20"
+                      className="w-full max-w-[68px] sm:max-w-[84px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none tabular-nums"
                       value={r.gpa}
                       onChange={(e) =>
                         updateScaleRow(r._uid, { gpa: Number(e.target.value) })
@@ -408,9 +417,9 @@ export default function Settings() {
                       aria-label={`GPA (${r.grade || "গ্রেড"})`}
                     />
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2 px-2 sm:px-3">
                     <input
-                      className="glass-input w-20"
+                      className="w-full max-w-[68px] sm:max-w-[84px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
                       value={r.grade}
                       onChange={(e) =>
                         updateScaleRow(r._uid, { grade: e.target.value })
@@ -418,10 +427,10 @@ export default function Settings() {
                       aria-label={`গ্রেড (ন্যূনতম ${r.minPercent}%)`}
                     />
                   </td>
-                  <td className="py-2.5">
+                  <td className="py-2 px-2 sm:px-3 text-right">
                     <button
                       type="button"
-                      className="text-bd-red-600 dark:text-rose-400 text-sm font-medium hover:text-bd-red-800 dark:hover:text-rose-300 transition-colors duration-200"
+                      className="text-bd-red-600 dark:text-rose-400 text-xs sm:text-sm font-semibold hover:text-bd-red-800 dark:hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors whitespace-nowrap"
                       onClick={() => removeScaleRow(r._uid)}
                       aria-label={`সারি মুছুন (${r.grade || "গ্রেড"})`}
                     >
@@ -432,7 +441,10 @@ export default function Settings() {
               ))}
               {scaleSorted.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-3 text-slate-600 font-medium">
+                  <td
+                    colSpan={4}
+                    className="py-3 px-3 text-slate-600 dark:text-slate-400 font-medium"
+                  >
                     কোনো সারি নেই
                   </td>
                 </tr>
@@ -452,7 +464,7 @@ export default function Settings() {
               : "সব সারিতে বৈধ % (০–১০০), GPA ও গ্রেড থাকতে হবে।"}
           </p>
         )}
-        <p className="mt-3 text-xs text-slate-700 font-medium">
+        <p className="mt-3 text-xs text-slate-700 dark:text-slate-400 font-medium">
           এই টেবিলটিই গ্রেডের একমাত্র উৎস (single source of truth) — লোকালেই
           সংরক্ষিত।
         </p>
@@ -460,18 +472,18 @@ export default function Settings() {
 
       {/* Per-class subjects */}
       <section className="space-y-4">
-        <h2 className="text-lg font-heading font-semibold text-bd-green-900">
+        <h2 className="text-lg font-heading font-semibold text-bd-green-900 dark:text-emerald-300 leading-snug break-words">
           ক্লাস অনুযায়ী বিষয় ও পূর্ণমান
         </h2>
         {classes.map((cls) => (
-          <div key={cls.id} className="glass-card p-6">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-heading font-semibold text-bd-green-900">
+          <div key={cls.id} className="glass-card p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 className="font-heading font-semibold text-bd-green-900 dark:text-emerald-300">
                 ক্লাস {cls.name}
               </h3>
               <button
                 type="button"
-                className="rounded-xl border border-bd-green-700 dark:border-emerald-500 px-4 py-2 text-bd-green-700 dark:text-emerald-300 text-sm font-semibold disabled:opacity-40 hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all duration-200"
+                className="rounded-lg border border-bd-green-700 dark:border-emerald-500 px-3 py-1.5 text-bd-green-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold disabled:opacity-40 hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all duration-200 whitespace-nowrap"
                 disabled={cls.subjects.length >= 8}
                 onClick={() => addSubject(cls.id)}
               >
@@ -482,19 +494,23 @@ export default function Settings() {
               tabIndex={0}
               role="region"
               aria-label={`ক্লাস ${cls.name} বিষয় ও পূর্ণমান টেবিল`}
-              className="overflow-x-auto rounded-xl border border-bd-green-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+              className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-700"
             >
               <table className="w-full text-left border-collapse">
                 <caption className="sr-only">
                   ক্লাস {cls.name} এর পাঠ্য বিষয় ও পূর্ণমান তালিকা
                 </caption>
                 <thead>
-                  <tr className="text-sm text-bd-green-800 bg-bd-green-50/50">
-                    <th className="py-3 pr-3 font-semibold">বিষয়ের নাম</th>
-                    <th className="py-3 pr-3 font-semibold">
+                  <tr className="text-xs sm:text-sm text-bd-green-800 dark:text-emerald-300 bg-bd-green-50/50 dark:bg-slate-800/80">
+                    <th className="py-2.5 px-2.5 sm:px-3 font-semibold">
+                      বিষয়ের নাম
+                    </th>
+                    <th className="py-2.5 px-2 sm:px-3 font-semibold w-24 sm:w-32">
                       পূর্ণমান (০ = নিষ্ক্রিয়)
                     </th>
-                    <th className="py-3"></th>
+                    <th className="py-2.5 px-2 sm:px-3 text-right font-semibold w-16">
+                      অ্যাকশন
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -503,9 +519,9 @@ export default function Settings() {
                       key={`${cls.id}-${s.id || sIdx}`}
                       className="border-t border-bd-green-100 dark:border-slate-800"
                     >
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2 px-2.5 sm:px-3">
                         <input
-                          className="glass-input w-full min-w-[160px]"
+                          className="w-full min-w-0 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
                           value={s.name}
                           onChange={(e) =>
                             updateSubject(cls.id, s.id, {
@@ -515,10 +531,10 @@ export default function Settings() {
                           aria-label={`বিষয় (ক্লাস ${cls.name})`}
                         />
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2 px-2 sm:px-3">
                         <input
                           type="number"
-                          className="glass-input w-28"
+                          className="w-20 sm:w-28 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none tabular-nums"
                           value={s.fullMarks}
                           onChange={(e) =>
                             updateSubject(cls.id, s.id, {
@@ -528,10 +544,10 @@ export default function Settings() {
                           aria-label={`পূর্ণমান (ক্লাস ${cls.name})`}
                         />
                       </td>
-                      <td className="py-2.5">
+                      <td className="py-2 px-2 sm:px-3 text-right">
                         <button
                           type="button"
-                          className="text-bd-red-600 dark:text-rose-400 text-sm font-medium hover:text-bd-red-800 dark:hover:text-rose-300 transition-colors duration-200"
+                          className="text-bd-red-600 dark:text-rose-400 text-xs sm:text-sm font-semibold hover:text-bd-red-800 dark:hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors whitespace-nowrap"
                           onClick={() => removeSubject(cls.id, s.id)}
                           aria-label={`বিষয় মুছুন (${s.name || "নতুন বিষয়"})`}
                         >
@@ -544,7 +560,7 @@ export default function Settings() {
                     <tr>
                       <td
                         colSpan={3}
-                        className="py-3 text-slate-600 font-medium"
+                        className="py-3 px-3 text-slate-600 dark:text-slate-400 font-medium"
                       >
                         কোনো সক্রিয় বিষয় নেই
                       </td>
@@ -789,14 +805,14 @@ export default function Settings() {
             await clearBrowserCachePreservingData();
             window.location.reload();
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
         >
           <span>ব্রাউজার ক্যাশ পরিষ্কার ও রিফ্রেশ করুন</span>
         </button>
       </section>
 
       {/* Factory Reset — local lite DB */}
-      <section className="glass-card p-6 border-2 border-bd-red-200 dark:border-rose-900/40 bg-bd-red-50/30 dark:bg-rose-950/20">
+      <section className="glass-card p-4 sm:p-6 border-2 border-bd-red-200 dark:border-rose-900/40 bg-bd-red-50/30 dark:bg-rose-950/20">
         <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700 dark:text-rose-400">
           ডেঞ্জার জোন — সব ডেটা রিসেট
         </h2>
@@ -806,11 +822,11 @@ export default function Settings() {
           <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা
           এখান থেকেই শুরু করবে — কোনো ইমেইল ভেরিফিকেশন লাগে না।
         </p>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-wrap flex-col sm:flex-row gap-3">
           <button
             type="button"
             onClick={() => void downloadBackup()}
-            className="rounded-xl border-2 border-bd-green-600 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-6 py-3 text-sm font-bold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border-2 border-bd-green-600 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-5 py-2.5 text-sm font-bold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-colors"
           >
             ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
           </button>
@@ -832,7 +848,7 @@ export default function Settings() {
                 );
               }
             }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-bd-red-600 text-white px-6 py-3 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
           >
             <TrashIcon size={16} />
             <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>

@@ -1413,10 +1413,10 @@ export default function ReportCard() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-3 items-center justify-between pt-1">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 pt-1">
           {!batch && (
             <select
-              className="glass-input w-full lg:w-auto lg:max-w-xs"
+              className="w-full xl:w-auto xl:min-w-[240px] xl:max-w-xs rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 min-h-[38px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
               value={selected?.id ?? ""}
               onChange={(e) => setStudentId(e.target.value)}
               aria-label="শিক্ষার্থী বাছুন"
@@ -1428,19 +1428,19 @@ export default function ReportCard() {
               ))}
             </select>
           )}
-          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:ml-auto">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2 w-full xl:w-auto xl:ml-auto">
             {!batch && selected && (
               <button
                 ref={waTriggerRef}
                 type="button"
                 onClick={() => setShowWaModal(true)}
-                className="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-xs sm:text-sm gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-semibold transition-colors min-h-[44px]"
+                className="w-full lg:w-auto inline-flex items-center justify-center rounded-lg border px-3.5 py-2 min-h-[38px] text-xs font-semibold gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap"
               >
-                <WhatsAppIcon size={15} className="text-whatsapp" />
+                <WhatsAppIcon size={15} className="text-whatsapp shrink-0" />
                 <span>অভিভাবক বার্তা (WhatsApp)</span>
               </button>
             )}
-            <label className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-300">
+            <label className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer text-slate-700 dark:text-slate-300 shrink-0">
               <input
                 type="checkbox"
                 checked={batch}
@@ -1448,30 +1448,46 @@ export default function ReportCard() {
                 className="rounded border-gray-300 text-bd-green-600 focus:ring-bd-green-500"
                 aria-label="ব্যাচ প্রিন্ট (পুরো ক্লাস)"
               />
-              <span className="hidden sm:inline">ব্যাচ প্রিন্ট (পুরো ক্লাস)</span>
+              <span>ব্যাচ প্রিন্ট (পুরো ক্লাস)</span>
             </label>
-            <div className="inline-flex rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
+            <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto min-w-0">
+              <div className="grid grid-cols-2 lg:inline-flex flex-1 lg:flex-initial min-w-0 gap-1 p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setBatch(false)}
+                  className={`px-2 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center truncate ${
+                    !batch
+                      ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  }`}
+                >
+                  একক শিক্ষার্থী
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBatch(true)}
+                  className={`px-2 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center truncate ${
+                    batch
+                      ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  }`}
+                >
+                  পুরো শ্রেণি প্রিন্ট
+                </button>
+              </div>
               <button
-                onClick={() => setBatch(false)}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${!batch ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"}`}
+                type="button"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-micro sm:text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0"
+                onClick={handlePrint}
+                aria-label="প্রিন্ট করুন"
               >
-                একক শিক্ষার্থী
-              </button>
-              <button
-                onClick={() => setBatch(true)}
-                className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-all ${batch ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"}`}
-              >
-                পুরো শ্রেণি প্রিন্ট
+                <PrinterIcon size={14} className="shrink-0" />
+                <span>
+                  প্রিন্ট করুন{" "}
+                  <span className="hidden lg:inline">(২ পৃষ্ঠা)</span>
+                </span>
               </button>
             </div>
-            <button
-              className="btn-primary inline-flex items-center gap-1.5"
-              onClick={handlePrint}
-              aria-label="প্রিন্ট করুন"
-            >
-              <PrinterIcon size={15} />
-              <span>প্রিন্ট করুন (২ পৃষ্ঠা)</span>
-            </button>
           </div>
         </div>
         {batch && (

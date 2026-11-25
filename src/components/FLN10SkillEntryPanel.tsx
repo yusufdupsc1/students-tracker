@@ -442,18 +442,18 @@ export function FLN10SkillEntryPanel({
       className="rounded-2xl md:rounded-3xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-slate-900 shadow-sm overflow-hidden"
     >
       {/* Top Header */}
-      <div className="p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-2">
-              <DataEntryIcon size={14} />
-              <span>FLN ১০টি দক্ষতা সরাসরি ডেটা এন্ট্রি</span>
+      <div className="p-4 sm:p-5 xl:p-6 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-4">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-2 max-w-full">
+              <DataEntryIcon size={14} className="shrink-0" />
+              <span className="truncate">FLN ১০টি দক্ষতা সরাসরি ডেটা এন্ট্রি</span>
             </div>
-            <h2 className="text-lg md:text-xl font-heading font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-lg md:text-xl font-heading font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">
               নির্বাচিত ১০টি FLN দক্ষতার নম্বর এন্ট্রি ({SUBJECT_LABELS[subject]} •{" "}
               {PHASE_LABELS[phase]})
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed break-words">
               এখানে এন্ট্রি করা নম্বর স্বয়ংক্রিয়ভাবে নিচের{" "}
               <b className="text-emerald-800 dark:text-emerald-300">
                 স্কিল-গ্যাপ হিটম্যাপ
@@ -466,8 +466,8 @@ export function FLN10SkillEntryPanel({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-xs font-bold text-blue-900 dark:text-blue-200 tabular-nums">
+          <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:shrink-0">
+            <div className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 py-2 min-h-[38px] rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-xs font-bold text-blue-900 dark:text-blue-200 tabular-nums whitespace-nowrap">
               পূর্ণতা: {toBn(enteredCellsCount)}/{toBn(totalExpectedCells)} (
               {toBn(completionPct)}%)
             </div>
@@ -475,18 +475,18 @@ export function FLN10SkillEntryPanel({
               type="button"
               onClick={() => void persistDirtyCells()}
               disabled={saving || !anyDirty}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              className={`flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || !anyDirty
                   ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed"
                   : "bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-sm"
               }`}
             >
-              <SaveIcon size={14} />
+              <SaveIcon size={14} className="shrink-0" />
               <span>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}</span>
             </button>
             <Link
               to={`/app/fln-entry?classId=${classId ?? ""}&subject=${subject}&phase=${phase}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+              className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               <span>পূর্ণ-স্ক্রিন এন্ট্রি ↗</span>
             </Link>
@@ -494,10 +494,10 @@ export function FLN10SkillEntryPanel({
         </div>
 
         {/* Controls Bar: Class + Subject + Phase */}
-        <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="mt-4 flex flex-wrap items-stretch gap-2.5">
           {/* Class Selector */}
-          <label className="inline-flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[38px] flex-1 basis-[140px] 2xl:flex-initial max-w-full">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
               শ্রেণি:
             </span>
             <select
@@ -506,7 +506,7 @@ export function FLN10SkillEntryPanel({
               onChange={(e) => {
                 if (e.target.value) onClassChange(Number(e.target.value));
               }}
-              className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -518,7 +518,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Subject Switcher */}
           <div
-            className="grid grid-cols-3 sm:inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 w-full sm:w-auto gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-[2] basis-[320px] max-w-full 2xl:flex-initial gap-1"
             role="group"
             aria-label="FLN বিষয় নির্বাচন"
           >
@@ -527,7 +527,7 @@ export function FLN10SkillEntryPanel({
                 key={t.id}
                 type="button"
                 onClick={() => onSubjectChange(t.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
+                className={`flex-1 min-w-fit px-2.5 sm:px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   subject === t.id
                     ? "bg-bd-green-800 text-white shadow-xs"
                     : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
@@ -540,7 +540,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Phase Switcher */}
           <div
-            className="grid grid-cols-3 sm:inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 w-full sm:w-auto gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-1 basis-[230px] max-w-full 2xl:flex-initial gap-1"
             role="group"
             aria-label="FLN পর্যায় নির্বাচন"
           >
@@ -549,7 +549,7 @@ export function FLN10SkillEntryPanel({
                 key={p.id}
                 type="button"
                 onClick={() => onPhaseChange(p.id)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
+                className={`flex-1 min-w-fit px-2.5 sm:px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   phase === p.id
                     ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                     : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
@@ -563,7 +563,7 @@ export function FLN10SkillEntryPanel({
           {justSaved && (
             <span
               role="status"
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full"
+              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
             >
               <CheckCircleIcon size={13} />
               <span>সংরক্ষিত ও সিঙ্ক হয়েছে</span>
@@ -587,7 +587,7 @@ export function FLN10SkillEntryPanel({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2">
             {allSkills.map((sk, idx) => {
               const isSelected = activeSkills.some((a) => a.key === sk.key);
               return (
@@ -622,8 +622,8 @@ export function FLN10SkillEntryPanel({
       </div>
 
       {/* Search & Incomplete Filter Toolbar */}
-      <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/50">
-        <div className="relative flex-1 min-w-[180px] max-w-sm">
+      <div className="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-stretch justify-between gap-2.5 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="relative flex-1 min-w-[200px]">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
             <SearchIcon size={14} />
           </span>
@@ -633,11 +633,11 @@ export function FLN10SkillEntryPanel({
             onChange={(e) => setStudentQuery(e.target.value)}
             placeholder="শিক্ষার্থীর নাম বা রোল খুঁজুন…"
             aria-label="FLN এন্ট্রি শিক্ষার্থী খুঁজুন"
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+            className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
           />
         </div>
-        <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-          <FilterIcon size={13} />
+        <label className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-2 px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap">
+          <FilterIcon size={13} className="shrink-0" />
           <input
             type="checkbox"
             checked={showIncompleteOnly}

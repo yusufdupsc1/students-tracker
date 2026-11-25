@@ -234,12 +234,12 @@ export default function FLNCommandCenter() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
+          <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:shrink-0 max-w-full">
+            <div className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-2 px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="truncate">FLN রুব্রিক লাইভ</span>
             </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap select-none shadow-xs">
+            <div className="flex-1 2xl:flex-initial min-w-fit text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[36px] rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none shadow-xs">
               <span className="text-slate-600 dark:text-slate-300 text-xs font-normal">
                 সময়:
               </span>
@@ -254,7 +254,7 @@ export default function FLNCommandCenter() {
       {/* FLN-Specific 4-Card Summary Strip */}
       <section
         aria-label="FLN দক্ষতা সারসংক্ষেপ"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
       >
         <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-4 shadow-xs">
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -295,23 +295,23 @@ export default function FLNCommandCenter() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-2">
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-2.5">
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
             দ্রুত FLN টুলস
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-stretch gap-1.5">
             <Link
               to={`/app/fln-entry?classId=${flnClassId}&subject=${flnSubject}&phase=${flnPhase}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold hover:bg-bd-green-100 transition-colors"
+              className="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-2.5 py-2 min-h-[34px] rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold hover:bg-bd-green-100 transition-colors whitespace-nowrap"
             >
-              <EditIcon size={12} />
+              <EditIcon size={12} className="shrink-0" />
               <span>রুব্রিক এন্ট্রি</span>
             </Link>
             <Link
               to={`/app/skill-gap?subject=${flnSubject}&phase=${flnPhase}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              className="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-2.5 py-2 min-h-[34px] rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
-              <SkillGapIcon size={12} />
+              <SkillGapIcon size={12} className="shrink-0" />
               <span>পূর্ণ হিটম্যাপ</span>
             </Link>
           </div>
@@ -352,7 +352,7 @@ export default function FLNCommandCenter() {
         aria-label="শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি"
         className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm space-y-4 overflow-hidden"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-bd-green-800 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50 shrink-0 mt-0.5">
               <SparklesIcon size={16} />
@@ -368,7 +368,7 @@ export default function FLNCommandCenter() {
           </div>
           <Link
             to="/app/mtr"
-            className="w-full lg:w-auto inline-flex items-center justify-center text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 whitespace-nowrap"
+            className="w-full xl:w-auto inline-flex items-center justify-center text-xs font-semibold px-3.5 py-2 min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 whitespace-nowrap"
           >
             MTR ও Progress ট্র্যাকিং →
           </Link>

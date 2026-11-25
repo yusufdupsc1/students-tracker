@@ -124,13 +124,13 @@ export function SkillGapHeatmapSection({
   return (
     <section
       aria-label="FLN স্কিল-গ্যাপ হিটম্যাপ"
-      className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
+      className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm space-y-4 overflow-hidden"
     >
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-start 2xl:justify-between gap-4">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-1.5 max-w-full">
-            <SkillGapIcon size={13} />
+            <SkillGapIcon size={13} className="shrink-0" />
             <span className="truncate">লাইভ FLN স্কিল-গ্যাপ হিটম্যাপ</span>
           </div>
           <h3 className="font-heading font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 leading-snug break-words">
@@ -143,15 +143,15 @@ export function SkillGapHeatmapSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:justify-end">
           {onSubjectChange && (
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
+            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[210px] 2xl:flex-initial max-w-full">
               {(["bangla", "math", "english"] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => onSubjectChange(s)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
+                  className={`flex-1 min-w-fit px-2.5 py-1.5 min-h-[30px] rounded-md font-semibold transition-all text-center whitespace-nowrap ${
                     subject === s
                       ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                       : "text-slate-600 dark:text-slate-400"
@@ -164,13 +164,13 @@ export function SkillGapHeatmapSection({
           )}
 
           {onPhaseChange && (
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
+            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[220px] 2xl:flex-initial max-w-full">
               {(["baseline", "midline", "endline"] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => onPhaseChange(p)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
+                  className={`flex-1 min-w-fit px-2.5 py-1.5 min-h-[30px] rounded-md font-semibold transition-all text-center whitespace-nowrap ${
                     phase === p
                       ? "bg-bd-green-800 text-white shadow-xs"
                       : "text-slate-600 dark:text-slate-400"
@@ -182,11 +182,13 @@ export function SkillGapHeatmapSection({
             </div>
           )}
 
-          <div className="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-            <SlidersIcon size={13} className="text-slate-500" />
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              কাটঅফ: <b className="tabular-nums">{toBn(cutoff)}%</b>
-            </label>
+          <div className="flex-1 basis-[190px] 2xl:flex-initial max-w-full inline-flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+              <SlidersIcon size={13} className="text-slate-500 shrink-0" />
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                কাটঅফ: <b className="tabular-nums">{toBn(cutoff)}%</b>
+              </label>
+            </div>
             <input
               type="range"
               min={20}
@@ -195,14 +197,14 @@ export function SkillGapHeatmapSection({
               value={cutoff}
               onChange={(e) => setCutoff(Number(e.target.value))}
               aria-label="হিটম্যাপ কাটঅফ শতাংশ"
-              className="w-20 accent-bd-green-800 cursor-pointer"
+              className="flex-1 min-w-[70px] max-w-[120px] accent-bd-green-800 cursor-pointer"
             />
           </div>
 
           {showFullPageLink && (
             <Link
               to={`/app/skill-gap?subject=${subject}&phase=${phase}`}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+              className="flex-1 basis-[175px] 2xl:flex-initial max-w-full inline-flex items-center justify-center gap-1 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               <span>পূর্ণ হিটম্যাপ ও প্রিন্ট →</span>
             </Link>
@@ -211,23 +213,25 @@ export function SkillGapHeatmapSection({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
-        <span className="font-semibold text-slate-700 dark:text-slate-300">
-          ব্যান্ড:
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <CheckCircleIcon size={13} className="text-emerald-600" />
-          নিরাপদ (&lt;২০% ঝুঁকি)
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <ClockIcon size={13} className="text-amber-500" />
-          সতর্কতা (২০%–৪৯%)
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <AlertCircleIcon size={13} className="text-rose-500" />
-          জরুরি রিমিডিয়াল (≥৫০%)
-        </span>
-        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
+            ব্যান্ড:
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <CheckCircleIcon size={13} className="text-emerald-600 shrink-0" />
+            নিরাপদ (&lt;২০% ঝুঁকি)
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ClockIcon size={13} className="text-amber-500 shrink-0" />
+            সতর্কতা (২০%–৪৯%)
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <AlertCircleIcon size={13} className="text-rose-500 shrink-0" />
+            জরুরি রিমিডিয়াল (≥৫০%)
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
           {schoolAttendanceSummary.cumulativePct != null && (
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200">
               গড় উপস্থিতি: {toBn(schoolAttendanceSummary.cumulativePct)}%
@@ -237,7 +241,7 @@ export function SkillGapHeatmapSection({
             </span>
           )}
           <span>মোট মূল্যায়িত এন্ট্রি: {toBn(matrix.totalEvaluatedEntries)}টি</span>
-        </span>
+        </div>
       </div>
 
       {/* Matrix Table */}
@@ -384,21 +388,21 @@ export function SkillGapHeatmapSection({
             <SparklesIcon size={15} className="text-amber-600" />
             <span>রিমিডিয়াল ইন্টারভেনশন অগ্রাধিকার</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             {matrix.vulnerableSkills.map((v) => (
               <div
                 key={`${v.classId}_${v.skillKey}`}
-                className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/40 p-3 flex items-center justify-between gap-2"
+                className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/40 p-3 flex flex-wrap items-center justify-between gap-2"
               >
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 break-words">
                     {v.className} শ্রেণি • {v.skillLabel}
                   </div>
                   <div className="text-micro text-slate-600 dark:text-slate-400 mt-0.5 tabular-nums">
                     মূল্যায়ন: {toBn(v.evaluatedCount)} জন
                   </div>
                 </div>
-                <span className="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full border border-rose-200 dark:border-rose-800 shrink-0 tabular-nums">
+                <span className="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full border border-rose-200 dark:border-rose-800 shrink-0 tabular-nums whitespace-nowrap">
                   {toBn(v.atRiskPct)}% ঝুঁকিপূর্ণ
                 </span>
               </div>

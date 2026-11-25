@@ -326,11 +326,10 @@ export default function StudentSearch() {
           {q || filterClass !== "all"
             ? `${sortedMatches.length} জন পাওয়া গেছে`
             : `${students.length} জন মোট`}
-          <span className="hidden sm:inline"> • স্থায়ী লোকাল DB</span>
         </p>
         <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium">
           <CheckIcon size={12} />
-          <span>IndexedDB সিঙ্কড</span>
+          <span>ডেটা সংরক্ষিত</span>
         </span>
       </div>
 

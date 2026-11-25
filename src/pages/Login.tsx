@@ -61,11 +61,7 @@ export default function Login() {
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex items-center justify-between mb-8">
-            <AppLogo size={42} theme="dark" subtitle="অফলাইন • লোকাল • PWA" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
-              <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full animate-pulse" />
-              লোকাল DB
-            </span>
+            <AppLogo size={42} theme="dark" subtitle="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" />
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
@@ -186,9 +182,7 @@ export default function Login() {
           </div>
 
           <p className="mt-6 text-center text-xs text-slate-700 dark:text-slate-400 font-medium">
-            সব ডেটা আপনার ব্রাউজারে —{" "}
-            <span className="font-bold text-gray-900 dark:text-slate-200">IndexedDB</span> • অফলাইন
-            PWA
+            নিরাপদ অফলাইন স্কুল পোর্টাল
           </p>
         </div>
       </main>

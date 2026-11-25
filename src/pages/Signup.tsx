@@ -75,7 +75,7 @@ export default function Signup() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
           <div className="mb-8">
-            <AppLogo size={42} theme="dark" subtitle="লোকাল DB • ১-৫ ক্লাস" />
+            <AppLogo size={42} theme="dark" subtitle="১-৫ শ্রেণি • স্কুল পোর্টাল" />
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-100 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
@@ -240,7 +240,7 @@ export default function Signup() {
           </div>
 
           <p className="mt-6 text-center text-xs text-gray-400 dark:text-slate-500">
-            IndexedDB • PBKDF2 • অফলাইন PWA
+            নিরাপদ অফলাইন স্কুল পোর্টাল
           </p>
         </div>
       </div>

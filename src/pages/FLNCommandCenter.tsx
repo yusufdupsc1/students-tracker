@@ -237,7 +237,7 @@ export default function FLNCommandCenter() {
           <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span className="truncate">FLN রুব্রিক লাইভ • লোকাল DB</span>
+              <span className="truncate">FLN রুব্রিক লাইভ</span>
             </div>
             <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap select-none shadow-xs">
               <span className="text-slate-600 dark:text-slate-300 text-xs font-normal">

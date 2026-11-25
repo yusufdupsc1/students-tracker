@@ -464,7 +464,7 @@ export default function Layout() {
             )}
           </div>
           <p className="mt-3 text-center text-xs text-emerald-100/90 font-medium">
-            v{APP_VERSION} • অফলাইন • লোকাল DB
+            v{APP_VERSION} • অফলাইন প্রস্তুত
           </p>
         </div>
       </aside>
@@ -611,7 +611,7 @@ export default function Layout() {
         {/* Footer — subtle, professional */}
         <footer className="hidden xl:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
           <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs font-medium">
-            <span>© {new Date().getFullYear()} bdgps • লোকাল DB • PWA</span>
+            <span>© {new Date().getFullYear()} bdgps • নিরাপদ ও অফলাইন</span>
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-emerald-600 dark:bg-emerald-400 rounded-full animate-pulse" />
               অফলাইন রেডি

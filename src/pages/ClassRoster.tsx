@@ -894,61 +894,88 @@ export default function ClassRoster() {
       </div>
 
       {/* Toolbar */}
-      <div className="no-print mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-            মোট শিক্ষার্থী: {filteredStudents.length} | পাসের সীমা: {threshold}% |{" "}
-            <span className="text-bd-green-700 dark:text-bd-green-400 font-bold">
+      <div className="no-print mb-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              মোট শিক্ষার্থী:{" "}
+              <b className="text-slate-900 dark:text-slate-100 tabular-nums">
+                {filteredStudents.length}
+              </b>
+            </span>
+            <span aria-hidden="true" className="text-slate-400">
+              |
+            </span>
+            <span>
+              পাসের সীমা:{" "}
+              <b className="text-slate-900 dark:text-slate-100 tabular-nums">
+                {threshold}%
+              </b>
+            </span>
+            <span aria-hidden="true" className="text-slate-400">
+              |
+            </span>
+            <span className="text-bd-green-700 dark:text-emerald-300 font-bold">
               {term === "annual"
                 ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
                 : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক`}
             </span>
           </p>
+          {anyDirty && (
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-md inline-flex items-center gap-1">
+              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
+            </span>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="grid grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-2">
           <button
+            type="button"
             onClick={openAdd}
-            className="btn-primary inline-flex items-center gap-1.5"
+            className="col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold shadow-xs transition-all whitespace-nowrap"
           >
-            <UserPlusIcon size={15} />
+            <UserPlusIcon size={14} className="shrink-0" />
             <span>নতুন শিক্ষার্থী</span>
           </button>
           {term !== "annual" && (
             <>
               <button
+                type="button"
                 onClick={() => setEditMode(!editMode)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold border transition-all whitespace-nowrap ${
                   editMode
-                    ? "bg-bd-green-800 text-white shadow-md"
-                    : "bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50"
+                    ? "bg-bd-green-800 text-white border-bd-green-800 shadow-xs"
+                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
                 }`}
               >
-                <EditIcon size={14} />
+                <EditIcon size={14} className="shrink-0" />
                 <span>{editMode ? "দেখা মোড" : "সম্পাদনা মোড"}</span>
               </button>
               <button
+                type="button"
                 onClick={copyFromPreviousTerm}
                 disabled={term === "term1" || !filteredStudents.length}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
-                <CopyIcon size={14} />
-                <span>গত প্রান্তিক থেকে কপি</span>
+                <CopyIcon size={14} className="shrink-0" />
+                <span className="truncate">গত প্রান্তিক থেকে কপি</span>
               </button>
               <button
+                type="button"
                 onClick={fillAbsentAsBlank}
                 disabled={!filteredStudents.length}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
-                <XCircleIcon size={14} />
+                <XCircleIcon size={14} className="shrink-0" />
                 <span>অনুপস্থিত = খালি</span>
               </button>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-50 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800/50 cursor-pointer transition-all">
-                <FilterIcon size={14} />
+              <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-all whitespace-nowrap">
+                <FilterIcon size={14} className="shrink-0" />
                 <input
                   type="checkbox"
                   checked={showIncompleteOnly}
                   onChange={(e) => setShowIncompleteOnly(e.target.checked)}
-                  className="w-4 h-4 accent-bd-green-600"
+                  className="w-3.5 h-3.5 accent-bd-green-700 shrink-0"
                 />
                 <span>অসম্পূর্ণ শিক্ষার্থী</span>
               </label>
@@ -958,16 +985,11 @@ export default function ClassRoster() {
             <button
               type="button"
               onClick={handleUndo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all"
+              className="col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all whitespace-nowrap"
             >
-              <UndoIcon size={14} />
+              <UndoIcon size={14} className="shrink-0" />
               <span>বাতিল করুন</span>
             </button>
-          )}
-          {anyDirty && (
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
-              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
-            </span>
           )}
         </div>
       </div>

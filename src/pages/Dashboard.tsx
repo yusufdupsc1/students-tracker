@@ -318,59 +318,70 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Header — institutional bento style */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
-            <span className="shrink-0">◆</span>
-            <span lang="en" className="truncate">
-              ULTIMATE SCHOOL RESULT COMMAND CENTER
-            </span>
+      <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
+              <span className="shrink-0">◆</span>
+              <span lang="en" className="truncate">
+                ULTIMATE SCHOOL RESULT COMMAND CENTER
+              </span>
+            </div>
+            <h1 className="text-[clamp(1.125rem,5vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
+              {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300">
+                <span className="w-1.5 h-1.5 bg-bd-green-600 rounded-full animate-pulse shrink-0" />
+                <span>প্রথম প্রান্তিক মূল্যায়ন</span>
+              </span>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
+                শিক্ষাবর্ষ:{" "}
+                <b className="ml-1 text-slate-900 dark:text-slate-100 tabular-nums">
+                  {toBn(school?.academicYear || "২০২৬")}
+                </b>
+              </span>
+            </div>
           </div>
-          <h1 className="text-[clamp(1.05rem,4.9vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
-            {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 font-medium text-bd-green-700 dark:text-emerald-400">
-              <span className="w-2 h-2 bg-bd-green-600 rounded-full animate-pulse" />
-              প্রথম প্রান্তিক মূল্যায়ন
-            </span>
-            <span className="w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
-            <span>
-              শিক্ষাবর্ষ: <b>২০২৬</b>
-            </span>
-            <span className="w-1 h-1 bg-gray-300 rounded-full" />
-            <span>১০০% অফলাইন IndexedDB</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
-            <button
-              onClick={() => setActiveTab("matrix")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                activeTab === "matrix"
-                  ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-sm"
-                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
-              }`}
+
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 w-full xl:w-auto shrink-0">
+            <div
+              role="group"
+              aria-label="ড্যাশবোর্ড ভিউ নির্বাচন"
+              className="grid grid-cols-2 lg:inline-flex gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-semibold w-full lg:w-auto"
             >
-              কমান্ড ম্যাট্রিক্স
-            </button>
-            <button
-              onClick={() => setActiveTab("analytics")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                activeTab === "analytics"
-                  ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-sm"
-                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
-              }`}
+              <button
+                type="button"
+                aria-pressed={activeTab === "matrix"}
+                onClick={() => setActiveTab("matrix")}
+                className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                  activeTab === "matrix"
+                    ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                }`}
+              >
+                কমান্ড ম্যাট্রিক্স
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === "analytics"}
+                onClick={() => setActiveTab("analytics")}
+                className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                  activeTab === "analytics"
+                    ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
+                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                }`}
+              >
+                গ্রাফ ও অ্যানালিটিক্স
+              </button>
+            </div>
+            <Link
+              to="/app/roster"
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-bd-green-800 text-white text-xs font-semibold hover:bg-bd-green-900 transition-colors shadow-xs whitespace-nowrap"
             >
-              গ্রাফ ও অ্যানালিটিক্স
-            </button>
+              + নতুন শিক্ষার্থী
+            </Link>
           </div>
-          <Link
-            to="/app/roster"
-            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-bd-green-800 text-white text-xs font-semibold hover:bg-bd-green-900 transition-colors shadow-sm"
-          >
-            + নতুন শিক্ষার্থী
-          </Link>
         </div>
       </div>
 

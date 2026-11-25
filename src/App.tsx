@@ -110,7 +110,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           </p>
           <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-overline font-medium text-emerald-800">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            ১০০% অফলাইন • IndexedDB
+            বেজখণ্ড সঃ প্রাঃ বিদ্যালয়
           </div>
         </div>
       </div>

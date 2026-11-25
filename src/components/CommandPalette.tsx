@@ -96,6 +96,13 @@ export function CommandPalette() {
         action: () => navigate("/app/skill-gap"),
       },
       {
+        id: "fln-entry",
+        label: "FLN ১০-দক্ষতা রুব্রিক এন্ট্রি",
+        desc: "বাংলা, গণিত ও ইংরেজি ১০টি দক্ষতা এন্ট্রি",
+        icon: <DataEntryIcon size={17} />,
+        action: () => navigate("/app/fln-entry"),
+      },
+      {
         id: "data-entry",
         label: "ডেটা এন্ট্রি কনসোল",
         desc: "এন্ট্রি অগ্রগতি ককপিট",

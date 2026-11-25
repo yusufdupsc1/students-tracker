@@ -11,7 +11,10 @@ import type {
 } from "../types";
 import { DarkModeToggle } from "../components/DarkModeToggle";
 import { stampSchoolId } from "../lib/schoolScope";
-import { manualFactoryReset } from "../lib/factoryReset";
+import {
+  clearBrowserCachePreservingData,
+  manualFactoryReset,
+} from "../lib/factoryReset";
 import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
@@ -32,7 +35,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-gray-600 dark:text-slate-300">{label}</span>
+      <span className="text-sm font-medium text-gray-600 dark:text-slate-300">
+        {label}
+      </span>
       <input
         type={type}
         className="glass-input mt-1.5"
@@ -553,7 +558,9 @@ export default function Settings() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
-            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">গ্রুপ (৯-১২)</div>
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">
+              গ্রুপ (৯-১২)
+            </div>
             <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               Science / Arts / Commerce — Add Student ফর্মে দেখা যাবে
             </div>
@@ -573,7 +580,9 @@ export default function Settings() {
             />
           </div>
           <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
-            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">থিম</div>
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">
+              থিম
+            </div>
             <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               ডার্ক / লাইট — সিস্টেম অনুযায়ী
             </div>
@@ -582,7 +591,9 @@ export default function Settings() {
             </div>
           </div>
           <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
-            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">লোগো URL</div>
+            <div className="font-semibold text-bd-green-800 dark:text-emerald-400">
+              লোগো URL
+            </div>
             <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
               প্রিন্ট কার্ডে লোগো দেখাতে URL দিন (ঐচ্ছিক)
             </div>
@@ -639,7 +650,9 @@ export default function Settings() {
                 ১
               </span>
               <div>
-                <b className="text-gray-900 dark:text-slate-200 block">পৃথক কম্পিউটার/ওএস প্রোফাইল</b>
+                <b className="text-gray-900 dark:text-slate-200 block">
+                  পৃথক কম্পিউটার/ওএস প্রোফাইল
+                </b>
                 <span className="text-slate-700 dark:text-slate-400">
                   স্কুলের কাজের জন্য অপারেটিং সিস্টেমে পৃথক শিক্ষক ইউজার অ্যাকাউন্ট
                   ব্যবহার করুন।
@@ -651,7 +664,9 @@ export default function Settings() {
                 ২
               </span>
               <div>
-                <b className="text-gray-900 dark:text-slate-200 block">স্বয়ংক্রিয় স্ক্রিন লক</b>
+                <b className="text-gray-900 dark:text-slate-200 block">
+                  স্বয়ংক্রিয় স্ক্রিন লক
+                </b>
                 <span className="text-slate-700 dark:text-slate-400">
                   কম্পিউটার বা ফোন ছেড়ে যাওয়ার সময় ২-৫ মিনিটের স্বয়ংক্রিয় স্ক্রিন লক
                   ও পিন চালু রাখুন।
@@ -663,7 +678,9 @@ export default function Settings() {
                 ৩
               </span>
               <div>
-                <b className="text-gray-900 dark:text-slate-200 block">ফুল ডিস্ক এনক্রিপশন</b>
+                <b className="text-gray-900 dark:text-slate-200 block">
+                  ফুল ডিস্ক এনক্রিপশন
+                </b>
                 <span className="text-slate-700 dark:text-slate-400">
                   ল্যাপটপ বা কম্পিউটারে Windows BitLocker, Linux LUKS বা Mac
                   FileVault সক্রিয় রাখুন।
@@ -675,7 +692,9 @@ export default function Settings() {
                 ৪
               </span>
               <div>
-                <b className="text-gray-900 dark:text-slate-200 block">ব্রাউজার ও ওএস আপডেট</b>
+                <b className="text-gray-900 dark:text-slate-200 block">
+                  ব্রাউজার ও ওএস আপডেট
+                </b>
                 <span className="text-slate-700 dark:text-slate-400">
                   ব্রাউজার নিয়মিত আপডেট করুন যাতে ব্রাউজার স্যান্ডবক্স ও নিরাপত্তা প্যাচ
                   কার্যকর থাকে।
@@ -746,6 +765,28 @@ export default function Settings() {
             </div>
           </div>
         )}
+      </section>
+
+      {/* Browser Cache Refresh — safe, preserves all user data */}
+      <section className="glass-card p-6 border border-sky-200 dark:border-sky-800/50 bg-sky-50/30 dark:bg-sky-950/20">
+        <h2 className="text-lg font-heading font-semibold mb-2 text-sky-900 dark:text-sky-200">
+          ব্রাউজার ক্যাশ পরিষ্কার ও অ্যাপ রিফ্রেশ
+        </h2>
+        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-4 leading-relaxed">
+          নতুন আপডেট না দেখা গেলে বা পুরনো ক্যাশ আটকে থাকলে এই বাটন চাপুন।{" "}
+          <b>IndexedDB-এর কোনো শিক্ষার্থী বা নম্বর মুছবে না</b> — শুধু পুরনো ব্রাউজার
+          ক্যাশ ও সার্ভিস ওয়ার্কার পরিষ্কার করে নতুন সংস্করণ লোড হবে।
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            await clearBrowserCachePreservingData();
+            window.location.reload();
+          }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
+        >
+          <span>ব্রাউজার ক্যাশ পরিষ্কার ও রিফ্রেশ করুন</span>
+        </button>
       </section>
 
       {/* Factory Reset — local lite DB */}

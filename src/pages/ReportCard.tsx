@@ -26,6 +26,10 @@ import type {
   FLNPhaseRecord,
 } from "../types";
 import { getFLSkills, type FLNSubject } from "../lib/flnSkills";
+import {
+  computeStudentPhaseSubjectAvg,
+  findFLNRecord,
+} from "../lib/flnAnalytics";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import {
   TrophyIcon,
@@ -182,26 +186,12 @@ function AchievementBadge({ grade, gpa }: { grade: string; gpa: number }) {
 
 function getPhaseAvg(
   flnRecords: FLNPhaseRecord[],
-  studentId: string,
+  student: Student,
   subject: FLNSubject,
   phase: "baseline" | "midline" | "endline",
 ): number | null {
-  const skills = getFLSkills(subject);
-  const rec = flnRecords.find(
-    (r) =>
-      r.studentId === studentId && r.subject === subject && r.phase === phase,
-  );
-  if (!rec || !rec.scores) return null;
-  let total = 0;
-  let count = 0;
-  for (const skill of skills) {
-    const val = rec.scores[skill.key];
-    if (val != null && skill.maxScore > 0) {
-      total += (val / skill.maxScore) * 100;
-      count++;
-    }
-  }
-  return count > 0 ? total / count : null;
+  return computeStudentPhaseSubjectAvg(flnRecords, student, subject, phase)
+    .avgPct;
 }
 
 function ReportCardView({
@@ -292,22 +282,22 @@ function ReportCardView({
   const flnPhaseAvgs = useMemo(
     () => ({
       baseline: {
-        bangla: getPhaseAvg(flnRecords, student.id, "bangla", "baseline"),
-        math: getPhaseAvg(flnRecords, student.id, "math", "baseline"),
-        english: getPhaseAvg(flnRecords, student.id, "english", "baseline"),
+        bangla: getPhaseAvg(flnRecords, student, "bangla", "baseline"),
+        math: getPhaseAvg(flnRecords, student, "math", "baseline"),
+        english: getPhaseAvg(flnRecords, student, "english", "baseline"),
       },
       midline: {
-        bangla: getPhaseAvg(flnRecords, student.id, "bangla", "midline"),
-        math: getPhaseAvg(flnRecords, student.id, "math", "midline"),
-        english: getPhaseAvg(flnRecords, student.id, "english", "midline"),
+        bangla: getPhaseAvg(flnRecords, student, "bangla", "midline"),
+        math: getPhaseAvg(flnRecords, student, "math", "midline"),
+        english: getPhaseAvg(flnRecords, student, "english", "midline"),
       },
       endline: {
-        bangla: getPhaseAvg(flnRecords, student.id, "bangla", "endline"),
-        math: getPhaseAvg(flnRecords, student.id, "math", "endline"),
-        english: getPhaseAvg(flnRecords, student.id, "english", "endline"),
+        bangla: getPhaseAvg(flnRecords, student, "bangla", "endline"),
+        math: getPhaseAvg(flnRecords, student, "math", "endline"),
+        english: getPhaseAvg(flnRecords, student, "english", "endline"),
       },
     }),
-    [flnRecords, student.id],
+    [flnRecords, student],
   );
 
   const overallPhaseAvg = (phase: "baseline" | "midline" | "endline") => {
@@ -850,27 +840,45 @@ function ReportCardView({
           </div>
         </div>
 
-        {["bangla", "math", "english"].map((subject) => {
-          const skills = getFLSkills(subject as FLNSubject);
+        {(["bangla", "math", "english"] as const).map((subject) => {
+          const skills = getFLSkills(subject);
           const subjectLabel =
             subject === "bangla"
               ? "বাংলা"
               : subject === "math"
                 ? "গণিত"
                 : "ইংরেজি";
-          const subjectColor =
+          const headerTone =
             subject === "bangla"
-              ? "bd-green"
+              ? "bg-emerald-50 text-emerald-950"
               : subject === "math"
-                ? "bd-blue"
-                : "bd-amber";
+                ? "bg-sky-50 text-sky-950"
+                : "bg-amber-50 text-amber-950";
+          const baselineRec = findFLNRecord(
+            flnRecords,
+            student,
+            subject,
+            "baseline",
+          );
+          const midlineRec = findFLNRecord(
+            flnRecords,
+            student,
+            subject,
+            "midline",
+          );
+          const endlineRec = findFLNRecord(
+            flnRecords,
+            student,
+            subject,
+            "endline",
+          );
           return (
             <div
               key={subject}
-              className="mb-3 border border-bd-green-200 rounded-lg bg-white"
+              className="mb-3 border border-bd-green-200 rounded-lg bg-white overflow-hidden"
             >
               <div
-                className={`px-2.5 py-1.5 bg-${subjectColor}-50 border-b border-bd-green-200 font-heading font-semibold text-xs text-${subjectColor}-900 flex items-center gap-1`}
+                className={`px-2.5 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-semibold text-xs flex items-center gap-1`}
               >
                 <SparklesIcon size={10} />
                 <span>{subjectLabel} - ১০টি দক্ষতা</span>
@@ -898,24 +906,6 @@ function ReportCardView({
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {skills.map((skill) => {
-                      const baselineRec = flnRecords.find(
-                        (r) =>
-                          r.studentId === student.id &&
-                          r.subject === subject &&
-                          r.phase === "baseline",
-                      );
-                      const midlineRec = flnRecords.find(
-                        (r) =>
-                          r.studentId === student.id &&
-                          r.subject === subject &&
-                          r.phase === "midline",
-                      );
-                      const endlineRec = flnRecords.find(
-                        (r) =>
-                          r.studentId === student.id &&
-                          r.subject === subject &&
-                          r.phase === "endline",
-                      );
                       const bVal = baselineRec?.scores?.[skill.key];
                       const mVal = midlineRec?.scores?.[skill.key];
                       const eVal = endlineRec?.scores?.[skill.key];
@@ -1388,9 +1378,7 @@ export default function ReportCard() {
           </p>
         )}
         {batch && batchIncomplete.length > 0 && (
-          <div
-            className="no-print rounded-lg border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-3"
-          >
+          <div className="no-print rounded-lg border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-3">
             <AlertCircleIcon
               size={20}
               className="text-amber-600 shrink-0 mt-0.5"

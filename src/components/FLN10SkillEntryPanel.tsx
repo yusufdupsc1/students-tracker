@@ -1,0 +1,809 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { db } from "../db/schema";
+import {
+  getFLSkills,
+  PHASE_LABELS,
+  SUBJECT_LABELS,
+  type FLNPhase,
+  type FLNSubject,
+} from "../lib/flnSkills";
+import { buildFLNRecordId, findFLNRecord } from "../lib/flnAnalytics";
+import { SCHOOL_ID } from "../lib/schoolScope";
+import { toBn } from "../lib/numerals";
+import {
+  createCellId,
+  handleKeyboardNavigation,
+  parseCellInput,
+  validateCellValue,
+  type CellCoordinate,
+  type SpreadsheetDimensions,
+} from "../lib/spreadsheet";
+import type { ClassConfig, FLNPhaseRecord, Student } from "../types";
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  DataEntryIcon,
+  FilterIcon,
+  SaveIcon,
+  SearchIcon,
+  XCircleIcon,
+} from "./Icons";
+
+const DEBOUNCE_MS = 500;
+
+interface CellEdit {
+  value: string;
+  isDirty: boolean;
+  validation: ReturnType<typeof validateCellValue>;
+}
+
+interface RowSaveStatus {
+  state: "idle" | "saving" | "saved" | "dirty" | "error";
+}
+
+export interface FLN10SkillEntryPanelProps {
+  classId: number | null;
+  onClassChange: (id: number) => void;
+  subject: FLNSubject;
+  onSubjectChange: (s: FLNSubject) => void;
+  phase: FLNPhase;
+  onPhaseChange: (p: FLNPhase) => void;
+  selectedSkillKeys: string[];
+  onSelectedSkillKeysChange: (keys: string[]) => void;
+  classes: ClassConfig[];
+  students: Student[];
+  flnRecords: FLNPhaseRecord[];
+  schoolId?: string;
+}
+
+const SUBJECT_TABS: { id: FLNSubject; label: string }[] = [
+  { id: "bangla", label: "বাংলা (১০ দক্ষতা)" },
+  { id: "math", label: "গণিত (১০ দক্ষতা)" },
+  { id: "english", label: "ইংরেজি (১০ দক্ষতা)" },
+];
+
+const PHASES: { id: FLNPhase; label: string }[] = [
+  { id: "baseline", label: "বেইজলাইন" },
+  { id: "midline", label: "মিডলাইন" },
+  { id: "endline", label: "এন্ডলাইন" },
+];
+
+export function FLN10SkillEntryPanel({
+  classId,
+  onClassChange,
+  subject,
+  onSubjectChange,
+  phase,
+  onPhaseChange,
+  selectedSkillKeys,
+  onSelectedSkillKeysChange,
+  classes,
+  students,
+  flnRecords,
+  schoolId,
+}: FLN10SkillEntryPanelProps) {
+  const effectiveSchoolId = schoolId || SCHOOL_ID;
+  const [studentQuery, setStudentQuery] = useState("");
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  const [cellEdits, setCellEdits] = useState<
+    Record<string, Record<string, CellEdit>>
+  >({});
+  const [rowSaveStatus, setRowSaveStatus] = useState<
+    Record<string, RowSaveStatus>
+  >({});
+  const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMounted = useRef(true);
+  const inputRefs = useRef<Record<string, HTMLInputElement>>({});
+
+  const allSkills = useMemo(() => getFLSkills(subject), [subject]);
+
+  const activeSkills = useMemo(() => {
+    if (!selectedSkillKeys || selectedSkillKeys.length === 0) return allSkills;
+    const filtered = allSkills.filter((s) => selectedSkillKeys.includes(s.key));
+    return filtered.length > 0 ? filtered : allSkills;
+  }, [allSkills, selectedSkillKeys]);
+
+  const classStudents = useMemo(() => {
+    if (classId == null) return [];
+    return students
+      .filter((s) => s.classId === classId)
+      .sort((a, b) => (a.roll || 0) - (b.roll || 0));
+  }, [students, classId]);
+
+  // Clear local draft edits when switching context so loaded DB values display cleanly
+  useEffect(() => {
+    setCellEdits({});
+    setRowSaveStatus({});
+  }, [classId, subject, phase]);
+
+  // Hydrate cellEdits from live flnRecords, keeping only active dirty cells
+  useEffect(() => {
+    if (classId == null) return;
+    const nextFromDb: Record<string, Record<string, CellEdit>> = {};
+    for (const s of classStudents) {
+      const rec = findFLNRecord(flnRecords, s, subject, phase);
+      if (rec?.scores) {
+        nextFromDb[s.id] = {};
+        for (const [k, v] of Object.entries(rec.scores)) {
+          if (v != null) {
+            nextFromDb[s.id]![k] = {
+              value: String(v),
+              isDirty: false,
+              validation: { isValid: true, severity: "info" },
+            };
+          }
+        }
+      }
+    }
+    setCellEdits((prev) => {
+      const merged: Record<string, Record<string, CellEdit>> = {
+        ...nextFromDb,
+      };
+      for (const [sId, row] of Object.entries(prev)) {
+        for (const [k, cell] of Object.entries(row)) {
+          if (cell?.isDirty) {
+            if (!merged[sId]) merged[sId] = {};
+            merged[sId]![k] = cell;
+          }
+        }
+      }
+      return merged;
+    });
+  }, [classId, classStudents, flnRecords, subject, phase]);
+
+  const filteredStudents = useMemo(() => {
+    let list = classStudents;
+    if (studentQuery.trim()) {
+      const q = studentQuery.trim().normalize("NFC").toLowerCase();
+      list = list.filter(
+        (s) =>
+          s.name.normalize("NFC").toLowerCase().includes(q) ||
+          String(s.roll).includes(q),
+      );
+    }
+    if (showIncompleteOnly) {
+      list = list.filter((s) => {
+        const edits = cellEdits[s.id] ?? {};
+        return activeSkills.some((sk) => {
+          const val = edits[sk.key]?.value;
+          return val === undefined || val === "";
+        });
+      });
+    }
+    return list;
+  }, [
+    classStudents,
+    studentQuery,
+    showIncompleteOnly,
+    cellEdits,
+    activeSkills,
+  ]);
+
+  const dims: SpreadsheetDimensions = useMemo(
+    () => ({
+      rowCount: filteredStudents.length,
+      colCount: activeSkills.length,
+    }),
+    [filteredStudents.length, activeSkills.length],
+  );
+
+  const persistDirtyCells = useCallback(async () => {
+    if (classId == null) return;
+    const rowsToSave: Array<{
+      student: Student;
+      dirtyEntries: Array<[string, CellEdit]>;
+    }> = [];
+
+    for (const s of classStudents) {
+      const row = cellEdits[s.id];
+      if (!row) continue;
+      const dirtyEntries = Object.entries(row).filter(
+        ([, cell]) => cell.isDirty && cell.validation.isValid,
+      );
+      if (dirtyEntries.length > 0) {
+        rowsToSave.push({ student: s, dirtyEntries });
+      }
+    }
+
+    if (rowsToSave.length === 0) return;
+
+    setSaving(true);
+    try {
+      const savedStudentIds: string[] = [];
+      for (const { student: s, dirtyEntries } of rowsToSave) {
+        setRowSaveStatus((prev) => ({
+          ...prev,
+          [s.id]: { state: "saving" },
+        }));
+
+        const existing = findFLNRecord(flnRecords, s, subject, phase);
+        const recordId =
+          existing?.id ?? buildFLNRecordId(classId, s.roll, phase, subject);
+        const scores: Record<string, number | null> = {
+          ...(existing?.scores ?? {}),
+        };
+
+        for (const [skillKey, cell] of dirtyEntries) {
+          scores[skillKey] =
+            cell.value.trim() === "" ? null : parseCellInput(cell.value);
+        }
+
+        await db.flnPhases.put({
+          id: recordId,
+          schoolId: effectiveSchoolId,
+          studentId: s.id,
+          classId: s.classId,
+          roll: s.roll,
+          phase,
+          subject,
+          scores,
+          updatedAt: new Date().toISOString(),
+        });
+
+        savedStudentIds.push(s.id);
+        setRowSaveStatus((prev) => ({
+          ...prev,
+          [s.id]: { state: "saved" },
+        }));
+      }
+
+      if (savedStudentIds.length > 0) {
+        setCellEdits((prev) => {
+          const next = { ...prev };
+          for (const sId of savedStudentIds) {
+            const row = next[sId];
+            if (!row) continue;
+            const cleaned: Record<string, CellEdit> = {};
+            for (const [k, cell] of Object.entries(row)) {
+              if (cell.validation.isValid) {
+                if (cell.value.trim() !== "") {
+                  cleaned[k] = { ...cell, isDirty: false };
+                }
+              } else {
+                cleaned[k] = cell;
+              }
+            }
+            next[sId] = cleaned;
+          }
+          return next;
+        });
+
+        setJustSaved(true);
+        setTimeout(() => {
+          if (isMounted.current) setJustSaved(false);
+        }, 1800);
+      }
+    } catch {
+      for (const { student: s } of rowsToSave) {
+        setRowSaveStatus((prev) => ({
+          ...prev,
+          [s.id]: { state: "error" },
+        }));
+      }
+    } finally {
+      if (isMounted.current) setSaving(false);
+    }
+  }, [
+    classId,
+    classStudents,
+    cellEdits,
+    flnRecords,
+    subject,
+    phase,
+    effectiveSchoolId,
+  ]);
+
+  const anyDirty = useMemo(
+    () =>
+      Object.values(cellEdits).some((row) =>
+        Object.values(row).some((c) => c.isDirty),
+      ),
+    [cellEdits],
+  );
+
+  useEffect(() => {
+    if (!anyDirty) return;
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = setTimeout(() => {
+      void persistDirtyCells();
+    }, DEBOUNCE_MS);
+    return () => {
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, [anyDirty, persistDirtyCells]);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, []);
+
+  function handleCellChange(
+    studentId: string,
+    skillKey: string,
+    rawValue: string,
+    maxScore: number,
+  ) {
+    const validation = validateCellValue(rawValue, {
+      min: 0,
+      max: maxScore,
+      allowEmpty: true,
+    });
+
+    setCellEdits((prev) => {
+      const row = { ...(prev[studentId] ?? {}) };
+      row[skillKey] = {
+        value: rawValue,
+        isDirty: true,
+        validation,
+      };
+      return { ...prev, [studentId]: row };
+    });
+
+    setRowSaveStatus((prev) => ({
+      ...prev,
+      [studentId]: { state: "dirty" },
+    }));
+  }
+
+  function handleKeyDown(
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    colIndex: number,
+  ) {
+    const current: CellCoordinate = { rowIndex, colIndex };
+    const handled = handleKeyboardNavigation(
+      e,
+      current,
+      dims,
+      (coord) => {
+        const cellId = createCellId(
+          coord.rowIndex,
+          coord.colIndex,
+          "cockpit-fln",
+        );
+        setTimeout(() => {
+          inputRefs.current[cellId]?.focus();
+        }, 0);
+      },
+      () => {
+        void persistDirtyCells();
+      },
+    );
+    if (handled) {
+      e.preventDefault();
+    }
+  }
+
+  function toggleSkillSelection(skillKey: string) {
+    const current =
+      selectedSkillKeys.length > 0
+        ? selectedSkillKeys
+        : allSkills.map((s) => s.key);
+    if (current.includes(skillKey)) {
+      if (current.length <= 1) return; // keep at least 1 skill visible
+      onSelectedSkillKeysChange(current.filter((k) => k !== skillKey));
+    } else {
+      onSelectedSkillKeysChange([...current, skillKey]);
+    }
+  }
+
+  function selectAllTenSkills() {
+    onSelectedSkillKeysChange(allSkills.map((s) => s.key));
+  }
+
+  const enteredCellsCount = useMemo(() => {
+    let count = 0;
+    for (const s of filteredStudents) {
+      const row = cellEdits[s.id] ?? {};
+      for (const sk of activeSkills) {
+        const val = row[sk.key]?.value;
+        if (val != null && val.trim() !== "") count++;
+      }
+    }
+    return count;
+  }, [filteredStudents, cellEdits, activeSkills]);
+
+  const totalExpectedCells = filteredStudents.length * activeSkills.length;
+  const completionPct =
+    totalExpectedCells > 0
+      ? Math.round((enteredCellsCount / totalExpectedCells) * 100)
+      : 0;
+
+  return (
+    <section
+      aria-label="FLN ১০-দক্ষতা ডেটা এন্ট্রি প্যানেল"
+      className="rounded-2xl md:rounded-3xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-slate-900 shadow-sm overflow-hidden"
+    >
+      {/* Top Header */}
+      <div className="p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-2">
+              <DataEntryIcon size={14} />
+              <span>FLN ১০টি দক্ষতা সরাসরি ডেটা এন্ট্রি</span>
+            </div>
+            <h2 className="text-lg md:text-xl font-heading font-bold text-slate-900 dark:text-slate-100">
+              নির্বাচিত ১০টি FLN দক্ষতার নম্বর এন্ট্রি ({SUBJECT_LABELS[subject]} •{" "}
+              {PHASE_LABELS[phase]})
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+              এখানে এন্ট্রি করা নম্বর স্বয়ংক্রিয়ভাবে নিচের{" "}
+              <b className="text-emerald-800 dark:text-emerald-300">
+                স্কিল-গ্যাপ হিটম্যাপ
+              </b>{" "}
+              ও শিক্ষার্থীর{" "}
+              <b className="text-emerald-800 dark:text-emerald-300">
+                রিপোর্ট কার্ডে
+              </b>{" "}
+              তাৎক্ষণিক প্রতিফলিত হয়।
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-xs font-bold text-blue-900 dark:text-blue-200 tabular-nums">
+              পূর্ণতা: {toBn(enteredCellsCount)}/{toBn(totalExpectedCells)} (
+              {toBn(completionPct)}%)
+            </div>
+            <button
+              type="button"
+              onClick={() => void persistDirtyCells()}
+              disabled={saving || !anyDirty}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                saving || !anyDirty
+                  ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                  : "bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-sm"
+              }`}
+            >
+              <SaveIcon size={14} />
+              <span>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}</span>
+            </button>
+            <Link
+              to={`/app/fln-entry?classId=${classId ?? ""}&subject=${subject}&phase=${phase}`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            >
+              <span>পূর্ণ-স্ক্রিন এন্ট্রি ↗</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Controls Bar: Class + Subject + Phase */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {/* Class Selector */}
+          <label className="inline-flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              শ্রেণি:
+            </span>
+            <select
+              aria-label="FLN এন্ট্রির শ্রেণি নির্বাচন"
+              value={classId ?? ""}
+              onChange={(e) => {
+                if (e.target.value) onClassChange(Number(e.target.value));
+              }}
+              className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Subject Switcher */}
+          <div
+            className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700"
+            role="group"
+            aria-label="FLN বিষয় নির্বাচন"
+          >
+            {SUBJECT_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onSubjectChange(t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  subject === t.id
+                    ? "bg-bd-green-800 text-white shadow-xs"
+                    : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Phase Switcher */}
+          <div
+            className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700"
+            role="group"
+            aria-label="FLN পর্যায় নির্বাচন"
+          >
+            {PHASES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onPhaseChange(p.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  phase === p.id
+                    ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
+                    : "text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {justSaved && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full"
+            >
+              <CheckCircleIcon size={13} />
+              <span>সংরক্ষিত ও সিঙ্ক হয়েছে</span>
+            </span>
+          )}
+        </div>
+
+        {/* Selected 10 Skills Filter Chips */}
+        <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              নির্বাচিত ১০টি দক্ষতা ({toBn(activeSkills.length)}/১০ সক্রিয়):
+            </span>
+            {activeSkills.length < allSkills.length && (
+              <button
+                type="button"
+                onClick={selectAllTenSkills}
+                className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline"
+              >
+                সব ১০টি দক্ষতা দেখান
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {allSkills.map((sk, idx) => {
+              const isSelected = activeSkills.some((a) => a.key === sk.key);
+              return (
+                <button
+                  key={sk.key}
+                  type="button"
+                  onClick={() => toggleSkillSelection(sk.key)}
+                  aria-pressed={isSelected}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                    isSelected
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 font-semibold"
+                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100"
+                  }`}
+                >
+                  {toBn(idx + 1)}. {sk.label} (/{toBn(sk.maxScore)})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Incomplete Filter Toolbar */}
+      <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="relative flex-1 min-w-[180px] max-w-sm">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+            <SearchIcon size={14} />
+          </span>
+          <input
+            type="text"
+            value={studentQuery}
+            onChange={(e) => setStudentQuery(e.target.value)}
+            placeholder="শিক্ষার্থীর নাম বা রোল খুঁজুন…"
+            aria-label="FLN এন্ট্রি শিক্ষার্থী খুঁজুন"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+          />
+        </div>
+        <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+          <FilterIcon size={13} />
+          <input
+            type="checkbox"
+            checked={showIncompleteOnly}
+            onChange={(e) => setShowIncompleteOnly(e.target.checked)}
+            className="w-3.5 h-3.5 accent-bd-green-700"
+          />
+          <span>অসম্পূর্ণ শিক্ষার্থী</span>
+        </label>
+      </div>
+
+      {/* Entry Matrix */}
+      {classId == null || filteredStudents.length === 0 ? (
+        <div className="p-10 text-center text-sm text-slate-600 dark:text-slate-400">
+          {classStudents.length === 0
+            ? "এই শ্রেণিতে কোনো শিক্ষার্থী নেই — শ্রেণি তালিকা থেকে শিক্ষার্থী যোগ করুন।"
+            : "ফিল্টার অনুযায়ী কোনো শিক্ষার্থী পাওয়া যায়নি।"}
+        </div>
+      ) : (
+        <div
+          className="overflow-x-auto max-h-[520px] overflow-y-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="FLN ১০টি দক্ষতা নম্বর এন্ট্রি টেবিল"
+        >
+          <table
+            className="w-full text-center border-collapse text-xs sm:text-sm"
+            role="grid"
+          >
+            <thead className="bg-bd-green-900 text-white sticky top-0 z-10">
+              <tr>
+                <th
+                  scope="col"
+                  className="py-2.5 px-3 text-left font-semibold min-w-[150px]"
+                >
+                  শিক্ষার্থী (রোল)
+                </th>
+                {activeSkills.map((st, idx) => (
+                  <th
+                    key={st.key}
+                    scope="col"
+                    className="py-2.5 px-1.5 font-semibold min-w-[84px]"
+                  >
+                    <div className="text-micro leading-tight">
+                      {toBn(idx + 1)}. {st.label}
+                    </div>
+                    <div className="text-micro opacity-80 mt-0.5 tabular-nums">
+                      পূর্ণমান: {toBn(st.maxScore)}
+                    </div>
+                  </th>
+                ))}
+                <th
+                  scope="col"
+                  className="py-2.5 px-2 font-semibold min-w-[72px]"
+                >
+                  মোট
+                </th>
+                <th
+                  scope="col"
+                  className="py-2.5 px-2 font-semibold min-w-[86px]"
+                >
+                  কার্ড
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredStudents.map((s, rowIndex) => {
+                const studentEdits = cellEdits[s.id] ?? {};
+                const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
+                let rowSum = 0;
+                let hasAnyVal = false;
+                for (const sk of activeSkills) {
+                  const v = parseCellInput(studentEdits[sk.key]?.value ?? "");
+                  if (v != null && v >= 0 && v <= sk.maxScore) {
+                    rowSum += v;
+                    hasAnyVal = true;
+                  }
+                }
+                return (
+                  <tr
+                    key={s.id}
+                    className="hover:bg-emerald-50/30 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="py-2 px-3 text-left">
+                      <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+                        {s.name}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-overline text-slate-500 dark:text-slate-400 tabular-nums">
+                          রোল {toBn(s.roll)}
+                        </span>
+                        {rowStatus.state === "saving" && (
+                          <span className="text-micro text-blue-600 dark:text-blue-400 font-medium">
+                            সংরক্ষণ হচ্ছে…
+                          </span>
+                        )}
+                        {rowStatus.state === "saved" && (
+                          <span className="inline-flex items-center gap-0.5 text-micro text-emerald-700 dark:text-emerald-400 font-semibold">
+                            <CheckCircleIcon size={10} /> সংরক্ষিত
+                          </span>
+                        )}
+                        {rowStatus.state === "dirty" && (
+                          <span className="inline-flex items-center gap-0.5 text-micro text-amber-700 dark:text-amber-400 font-medium">
+                            <ClockIcon size={10} /> অপেক্ষমান
+                          </span>
+                        )}
+                        {rowStatus.state === "error" && (
+                          <span className="inline-flex items-center gap-0.5 text-micro text-rose-600 dark:text-rose-400 font-medium">
+                            <XCircleIcon size={10} /> ত্রুটি
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    {activeSkills.map((st, colIndex) => {
+                      const cell = studentEdits[st.key];
+                      const val = cell?.value ?? "";
+                      const validation = cell?.validation ?? {
+                        isValid: true,
+                        severity: "info",
+                      };
+                      const cellId = createCellId(
+                        rowIndex,
+                        colIndex,
+                        "cockpit-fln",
+                      );
+                      return (
+                        <td key={st.key} className="py-1.5 px-1">
+                          <input
+                            ref={(el) => {
+                              if (el) inputRefs.current[cellId] = el;
+                            }}
+                            type="text"
+                            inputMode="numeric"
+                            value={val}
+                            onChange={(e) =>
+                              handleCellChange(
+                                s.id,
+                                st.key,
+                                e.target.value,
+                                st.maxScore,
+                              )
+                            }
+                            onKeyDown={(e) =>
+                              handleKeyDown(e, rowIndex, colIndex)
+                            }
+                            aria-label={`${s.name} — ${st.label}`}
+                            aria-invalid={!validation.isValid}
+                            maxLength={4}
+                            placeholder="—"
+                            className={`w-full px-1.5 py-1.5 text-xs text-center rounded-lg border outline-none transition-colors tabular-nums ${
+                              !validation.isValid
+                                ? "border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
+                                : cell?.isDirty
+                                  ? "border-amber-400 bg-amber-50/70 dark:bg-amber-950/40 text-slate-900 dark:text-slate-100"
+                                  : val !== ""
+                                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/30 text-slate-900 dark:text-slate-100 font-semibold"
+                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                            }`}
+                          />
+                          {!validation.isValid && validation.message && (
+                            <div
+                              role="alert"
+                              className="text-micro text-rose-600 dark:text-rose-400 mt-0.5 leading-tight"
+                            >
+                              {validation.message}
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+
+                    <td className="py-2 px-2 font-bold text-bd-green-900 dark:text-emerald-300 tabular-nums bg-slate-50/70 dark:bg-slate-800/40">
+                      {hasAnyVal ? toBn(rowSum) : "—"}
+                    </td>
+                    <td className="py-2 px-2">
+                      <Link
+                        to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
+                        className="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-micro font-semibold transition-colors whitespace-nowrap"
+                      >
+                        রিপোর্ট →
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="px-5 py-2.5 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          বাংলা (০-৯) ও ইংরেজি (0-9) সংখ্যা গ্রহণযোগ্য • এন্টার/তীর কী দিয়ে দ্রুত
+          নেভিগেট করুন
+        </span>
+        <span>স্বয়ংক্রিয় সংরক্ষণ সক্রিয় ({DEBOUNCE_MS}ms)</span>
+      </div>
+    </section>
+  );
+}

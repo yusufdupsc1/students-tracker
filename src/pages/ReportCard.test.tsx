@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -202,12 +208,55 @@ describe("ReportCard page", () => {
     fireEvent.change(screen.getByLabelText(/অভিভাবকের ফোন নম্বর/), {
       target: { value: "01712345678" },
     });
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /পাঠানোর অনুমতি/ }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /পাঠানোর অনুমতি/ }));
     await waitFor(() => {
       const sendBtn = screen.getByRole("link", { name: /WhatsApp-এ খুলুন/ });
       expect(sendBtn).not.toBeDisabled();
+    });
+  });
+
+  it("displays saved FLN 10-skill scores in progress bars and detailed FLN rubric table", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    await db.flnPhases.clear();
+    await db.flnPhases.put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: {
+        bn_1: 8,
+        bn_2: 7,
+      },
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(
+      <TestWrapper>
+        <ReportCard />
+      </TestWrapper>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন/),
+      ).toBeInTheDocument(),
+    );
+    await waitFor(() => {
+      expect(screen.getByText("8 (80%)")).toBeInTheDocument();
+      expect(screen.getByText("7 (70%)")).toBeInTheDocument();
     });
   });
 });

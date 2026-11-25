@@ -7,6 +7,7 @@ async function clearTables() {
   await db.classes.clear();
   await db.students.clear();
   await db.mtrRecords.clear();
+  await db.flnPhases.clear();
 }
 
 describe("schoolScope", () => {
@@ -59,14 +60,28 @@ describe("schoolScope", () => {
           englishReading: "unassessed",
         },
       ]);
+      await db.flnPhases.bulkPut([
+        {
+          id: "1_1_baseline_bangla",
+          studentId: "1_1",
+          classId: 1,
+          roll: 1,
+          phase: "baseline",
+          subject: "bangla",
+          scores: { bn_1: 8 },
+        },
+      ]);
 
       const fixed = await normalizeSchoolId();
-      expect(fixed).toBe(4); // 1 scale + 1 class + 1 student + 1 mtr
+      expect(fixed).toBe(5); // 1 scale + 1 class + 1 student + 1 mtr + 1 flnPhase
 
       expect((await db.gradingScale.get(0))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.classes.get(1))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.students.get("1_1"))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.mtrRecords.get("m1"))?.schoolId).toBe(SCHOOL_ID);
+      expect((await db.flnPhases.get("1_1_baseline_bangla"))?.schoolId).toBe(
+        SCHOOL_ID,
+      );
     });
 
     it("is idempotent: no-op when all rows are already stamped", async () => {

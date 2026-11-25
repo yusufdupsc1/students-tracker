@@ -3,6 +3,7 @@ import { db } from "../db/schema";
 import {
   APP_VERSION,
   allyFactoryResetIfNeeded,
+  clearBrowserCachePreservingData,
   manualFactoryReset,
 } from "./factoryReset";
 
@@ -36,7 +37,45 @@ describe("factoryReset", () => {
   });
 
   it("APP_VERSION matches package.json version", () => {
-    expect(APP_VERSION).toBe("1.4.0");
+    expect(APP_VERSION).toBe("1.4.1");
+  });
+
+  it("clearBrowserCachePreservingData clears caches and unregisters workers without deleting IndexedDB data", async () => {
+    await db.students.put({
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "মেঘনা",
+      marks: {},
+      schoolId: "school",
+    });
+
+    const deleteCache = vi.fn().mockResolvedValue(true);
+    Object.defineProperty(window, "caches", {
+      value: {
+        keys: vi.fn().mockResolvedValue(["workbox-precache-v1", "old-cache"]),
+        delete: deleteCache,
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    const unregister = vi.fn().mockResolvedValue(true);
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: {
+        getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    const res = await clearBrowserCachePreservingData();
+    expect(res.clearedCaches).toBe(2);
+    expect(res.unregisteredWorkers).toBe(1);
+    expect(deleteCache).toHaveBeenCalledTimes(2);
+    expect(unregister).toHaveBeenCalledTimes(1);
+    // IndexedDB data remains untouched
+    expect(await db.students.count()).toBe(1);
   });
 
   it("allyFactoryResetIfNeeded is a no-op when versions match", async () => {
@@ -112,7 +151,9 @@ describe("factoryReset", () => {
     });
     Object.defineProperty(navigator, "serviceWorker", {
       value: {
-        getRegistrations: vi.fn().mockResolvedValue([{ unregister: unregisterSWMock }]),
+        getRegistrations: vi
+          .fn()
+          .mockResolvedValue([{ unregister: unregisterSWMock }]),
       },
       writable: true,
       configurable: true,
@@ -141,7 +182,9 @@ describe("factoryReset", () => {
       configurable: true,
     });
 
-    const deleteSpy = vi.spyOn(db, "delete").mockRejectedValue(new Error("db delete failed"));
+    const deleteSpy = vi
+      .spyOn(db, "delete")
+      .mockRejectedValue(new Error("db delete failed"));
     const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     await manualFactoryReset();

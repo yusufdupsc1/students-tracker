@@ -11,6 +11,7 @@ import { useAuth } from "../contexts/AuthContext";
 import type { Student, ClassConfig, GradingScaleRow } from "../types";
 import { Link } from "react-router-dom";
 import { EmptyIllustration } from "../components/EmptyState";
+import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
 import {
   CheckCircleIcon,
   AlertCircleIcon,
@@ -658,7 +659,9 @@ export default function Dashboard() {
             <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-5 shadow-soft">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-bd-green-700 dark:text-emerald-400 text-base">■</span>
+                  <span className="text-bd-green-700 dark:text-emerald-400 text-base">
+                    ■
+                  </span>
                   <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
                     বিষয়ভিত্তিক পারফরম্যান্স ও দক্ষতা
                   </h3>
@@ -702,6 +705,13 @@ export default function Dashboard() {
               </div>
             </section>
           </div>
+
+          {/* Attendance Best Trending Widget */}
+          <AttendanceTrendWidget
+            students={students ?? []}
+            classes={classes ?? []}
+            allowQuickUpdate
+          />
         </>
       )}
     </div>

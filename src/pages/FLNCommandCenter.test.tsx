@@ -113,6 +113,7 @@ async function seedCockpitData() {
       name: "মেঘনা",
       marks: { বাংলা: 45, English: 45, গণিত: 45 },
       termMarks: { term1: { বাংলা: 45, English: 45, গণিত: 45 } },
+      attendance: 84,
     },
     {
       schoolId: "school",
@@ -122,11 +123,12 @@ async function seedCockpitData() {
       name: "রিয়া",
       marks: {},
       termMarks: { term1: {} },
+      attendance: 96,
     },
   ]);
 }
 
-describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
+describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     localStorage.clear();
@@ -162,25 +164,19 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
     );
     expect(screen.getByText("১/২")).toBeInTheDocument();
 
-    // Click action feed "মূল্যায়ন প্রয়োজন" card -> opens modal pre-selected to pending student রিয়া
     fireEvent.click(screen.getByText(/প্রথম — মূল্যায়ন প্রয়োজন/));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("FLN মার্ক এন্ট্রি ফর্ম")).toBeInTheDocument();
     expect(
-      (
-        within(dialog).getByLabelText(
-          "শিক্ষার্থী নির্বাচন",
-        ) as HTMLSelectElement
-      ).value,
+      (within(dialog).getByLabelText("শিক্ষার্থী নির্বাচন") as HTMLSelectElement)
+        .value,
     ).toBe("1_2");
 
-    // T3: submitting completely empty marks is rejected
     fireEvent.click(within(dialog).getByRole("button", { name: /সংরক্ষণ করুন/ }));
     await waitFor(() =>
       expect(within(dialog).getByRole("alert")).toHaveTextContent(/মান আবশ্যক/),
     );
 
-    // T3: negative & over-max rejected
     const bnInput = within(dialog).getByLabelText("বাংলা নম্বর");
     fireEvent.change(bnInput, { target: { value: "-৫" } });
     fireEvent.click(within(dialog).getByRole("button", { name: /সংরক্ষণ করুন/ }));
@@ -196,7 +192,6 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       ).toBeGreaterThan(0),
     );
 
-    // Valid marks in Bengali & English digits save cleanly and update cockpit live
     fireEvent.change(bnInput, { target: { value: "৪০" } });
     fireEvent.change(within(dialog).getByLabelText("English নম্বর"), {
       target: { value: "40" },
@@ -210,22 +205,23 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
 
-    // Action feed count dynamically updates from ১/২ to ০/২ (মূল্যায়ন সম্পন্ন)
     await waitFor(() => {
       expect(screen.getByText(/প্রথম — মূল্যায়ন সম্পন্ন/)).toBeInTheDocument();
       expect(screen.getByText("০/২")).toBeInTheDocument();
     });
 
-    // Clicking student card also opens modal
     const studentCard = screen
       .getAllByRole("button")
-      .find((b) => b.textContent?.includes("মেঘনা") && b.textContent?.includes("রোল ১"));
+      .find(
+        (b) =>
+          b.textContent?.includes("মেঘনা") && b.textContent?.includes("রোল ১"),
+      );
     expect(studentCard).toBeDefined();
     fireEvent.click(studentCard!);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
-  it("G2 & G3: embeds number entry section and saves attendance with Bengali summary", async () => {
+  it("G2 & G3: embeds number entry section and saves daily attendance with Bengali summary", async () => {
     await seedCockpitData();
     render(
       <Wrapper>
@@ -233,19 +229,17 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       </Wrapper>,
     );
 
-    // G2 embedded number entry section present
     await waitFor(() =>
       expect(
         screen.getByRole("region", { name: "নম্বর এন্ট্রি" }),
       ).toBeInTheDocument(),
     );
-    expect(
-      await screen.findByLabelText("রিয়া — বাংলা"),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("রিয়া — বাংলা")).toBeInTheDocument();
 
-    // G3 Attendance widget present with initial summary ০ / মোট ২
     const attSection = screen.getByRole("region", { name: "দৈনিক উপস্থিতি" });
-    expect(within(attSection).getByText("আজ উপস্থিত ০ / মোট ২")).toBeInTheDocument();
+    expect(
+      within(attSection).getByText("আজ উপস্থিত ০ / মোট ২"),
+    ).toBeInTheDocument();
 
     const meghnaGroup = within(attSection).getByRole("group", {
       name: "মেঘনা উপস্থিতি",
@@ -254,12 +248,18 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       name: "রিয়া উপস্থিতি",
     });
 
-    fireEvent.click(within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }));
+    fireEvent.click(
+      within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }),
+    );
     fireEvent.click(within(riyaGroup).getByRole("button", { name: "অনুপস্থিত" }));
 
-    expect(within(attSection).getByText("আজ উপস্থিত ১ / মোট ২")).toBeInTheDocument();
+    expect(
+      within(attSection).getByText("আজ উপস্থিত ১ / মোট ২"),
+    ).toBeInTheDocument();
 
-    fireEvent.click(within(attSection).getByRole("button", { name: /সংরক্ষণ করুন/ }));
+    fireEvent.click(
+      within(attSection).getByRole("button", { name: /সংরক্ষণ করুন/ }),
+    );
     await waitFor(async () => {
       const saved = await db.attendance.toArray();
       expect(saved).toHaveLength(2);
@@ -270,7 +270,6 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
 
   it("G4 & T2: saving marks dynamically updates Cockpit, SkillGapHeatmap, and ReportCard without reload", async () => {
     await seedCockpitData();
-    // Pre-mark রিয়া as low-performing? Start empty, then save low marks (10/50 = 20% < 40%)
     render(
       <Wrapper initialEntry="/app/report-card?classId=1&studentId=1_2">
         <div>
@@ -285,12 +284,9 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       expect(screen.getByText(/প্রথম — মূল্যায়ন প্রয়োজন/)).toBeInTheDocument(),
     );
 
-    // Initial cockpit average: (90% + 0%) / 2 = 45.0%
     expect(screen.getByText("৪৫.০%")).toBeInTheDocument();
-    // Initial ReportCard for রিয়া shows Incomplete / pending
     expect(await screen.findByText(/মুলতুবি/)).toBeInTheDocument();
 
-    // Save marks for রিয়া via embedded number entry (G2) or modal (G1)
     fireEvent.click(screen.getByText(/প্রথম — মূল্যায়ন প্রয়োজন/));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("বাংলা নম্বর"), {
@@ -308,22 +304,85 @@ describe("FLNCommandCenter (G1, G2, G3, G4)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
 
-    // Verify all 3 views updated dynamically without reload:
-    // 1. Cockpit overall average AND skill-gap bars: (90% + 20%) / 2 = 55.0%, pending 0/2
     await waitFor(() => {
       expect(screen.getAllByText("৫৫.০%").length).toBeGreaterThanOrEqual(4);
       expect(screen.getByText("০/২")).toBeInTheDocument();
     });
 
-    // 2. ReportCard for রিয়া updates from Pending to Not Promoted (Fail at 20%)
     await waitFor(() => {
       expect(screen.getByText(/অনুত্তীর্ণ \(Not Promoted\)/)).toBeInTheDocument();
       expect(screen.getByText("30 / 150")).toBeInTheDocument();
     });
 
-    // 3. SkillGapHeatmap reflects updated at-risk % (রিয়া at 20% < 40% cutoff => 50% at-risk in Class 1)
     await waitFor(() => {
       expect(screen.getAllByText("৫০%").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("renders Attendance Best Trending widget and saves FLN 10-skill entry to auto-update Heatmap & ReportCard", async () => {
+    await seedCockpitData();
+    await db.classes.put({
+      schoolId: "school",
+      id: 2,
+      name: "দ্বিতীয়",
+      subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
+    });
+    await db.students.put({
+      schoolId: "school",
+      id: "2_1",
+      classId: 2,
+      roll: 1,
+      name: "তানভীর",
+      marks: { বাংলা: 45 },
+      attendance: 98,
+    });
+
+    render(
+      <Wrapper initialEntry="/app/report-card?classId=1&studentId=1_1">
+        <div>
+          <FLNCommandCenter />
+          <ReportCard />
+        </div>
+      </Wrapper>,
+    );
+
+    const bestWidget = await screen.findByLabelText(
+      "উপস্থিতি ও বেস্ট ট্রেন্ডিং উইজেট",
+    );
+    await waitFor(() => {
+      expect(bestWidget.textContent).toContain("দ্বিতীয় শ্রেণি");
+      expect(bestWidget.textContent).toContain("৯৮%");
+      expect(bestWidget.textContent).toContain("তানভীর");
+    });
+
+    const entryPanel = screen.getByLabelText("FLN ১০-দক্ষতা ডেটা এন্ট্রি প্যানেল");
+    expect(entryPanel.textContent).toContain(
+      "নির্বাচিত ১০টি দক্ষতা (১০/১০ সক্রিয়)",
+    );
+
+    const skillInput = within(entryPanel).getByLabelText(
+      "মেঘনা — বর্ণ-ধ্বনি শনাক্তকরণ",
+    );
+    fireEvent.change(skillInput, { target: { value: "২" } });
+
+    fireEvent.click(
+      within(entryPanel).getByRole("button", { name: /সংরক্ষণ করুন/ }),
+    );
+
+    await waitFor(async () => {
+      const saved = await db.flnPhases.get("1_1_baseline_bangla");
+      expect(saved?.scores?.bn_1).toBe(2);
+    });
+
+    const heatmapSection = screen.getByLabelText("FLN স্কিল-গ্যাপ হিটম্যাপ");
+    await waitFor(() => {
+      expect(heatmapSection.textContent).toContain("১০০%");
+      expect(heatmapSection.textContent).toContain("১/১ জন");
+    });
+
+    // ReportCard auto-reflects the entered score 2 (20%)
+    await waitFor(() => {
+      expect(screen.getByText("2 (20%)")).toBeInTheDocument();
     });
   });
 });

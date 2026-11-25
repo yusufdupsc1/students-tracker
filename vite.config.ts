@@ -12,7 +12,7 @@ export default defineConfig({
         name: 'Bejkhonda School',
         short_name: 'বেজখণ্ড',
         description: 'Offline student result, MTR and QR tracking for Bejkhonda School',
-        version: '2.0.0',
+        version: '2.1.0',
         theme_color: '#047857',
         background_color: '#ffffff',
         display: 'standalone',
@@ -29,6 +29,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,woff,ttf,png,svg,ico}'],
         navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true
       },

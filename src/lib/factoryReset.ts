@@ -85,6 +85,49 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
 }
 
 /**
+ * Non-destructive browser cache clear: deletes CacheStorage entries and
+ * unregisters Service Workers so the freshest assets load from network,
+ * while preserving 100% of IndexedDB and localStorage user data.
+ */
+export async function clearBrowserCachePreservingData(): Promise<{
+  clearedCaches: number;
+  unregisteredWorkers: number;
+}> {
+  let clearedCaches = 0;
+  let unregisteredWorkers = 0;
+
+  if (typeof window !== "undefined" && "caches" in window) {
+    try {
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => caches.delete(n)));
+      clearedCaches = names.length;
+    } catch {
+      // non-fatal: best-effort
+    }
+  }
+
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+      unregisteredWorkers = regs.length;
+    } catch {
+      // non-fatal: best-effort
+    }
+  }
+
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
+    }
+  } catch {
+    // non-fatal
+  }
+
+  return { clearedCaches, unregisteredWorkers };
+}
+
+/**
  * Manual wipe for Settings → Danger Zone (explicit user action only).
  * Clears Dexie + app localStorage + PWA caches, then does a FULL reload to
  * /signup so the app reboots into a clean, freshly-seeded state.

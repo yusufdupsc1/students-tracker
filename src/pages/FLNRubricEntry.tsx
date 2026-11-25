@@ -35,6 +35,7 @@ import {
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
+import { SCHOOL_ID } from "../lib/schoolScope";
 
 type SubjectTab = "bangla" | "math" | "english";
 
@@ -61,7 +62,7 @@ interface RowSaveStatus {
 export default function FLNRubricEntry() {
   const { profile } = useAuth();
   const { show, showUndo } = useToast();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [searchParams] = useSearchParams();
 
   const urlClassId = searchParams.get("classId");
@@ -209,21 +210,27 @@ export default function FLNRubricEntry() {
     setSaving(true);
     try {
       const puts: Array<Promise<unknown>> = [];
+      const savedIds: string[] = [];
       for (const s of clsStudents) {
         const studentEdits = cellEdits[s.id];
         if (!studentEdits || Object.keys(studentEdits).length === 0) continue;
+        const dirtyEntries = Object.entries(studentEdits).filter(
+          ([, edit]) =>
+            edit.isDirty &&
+            edit.validation.isValid &&
+            edit.validation.severity === "info",
+        );
+        if (dirtyEntries.length === 0) continue;
+
         const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
         const existing = (flnRecords ?? []).find((r) => r.id === id);
         const scores: Record<string, number | null> = {
           ...(existing?.scores ?? {}),
         };
-        let hasChanges = false;
-        for (const [k, edit] of Object.entries(studentEdits)) {
-          const parsed = parseCellInput(edit.value);
-          scores[k] = parsed;
-          hasChanges = true;
+        for (const [k, edit] of dirtyEntries) {
+          scores[k] =
+            edit.value.trim() === "" ? null : parseCellInput(edit.value);
         }
-        if (!hasChanges) continue;
         setRowSaveStatus((prev) => ({
           ...prev,
           [s.id]: { state: "saving" },
@@ -242,6 +249,7 @@ export default function FLNRubricEntry() {
               updatedAt: new Date().toISOString(),
             })
             .then(() => {
+              savedIds.push(s.id);
               setRowSaveStatus((prev) => ({
                 ...prev,
                 [s.id]: { state: "saved", lastSavedAt: new Date() },
@@ -256,8 +264,32 @@ export default function FLNRubricEntry() {
         );
       }
       await Promise.all(puts);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 1500);
+      if (savedIds.length > 0) {
+        setCellEdits((prev) => {
+          const next = { ...prev };
+          for (const sId of savedIds) {
+            const row = next[sId];
+            if (!row) continue;
+            const cleaned: Record<string, CellEdit> = {};
+            for (const [k, cell] of Object.entries(row)) {
+              if (
+                cell.validation.isValid &&
+                cell.validation.severity === "info"
+              ) {
+                if (cell.value.trim() !== "") {
+                  cleaned[k] = { ...cell, isDirty: false };
+                }
+              } else {
+                cleaned[k] = cell;
+              }
+            }
+            next[sId] = cleaned;
+          }
+          return next;
+        });
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1500);
+      }
     } finally {
       setSaving(false);
     }
@@ -325,15 +357,11 @@ export default function FLNRubricEntry() {
 
     setCellEdits((prev) => {
       const row = { ...(prev[studentId] ?? {}) };
-      if (rawValue === "") {
-        delete row[skillKey];
-      } else {
-        row[skillKey] = {
-          value: rawValue,
-          isDirty: true,
-          validation,
-        };
-      }
+      row[skillKey] = {
+        value: rawValue,
+        isDirty: true,
+        validation,
+      };
       return { ...prev, [studentId]: row };
     });
 
@@ -564,7 +592,10 @@ export default function FLNRubricEntry() {
         <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
             <span>শ্রেণি</span>
-            <DataEntryIcon size={15} className="text-slate-600 dark:text-slate-400" />
+            <DataEntryIcon
+              size={15}
+              className="text-slate-600 dark:text-slate-400"
+            />
           </div>
           <div className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-1">
             {classId ? CLASS_NAMES_FLN[classId] : "—"}
@@ -573,7 +604,10 @@ export default function FLNRubricEntry() {
         <div className="glass-card p-4 border border-emerald-100 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/40">
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             <span>বিষয়</span>
-            <CheckCircleIcon size={15} className="text-emerald-700 dark:text-emerald-400" />
+            <CheckCircleIcon
+              size={15}
+              className="text-emerald-700 dark:text-emerald-400"
+            />
           </div>
           <div className="text-2xl font-heading font-bold text-emerald-900 dark:text-emerald-200 mt-1">
             {subjectLabel}
@@ -582,7 +616,10 @@ export default function FLNRubricEntry() {
         <div className="glass-card p-4 border border-amber-100 dark:border-amber-800/40 bg-amber-50/40 dark:bg-amber-950/40">
           <div className="flex items-center justify-between text-xs font-semibold text-amber-900 dark:text-amber-300">
             <span>পর্যায়</span>
-            <AlertCircleIcon size={15} className="text-amber-700 dark:text-amber-400" />
+            <AlertCircleIcon
+              size={15}
+              className="text-amber-700 dark:text-amber-400"
+            />
           </div>
           <div className="text-2xl font-heading font-bold text-amber-950 dark:text-amber-200 mt-1">
             {phaseLabel}
@@ -591,7 +628,10 @@ export default function FLNRubricEntry() {
         <div className="glass-card p-4 border border-blue-100 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/40 col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-xs font-semibold text-blue-800 dark:text-blue-300">
             <span>এন্ট্রি পূর্ণতা</span>
-            <DataEntryIcon size={15} className="text-blue-700 dark:text-blue-400" />
+            <DataEntryIcon
+              size={15}
+              className="text-blue-700 dark:text-blue-400"
+            />
           </div>
           <div className="text-2xl font-heading font-bold text-blue-900 dark:text-blue-200 mt-1">
             {totalExpected > 0
@@ -754,7 +794,10 @@ export default function FLNRubricEntry() {
               </h2>
               <p className="text-gray-500 dark:text-slate-400 max-w-md">
                 প্রথমে{" "}
-                <Link to="/app/data-entry" className="text-amber-600 dark:text-amber-400 underline">
+                <Link
+                  to="/app/data-entry"
+                  className="text-amber-600 dark:text-amber-400 underline"
+                >
                   ডেটা এন্ট্রি ককপিটে
                 </Link>{" "}
                 গিয়ে শিক্ষার্থী যোগ করুন, তারিখে ফিরে এসে নম্বর এন্ট্রি করুন।
@@ -861,7 +904,9 @@ export default function FLNRubricEntry() {
                   <tr
                     key={s.id}
                     className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors ${
-                      rowStatus.state === "error" ? "bg-rose-50 dark:bg-rose-950/40" : ""
+                      rowStatus.state === "error"
+                        ? "bg-rose-50 dark:bg-rose-950/40"
+                        : ""
                     }`}
                   >
                     <td className="py-2 px-3 text-left font-medium text-gray-900 dark:text-slate-100 relative">

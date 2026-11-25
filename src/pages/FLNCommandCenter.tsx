@@ -1,54 +1,47 @@
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
-import { CLASS_NAMES } from "../lib/classes";
-import { calculateResult } from "../lib/calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "../lib/flnSkills";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import { exportCsv, downloadCsv } from "../lib/importCsv";
-import { FLNMarkEntryModal } from "../components/FLNMarkEntryModal";
-import { AttendanceWidget } from "../components/AttendanceWidget";
-import DataEntryConsole from "./DataEntryConsole";
-import type { ClassConfig, Student } from "../types";
 import { FLN10SkillEntryPanel } from "../components/FLN10SkillEntryPanel";
 import { SkillGapHeatmapSection } from "../components/SkillGapHeatmapSection";
-import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
 import {
-  FileTextIcon,
-  CheckIcon,
   AppLogoMark,
-  DataEntryIcon,
+  SparklesIcon,
+  SkillGapIcon,
+  EditIcon,
 } from "../components/Icons";
-
-// FLN Command Center — dark navy #020617, grid, teal #06b6d4, gold #f59e0b.
-// Every number on this screen is computed live from IndexedDB.
+import type { Student } from "../types";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 function toBn(n: number | string): string {
   return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
 }
 
+const SUBJECT_LABELS: Record<FLNSubject, string> = {
+  bangla: "বাংলা",
+  math: "গণিত",
+  english: "ইংরেজি",
+};
+
+const PHASE_LABELS: Record<FLNPhase, string> = {
+  baseline: "বেইজলাইন",
+  midline: "মিডলাইন",
+  endline: "এন্ডলাইন",
+};
+
 export default function FLNCommandCenter() {
   const { profile } = useAuth();
-  const navigate = useNavigate();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [time, setTime] = useState(new Date());
-  const [search, setSearch] = useState("");
-  const [filterClass, setFilterClass] = useState<number | "all">("all");
   const [flnClassId, setFlnClassId] = useState<number>(1);
   const [flnSubject, setFlnSubject] = useState<FLNSubject>("bangla");
   const [flnPhase, setFlnPhase] = useState<FLNPhase>("baseline");
   const [selectedSkillKeys, setSelectedSkillKeys] = useState<string[]>(() =>
     getFLSkills("bangla").map((s) => s.key),
   );
-  const [exportError, setExportError] = useState("");
-  const [exportBusy, setExportBusy] = useState(false);
-  const [entryModal, setEntryModal] = useState<{
-    classId: number;
-    studentId?: string;
-  } | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setTime(new Date()), 1000);
@@ -69,13 +62,6 @@ export default function FLNCommandCenter() {
         : db.classes.toArray(),
     [schoolId],
   );
-  const scale = useLiveQuery(
-    () =>
-      schoolId
-        ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
-        : db.gradingScale.toArray(),
-    [schoolId],
-  );
   const flnRecords = useLiveQuery(
     () =>
       schoolId
@@ -92,34 +78,6 @@ export default function FLNCommandCenter() {
   );
   const school = useLiveQuery(() => db.school.get("school"));
 
-  const classMap = useMemo(() => {
-    const m = new Map<number, ClassConfig>();
-    for (const c of classes ?? []) m.set(c.id, c);
-    return m;
-  }, [classes]);
-
-  const totalStudents = students?.length ?? 0;
-
-  const filteredStudents = useMemo(() => {
-    let list: Student[] = students ?? [];
-    if (filterClass !== "all") {
-      list = list.filter((s) => s.classId === filterClass);
-    }
-    if (search.trim()) {
-      // NFC on both sides: stored names are largely NFD (xlsx source) while
-      // typed queries are usually NFC — canonicalize so matches aren't missed.
-      const q = search.normalize("NFC").toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.name.normalize("NFC").toLowerCase().includes(q) ||
-          String(s.roll).includes(q),
-      );
-    }
-    return [...list].sort(
-      (a, b) => a.classId - b.classId || (a.roll || 0) - (b.roll || 0),
-    );
-  }, [students, filterClass, search]);
-
   const studentListByClass = useMemo(() => {
     const map = new Map<number, Student[]>();
     for (const s of students ?? []) {
@@ -130,10 +88,6 @@ export default function FLNCommandCenter() {
     return map;
   }, [students]);
 
-  const countInClass = (classId: number) =>
-    studentListByClass.get(classId)?.length ?? 0;
-
-  // Only classes with enrolled students belong in the active operational view (classes 1-5 for primary school)
   const activeClasses = useMemo(() => {
     const list = (classes ?? []).filter(
       (c) => (studentListByClass.get(c.id)?.length ?? 0) > 0,
@@ -141,7 +95,6 @@ export default function FLNCommandCenter() {
     return list.length > 0 ? list : (classes ?? []);
   }, [classes, studentListByClass]);
 
-  // Keep FLN entry class synced with available classes
   useEffect(() => {
     if (
       activeClasses.length > 0 &&
@@ -156,59 +109,89 @@ export default function FLNCommandCenter() {
     setSelectedSkillKeys(getFLSkills(nextSubject).map((s) => s.key));
   }
 
-  // Action feed: per-class "মূল্যায়ন বাকি" counts for active classes (suppresses empty 0/0 rows)
-  const actionFeed = useMemo(() => {
-    return (classes ?? [])
-      .map((c) => {
-        const list = studentListByClass.get(c.id) ?? [];
-        let pending = 0;
-        if (scale && scale.length > 0) {
-          for (const s of list) {
-            if (calculateResult(s, c, scale) === "Incomplete") pending++;
-          }
-        } else {
-          pending = list.length;
-        }
-        return { id: c.id, name: c.name, total: list.length, pending };
-      })
-      .filter((a) => a.total > 0);
-  }, [classes, studentListByClass, scale]);
+  const subjectSkills = useMemo(() => getFLSkills(flnSubject), [flnSubject]);
 
-  const totalPendingInActionFeed = useMemo(() => {
-    return actionFeed.reduce((sum, a) => sum + a.pending, 0);
-  }, [actionFeed]);
-
-  function openClassEntryModal(targetClassId: number) {
-    const cls = classMap.get(targetClassId);
-    const list = [...(studentListByClass.get(targetClassId) ?? [])].sort(
-      (a, b) => (a.roll || 0) - (b.roll || 0),
+  // Pure FLN metrics derived strictly from db.flnPhases for active subject & phase
+  const flnSummary = useMemo(() => {
+    const list = students ?? [];
+    const activeSkills = subjectSkills.filter((sk) =>
+      selectedSkillKeys.includes(sk.key),
     );
-    const firstPending =
-      cls && scale && scale.length > 0
-        ? list.find((s) => calculateResult(s, cls, scale) === "Incomplete")
-        : undefined;
-    setEntryModal({
-      classId: targetClassId,
-      studentId: (firstPending ?? list[0])?.id,
-    });
-  }
-
-  async function handleExport() {
-    setExportBusy(true);
-    setExportError("");
-    try {
-      const csv = await exportCsv();
-      downloadCsv(
-        csv,
-        `fln-action-brief-${new Date().toISOString().slice(0, 10)}.csv`,
-      );
-    } catch {
-      setExportError("এক্সপোর্ট করার মতো কোনো শিক্ষার্থী নেই");
-      setTimeout(() => setExportError(""), 3000);
-    } finally {
-      setExportBusy(false);
+    const skillsToMeasure = activeSkills.length > 0 ? activeSkills : subjectSkills;
+    const recordMap = new Map<string, Record<string, number | null>>();
+    for (const r of flnRecords ?? []) {
+      if (r.subject === flnSubject && r.phase === flnPhase && r.scores) {
+        recordMap.set(r.studentId, r.scores);
+      }
     }
-  }
+
+    let evaluatedCount = 0;
+    let remedialCount = 0;
+    let totalPctSum = 0;
+
+    for (const s of list) {
+      const scores = recordMap.get(s.id);
+      if (!scores) continue;
+      let earned = 0;
+      let max = 0;
+      let hasAny = false;
+      for (const sk of skillsToMeasure) {
+        const val = scores[sk.key];
+        if (typeof val === "number" && !Number.isNaN(val)) {
+          earned += val;
+          max += sk.maxScore;
+          hasAny = true;
+        }
+      }
+      if (!hasAny || max === 0) continue;
+      evaluatedCount++;
+      const pct = (earned / max) * 100;
+      totalPctSum += pct;
+      if (pct < 40) remedialCount++;
+    }
+
+    return {
+      totalStudents: list.length,
+      evaluatedCount,
+      pendingCount: Math.max(0, list.length - evaluatedCount),
+      remedialCount,
+      avgMasteryPct: evaluatedCount > 0 ? totalPctSum / evaluatedCount : null,
+    };
+  }, [students, flnRecords, flnSubject, flnPhase, subjectSkills, selectedSkillKeys]);
+
+  // Per-class FLN phase completion tracker for active subject
+  const classPhaseProgress = useMemo(() => {
+    const byKey = new Map<string, Set<string>>();
+    for (const r of flnRecords ?? []) {
+      if (r.subject !== flnSubject || !r.scores) continue;
+      const hasScore = Object.values(r.scores).some(
+        (v) => typeof v === "number" && !Number.isNaN(v),
+      );
+      if (!hasScore) continue;
+      const set = byKey.get(r.phase) ?? new Set<string>();
+      set.add(r.studentId);
+      byKey.set(r.phase, set);
+    }
+
+    return activeClasses.map((cls) => {
+      const roster = studentListByClass.get(cls.id) ?? [];
+      const countForPhase = (phase: FLNPhase) => {
+        const set = byKey.get(phase);
+        if (!set) return 0;
+        let c = 0;
+        for (const s of roster) if (set.has(s.id)) c++;
+        return c;
+      };
+      return {
+        id: cls.id,
+        name: cls.name,
+        total: roster.length,
+        baseline: countForPhase("baseline"),
+        midline: countForPhase("midline"),
+        endline: countForPhase("endline"),
+      };
+    });
+  }, [activeClasses, studentListByClass, flnRecords, flnSubject]);
 
   const timeStr = time.toLocaleTimeString("bn-BD", {
     hour: "2-digit",
@@ -220,7 +203,7 @@ export default function FLNCommandCenter() {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      {/* Hero Header */}
+      {/* FLN Cockpit Hero Header */}
       <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -234,7 +217,7 @@ export default function FLNCommandCenter() {
               lang="en"
               className="text-xs font-heading font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1"
             >
-              FLN COCKPIT • FLN COMMAND CENTER
+              FLN COCKPIT • FOUNDATIONAL LITERACY &amp; NUMERACY
             </h2>
             <h1 className="text-2xl md:text-3xl font-heading font-extrabold text-slate-900 dark:text-slate-100">
               FLN ককপিট — মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ কেন্দ্র
@@ -245,14 +228,14 @@ export default function FLNCommandCenter() {
                 {toBn(school?.academicYear || new Date().getFullYear())}
               </span>
               <span>•</span>
-              <span>লাইভ মূল্যায়ন মনিটরিং</span>
+              <span>১০-দক্ষতা বেইজলাইন, মিডলাইন ও এন্ডলাইন মনিটরিং</span>
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 shrink-0">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-sm shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>লাইভ ডেটা • লোকাল DB</span>
+              <span>FLN রুব্রিক লাইভ • লোকাল DB</span>
             </div>
             <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center w-[140px] shrink-0 select-none shadow-xs">
               <span className="text-slate-600 dark:text-slate-200 text-xs mr-1 font-normal">
@@ -266,21 +249,77 @@ export default function FLNCommandCenter() {
         </div>
       </div>
 
-      {/* Attendance Best Trending Widget — live from IndexedDB */}
-      <AttendanceTrendWidget
-        students={students ?? []}
-        classes={activeClasses}
-        attendanceRecords={attendanceRecords ?? []}
-        allowQuickUpdate
-      />
+      {/* FLN-Specific 4-Card Summary Strip */}
+      <section
+        aria-label="FLN দক্ষতা সারসংক্ষেপ"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-4 shadow-xs">
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            FLN মূল্যায়িত ({SUBJECT_LABELS[flnSubject]})
+          </p>
+          <p className="mt-1.5 text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-300 tabular-nums">
+            {toBn(flnSummary.evaluatedCount)}/{toBn(flnSummary.totalStudents)}
+          </p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 font-medium">
+            {PHASE_LABELS[flnPhase]} • বাকি {toBn(flnSummary.pendingCount)} জন
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-xs">
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            গড় FLN দক্ষতা অর্জন
+          </p>
+          <p className="mt-1.5 text-2xl font-heading font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+            {flnSummary.avgMasteryPct != null
+              ? `${toBn(flnSummary.avgMasteryPct.toFixed(1))}%`
+              : "—"}
+          </p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 font-medium">
+            নির্বাচিত {toBn(selectedSkillKeys.length)}/{toBn(subjectSkills.length)}{" "}
+            দক্ষতা
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-900 p-4 shadow-xs">
+          <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+            FLN রিমিডিয়াল ঝুঁকি (&lt;৪০%)
+          </p>
+          <p className="mt-1.5 text-2xl font-heading font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">
+            {toBn(flnSummary.remedialCount)} জন
+          </p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 font-medium">
+            তাৎক্ষণিক সহায়তার প্রয়োজন
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-2">
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            দ্রুত FLN টুলস
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <Link
+              to={`/app/fln-entry?classId=${flnClassId}&subject=${flnSubject}&phase=${flnPhase}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold hover:bg-bd-green-100 transition-colors"
+            >
+              <EditIcon size={12} />
+              <span>রুব্রিক এন্ট্রি</span>
+            </Link>
+            <Link
+              to={`/app/skill-gap?subject=${flnSubject}&phase=${flnPhase}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            >
+              <SkillGapIcon size={12} />
+              <span>পূর্ণ হিটম্যাপ</span>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* FLN 10-Skill Direct Data Entry Panel */}
       <FLN10SkillEntryPanel
         classId={flnClassId}
-        onClassChange={(id) => {
-          setFlnClassId(id);
-          setFilterClass(id);
-        }}
+        onClassChange={setFlnClassId}
         subject={flnSubject}
         onSubjectChange={handleFlnSubjectChange}
         phase={flnPhase}
@@ -306,253 +345,79 @@ export default function FLNCommandCenter() {
         selectedSkillKeys={selectedSkillKeys}
       />
 
-      {/* Filter Bar — working class filter */}
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label="শ্রেণিভিত্তিক ফিল্টার বোতাম তালিকা"
-        className="flex gap-2 overflow-x-auto pb-1"
+      {/* Class-wise FLN Phase Progress Matrix */}
+      <section
+        aria-label="শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি"
+        className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
       >
-        <button
-          onClick={() => setFilterClass("all")}
-          className={`px-4 py-2.5 rounded-xl font-medium text-sm shrink-0 transition-all ${
-            filterClass === "all"
-              ? "bg-bd-green-900 text-white shadow-sm font-semibold"
-              : "border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-          }`}
-        >
-          সকল শ্রেণি
-          <span
-            className={`ml-1.5 text-xs ${filterClass === "all" ? "text-white" : "text-slate-700 dark:text-slate-300 font-semibold"}`}
-          >
-            ({toBn(totalStudents)} জন)
-          </span>
-        </button>
-        {(activeClasses ?? []).map((c) => (
-          <button
-            key={c.id}
-            onClick={() => {
-              const nextFilter = filterClass === c.id ? "all" : c.id;
-              setFilterClass(nextFilter);
-              if (nextFilter !== "all") {
-                setFlnClassId(nextFilter);
-              }
-            }}
-            className={`px-4 py-2.5 rounded-xl text-sm shrink-0 transition-all ${
-              filterClass === c.id
-                ? "bg-bd-green-900 text-white shadow-sm font-semibold"
-                : "border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-            }`}
-          >
-            <span className="font-medium">{c.name}</span>
-            <span
-              className={`ml-1.5 text-xs ${filterClass === c.id ? "text-white" : "text-slate-700 dark:text-slate-300 font-semibold"}`}
-            >
-              ({toBn(countInClass(c.id))} জন)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-bd-green-800 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50">
+              <SparklesIcon size={16} />
             </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Student Grid */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div className="p-4 md:p-5 border-b border-slate-100 dark:border-b border-slate-800 flex flex-wrap gap-3 items-center justify-between">
-          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
-            শিক্ষার্থী তালিকা
-          </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
-            {filterClass === "all"
-              ? "সকল শ্রেণি"
-              : (CLASS_NAMES[filterClass] ?? `ক্লাস ${filterClass}`)}{" "}
-            · {toBn(filteredStudents.length)} জন
-          </span>
-        </div>
-
-        <div className="p-4 md:p-5 space-y-4">
-          <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400">
-              ⌕
-            </span>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="নাম বা রোল দিয়ে খুঁজুন..."
-              aria-label="শিক্ষার্থী খুঁজুন"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-800/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-600 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
-            />
+            <div>
+              <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100">
+                শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি ({SUBJECT_LABELS[flnSubject]})
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                বেইজলাইন, মিডলাইন ও এন্ডলাইন রুব্রিক এন্ট্রির সম্পূর্ণ অবস্থা
+              </p>
+            </div>
           </div>
-
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="শিক্ষার্থী তালিকা কার্ড গ্রিড"
-            className="grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6 gap-2.5 lg:gap-3 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"
+          <Link
+            to="/app/mtr"
+            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
-            {filteredStudents.slice(0, 24).map((s) => (
-              <button
-                key={s.id}
-                onClick={() =>
-                  setEntryModal({ classId: s.classId, studentId: s.id })
-                }
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-sm transition-all group"
-              >
-                <div className="w-11 h-11 rounded-full bg-emerald-100/80 dark:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200 flex items-center justify-center mx-auto text-sm font-bold group-hover:bg-emerald-200/80 transition-colors">
-                  {s.name.charAt(0)}
-                </div>
-                <div className="mt-2 font-medium text-slate-900 dark:text-slate-100 text-xs truncate">
-                  {s.name}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  {CLASS_NAMES[s.classId] || `ক্লাস ${s.classId}`} · রোল{" "}
-                  {toBn(s.roll)}
-                </div>
-              </button>
-            ))}
-            {filteredStudents.length === 0 && (
-              <div className="col-span-full py-12 text-center text-sm text-slate-700 dark:text-slate-300 font-medium">
-                {totalStudents === 0
-                  ? "এখনও কোনো শিক্ষার্থী নেই — তালিকা থেকে যোগ করুন"
-                  : "কোনো শিক্ষার্থী পাওয়া যায়নি"}
-              </div>
-            )}
-          </div>
-          {filteredStudents.length > 24 && (
-            <button
-              onClick={() => navigate("/app/search")}
-              className="w-full py-2.5 text-sm text-emerald-800 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold transition-colors text-center"
-            >
-              আরও {toBn(filteredStudents.length - 24)} জন দেখুন →
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Action Feed */}
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-950 dark:text-amber-200 flex items-center justify-center text-xs font-bold">
-              !
-            </span>
-            অ্যাকশন ফিড
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/20 text-amber-950 dark:text-amber-200 font-bold">
-              {toBn(totalPendingInActionFeed)} টি বাকি
-            </span>
-          </h3>
-          {totalPendingInActionFeed === 0 && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/50 px-3 py-1 rounded-full">
-              <span>সকল শ্রেণির মূল্যায়ন সম্পন্ন</span>
-              <CheckIcon
-                size={12}
-                className="text-emerald-700 dark:text-emerald-400"
-              />
-            </span>
-          )}
+            MTR ও Progress ট্র্যাকিং →
+          </Link>
         </div>
 
         <div className="space-y-2.5">
-          {actionFeed.map((a) => (
+          {classPhaseProgress.map((row) => (
             <button
-              key={a.id}
-              onClick={() => openClassEntryModal(a.id)}
-              className={`w-full text-left flex items-center justify-between rounded-xl border px-4 py-3 transition-colors ${
-                a.pending > 0
-                  ? "border-amber-200/80 dark:border-amber-900/50 border-l-4 border-l-amber-500 bg-amber-50/20 dark:bg-amber-950/20 hover:bg-amber-50/50 dark:hover:bg-amber-950/40"
-                  : "border-emerald-200/80 dark:border-emerald-900/50 border-l-4 border-l-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/40"
+              key={row.id}
+              type="button"
+              onClick={() => setFlnClassId(row.id)}
+              className={`w-full text-left flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all ${
+                flnClassId === row.id
+                  ? "border-bd-green-500 bg-emerald-50/50 dark:bg-emerald-950/30 shadow-xs"
+                  : "border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/60"
               }`}
             >
-              <div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
-                  <span>
-                    {a.name} —{" "}
-                    {a.pending > 0 ? "মূল্যায়ন প্রয়োজন" : "মূল্যায়ন সম্পন্ন"}
-                  </span>
-                  {a.pending === 0 && (
-                    <CheckIcon
-                      size={13}
-                      className="text-emerald-700 shrink-0"
-                    />
-                  )}
-                </div>
-                <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
-                  {a.pending > 0
-                    ? "এখনও মার্ক এন্ট্রি শেষ হয়নি"
-                    : "সব শিক্ষার্থীর মার্ক এন্ট্রি হয়েছে"}
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-lg bg-bd-green-800 text-white text-xs font-bold flex items-center justify-center">
+                  {toBn(row.id)}
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {row.name} শ্রেণি
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                    মোট {toBn(row.total)} জন শিক্ষার্থী
+                  </div>
                 </div>
               </div>
-              <div
-                className={`text-base font-bold ${a.pending > 0 ? "text-amber-950 dark:text-amber-300" : "text-emerald-800 dark:text-emerald-400"}`}
-              >
-                {toBn(a.pending)}/{toBn(a.total)}
+
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                  বেইজলাইন {toBn(row.baseline)}/{toBn(row.total)}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                  মিডলাইন {toBn(row.midline)}/{toBn(row.total)}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                  এন্ডলাইন {toBn(row.endline)}/{toBn(row.total)}
+                </span>
               </div>
             </button>
           ))}
-          {actionFeed.length === 0 && (
-            <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
+          {classPhaseProgress.length === 0 && (
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               কোনো সক্রিয় শ্রেণি নেই
             </p>
           )}
         </div>
-      </div>
-
-      {/* Attendance Widget */}
-      <AttendanceWidget
-        classes={activeClasses}
-        students={students ?? []}
-        schoolId={schoolId}
-      />
-
-      {/* Embedded Number Entry Section (reuses DataEntryConsole) */}
-      <section
-        aria-label="নম্বর এন্ট্রি"
-        className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-heading font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50">
-              <DataEntryIcon size={16} />
-            </span>
-            নম্বর এন্ট্রি
-          </h3>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
-            টার্ম নম্বর এন্ট্রি ও অটো-সেভ
-          </span>
-        </div>
-        <DataEntryConsole embedded />
       </section>
-
-      {/* Action Export */}
-      <button
-        onClick={handleExport}
-        disabled={exportBusy}
-        className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-50 text-slate-800 dark:text-slate-200 py-3.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold shadow-sm transition-colors"
-      >
-        <FileTextIcon
-          size={16}
-          className="text-slate-600 dark:text-slate-400"
-        />
-        <span>
-          {exportBusy
-            ? "এক্সপোর্ট হচ্ছে…"
-            : "সাপ্তাহিক অ্যাকশন ব্রিফ এক্সপোর্ট (CSV)"}
-        </span>
-      </button>
-      {exportError && (
-        <p className="text-sm text-rose-600 dark:text-rose-400 font-medium" role="alert">
-          {exportError}
-        </p>
-      )}
-
-      {entryModal && (
-        <FLNMarkEntryModal
-          initialClassId={entryModal.classId}
-          initialStudentId={entryModal.studentId}
-          students={students ?? []}
-          classes={classes ?? []}
-          schoolId={schoolId}
-          onClose={() => setEntryModal(null)}
-        />
-      )}
     </div>
   );
 }

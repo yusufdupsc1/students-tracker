@@ -85,9 +85,9 @@ describe("sanitizeReturnUrl", () => {
 
 describe("getAppRouteTitle", () => {
   it("returns appropriate Bengali labels for routes", () => {
-    expect(getAppRouteTitle("/app")).toBe("ড্যাশবোর্ড (FLN ককপিট)");
-    expect(getAppRouteTitle("/app/fln")).toBe("ড্যাশবোর্ড (FLN ককপিট)");
-    expect(getAppRouteTitle("/app/dashboard")).toBe("অ্যাকাডেমিক ড্যাশবোর্ড");
+    expect(getAppRouteTitle("/app")).toBe("ড্যাশবোর্ড");
+    expect(getAppRouteTitle("/app/fln")).toBe("FLN ককপিট");
+    expect(getAppRouteTitle("/app/dashboard")).toBe("ড্যাশবোর্ড");
     expect(getAppRouteTitle("/app/report-card")).toBe("ফলাফল কার্ড");
     expect(getAppRouteTitle("/app/roster")).toBe("শ্রেণি তালিকা");
     expect(getAppRouteTitle("/app/attendance")).toBe("দৈনিক উপস্থিতি");

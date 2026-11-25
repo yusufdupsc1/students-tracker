@@ -73,8 +73,8 @@ export function getAppRouteTitle(pathname: string): string {
   // Strip trailing slashes
   const clean = pathname.replace(/\/+$/, "") || "/";
 
-  if (clean === "/app" || clean === "/app/fln") return "ড্যাশবোর্ড (FLN ককপিট)";
-  if (clean === "/app/dashboard") return "অ্যাকাডেমিক ড্যাশবোর্ড";
+  if (clean === "/app" || clean === "/app/dashboard") return "ড্যাশবোর্ড";
+  if (clean === "/app/fln") return "FLN ককপিট";
   if (clean === "/app/roster") return "শ্রেণি তালিকা";
   if (clean === "/app/attendance") return "দৈনিক উপস্থিতি";
   if (clean === "/app/report-card") return "ফলাফল কার্ড";

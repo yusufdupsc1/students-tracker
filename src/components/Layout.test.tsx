@@ -158,6 +158,7 @@ describe("Layout - Smart Backup SLA Banner", () => {
     expect(sidebar).toHaveTextContent("শিক্ষার্থী ব্যবস্থাপনা");
     expect(sidebar).toHaveTextContent("FLN ও বিশ্লেষণ");
     expect(sidebar).toHaveTextContent("সিস্টেম ও ব্যাকআপ");
+    expect(sidebar).toHaveTextContent("FLN ককপিট");
 
     const sidebarAttendanceLink = await screen.findByRole("link", {
       name: "দৈনিক উপস্থিতি",

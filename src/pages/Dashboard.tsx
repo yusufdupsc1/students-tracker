@@ -10,6 +10,8 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import type { Student, ClassConfig, GradingScaleRow } from "../types";
 import { Link } from "react-router-dom";
+import { toBn } from "../lib/numerals";
+import { SCHOOL_ID } from "../lib/schoolScope";
 import { EmptyIllustration } from "../components/EmptyState";
 import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
 import {
@@ -35,7 +37,7 @@ function derive(
 
 export default function Dashboard() {
   const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
 
   const classes = useLiveQuery(
@@ -57,6 +59,13 @@ export default function Dashboard() {
       schoolId
         ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
         : db.gradingScale.toArray(),
+    [schoolId],
+  );
+  const attendanceRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : db.attendance.toArray(),
     [schoolId],
   );
   const school = useLiveQuery(() => db.school.get("school"));
@@ -242,6 +251,46 @@ export default function Dashboard() {
   const aPlus = derivedAll.filter((d) => d.grade === "A+").length;
   const incomplete = derivedAll.filter((d) => d.result === "Incomplete").length;
 
+  const activeClassCount = useMemo(() => {
+    const withStudents = (classes ?? []).filter(
+      (c) => (studentEvalsByClass.get(c.id)?.length ?? 0) > 0,
+    );
+    return withStudents.length > 0 ? withStudents.length : (classes?.length ?? 0);
+  }, [classes, studentEvalsByClass]);
+
+  const assessedMetrics = useMemo(() => {
+    let achieved = 0;
+    let atRisk = 0;
+    let sum = 0;
+    let n = 0;
+    for (const item of studentEvaluations) {
+      if (item.result === "Incomplete" || Number.isNaN(item.avg)) continue;
+      if (item.avg >= 80) achieved++;
+      if (item.avg < 50) atRisk++;
+      sum += item.avg;
+      n++;
+    }
+    return {
+      achieved,
+      atRisk,
+      pct: n > 0 ? sum / n : null,
+    };
+  }, [studentEvaluations]);
+
+  const gaugeGrade =
+    assessedMetrics.pct != null && scale && scale.length > 0
+      ? lookupGpaAndGrade(assessedMetrics.pct, scale)
+      : null;
+
+  const gaugeRadius = 76;
+  const gaugeCircumference = 2 * Math.PI * gaugeRadius;
+  const gaugeDashoffset =
+    assessedMetrics.pct != null
+      ? gaugeCircumference -
+        (Math.min(100, Math.max(0, assessedMetrics.pct)) / 100) *
+          gaugeCircumference
+      : gaugeCircumference;
+
   const isEmpty = totalStudents === 0;
 
   if (!ready) {
@@ -315,25 +364,168 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* KPI HUD Widgets */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 xl:gap-4">
-        <div className="rounded-xl bg-gradient-to-br from-bd-green-900 via-bd-green-800 to-bd-green-900 p-4 sm:p-5 text-white shadow-soft min-w-0">
-          <p className="text-xs font-semibold text-bd-green-200">
-            মোট শিক্ষার্থী
-          </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold mt-2">
-            {totalStudents}
-          </p>
-          <p className="text-xs text-emerald-200 mt-1 font-medium">
-            {classes?.length} টি সক্রিয় শ্রেণি • ১-৫
-          </p>
-        </div>
+      {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme (Dashboard Only) */}
+      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
+        <div className="flex flex-col items-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
+            <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • সার্বিক মূল্যায়ন মানদণ্ড</span>
+          </div>
 
+          <div className="relative w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group">
+            <svg
+              className="w-full h-full transform -rotate-90 relative z-10"
+              viewBox="0 0 200 200"
+            >
+              <defs>
+                <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
+                  <stop offset="0%" stopColor="#ff4d61" />
+                  <stop offset="55%" stopColor="#f42a41" />
+                  <stop offset="100%" stopColor="#b91c1c" />
+                </radialGradient>
+                <linearGradient
+                  id="bdRedProgressStroke"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
+                  <stop offset="0%" stopColor="#ff7b8b" />
+                  <stop offset="40%" stopColor="#f42a41" />
+                  <stop offset="100%" stopColor="#d61e35" />
+                </linearGradient>
+                <filter
+                  id="bdSunGlowFilter"
+                  x="-30%"
+                  y="-30%"
+                  width="160%"
+                  height="160%"
+                >
+                  <feDropShadow
+                    dx="0"
+                    dy="0"
+                    stdDeviation="6"
+                    floodColor="#f42a41"
+                    floodOpacity="0.8"
+                  />
+                </filter>
+              </defs>
+
+              <circle
+                cx="100"
+                cy="100"
+                r={gaugeRadius}
+                className="text-white/15"
+                strokeWidth="12"
+                stroke="currentColor"
+                fill="transparent"
+              />
+
+              <circle
+                cx="100"
+                cy="100"
+                r="64"
+                fill="url(#bdRedSunCore)"
+                stroke="#ff6b7d"
+                strokeWidth="1.5"
+                strokeOpacity="0.5"
+                className="animate-bd-sun origin-center"
+              />
+
+              {assessedMetrics.pct != null && (
+                <circle
+                  cx="100"
+                  cy="100"
+                  r={gaugeRadius}
+                  stroke="url(#bdRedProgressStroke)"
+                  filter="url(#bdSunGlowFilter)"
+                  strokeWidth="13"
+                  strokeDasharray={gaugeCircumference}
+                  strokeDashoffset={gaugeDashoffset}
+                  strokeLinecap="round"
+                  fill="transparent"
+                  className="transition-all duration-1000 ease-out"
+                />
+              )}
+            </svg>
+
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 select-none">
+              {assessedMetrics.pct != null ? (
+                <>
+                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] tabular-nums">
+                    {toBn(assessedMetrics.pct.toFixed(1))}%
+                  </span>
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
+                    <span>সার্বিক গড়</span>
+                    {gaugeGrade && (
+                      <>
+                        <span className="opacity-70">•</span>
+                        <span>গ্রেড {gaugeGrade.grade}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 drop-shadow-xs">
+                    জাতীয় মানদণ্ড সূচক
+                  </span>
+                </>
+              ) : (
+                <span className="text-3xl text-white/60 font-bold">—</span>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
+            <div className="rounded-xl border border-white/15 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
+                {toBn(totalStudents)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
+                মোট শিক্ষার্থী
+              </div>
+            </div>
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-200 tabular-nums">
+                {toBn(activeClassCount)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
+                সক্রিয় শ্রেণি
+              </div>
+            </div>
+            <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/35 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
+                {toBn(assessedMetrics.achieved)}
+              </div>
+              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
+                অর্জিত (৮০%+)
+              </div>
+            </div>
+            <div className="rounded-xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-500/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-200 tabular-nums">
+                {toBn(assessedMetrics.atRisk)}
+              </div>
+              <div className="text-xs font-medium text-rose-100 mt-1 leading-snug">
+                ঝুঁকিপূর্ণ (&lt;৫০%)
+              </div>
+            </div>
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-200 tabular-nums">
+                {toBn(incomplete)}
+              </div>
+              <div className="text-xs font-medium text-amber-100 mt-1 leading-snug">
+                মূল্যায়ন বাকি
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Supplementary Academic Summary & Quick Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4">
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             পাসের হার
           </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
+          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
             {evaluated ? overallPass.toFixed(1) + "%" : "—"}
           </p>
           <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -343,15 +535,15 @@ export default function Dashboard() {
             />
           </div>
           <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
-            {passed} জন পাস • {failed} ফেল
+            {toBn(passed)} জন পাস • {toBn(failed)} ফেল
           </p>
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            গড় শতকরা
+            A+ ও সার্বিক গড়
           </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2">
+          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
             {totalStudents ? overallAvg.toFixed(1) + "%" : "—"}
           </p>
           <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -361,7 +553,7 @@ export default function Dashboard() {
             />
           </div>
           <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
-            A+ {aPlus} জন • অসম্পূর্ণ {incomplete}
+            A+ {toBn(aPlus)} জন • মূল্যায়িত {toBn(evaluated)} জন
           </p>
         </div>
 
@@ -370,6 +562,13 @@ export default function Dashboard() {
             দ্রুত অ্যাকশন
           </p>
           <div className="mt-2.5 space-y-1.5">
+            <Link
+              to="/app/attendance"
+              className="flex items-center justify-between text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 p-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 transition-colors"
+            >
+              <span>দৈনিক উপস্থিতি গ্রহণ</span>
+              <span>→</span>
+            </Link>
             <Link
               to="/app/report-card"
               className="flex items-center justify-between text-xs font-semibold text-bd-green-800 dark:text-bd-green-300 hover:text-bd-green-900 dark:hover:text-bd-green-200 p-1.5 rounded-lg bg-bd-green-50/50 dark:bg-bd-green-950/40 hover:bg-bd-green-50 dark:hover:bg-bd-green-900/50 transition-colors"
@@ -716,6 +915,7 @@ export default function Dashboard() {
           <AttendanceTrendWidget
             students={students ?? []}
             classes={classes ?? []}
+            attendanceRecords={attendanceRecords ?? []}
             allowQuickUpdate
           />
         </>

@@ -137,7 +137,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
               </ProtectedRoute>
             }
           >
-            <Route index element={lazyPage(<FLNCommandCenter />)} />
+            <Route index element={lazyPage(<Dashboard />)} />
             <Route path="dashboard" element={lazyPage(<Dashboard />)} />
             <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
             <Route path="roster" element={lazyPage(<ClassRoster />)} />

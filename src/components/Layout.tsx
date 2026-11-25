@@ -84,7 +84,7 @@ const FLN_ANALYTICS_GROUP: NavGroup = {
   id: "analytics",
   title: "FLN ও বিশ্লেষণ",
   items: [
-    { to: "/app/dashboard", label: "অ্যাকাডেমিক ড্যাশবোর্ড", icon: SparklesIcon },
+    { to: "/app/fln", label: "FLN ককপিট", icon: SparklesIcon },
     { to: "/app/fln-entry", label: "FLN রুব্রিক এন্ট্রি", icon: EditIcon },
     { to: "/app/skill-gap", label: "স্কিল-গ্যাপ হিটম্যাপ", icon: SkillGapIcon },
     { to: "/app/mtr", label: "Progress ট্র্যাকিং", icon: ProgressIcon },

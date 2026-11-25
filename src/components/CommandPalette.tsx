@@ -86,16 +86,16 @@ export function CommandPalette() {
       {
         id: "dashboard",
         label: "ড্যাশবোর্ড",
-        desc: "FLN ককপিট ও সারসংক্ষেপ",
+        desc: "অ্যাকাডেমিক ফলাফল ও সারসংক্ষেপ",
         icon: <DashboardIcon size={17} />,
         action: () => navigate("/app"),
       },
       {
-        id: "academic-dashboard",
-        label: "অ্যাকাডেমিক ড্যাশবোর্ড",
-        desc: "শ্রেণিভিত্তিক ফলাফল ও বিশ্লেষণ",
+        id: "fln-cockpit",
+        label: "FLN ককপিট",
+        desc: "মৌলিক সাক্ষরতা ও সংখ্যাজ্ঞান পর্যবেক্ষণ",
         icon: <SparklesIcon size={17} />,
-        action: () => navigate("/app/dashboard"),
+        action: () => navigate("/app/fln"),
       },
       {
         id: "roster",

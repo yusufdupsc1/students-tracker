@@ -230,13 +230,21 @@ export default function Dashboard() {
   }, [ready, classSummaries]);
 
   const gradeDist = useMemo(() => {
+    const gradeOrder = ["A+", "A", "A-", "B", "C", "D", "F", "—"];
     const counts: Record<string, number> = {};
     derivedAll.forEach((d) => {
-      counts[d.grade] = (counts[d.grade] || 0) + 1;
+      const key = d.result === "Incomplete" ? "—" : d.grade;
+      counts[key] = (counts[key] || 0) + 1;
     });
     return Object.entries(counts)
       .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
+      .sort((a, b) => {
+        const ai = gradeOrder.indexOf(a.name);
+        const bi = gradeOrder.indexOf(b.name);
+        const ra = ai === -1 ? 99 : ai;
+        const rb = bi === -1 ? 99 : bi;
+        return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
+      });
   }, [derivedAll]);
 
   const totalStudents = students?.length ?? 0;

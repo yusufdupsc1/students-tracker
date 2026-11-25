@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Dashboard from "./Dashboard";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -132,5 +139,19 @@ describe("Dashboard page", () => {
     expect(screen.getByText("অর্জিত (৮০%+)")).toBeInTheDocument();
     expect(screen.getByText("ঝুঁকিপূর্ণ (<৫০%)")).toBeInTheDocument();
     expect(screen.getByText("মূল্যায়ন বাকি")).toBeInTheDocument();
+
+    // Switch to Analytics tab and verify non-overlapping, explanatory Grade Distribution breakdown
+    fireEvent.click(
+      screen.getByRole("button", { name: "গ্রাফ ও অ্যানালিটিক্স" }),
+    );
+
+    const gradeList = await screen.findByRole("list", {
+      name: "গ্রেড বণ্টন তালিকা",
+    });
+    expect(within(gradeList).getByText("A+")).toBeInTheDocument();
+    expect(within(gradeList).getByText("৮০%+")).toBeInTheDocument();
+    expect(within(gradeList).getByText("অসম্পূর্ণ")).toBeInTheDocument();
+    expect(within(gradeList).getAllByText("১ জন").length).toBe(2);
+    expect(within(gradeList).getAllByText("৫০%").length).toBe(2);
   });
 });

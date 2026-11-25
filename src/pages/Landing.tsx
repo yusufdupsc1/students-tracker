@@ -124,7 +124,7 @@ export default function Landing() {
               </Link>
               <Link
                 to="/signup"
-                className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg"
+                className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg"
               >
                 শুরু করুন
               </Link>
@@ -155,7 +155,7 @@ export default function Landing() {
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Link
                 to="/signup"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-8 py-4 text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
               >
                 বিনামূল্যে শুরু করুন
                 <svg
@@ -269,12 +269,12 @@ export default function Landing() {
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
-                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 hover:-translate-y-1 ${
+                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${
                   i === 0
                     ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
                       ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
-                      : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-850"
+                      : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
                 }`}
               >
                 <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
@@ -372,7 +372,7 @@ export default function Landing() {
               </p>
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all"
               >
                 বিনামূল্যে অ্যাকাউন্ট তৈরি করুন
                 <svg

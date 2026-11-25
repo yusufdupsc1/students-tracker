@@ -320,11 +320,13 @@ export default function Dashboard() {
       {/* Header — institutional bento style */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold mb-2">
-            <span>◆</span>
-            <span lang="en">ULTIMATE SCHOOL RESULT COMMAND CENTER</span>
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
+            <span className="shrink-0">◆</span>
+            <span lang="en" className="truncate">
+              ULTIMATE SCHOOL RESULT COMMAND CENTER
+            </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
+          <h1 className="text-[clamp(1.05rem,4.9vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
             {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">

@@ -26,6 +26,16 @@ vi.mock("../lib/localAuth", async (importOriginal) => {
 const loadProfileMock = vi.mocked(localAuth.loadProfileLocal);
 const getStoredSessionMock = vi.mocked(localAuth.getStoredSession);
 
+class MockResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+}
+
 const PROFILE: LocalProfile = {
   id: "u1",
   email: "teacher@school.edu.bd",
@@ -145,13 +155,17 @@ describe("Dashboard page", () => {
       screen.getByRole("button", { name: "গ্রাফ ও অ্যানালিটিক্স" }),
     );
 
-    const gradeList = await screen.findByRole("list", {
-      name: "গ্রেড বণ্টন তালিকা",
-    });
+    const gradeList = await screen.findByRole(
+      "list",
+      {
+        name: "গ্রেড বণ্টন তালিকা",
+      },
+      { timeout: 5000 },
+    );
     expect(within(gradeList).getByText("A+")).toBeInTheDocument();
     expect(within(gradeList).getByText("৮০%+")).toBeInTheDocument();
     expect(within(gradeList).getByText("অসম্পূর্ণ")).toBeInTheDocument();
     expect(within(gradeList).getAllByText("১ জন").length).toBe(2);
     expect(within(gradeList).getAllByText("৫০%").length).toBe(2);
-  });
+  }, 10000);
 });

@@ -169,7 +169,7 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     const kpiRegion = screen.getByRole("region", {
       name: "FLN দক্ষতা সারসংক্ষেপ",
     });
-    expect(within(kpiRegion).getByText("০/২")).toBeInTheDocument();
+    expect(await within(kpiRegion).findByText("০/২")).toBeInTheDocument();
 
     const entryPanel = screen.getByLabelText("FLN ১০-দক্ষতা ডেটা এন্ট্রি প্যানেল");
     expect(entryPanel.textContent).toContain(

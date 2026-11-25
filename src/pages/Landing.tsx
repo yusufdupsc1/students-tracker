@@ -18,42 +18,63 @@ const FEATURES = [
   {
     title: "ড্যাশবোর্ড ও ক্লাস্টার অ্যানালিটিক্স",
     desc: "সম্পূর্ণ স্কুলের এক নজরে সারসংক্ষেপ — গড়, পাস রেট, A+ গণনা ও বিষয়ভিত্তিক বিশ্লেষণ।",
-    icon: <DashboardIcon size={22} className="text-emerald-700" />,
+    icon: (
+      <DashboardIcon
+        size={22}
+        className="text-emerald-700 dark:text-emerald-400"
+      />
+    ),
   },
   {
     title: "স্কিল-গ্যাপ হিটম্যাপ ও ইন্টারভেনশন",
     desc: "বাংলা ও গণিত মাইক্রো-দক্ষতার লাইভ হিটম্যাপ — ঝুঁকিপূর্ণ শিক্ষার্থী চিহ্নিতকরণ ও রিমিডিয়াল অ্যাকশন।",
-    icon: <SkillGapIcon size={22} className="text-amber-700" />,
+    icon: (
+      <SkillGapIcon size={22} className="text-amber-700 dark:text-amber-400" />
+    ),
   },
   {
     title: "ডেটা এন্ট্রি কনসোল ও ককপিট",
     desc: "১ম-৫ম শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।",
-    icon: <DataEntryIcon size={22} className="text-purple-700" />,
+    icon: (
+      <DataEntryIcon
+        size={22}
+        className="text-purple-700 dark:text-purple-400"
+      />
+    ),
   },
   {
     title: "বার্ষিক সমন্বিত ফলাফল কার্ড",
     desc: "৩ প্রান্তিকের সমন্বিত মেধা ও GPA — A4 রয়্যাল ফরম্যাটে প্রিন্ট-রেডি সার্টিফিকেট ও অভিভাবক বার্তা।",
-    icon: <ReportCardIcon size={22} className="text-blue-700" />,
+    icon: (
+      <ReportCardIcon size={22} className="text-blue-700 dark:text-blue-400" />
+    ),
   },
   {
     title: "FLN ও MTR ট্র্যাকিং",
     desc: "জাতীয় প্রাথমিক নির্দেশিকা অনুযায়ী বেইজলাইন, মিডলাইন ও এন্ডলাইন মূল্যায়নের অগ্রগতি ও সরকারি ফর্ম।",
-    icon: <ProgressIcon size={22} className="text-teal-700" />,
+    icon: (
+      <ProgressIcon size={22} className="text-teal-700 dark:text-teal-400" />
+    ),
   },
   {
     title: "QR আইডি ও ডিজিটাল হাজিরা",
     desc: "প্রতিটি শিক্ষার্থীর কিউআর কোড — দ্রুত স্ক্যান, ডিজিটাল আইডি কার্ড ও নিরাপদ অভিভাবক যোগাযোগ।",
-    icon: <QrIcon size={22} className="text-indigo-700" />,
+    icon: <QrIcon size={22} className="text-indigo-700 dark:text-indigo-400" />,
   },
   {
     title: "স্মার্ট মাল্টি-ফরম্যাট ইমপোর্ট",
     desc: "Excel (.xlsx), CSV, JSON থেকে সরাসরি ডেটা আমদানি — ভ্যালিডেশন প্রিভিউ সহ, সব ক্লাস ১-৫।",
-    icon: <ImportIcon size={22} className="text-rose-700" />,
+    icon: <ImportIcon size={22} className="text-rose-700 dark:text-rose-400" />,
   },
   {
     title: "১০০% অফলাইন PWA আর্কিটেকচার",
     desc: "কোনো ইন্টারনেটের প্রয়োজন নেই — সমস্ত ডেটা লোকাল ব্রাউজার IndexedDB তে সম্পূর্ণ সুরক্ষিত।",
-    icon: <CheckCircleIcon size={22} className="text-emerald-700" />,
+    icon: (
+      <CheckCircleIcon
+        size={22}
+        className="text-emerald-700 dark:text-emerald-400"
+      />
+    ),
   },
 ];
 
@@ -202,25 +223,31 @@ export default function Landing() {
       </header>
 
       {/* Social proof */}
-      <div className="border-y border-gray-100 bg-gray-50/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-600">
+      <div className="border-y border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-950/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-600 dark:text-slate-300">
           <span className="flex items-center gap-2 font-medium">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
             অফলাইন PWA
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200" />
+          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <ShieldCheckIcon size={16} className="text-emerald-600" />
+            <ShieldCheckIcon
+              size={16}
+              className="text-emerald-600 dark:text-emerald-400"
+            />
             <span>সব ডেটা আপনার ব্রাউজারে</span>
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200" />
+          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <ZapIcon size={16} className="text-amber-500" />
+            <ZapIcon size={16} className="text-amber-500 dark:text-amber-400" />
             <span>১ সেকেন্ডে ইনস্ট্যান্ট লোড</span>
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200" />
+          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <PrinterIcon size={16} className="text-bd-green-800" />
+            <PrinterIcon
+              size={16}
+              className="text-bd-green-800 dark:text-bd-green-400"
+            />
             <span>সরকারি A4 প্রিন্ট রেডি</span>
           </span>
         </div>
@@ -264,12 +291,12 @@ export default function Landing() {
           </div>
 
           {/* Feature highlight bar */}
-          <div className="mt-8 rounded-3xl bg-gray-900 text-white p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="mt-8 rounded-3xl bg-gray-900 dark:bg-slate-800 text-white p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <h3 className="font-heading font-semibold text-lg">
                 .xlsx • .csv • .json — সব ফরম্যাট
               </h3>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="text-sm text-gray-400 dark:text-slate-400 mt-1">
                 যেকোনো ফাইল থেকে ইমপোর্ট, যেকোনো জায়গায় এক্সপোর্ট — হাতে লেখাও যোগ
                 করা যায়
               </p>
@@ -297,7 +324,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ১
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-slate-100">সাইন আপ করুন</h3>
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">
+                সাইন আপ করুন
+              </h3>
               <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 ইমেইল ও পাসওয়ার্ড — কোনো ভেরিফিকেশন ছাড়াই
               </p>
@@ -306,7 +335,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ২
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-slate-100">শিক্ষার্থী যোগ করুন</h3>
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">
+                শিক্ষার্থী যোগ করুন
+              </h3>
               <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 হাতে লিখুন বা Excel/CSV থেকে ইমপোর্ট করুন
               </p>
@@ -315,7 +346,9 @@ export default function Landing() {
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ৩
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-slate-100">ফলাফল প্রিন্ট করুন</h3>
+              <h3 className="font-semibold text-gray-900 dark:text-slate-100">
+                ফলাফল প্রিন্ট করুন
+              </h3>
               <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
                 এক ক্লিকে প্রিন্ট-রেডি কার্ড — অফলাইনেও
               </p>

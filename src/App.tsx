@@ -1,11 +1,11 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import Layout from "./components/Layout";
-import PageLoader from "./components/PageLoader";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ProtectedRoute } from "./components/ProtectedRoute";
+import Layout from "./components/Layout";
 import { OfflineBanner } from "./components/OfflineBanner";
+import PageLoader from "./components/PageLoader";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ToastProvider, useToast } from "./components/Toast";
 import { db } from "./db/schema";
 
@@ -139,7 +139,7 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
           </div>
           <div className="w-9 h-9 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin mx-auto mb-4" />
           <h1 className="text-base font-heading font-bold text-gray-900">
-            বেজখণ্ড ট্র্যাকার
+            BGPS
           </h1>
           <p className="text-xs text-gray-500 mt-1 font-medium">
             ডাটাবেস চালু হচ্ছে…

@@ -4,11 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { CLASS_NAMES } from "../lib/classes";
-import {
-  calculateAverage,
-  calculateResult,
-  lookupGpaAndGrade,
-} from "../lib/calculations";
+import { calculateResult } from "../lib/calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "../lib/flnSkills";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { exportCsv, downloadCsv } from "../lib/importCsv";
@@ -102,49 +98,7 @@ export default function FLNCommandCenter() {
     return m;
   }, [classes]);
 
-  // Per-student assessment state, derived live (no hardcoded numbers anywhere).
-  const assessed = useMemo(() => {
-    const list = students ?? [];
-    const ready = scale && scale.length > 0;
-    let achieved = 0;
-    let atRisk = 0;
-    let pending = 0;
-    for (const s of list) {
-      const cc = classMap.get(s.classId);
-      if (!cc || !ready) {
-        pending++;
-        continue;
-      }
-      const result = calculateResult(s, cc, scale);
-      if (result === "Incomplete") {
-        pending++;
-        continue;
-      }
-      const avg = calculateAverage(s, cc);
-      if (avg >= 80) achieved++;
-      if (avg < 50) atRisk++;
-    }
-    return { achieved, atRisk, pending };
-  }, [students, classMap, scale]);
-
   const totalStudents = students?.length ?? 0;
-  const overallPct = useMemo(() => {
-    const list = students ?? [];
-    if (list.length === 0 || !scale || scale.length === 0) return null;
-    let sum = 0;
-    let n = 0;
-    for (const s of list) {
-      const cc = classMap.get(s.classId);
-      if (!cc) continue;
-      sum += calculateAverage(s, cc);
-      n++;
-    }
-    return n ? sum / n : null;
-  }, [students, classMap, scale]);
-  const overallGrade =
-    overallPct != null && scale && scale.length > 0
-      ? lookupGpaAndGrade(overallPct, scale)
-      : null;
 
   const filteredStudents = useMemo(() => {
     let list: Student[] = students ?? [];
@@ -264,14 +218,6 @@ export default function FLNCommandCenter() {
   });
   const bnTime = toBn(timeStr);
 
-  const radius = 76;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset =
-    overallPct != null
-      ? circumference -
-        (Math.min(100, Math.max(0, overallPct)) / 100) * circumference
-      : circumference;
-
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Hero Header */}
@@ -315,169 +261,6 @@ export default function FLNCommandCenter() {
               <span className="font-mono tabular-nums text-sm font-bold text-slate-800 dark:text-slate-200 inline-block w-[66px] text-center">
                 {bnTime}
               </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme */}
-      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
-        <div className="flex flex-col items-center">
-          {/* BD Flag Thematic Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
-            <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • FLN সার্বিক মানদণ্ড</span>
-          </div>
-
-          {/* Bangladesh Flag Theme: Glowing Red Sun Circular Progress Gauge */}
-          <div className="relative w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group">
-
-            <svg
-              className="w-full h-full transform -rotate-90 relative z-10"
-              viewBox="0 0 200 200"
-            >
-              <defs>
-                <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
-                  <stop offset="0%" stopColor="#ff4d61" />
-                  <stop offset="55%" stopColor="#f42a41" />
-                  <stop offset="100%" stopColor="#b91c1c" />
-                </radialGradient>
-                <linearGradient
-                  id="bdRedProgressStroke"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="#ff7b8b" />
-                  <stop offset="40%" stopColor="#f42a41" />
-                  <stop offset="100%" stopColor="#d61e35" />
-                </linearGradient>
-                <filter
-                  id="bdSunGlowFilter"
-                  x="-30%"
-                  y="-30%"
-                  width="160%"
-                  height="160%"
-                >
-                  <feDropShadow
-                    dx="0"
-                    dy="0"
-                    stdDeviation="6"
-                    floodColor="#f42a41"
-                    floodOpacity="0.8"
-                  />
-                </filter>
-              </defs>
-
-              {/* Outer Track Ring with subtle translucent contrast */}
-              <circle
-                cx="100"
-                cy="100"
-                r={radius}
-                className="text-white/15"
-                strokeWidth="12"
-                stroke="currentColor"
-                fill="transparent"
-              />
-
-              {/* Iconic BD Red Sun Center Disc */}
-              <circle
-                cx="100"
-                cy="100"
-                r="64"
-                fill="url(#bdRedSunCore)"
-                stroke="#ff6b7d"
-                strokeWidth="1.5"
-                strokeOpacity="0.5"
-                className="animate-bd-sun origin-center"
-              />
-
-              {/* Outer Progress Ring */}
-              {overallPct != null && (
-                <circle
-                  cx="100"
-                  cy="100"
-                  r={radius}
-                  stroke="url(#bdRedProgressStroke)"
-                  filter="url(#bdSunGlowFilter)"
-                  strokeWidth="13"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  fill="transparent"
-                  className="transition-all duration-1000 ease-out"
-                />
-              )}
-            </svg>
-
-            {/* Inner Content inside Red Sun */}
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 select-none">
-              {overallPct != null ? (
-                <>
-                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
-                    {toBn(overallPct.toFixed(1))}%
-                  </span>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
-                    <span>সার্বিক গড়</span>
-                    {overallGrade && (
-                      <>
-                        <span className="opacity-70">•</span>
-                        <span>গ্রেড {overallGrade.grade}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 drop-shadow-xs">
-                    জাতীয় মানদণ্ড সূচক
-                  </span>
-                </>
-              ) : (
-                <span className="text-3xl text-white/60 font-bold">—</span>
-              )}
-            </div>
-          </div>
-
-          {/* Stats Row — 5-stat Unified HUD (Styled for BD Flag Theme) */}
-          <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
-            <div className="rounded-xl border border-white/15 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
-                {toBn(totalStudents)}
-              </div>
-              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
-                মোট শিক্ষার্থী
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-200 tabular-nums">
-                {toBn(activeClasses.length)}
-              </div>
-              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
-                সক্রিয় শ্রেণি
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/35 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
-                {toBn(assessed.achieved)}
-              </div>
-              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
-                অর্জিত (৮০%+)
-              </div>
-            </div>
-            <div className="rounded-xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-500/30 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-200 tabular-nums">
-                {toBn(assessed.atRisk)}
-              </div>
-              <div className="text-xs font-medium text-rose-100 mt-1 leading-snug">
-                ঝুঁকিপূর্ণ (&lt;৫০%)
-              </div>
-            </div>
-            <div className="rounded-xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-200 tabular-nums">
-                {toBn(assessed.pending)}
-              </div>
-              <div className="text-xs font-medium text-amber-100 mt-1 leading-snug">
-                মূল্যায়ন বাকি
-              </div>
             </div>
           </div>
         </div>

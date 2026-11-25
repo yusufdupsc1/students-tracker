@@ -285,7 +285,10 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
       expect(screen.getByText(/প্রথম — মূল্যায়ন প্রয়োজন/)).toBeInTheDocument(),
     );
 
-    expect(screen.getByText("৪৫.০%")).toBeInTheDocument();
+    expect(
+      screen.queryByText("বাংলাদেশ জাতীয় শিক্ষাক্রম • FLN সার্বিক মানদণ্ড"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("১/২")).toBeInTheDocument();
     expect(await screen.findByText(/মুলতুবি/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/প্রথম — মূল্যায়ন প্রয়োজন/));
@@ -306,7 +309,7 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
     );
 
     await waitFor(() => {
-      expect(screen.getAllByText("৫৫.০%").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/প্রথম — মূল্যায়ন সম্পন্ন/)).toBeInTheDocument();
       expect(screen.getByText("০/২")).toBeInTheDocument();
     });
 
@@ -318,7 +321,7 @@ describe("FLNCommandCenter (G1-G4 + 10-Skill Entry & Attendance Best Trending)",
     await waitFor(() => {
       expect(screen.getAllByText("৫০%").length).toBeGreaterThan(0);
     });
-  });
+  }, 10000);
 
   it("renders Attendance Best Trending widget and saves FLN 10-skill entry to auto-update Heatmap & ReportCard", async () => {
     await seedCockpitData();

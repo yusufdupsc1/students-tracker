@@ -309,6 +309,9 @@ describe("DataEntryConsole page", () => {
     );
     const absentBtn = screen.getByRole("button", { name: /অনুপস্থিত = ফাঁকা/ });
     expect(absentBtn).toBeInTheDocument();
+    expect(
+      screen.queryByText(/এন্টার\/↓: নিচের সারি/),
+    ).not.toBeInTheDocument();
     fireEvent.click(absentBtn);
     await waitFor(() => {
       expect(

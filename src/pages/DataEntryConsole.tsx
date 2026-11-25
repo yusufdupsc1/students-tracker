@@ -29,7 +29,6 @@ import {
   ClockIcon,
   CheckCircleIcon,
   AlertCircleIcon,
-  KeyboardIcon,
   RosterIcon,
   CopyIcon,
   UndoIcon,
@@ -517,47 +516,68 @@ export default function DataEntryConsole({
       )}
 
       {/* Controls */}
-      <div className="glass-card p-3 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            শ্রেণি:
-          </span>
-          <select
-            value={String(classId ?? "")}
-            onChange={(e) => {
-              setClassId(e.target.value ? Number(e.target.value) : null);
-              setTerm("term1");
-            }}
-            className="glass-input px-3 py-2 rounded-xl text-sm font-medium border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-            disabled={classes.length === 0}
-          >
-            <option value="">শ্রেণি বেছে নিন</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            পরীক্ষা:
-          </span>
-          {TERMS.map((t) => (
-            <button
-              key={t.k}
-              onClick={() => setTerm(t.k)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                term === t.k
-                  ? "bg-bd-green-800 text-white shadow-sm"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
-              }`}
+      <div className="p-3 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs no-print flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <label
+              htmlFor="data-entry-class-select"
+              className="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0"
             >
-              {t.label}
-            </button>
-          ))}
+              শ্রেণি:
+            </label>
+            <select
+              id="data-entry-class-select"
+              value={String(classId ?? "")}
+              onChange={(e) => {
+                setClassId(e.target.value ? Number(e.target.value) : null);
+                setTerm("term1");
+              }}
+              className="flex-1 lg:flex-initial lg:min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
+              disabled={classes.length === 0}
+            >
+              <option value="">শ্রেণি বেছে নিন</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+              পরীক্ষা:
+            </span>
+            <div
+              role="group"
+              aria-label="পরীক্ষার প্রান্তিক নির্বাচন"
+              className="grid grid-cols-3 lg:inline-flex gap-1 p-1 rounded-lg bg-gray-100 dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 w-full lg:w-auto"
+            >
+              {TERMS.map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  aria-pressed={term === t.k}
+                  onClick={() => setTerm(t.k)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap text-center ${
+                    term === t.k
+                      ? "bg-bd-green-800 text-white shadow-xs"
+                      : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           {term !== "term1" && (
             <button
+              type="button"
               onClick={() => void copyFromPreviousTerm()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs whitespace-nowrap"
               title="পূর্ববর্তী প্রান্তিক থেকে নম্বর কপি করুন"
             >
               <CopyIcon size={13} />
@@ -565,19 +585,21 @@ export default function DataEntryConsole({
             </button>
           )}
           <button
+            type="button"
             onClick={() => void fillAbsentAsBlank()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs whitespace-nowrap"
             title="অনুপস্থিত শিক্ষার্থীদের জন্য ফাঁকা চিহ্নিত করুন"
           >
             <span>অনুপস্থিত = ফাঁকা</span>
           </button>
           <button
+            type="button"
             onClick={() => setShowIncompleteOnly((prev) => !prev)}
             aria-label="শুধু অসম্পূর্ণ (অসম্পূর্ণ শিক্ষার্থী)"
             title="অসম্পূর্ণ শিক্ষার্থী"
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
               showIncompleteOnly
-                ? "bg-rose-800 text-white shadow-sm"
+                ? "bg-rose-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
             }`}
           >
@@ -586,6 +608,7 @@ export default function DataEntryConsole({
           </button>
           {lastSnapshotId && (
             <button
+              type="button"
               onClick={async () => {
                 await restoreSnapshot(lastSnapshotId);
                 setCellEdits({});
@@ -593,19 +616,12 @@ export default function DataEntryConsole({
                 setLastSnapshotId(null);
                 show("পরিবর্তন ফিরে আনা হয়েছে", "success");
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all whitespace-nowrap"
             >
               <UndoIcon size={13} />
               <span>পূর্বাবস্থায় আনুন</span>
             </button>
           )}
-        </div>
-        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
-          <KeyboardIcon size={13} />
-          <span>
-            এন্টার/↓: নিচের সারি একই কলামে • ↑: উপরের সারি • বাংলা ০-৯ সংখ্যা
-            গ্রহণযোগ্য
-          </span>
         </div>
       </div>
 

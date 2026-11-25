@@ -1364,56 +1364,61 @@ export default function ReportCard() {
 
   return (
     <div>
-      <div className="no-print space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
+      <div className="no-print space-y-3.5 mb-4 sm:mb-5 print:mb-0">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
             ফলাফল কার্ড (২-পৃষ্ঠা A4)
           </h1>
-          <div className="inline-flex flex-wrap rounded-xl bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold">
+          <div className="flex flex-wrap items-stretch gap-1 rounded-lg bg-gray-100 dark:bg-slate-800 p-1 border border-gray-200 dark:border-slate-700 text-xs font-semibold w-full xl:w-auto">
             <button
+              type="button"
               onClick={() => setTerm("term1")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term1" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
+              className={`flex-1 xl:flex-initial min-w-fit px-2.5 sm:px-3 py-1.5 rounded-md transition-all text-center whitespace-nowrap ${term === "term1" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ১ম প্রান্তিক
             </button>
             <button
+              type="button"
               onClick={() => setTerm("term2")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term2" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
+              className={`flex-1 xl:flex-initial min-w-fit px-2.5 sm:px-3 py-1.5 rounded-md transition-all text-center whitespace-nowrap ${term === "term2" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ২য় প্রান্তিক
             </button>
             <button
+              type="button"
               onClick={() => setTerm("term3")}
-              className={`px-3 py-1.5 rounded-lg transition-all ${term === "term3" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
+              className={`flex-1 xl:flex-initial min-w-fit px-2.5 sm:px-3 py-1.5 rounded-md transition-all text-center whitespace-nowrap ${term === "term3" ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               ৩য় প্রান্তিক
             </button>
             <button
+              type="button"
               onClick={() => setTerm("annual")}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all ${term === "annual" ? "bg-bd-green-800 text-white shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
+              className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-md transition-all whitespace-nowrap ${term === "annual" ? "bg-bd-green-800 text-white shadow-sm font-bold" : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium"}`}
             >
               <StarIcon
                 size={12}
                 className={
-                  term === "annual" ? "text-amber-300" : "text-amber-600"
+                  term === "annual" ? "text-amber-300 shrink-0" : "text-amber-600 shrink-0"
                 }
               />
               <span>বার্ষিক সারাংশ</span>
             </button>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-stretch gap-1.5">
           {(allClasses.length ? allClasses : []).map((cls) => (
             <button
               key={cls.id}
+              type="button"
               onClick={() => setClassId(cls.id)}
-              className={`px-3.5 py-2 rounded-xl text-sm font-medium border transition-all duration-200 ${classId === cls.id ? "tab-active" : "tab-inactive"}`}
+              className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-200 whitespace-nowrap ${classId === cls.id ? "tab-active" : "tab-inactive"}`}
             >
               {cls.name}
             </button>
           ))}
         </div>
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 pt-1">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
           {!batch && (
             <select
               className="w-full xl:w-auto xl:min-w-[240px] xl:max-w-xs rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 min-h-[38px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
@@ -1450,12 +1455,12 @@ export default function ReportCard() {
               />
               <span>ব্যাচ প্রিন্ট (পুরো ক্লাস)</span>
             </label>
-            <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto min-w-0">
-              <div className="grid grid-cols-2 lg:inline-flex flex-1 lg:flex-initial min-w-0 gap-1 p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <div className="flex flex-nowrap items-stretch gap-2 w-full lg:w-auto min-w-0">
+              <div className="flex flex-1 lg:flex-initial min-w-0 gap-1 p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
                 <button
                   type="button"
                   onClick={() => setBatch(false)}
-                  className={`px-2 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center truncate ${
+                  className={`flex-1 lg:flex-initial inline-flex items-center justify-center px-2.5 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center ${
                     !batch
                       ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
@@ -1466,13 +1471,17 @@ export default function ReportCard() {
                 <button
                   type="button"
                   onClick={() => setBatch(true)}
-                  className={`px-2 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center truncate ${
+                  aria-label="পুরো শ্রেণি প্রিন্ট"
+                  className={`flex-1 lg:flex-initial inline-flex items-center justify-center px-2.5 sm:px-3 py-1.5 min-h-[30px] text-micro sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center ${
                     batch
                       ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                   }`}
                 >
-                  পুরো শ্রেণি প্রিন্ট
+                  <span>
+                    পুরো শ্রেণি
+                    <span className="hidden md:inline"> প্রিন্ট</span>
+                  </span>
                 </button>
               </div>
               <button

@@ -276,19 +276,21 @@ export default function StudentSearch() {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs font-medium text-gray-500 dark:text-slate-400">ফিল্টার:</span>
+        <div className="flex flex-wrap gap-1.5 items-center">
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 mr-0.5">ফিল্টার:</span>
           <button
+            type="button"
             onClick={() => setFilterClass("all")}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filterClass === "all" ? "bg-bd-green-800 text-white border-bd-green-800" : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"}`}
+            className={`flex-1 xl:flex-initial min-w-fit text-center px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${filterClass === "all" ? "bg-bd-green-800 text-white border-bd-green-800" : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"}`}
           >
             সব ক্লাস
           </button>
           {(classes ?? []).map((c) => (
             <button
               key={c.id}
+              type="button"
               onClick={() => setFilterClass(c.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${filterClass === c.id ? "bg-bd-green-800 text-white border-bd-green-800" : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"}`}
+              className={`flex-1 xl:flex-initial min-w-fit text-center px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${filterClass === c.id ? "bg-bd-green-800 text-white border-bd-green-800" : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"}`}
             >
               {c.name}
             </button>

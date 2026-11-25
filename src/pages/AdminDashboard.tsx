@@ -143,19 +143,20 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug break-words">
             অ্যাডমিন ড্যাশবোর্ড
           </h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 leading-relaxed break-words">
             ব্যবহারকারী ব্যবস্থাপনা, অনুমতি নিয়ন্ত্রণ ও সিস্টিম নিরাপত্তা
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => signOut()}
-            className="px-4 py-2 rounded-xl bg-rose-800 text-white text-sm font-semibold hover:bg-rose-900 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 min-h-[38px] rounded-lg bg-rose-800 text-white text-xs sm:text-sm font-semibold hover:bg-rose-900 transition-colors whitespace-nowrap"
           >
             লগআউট
           </button>
@@ -164,75 +165,90 @@ export default function AdminDashboard() {
 
       {/* Admin Credentials Card */}
       <div className="glass-card border border-bd-green-200 dark:border-emerald-800/40 bg-bd-green-50/40 dark:bg-emerald-950/20 rounded-2xl p-4 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 className="font-heading font-bold text-bd-green-900 dark:text-emerald-400 text-sm sm:text-base">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h2 className="font-heading font-bold text-bd-green-900 dark:text-emerald-400 text-sm sm:text-base leading-snug break-words">
               ডিফল্ট অ্যাডমিন অ্যাকাউন্ট
             </h2>
-            <p className="text-xs text-bd-green-700 dark:text-emerald-300 mt-0.5">
+            <p className="text-xs text-bd-green-700 dark:text-emerald-300 mt-0.5 leading-relaxed break-words">
               সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ডাটাবেসে সেভ করা আছে, প্রথম লগইনের পর
               পাসওয়ার্ড পরিবর্তন করুন
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800 min-w-0">
             <div className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
               ইমেইল
             </div>
-            <div className="text-sm font-mono font-bold text-gray-900 dark:text-slate-100">
+            <div className="text-sm font-mono font-bold text-gray-900 dark:text-slate-100 break-all mt-0.5">
               {adminEmail}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-100 dark:border-slate-800 min-w-0">
             <div className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
               পাসওয়ার্ড স্ট্যাটাস
             </div>
-            <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
+            <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 break-words mt-0.5">
               ডাটাবেসে সেভ করা আছে (হ্যাশ করা)
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500 dark:text-slate-400 mt-3">
+        <p className="text-xs text-gray-500 dark:text-slate-400 mt-3 leading-relaxed">
           অ্যাডমিন অ্যাকাউন্টটি ডাটাবেসে সেভ করা আছে। প্রথম লগইনের পর পাসওয়ার্ড
           পরিবর্তন করতে পারেন।
         </p>
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         {[
-          userStats.total,
-          userStats.admins,
-          userStats.teachers,
-          userStats.viewers,
-        ].map((value, i) => {
-          const labels = ["মোট ব্যবহারকারী", "অ্যাডমিন", "শিক্ষক", "দর্শক"];
-          const colors = [
-            "bg-gray-50 dark:bg-slate-800/60 text-gray-900 dark:text-slate-100",
-            "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400",
-            "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400",
-            "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400",
-          ];
-          return (
-            <div
-              key={i}
-              className={`glass-card p-4 rounded-2xl border border-gray-100 dark:border-slate-800 ${colors[i]}`}
-            >
-              <div className="text-2xl font-heading font-bold">{value}</div>
-              <div className="text-xs text-gray-600 dark:text-slate-400 mt-1">{labels[i]}</div>
+          {
+            label: "মোট ব্যবহারকারী",
+            value: userStats.total,
+            cardClass:
+              "bg-slate-50/90 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/80 text-slate-900 dark:text-slate-100",
+          },
+          {
+            label: "অ্যাডমিন",
+            value: userStats.admins,
+            cardClass:
+              "bg-rose-50/80 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/50 text-rose-700 dark:text-rose-400",
+          },
+          {
+            label: "শিক্ষক",
+            value: userStats.teachers,
+            cardClass:
+              "bg-amber-50/80 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-800/50 text-amber-700 dark:text-amber-400",
+          },
+          {
+            label: "দর্শক",
+            value: userStats.viewers,
+            cardClass:
+              "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400",
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className={`p-3.5 sm:p-4 rounded-xl border shadow-xs flex flex-col justify-between gap-1.5 min-w-0 ${stat.cardClass}`}
+          >
+            <div className="text-2xl sm:text-3xl font-heading font-extrabold tabular-nums leading-tight">
+              {stat.value}
             </div>
-          );
-        })}
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-snug break-words">
+              {stat.label}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* User Management */}
       <div className="glass-card rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-800/50 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
           <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm sm:text-base">
             ব্যবহারকারী ব্যবস্থাপনা
           </h2>
-          <p className="text-xs text-gray-500 dark:text-slate-400">
+          <p className="text-xs text-gray-500 dark:text-slate-400 leading-relaxed">
             সমস্ত নিবন্ধিত ব্যবহারকারী যারা অ্যাক্সেস করতে পারেন
           </p>
         </div>
@@ -289,7 +305,7 @@ export default function AdminDashboard() {
                       {editingUser === u.id ? (
                         <form
                           onSubmit={handleSaveRole}
-                          className="flex items-center gap-2"
+                          className="flex flex-wrap items-center justify-center gap-2"
                         >
                           <select
                             value={newRole}
@@ -365,7 +381,7 @@ export default function AdminDashboard() {
                       {deletingUser === u.id && (
                         <form
                           onSubmit={handleDeleteUser}
-                          className="mt-2 flex items-center gap-2"
+                          className="mt-2 flex flex-wrap items-center justify-center gap-2"
                         >
                           <span className="text-xs text-rose-700 dark:text-rose-400 font-medium">
                             নিশ্চিত হন?
@@ -409,7 +425,7 @@ export default function AdminDashboard() {
         <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm mb-3">
           সিস্টিম তথ্য
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 text-xs">
           <div>
             <div className="text-gray-500 dark:text-slate-400 font-medium">স্কুল</div>
             <div className="text-gray-900 dark:text-slate-100 font-medium">

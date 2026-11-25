@@ -106,12 +106,13 @@ export default function QrIds() {
           ৩×৩ গ্রিড (প্রতিটি A4 পৃষ্ঠায় ৯টি কার্ড) কাট-লাইনের সাথে প্রিন্টের জন্য প্রস্তুত
         </p>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-stretch gap-1.5">
           {allClasses.map((cls) => (
             <button
               key={cls.id}
+              type="button"
               onClick={() => setClassId(cls.id)}
-              className={`px-4 py-2.5 rounded-xl text-sm font-medium border transition-all duration-200 ${
+              className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-200 whitespace-nowrap ${
                 classId === cls.id ? "tab-active" : "tab-inactive"
               }`}
             >

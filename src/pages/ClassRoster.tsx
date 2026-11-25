@@ -840,10 +840,11 @@ export default function ClassRoster() {
       </div>
 
       {/* Class tabs */}
-      <div className="flex flex-wrap gap-2 mb-3">
+      <div className="flex flex-wrap items-stretch gap-1.5 mb-3">
         {(allClasses.length ? allClasses : []).map((cls) => (
           <button
             key={cls.id}
+            type="button"
             onClick={() => {
               setClassId(cls.id);
               setModal(null);
@@ -852,7 +853,7 @@ export default function ClassRoster() {
               setCellEdits({});
               setRowSaveStatus({});
             }}
-            className={`px-3 py-2 rounded-lg text-sm border transition-all ${
+            className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm border transition-all whitespace-nowrap ${
               classId === cls.id ? "tab-active" : "tab-inactive"
             }`}
           >
@@ -862,17 +863,18 @@ export default function ClassRoster() {
       </div>
 
       {/* Term Switcher Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 mb-4 bg-gray-100/80 dark:bg-slate-800/80 p-1 rounded-xl border border-gray-200/80 dark:border-slate-700/80 w-fit">
+      <div className="flex flex-wrap items-stretch gap-1 mb-4 bg-gray-100/80 dark:bg-slate-800/80 p-1 rounded-lg border border-gray-200/80 dark:border-slate-700/80 w-full xl:w-fit">
         {TERM_TABS.map((t) => (
           <button
             key={t.k}
+            type="button"
             onClick={() => {
               setTerm(t.k);
               setEditMode(false);
               setCellEdits({});
               setRowSaveStatus({});
             }}
-            className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
               term === t.k
                 ? "bg-bd-green-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/50"

@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  render,
+  screen,
+  waitFor,
+  cleanup,
+  fireEvent,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ClassRoster from "./ClassRoster";
 import { db } from "../db/schema";
@@ -14,7 +20,10 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     await db.classes.clear();
     await db.gradingScale.clear();
     await db.students.clear();
+    await db.mtrRecords.clear();
+    await db.flnPhases.clear();
     await db.attendance.clear();
+    await db.snapshots.clear();
     await db.classes.bulkPut(DEFAULT_CLASSES);
     await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE);
   });
@@ -76,5 +85,92 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     );
     expect(css).not.toMatch(/^\.w-full\s*\{/m);
     expect(css).not.toMatch(/^\.flex-1\s*\{/m);
+  });
+
+  it("delete-then-reuse-roll cascades deletion to mtrRecords, flnPhases, and attendance so a new student inherits nothing", async () => {
+    await db.students.put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "পুরোনো শিক্ষার্থী",
+      marks: { বাংলা: 40 },
+    });
+    await db.mtrRecords.put({
+      id: "1_1",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      banglaReading: "yes",
+      mathFourRules: "yes",
+      englishReading: "yes",
+    });
+    await db.flnPhases.put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: { bn_1: 9 },
+    });
+    await db.attendance.put({
+      id: "1_1_2026-03-10",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      date: "2026-03-10",
+      status: "present",
+      updatedAt: "2026-03-10T08:00:00.000Z",
+    });
+
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <ClassRoster />
+          </ToastProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    const deleteButtons = await screen.findAllByRole("button", { name: "মুছুন" });
+    fireEvent.click(deleteButtons[0]);
+
+    await waitFor(async () => {
+      expect(await db.students.get("1_1")).toBeUndefined();
+    });
+
+    // All dependent records must be deleted in cascade
+    expect(await db.mtrRecords.where("studentId").equals("1_1").count()).toBe(
+      0,
+    );
+    expect(await db.flnPhases.where("studentId").equals("1_1").count()).toBe(0);
+    expect(await db.attendance.where("studentId").equals("1_1").count()).toBe(
+      0,
+    );
+
+    // Reusing Roll 1 in Class 1 must not inherit prior records
+    await db.students.put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "নতুন শিক্ষার্থী",
+      marks: {},
+    });
+    expect(await db.flnPhases.where("studentId").equals("1_1").count()).toBe(0);
+    expect(await db.attendance.where("studentId").equals("1_1").count()).toBe(
+      0,
+    );
+    expect(await db.mtrRecords.where("studentId").equals("1_1").count()).toBe(
+      0,
+    );
+
+    confirmSpy.mockRestore();
   });
 });

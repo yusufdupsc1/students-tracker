@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(12);
+    expect(db.verno).toBe(13);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -283,6 +283,14 @@ describe("AppDB & openDatabaseSafely", () => {
       flnPhases: "id, schoolId, classId, studentId, phase, subject",
     });
     await v6.open();
+    await v6.table("students").put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "V6 Student",
+      marks: {},
+    });
     await v6.table("flnPhases").put({
       id: "1_1_baseline_bangla",
       schoolId: "school",
@@ -326,6 +334,14 @@ describe("AppDB & openDatabaseSafely", () => {
       localProfiles: "++id, &email, schoolId",
     });
     await v7.open();
+    await v7.table("students").put({
+      id: "1_2",
+      schoolId: "school",
+      classId: 1,
+      roll: 2,
+      name: "V7 Student",
+      marks: {},
+    });
     await v7.table("flnPhases").put({
       id: "1_2_midline_math",
       schoolId: "school",
@@ -354,5 +370,116 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(typeof profiles[0].id).toBe("string");
     up7.close();
     await Dexie.delete(v7Name);
+  });
+
+  it("cleans up orphaned mtrRecords, flnPhases, and attendance rows during v12 -> v13 upgrade while preserving valid rows", async () => {
+    const v12Name = `upgrade-appdb-v12-${Date.now()}`;
+    const v12 = new Dexie(v12Name);
+    v12.version(12).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+      localProfiles: "id, &email, schoolId",
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+      meta: "key",
+    });
+    await v12.open();
+    await v12.table("students").put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "Live Student",
+      marks: {},
+    });
+    await v12.table("mtrRecords").bulkPut([
+      {
+        id: "1_1",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        roll: 1,
+        banglaReading: "yes",
+        mathFourRules: "yes",
+        englishReading: "yes",
+      },
+      {
+        id: "1_99",
+        schoolId: "school",
+        studentId: "1_99",
+        classId: 1,
+        roll: 99,
+        banglaReading: "no",
+        mathFourRules: "no",
+        englishReading: "no",
+      },
+    ]);
+    await v12.table("flnPhases").bulkPut([
+      {
+        id: "1_1_baseline_bangla",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        roll: 1,
+        phase: "baseline",
+        subject: "bangla",
+        scores: { bn_1: 10 },
+      },
+      {
+        id: "1_99_baseline_bangla",
+        schoolId: "school",
+        studentId: "1_99",
+        classId: 1,
+        roll: 99,
+        phase: "baseline",
+        subject: "bangla",
+        scores: { bn_1: 5 },
+      },
+    ]);
+    await v12.table("attendance").bulkPut([
+      {
+        id: "1_1_2026-03-10",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        date: "2026-03-10",
+        status: "present",
+        updatedAt: "2026-03-10T08:00:00.000Z",
+      },
+      {
+        id: "1_99_2026-03-10",
+        schoolId: "school",
+        studentId: "1_99",
+        classId: 1,
+        date: "2026-03-10",
+        status: "absent",
+        updatedAt: "2026-03-10T08:00:00.000Z",
+      },
+    ]);
+    v12.close();
+
+    const upgraded = new AppDB(v12Name);
+    await upgraded.open();
+
+    // Valid records preserved
+    expect(await upgraded.mtrRecords.get("1_1")).toBeDefined();
+    expect(await upgraded.flnPhases.get("1_1_baseline_bangla")).toBeDefined();
+    expect(await upgraded.attendance.get("1_1_2026-03-10")).toBeDefined();
+
+    // Orphaned records deleted
+    expect(await upgraded.mtrRecords.get("1_99")).toBeUndefined();
+    expect(
+      await upgraded.flnPhases.get("1_99_baseline_bangla"),
+    ).toBeUndefined();
+    expect(await upgraded.attendance.get("1_99_2026-03-10")).toBeUndefined();
+
+    upgraded.close();
+    await Dexie.delete(v12Name);
   });
 });

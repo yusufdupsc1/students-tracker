@@ -495,10 +495,16 @@ export default function ClassRoster() {
     const snap = await db.snapshots.orderBy("createdAt").last();
     const snapId = snap?.id;
     if (snapId) setLastSnapshotId(snapId);
-    await db.transaction("rw", db.students, db.mtrRecords, async () => {
-      await db.students.delete(s.id);
-      await db.mtrRecords.where("studentId").equals(s.id).delete();
-    });
+    await db.transaction(
+      "rw",
+      [db.students, db.mtrRecords, db.flnPhases, db.attendance],
+      async () => {
+        await db.students.delete(s.id);
+        await db.mtrRecords.where("studentId").equals(s.id).delete();
+        await db.flnPhases.where("studentId").equals(s.id).delete();
+        await db.attendance.where("studentId").equals(s.id).delete();
+      },
+    );
     if (snapId) {
       showUndo("শিক্ষার্থী মুছে ফেলা হয়েছে", async () => {
         await restoreSnapshot(snapId);

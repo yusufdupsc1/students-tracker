@@ -284,6 +284,51 @@ export class AppDB extends Dexie {
       _mig_localProfiles: null,
     });
 
+    // v13: Clean up orphaned mtrRecords, flnPhases, and attendance rows whose student no longer exists.
+    this.version(13)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        const studentIds = new Set(
+          (await tx
+            .table<Student, string>("students")
+            .toCollection()
+            .primaryKeys()) as string[],
+        );
+
+        const cleanOrphans = async (tableName: string) => {
+          if (!tx.idbtrans.db.objectStoreNames.contains(tableName)) return;
+          const tbl = tx.table<{ id: string; studentId?: string }, string>(
+            tableName,
+          );
+          const rows = await tbl.toArray();
+          const orphanIds = rows
+            .filter((r) => !r.studentId || !studentIds.has(r.studentId))
+            .map((r) => r.id);
+          if (orphanIds.length > 0) {
+            await tbl.bulkDelete(orphanIds);
+          }
+        };
+
+        await Promise.all([
+          cleanOrphans("mtrRecords"),
+          cleanOrphans("flnPhases"),
+          cleanOrphans("attendance"),
+        ]);
+      });
+
     // Safe multi-tab upgrade coordination: cleanly close this connection when
     // another tab requests a version upgrade (or deletion) so upgrades never deadlock.
     this.on("versionchange", (event) => {

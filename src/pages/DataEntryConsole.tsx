@@ -1,9 +1,17 @@
-import { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../components/Toast";
+import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import {
   calculateResult,
@@ -51,7 +59,8 @@ const TERMS: { k: TermKey; label: string }[] = [
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-200 border-bd-green-300 dark:border-emerald-800",
   Fail: "bg-bd-red-100 dark:bg-rose-950/60 text-bd-red-800 dark:text-rose-200 border-bd-red-300 dark:border-rose-800",
-  Incomplete: "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-800",
+  Incomplete:
+    "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-800",
 };
 const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "উত্তীর্ণ",
@@ -61,6 +70,7 @@ const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
 
 interface CellEdit {
   value: string;
+  isDirty: boolean;
   validation: MarkValidation;
 }
 
@@ -86,6 +96,18 @@ export default function DataEntryConsole({
   const [rowSaveStatus, setRowSaveStatus] = useState<
     Record<string, RowSaveStatus>
   >({});
+  const [globalSaveState, setGlobalSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [globalSaveError, setGlobalSaveError] = useState<string | null>(null);
+  const cellEditsRef = useRef(cellEdits);
+  useLayoutEffect(() => {
+    cellEditsRef.current = cellEdits;
+  }, [cellEdits]);
+  const lastScopeRef = useRef<string | null>(null);
+  const globalSavedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   const classes = useLiveQuery(
     () =>
@@ -116,8 +138,19 @@ export default function DataEntryConsole({
   }, [classes, classId]);
 
   useEffect(() => {
-    setCellEdits({});
-    setRowSaveStatus({});
+    if (classId == null) {
+      lastScopeRef.current = null;
+      return;
+    }
+    const scopeKey = `${classId}:${term}`;
+    if (lastScopeRef.current !== null && lastScopeRef.current !== scopeKey) {
+      cellEditsRef.current = {};
+      setCellEdits({});
+      setRowSaveStatus({});
+      setGlobalSaveState("idle");
+      setGlobalSaveError(null);
+    }
+    lastScopeRef.current = scopeKey;
   }, [classId, term]);
 
   const classConfig = useMemo<ClassConfig | undefined>(
@@ -132,6 +165,19 @@ export default function DataEntryConsole({
       .filter((s) => s.classId === classId)
       .sort((a, b) => (a.roll || 0) - (b.roll || 0));
   }, [students, classId]);
+
+  const scopeRef = useRef({
+    classId,
+    term,
+    classConfig,
+    clsStudents,
+  });
+  scopeRef.current = {
+    classId,
+    term,
+    classConfig,
+    clsStudents,
+  };
 
   const active: SubjectSlot[] = useMemo(
     () => (classConfig ? getActiveSubjects(classConfig) : []),
@@ -162,7 +208,6 @@ export default function DataEntryConsole({
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
 
   function validateMark(rawValue: string, fullMarks: number): MarkValidation {
@@ -174,26 +219,22 @@ export default function DataEntryConsole({
   const activeClassIdRef = useRef(classId);
   activeClassIdRef.current = classId;
 
-  const saveRowEdits = useCallback(
-    async (studentId: string) => {
-      const student = clsStudents.find((s) => s.id === studentId);
-      if (!student || !classConfig) return;
+  const saveRowForSnapshot = useCallback(
+    async (
+      studentId: string,
+      snapshotTerm: TermKey,
+      snapshotClassId: number | null,
+      snapshotConfig: ClassConfig,
+      rawMarks: Record<string, string>,
+    ) => {
+      const sameScope = () =>
+        isMounted.current &&
+        activeTermRef.current === snapshotTerm &&
+        activeClassIdRef.current === snapshotClassId;
 
-      const rowEdits = cellEdits[studentId];
-      if (!rowEdits || Object.keys(rowEdits).length === 0) return;
-
-      const rawMarks: Record<string, string> = {};
-      for (const [subName, edit] of Object.entries(rowEdits)) {
-        if (!edit.validation.isError) {
-          rawMarks[subName] = edit.value;
-        }
-      }
-      if (Object.keys(rawMarks).length === 0) return;
-
-      const snapshotTerm = term;
-      const snapshotClassId = classId;
-
-      if (isMounted.current) {
+      if (sameScope()) {
+        setGlobalSaveState("saving");
+        setGlobalSaveError(null);
         setRowSaveStatus((prev) => ({
           ...prev,
           [studentId]: { state: "saving" },
@@ -202,25 +243,23 @@ export default function DataEntryConsole({
 
       try {
         await saveStudentTermMarks({
-          studentId: student.id,
-          classConfig,
+          studentId,
+          classConfig: snapshotConfig,
           term: snapshotTerm,
           rawMarks,
           requireAtLeastOne: false,
         });
-        if (
-          !isMounted.current ||
-          activeTermRef.current !== snapshotTerm ||
-          activeClassIdRef.current !== snapshotClassId
-        ) {
-          return;
-        }
+        if (!sameScope()) return;
+
         setCellEdits((prev) => {
           const row = prev[studentId];
           if (!row) return prev;
           const remaining: Record<string, CellEdit> = {};
           for (const [k, v] of Object.entries(row)) {
-            if (v.validation.isError || (k in rawMarks && v.value !== rawMarks[k])) {
+            if (
+              v.validation.isError ||
+              (k in rawMarks && v.value !== rawMarks[k])
+            ) {
               remaining[k] = v;
             }
           }
@@ -236,61 +275,110 @@ export default function DataEntryConsole({
           ...prev,
           [studentId]: { state: "saved", lastSavedAt: new Date() },
         }));
-      } catch (err) {
-        if (
-          !isMounted.current ||
-          activeTermRef.current !== snapshotTerm ||
-          activeClassIdRef.current !== snapshotClassId
-        ) {
-          return;
+        setGlobalSaveState("saved");
+        if (globalSavedTimerRef.current !== undefined) {
+          clearTimeout(globalSavedTimerRef.current);
         }
+        globalSavedTimerRef.current = setTimeout(() => {
+          if (isMounted.current) setGlobalSaveState("idle");
+        }, 1800);
+      } catch (err) {
+        if (!sameScope()) return;
+        const msg = err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি";
+        setGlobalSaveState("error");
+        setGlobalSaveError(msg);
         setRowSaveStatus((prev) => ({
           ...prev,
           [studentId]: {
             state: "error",
-            errorMessage: (err as Error).message,
+            errorMessage: msg,
             lastSavedAt: new Date(),
           },
         }));
       }
     },
-    [cellEdits, clsStudents, classConfig, term, classId],
+    [],
   );
 
   const saveDirtyRows = useCallback(async () => {
-    for (const s of clsStudents) {
-      const rowEdits = cellEdits[s.id];
-      if (!rowEdits || Object.keys(rowEdits).length === 0) continue;
-      await saveRowEdits(s.id);
-    }
-  }, [cellEdits, clsStudents, saveRowEdits]);
+    const {
+      classId: snapshotClassId,
+      term: snapshotTerm,
+      classConfig: snapshotConfig,
+      clsStudents: snapshotStudents,
+    } = scopeRef.current;
+    if (!snapshotConfig) return;
 
-  useEffect(() => {
-    if (!isMounted.current) return;
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    const hasEdits = Object.values(cellEdits).some(
-      (row) => Object.keys(row).length > 0,
-    );
-    if (!hasEdits) return;
-    autosaveTimer.current = setTimeout(() => {
-      void saveDirtyRows();
-    }, DEBOUNCE_MS);
-    return () => {
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    };
-  }, [cellEdits, saveDirtyRows]);
+    const currentEdits = cellEditsRef.current;
+    const jobs: Array<Promise<void>> = [];
+    for (const s of snapshotStudents) {
+      const rowEdits = currentEdits[s.id];
+      if (!rowEdits) continue;
+      const rawMarks: Record<string, string> = {};
+      for (const [subName, edit] of Object.entries(rowEdits)) {
+        if (edit.isDirty && !edit.validation.isError) {
+          rawMarks[subName] = edit.value;
+        }
+      }
+      if (Object.keys(rawMarks).length === 0) continue;
+      jobs.push(
+        saveRowForSnapshot(
+          s.id,
+          snapshotTerm,
+          snapshotClassId,
+          snapshotConfig,
+          rawMarks,
+        ),
+      );
+    }
+    await Promise.all(jobs);
+  }, [saveRowForSnapshot]);
+
+  const debouncedSave = useDebouncedCallback(() => {
+    void saveDirtyRows();
+  }, DEBOUNCE_MS);
+
+  const saveRowEdits = useCallback(
+    async (studentId: string) => {
+      const {
+        classId: snapshotClassId,
+        term: snapshotTerm,
+        classConfig: snapshotConfig,
+      } = scopeRef.current;
+      if (!snapshotConfig) return;
+      const rowEdits = cellEditsRef.current[studentId];
+      if (!rowEdits) return;
+      const rawMarks: Record<string, string> = {};
+      for (const [subName, edit] of Object.entries(rowEdits)) {
+        if (edit.isDirty && !edit.validation.isError) {
+          rawMarks[subName] = edit.value;
+        }
+      }
+      if (Object.keys(rawMarks).length === 0) return;
+      await saveRowForSnapshot(
+        studentId,
+        snapshotTerm,
+        snapshotClassId,
+        snapshotConfig,
+        rawMarks,
+      );
+    },
+    [saveRowForSnapshot],
+  );
 
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+      if (globalSavedTimerRef.current !== undefined) {
+        clearTimeout(globalSavedTimerRef.current);
+      }
     };
   }, []);
 
   const anyDirty = useMemo(() => {
     return Object.values(cellEdits).some((row) =>
-      Object.values(row).some((cell) => cell.value !== ""),
+      Object.values(row).some((cell) => cell.isDirty),
     );
   }, [cellEdits]);
 
@@ -301,6 +389,7 @@ export default function DataEntryConsole({
 
   async function copyFromPreviousTerm() {
     if (term === "term1" || !classConfig || !filteredStudents.length) return;
+    debouncedSave.flush();
     const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
     await captureSnapshot(`${prevTerm} থেকে ${term}-এ নম্বর কপি`);
     const snap = await db.snapshots.orderBy("createdAt").last();
@@ -352,6 +441,7 @@ export default function DataEntryConsole({
         `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
         async () => {
           await restoreSnapshot(snapId);
+          cellEditsRef.current = {};
           setCellEdits({});
           setRowSaveStatus({});
           show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -367,6 +457,7 @@ export default function DataEntryConsole({
 
   async function fillAbsentAsBlank() {
     if (!classConfig || !filteredStudents.length) return;
+    debouncedSave.flush();
     await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
     const snap = await db.snapshots.orderBy("createdAt").last();
     const snapId = snap?.id;
@@ -415,6 +506,7 @@ export default function DataEntryConsole({
     if (snapId) {
       showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
         await restoreSnapshot(snapId);
+        cellEditsRef.current = {};
         setCellEdits({});
         setRowSaveStatus({});
         show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -432,16 +524,30 @@ export default function DataEntryConsole({
   ) {
     const validation = validateMark(rawValue, fullMarks);
 
-    setCellEdits((prev) => {
-      const row = { ...(prev[studentId] ?? {}) };
-      row[subjectName] = { value: rawValue, validation };
-      return { ...prev, [studentId]: row };
-    });
+    const nextCell: CellEdit = { value: rawValue, isDirty: true, validation };
+    const nextRow = {
+      ...(cellEditsRef.current[studentId] ?? {}),
+      [subjectName]: nextCell,
+    };
+    cellEditsRef.current = {
+      ...cellEditsRef.current,
+      [studentId]: nextRow,
+    };
 
+    setCellEdits((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] ?? {}),
+        [subjectName]: nextCell,
+      },
+    }));
     setRowSaveStatus((prev) => ({
       ...prev,
       [studentId]: { state: "dirty" },
     }));
+    setGlobalSaveState("idle");
+    setGlobalSaveError(null);
+    debouncedSave();
   }
 
   function handleKeyDown(
@@ -508,7 +614,10 @@ export default function DataEntryConsole({
               to="/app/roster"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
             >
-              <RosterIcon size={16} className="text-gray-500 dark:text-slate-400" />
+              <RosterIcon
+                size={16}
+                className="text-gray-500 dark:text-slate-400"
+              />
               <span>ক্লাস রোস্টার</span>
             </Link>
           </div>
@@ -529,7 +638,18 @@ export default function DataEntryConsole({
               id="data-entry-class-select"
               value={String(classId ?? "")}
               onChange={(e) => {
-                setClassId(e.target.value ? Number(e.target.value) : null);
+                debouncedSave.flush();
+                const nextClassId = e.target.value
+                  ? Number(e.target.value)
+                  : null;
+                lastScopeRef.current =
+                  nextClassId != null ? `${nextClassId}:term1` : null;
+                cellEditsRef.current = {};
+                setCellEdits({});
+                setRowSaveStatus({});
+                setGlobalSaveState("idle");
+                setGlobalSaveError(null);
+                setClassId(nextClassId);
                 setTerm("term1");
               }}
               className="flex-1 lg:flex-initial lg:min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
@@ -558,7 +678,18 @@ export default function DataEntryConsole({
                   key={t.k}
                   type="button"
                   aria-pressed={term === t.k}
-                  onClick={() => setTerm(t.k)}
+                  onClick={() => {
+                    debouncedSave.flush();
+                    if (classId != null) {
+                      lastScopeRef.current = `${classId}:${t.k}`;
+                    }
+                    cellEditsRef.current = {};
+                    setCellEdits({});
+                    setRowSaveStatus({});
+                    setGlobalSaveState("idle");
+                    setGlobalSaveError(null);
+                    setTerm(t.k);
+                  }}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap text-center ${
                     term === t.k
                       ? "bg-bd-green-800 text-white shadow-xs"
@@ -573,6 +704,31 @@ export default function DataEntryConsole({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {globalSaveState === "saving" && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 whitespace-nowrap"
+            >
+              <ClockIcon size={12} /> সংরক্ষণ হচ্ছে…
+            </span>
+          )}
+          {globalSaveState === "saved" && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap"
+            >
+              <CheckCircleIcon size={12} /> সংরক্ষিত
+            </span>
+          )}
+          {globalSaveState === "error" && (
+            <span
+              role="alert"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap"
+            >
+              <AlertCircleIcon size={12} /> ত্রুটি
+              {globalSaveError ? `: ${globalSaveError}` : ""}
+            </span>
+          )}
           {term !== "term1" && (
             <button
               type="button"
@@ -611,6 +767,7 @@ export default function DataEntryConsole({
               type="button"
               onClick={async () => {
                 await restoreSnapshot(lastSnapshotId);
+                cellEditsRef.current = {};
                 setCellEdits({});
                 setRowSaveStatus({});
                 setLastSnapshotId(null);
@@ -743,7 +900,7 @@ export default function DataEntryConsole({
                             onKeyDown={(e) =>
                               handleKeyDown(e, rowIndex, colIndex)
                             }
-                            onBlur={() => saveRowEdits(s.id)}
+                            onBlur={() => debouncedSave.flush()}
                             onFocus={() => {
                               focusedCell.current = {
                                 rowIndex,

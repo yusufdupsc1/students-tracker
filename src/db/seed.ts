@@ -1,5 +1,4 @@
 import { db } from "./schema";
-import { hashPassword } from "../lib/localAuth";
 import { makeSubjectId } from "../lib/classes";
 import type {
   School,
@@ -119,7 +118,6 @@ export const DEFAULT_SCHOOL: School = {
 export async function seedDatabase(): Promise<boolean> {
   const seedFlag = await db.meta.get("initialSeedDone");
   if (seedFlag?.value === true) {
-    await ensureAdminUser();
     return false;
   }
 
@@ -138,18 +136,14 @@ export async function seedDatabase(): Promise<boolean> {
       value: true,
       updatedAt: new Date().toISOString(),
     });
-    await ensureAdminUser();
     return false;
   }
 
   const existingSchool = await db.school.get("school");
 
-  // Hash admin password outside the transaction (Web Crypto is async)
-  const adminPasswordHash = await hashPassword("19191919");
-
   await db.transaction(
     "rw",
-    [db.school, db.gradingScale, db.classes, db.users, db.meta],
+    [db.school, db.gradingScale, db.classes, db.meta],
     async () => {
       if (existingSchool) {
         await db.school.put(existingSchool);
@@ -159,24 +153,6 @@ export async function seedDatabase(): Promise<boolean> {
       await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE);
       await db.classes.bulkPut(DEFAULT_CLASSES);
 
-      // Create default admin user if none exists
-      const existingAdmin = await db.users
-        .where("email")
-        .equals("admin")
-        .first();
-      if (!existingAdmin) {
-        await db.users.put({
-          id: "admin-001",
-          email: "admin",
-          fullName: "সিস্টিম অ্যাডমিন",
-          passwordHash: adminPasswordHash,
-          role: "admin",
-          schoolId: "school",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-
       await db.meta.put({
         key: "initialSeedDone",
         value: true,
@@ -185,28 +161,4 @@ export async function seedDatabase(): Promise<boolean> {
     },
   );
   return true;
-}
-
-/**
- * Ensure the default admin user exists on every boot (for existing installations).
- */
-export async function ensureAdminUser(): Promise<void> {
-  try {
-    const existingAdmin = await db.users.where("email").equals("admin").first();
-    if (!existingAdmin) {
-      const adminPasswordHash = await hashPassword("19191919");
-      await db.users.put({
-        id: "admin-001",
-        email: "admin",
-        fullName: "সিস্টিম অ্যাডমিন",
-        passwordHash: adminPasswordHash,
-        role: "admin",
-        schoolId: "school",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
-  } catch {
-    // non-fatal: admin creation is best-effort
-  }
 }

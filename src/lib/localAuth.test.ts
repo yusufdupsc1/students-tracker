@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   hashPassword,
+  hashPasswordPbkdf2,
+  verifyPassword,
+  PBKDF2_HASH_VERSION,
+  PBKDF2_ITERATIONS,
   listLocalUsers,
   changePassword,
   loadProfileLocal,
@@ -11,38 +15,112 @@ import {
   signInLocal,
   signOutLocal,
   isSessionExpired,
+  isFirstRunSetup,
+  approveUserLocal,
+  rejectUserLocal,
   resetLoginAttemptsForTesting,
 } from "./localAuth";
 import { db } from "../db/schema";
 
 describe("localAuth hashPassword", () => {
-  it("hashes consistently with same salt", async () => {
-    const h1 = await hashPassword("secret123", "test@example.com");
-    const h2 = await hashPassword("secret123", "test@example.com");
-    expect(h1).toBe(h2);
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
-  it("different salts produce different hashes", async () => {
-    const h1 = await hashPassword("secret123", "a@example.com");
-    const h2 = await hashPassword("secret123", "b@example.com");
+
+  it("generates versioned PBKDF2 v2 hashes with unique per-user random salts", async () => {
+    const h1 = await hashPassword("secret123");
+    const h2 = await hashPassword("secret123");
+    expect(
+      h1.startsWith(`pbkdf2$${PBKDF2_HASH_VERSION}$${PBKDF2_ITERATIONS}$`),
+    ).toBe(true);
+    expect(h1.split("$")).toHaveLength(5);
     expect(h1).not.toBe(h2);
+
+    expect((await verifyPassword("secret123", "a@example.com", h1)).valid).toBe(
+      true,
+    );
+    expect((await verifyPassword("secret123", "a@example.com", h2)).valid).toBe(
+      true,
+    );
+    expect((await verifyPassword("wrong", "a@example.com", h1)).valid).toBe(
+      false,
+    );
   });
-  it("hashes without salt for backward compat", async () => {
-    const h = await hashPassword("secret123");
-    expect(h.length).toBeGreaterThan(10);
-  });
-  it("salt is case-insensitive", async () => {
-    const h1 = await hashPassword("secret123", "TEST@EXAMPLE.COM");
-    const h2 = await hashPassword("secret123", "test@example.com");
+
+  it("supports explicit deterministic salt hex cleanly and rejects invalid salt", async () => {
+    const h1 = await hashPasswordPbkdf2(
+      "secret123",
+      "00112233445566778899aabbccddeeff",
+    );
+    const h2 = await hashPasswordPbkdf2(
+      "secret123",
+      "00112233445566778899aabbccddeeff",
+    );
     expect(h1).toBe(h2);
+    await expect(hashPasswordPbkdf2("secret123", "bad")).rejects.toThrow();
+  });
+
+  it("fails closed when crypto.subtle is missing (no FNV fallback)", async () => {
+    vi.stubGlobal("crypto", {});
+    await expect(hashPassword("secret123")).rejects.toThrow(/Web Crypto/i);
+    await expect(
+      verifyPassword(
+        "secret123",
+        "a@b.com",
+        "pbkdf2$v2$210000$0011223344556677$00",
+      ),
+    ).rejects.toThrow(/Web Crypto/i);
   });
 });
 
-describe("localAuth salt upgrade", () => {
-  it("should upgrade legacy unsalted hash on login", async () => {
-    // This is tested via integration in AuthContext; unit test ensures hashPassword works
-    const legacy = await hashPassword("demo123");
-    const salted = await hashPassword("demo123", "demo@bejkhonda.edu.bd");
-    expect(legacy).not.toBe(salted);
+describe("localAuth first-run setup, approval, and session lifecycle", () => {
+  it("enforces first-run admin setup, teacher pending approval, and preserves school.name", async () => {
+    await db.users.clear();
+    await db.school.clear();
+    clearStoredSession();
+    expect(await isFirstRunSetup()).toBe(true);
+
+    // 1. First user gets admin role and sets initial school name
+    const adminRes = await signUpLocal(
+      "head@school.bd",
+      "password123",
+      "Head Teacher",
+      "Original School Name",
+    );
+    expect(adminRes.profile.role).toBe("admin");
+    expect(adminRes.pendingApproval).toBe(false);
+    expect(await isFirstRunSetup()).toBe(false);
+    expect((await db.school.get("school"))?.name).toBe("Original School Name");
+
+    // 2. Subsequent signup defaults to teacher, requires admin approval, and does NOT overwrite school.name
+    clearStoredSession();
+    const teacherRes = await signUpLocal(
+      "assistant@school.bd",
+      "password123",
+      "Assistant Teacher",
+      "Attacker School Override",
+    );
+    expect(teacherRes.profile.role).toBe("teacher");
+    expect(teacherRes.pendingApproval).toBe(true);
+    expect(getStoredSession()).toBeNull();
+    expect((await db.school.get("school"))?.name).toBe("Original School Name");
+
+    // Cannot sign in before admin approval
+    await expect(
+      signInLocal("assistant@school.bd", "password123"),
+    ).rejects.toThrow(/অনুমোদনের অপেক্ষায়/);
+
+    // After admin approves, teacher can log in cleanly
+    await approveUserLocal(teacherRes.user.id);
+    const approvedLogin = await signInLocal(
+      "assistant@school.bd",
+      "password123",
+    );
+    expect(approvedLogin.profile.role).toBe("teacher");
+
+    // Reject removes user
+    await rejectUserLocal(teacherRes.user.id);
+    expect(await db.users.get(teacherRes.user.id)).toBeUndefined();
   });
 
   it("lists local users and validates session helpers", async () => {
@@ -77,9 +155,9 @@ describe("localAuth salt upgrade", () => {
   });
 
   it("signUpLocal input validation and duplicate prevention", async () => {
-    await expect(
-      signUpLocal("", "pass123", "Name", "School"),
-    ).rejects.toThrow("সব ফিল্ড পূরণ করুন");
+    await expect(signUpLocal("", "pass123", "Name", "School")).rejects.toThrow(
+      "সব ফিল্ড পূরণ করুন",
+    );
     await expect(
       signUpLocal("test@test.com", "12345", "Name", "School"),
     ).rejects.toThrow("পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে");
@@ -99,16 +177,18 @@ describe("localAuth salt upgrade", () => {
     await db.users.clear();
     await signUpLocal("teacher@school.bd", "teachPass123", "Teacher", "School");
 
-    await expect(signInLocal("", "pass")).rejects.toThrow("ইমেইল ও পাসওয়ার্ড দিন");
+    await expect(signInLocal("", "pass")).rejects.toThrow(
+      "ইমেইল ও পাসওয়ার্ড দিন",
+    );
     await expect(signInLocal("teacher@school.bd", "")).rejects.toThrow(
       "ইমেইল ও পাসওয়ার্ড দিন",
     );
     await expect(
       signInLocal("notfound@school.bd", "wrongpass"),
     ).rejects.toThrow("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।");
-    await expect(
-      signInLocal("teacher@school.bd", "wrongpass"),
-    ).rejects.toThrow("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।");
+    await expect(signInLocal("teacher@school.bd", "wrongpass")).rejects.toThrow(
+      "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।",
+    );
 
     const result = await signInLocal("teacher@school.bd", "teachPass123");
     expect(result.user.email).toBe("teacher@school.bd");
@@ -117,17 +197,18 @@ describe("localAuth salt upgrade", () => {
 
   it("changePassword successfully changes password and validates old password", async () => {
     await db.users.clear();
-    await signUpLocal("passchange@school.bd", "original123", "Teacher", "School");
+    await signUpLocal(
+      "passchange@school.bd",
+      "original123",
+      "Teacher",
+      "School",
+    );
 
     await expect(
       changePassword("passchange@school.bd", "wrongOld", "newpass123"),
     ).rejects.toThrow("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
 
-    await changePassword(
-      "passchange@school.bd",
-      "original123",
-      "newpass123",
-    );
+    await changePassword("passchange@school.bd", "original123", "newpass123");
 
     // Old password should now fail
     await expect(
@@ -140,12 +221,12 @@ describe("localAuth salt upgrade", () => {
   });
 
   it("changePassword rejects invalid inputs", async () => {
-    await expect(
-      changePassword("", "oldpass", "newpass123"),
-    ).rejects.toThrow("সব ফিল্ড পূরণ করুন");
-    await expect(
-      changePassword("a@b.com", "oldpass", "123"),
-    ).rejects.toThrow("কমপক্ষে ৬ অক্ষর");
+    await expect(changePassword("", "oldpass", "newpass123")).rejects.toThrow(
+      "সব ফিল্ড পূরণ করুন",
+    );
+    await expect(changePassword("a@b.com", "oldpass", "123")).rejects.toThrow(
+      "কমপক্ষে ৬ অক্ষর",
+    );
     await expect(
       changePassword("notfound@b.com", "oldpass", "newpass123"),
     ).rejects.toThrow("অ্যাকাউন্ট পাওয়া যায়নি");
@@ -156,11 +237,17 @@ describe("localAuth salt upgrade", () => {
     expect(isSessionExpired(undefined)).toBe(true);
     expect(isSessionExpired({ id: "1", email: "a@b.com" })).toBe(true);
 
-    const oldDate = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
-    expect(isSessionExpired({ id: "1", email: "a@b.com", lastAuth: oldDate })).toBe(true);
+    const oldDate = new Date(
+      Date.now() - 8 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    expect(
+      isSessionExpired({ id: "1", email: "a@b.com", lastAuth: oldDate }),
+    ).toBe(true);
 
     const validRecent = new Date().toISOString();
-    expect(isSessionExpired({ id: "1", email: "a@b.com", lastAuth: validRecent })).toBe(false);
+    expect(
+      isSessionExpired({ id: "1", email: "a@b.com", lastAuth: validRecent }),
+    ).toBe(false);
 
     // Clear previous sessions
     clearStoredSession();

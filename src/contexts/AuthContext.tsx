@@ -32,7 +32,7 @@ interface AuthContextType {
     password: string,
     fullName: string,
     schoolName: string,
-  ) => Promise<{ error: Error | null }>;
+  ) => Promise<{ error: Error | null; pendingApproval?: boolean }>;
   signOut: () => Promise<void>;
   changePassword: (
     email: string,
@@ -248,16 +248,17 @@ export function AuthProvider({
   ) {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await signUpLocal(
-        email,
-        password,
-        fullName,
-        schoolName,
-      );
-      setUser(u);
-      setProfile(p);
-      setStoredSession(u);
-      return { error: null };
+      const {
+        user: u,
+        profile: p,
+        pendingApproval,
+      } = await signUpLocal(email, password, fullName, schoolName);
+      if (!pendingApproval) {
+        setUser(u);
+        setProfile(p);
+        setStoredSession(u);
+      }
+      return { error: null, pendingApproval };
     } catch (e) {
       const err = e as Error;
       return { error: err };

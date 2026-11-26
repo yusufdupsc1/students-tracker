@@ -6,6 +6,7 @@ export interface LocalProfile {
   full_name: string;
   fullName?: string;
   role: "admin" | "teacher" | "viewer";
+  approved?: boolean;
   school_id: string;
   schoolId?: string;
   school: School;

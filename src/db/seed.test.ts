@@ -30,10 +30,7 @@ describe("seedDatabase", () => {
 
     expect(await db.students.count()).toBe(0);
     expect(await db.gradingScale.count()).toBe(7);
-    expect(await db.users.count()).toBe(1);
-    expect((await db.users.where("email").equals("admin").first())?.role).toBe(
-      "admin",
-    );
+    expect(await db.users.count()).toBe(0);
   }, 15000);
 
   it("reload with 1 student and 3 classes keeps all user data (never clears on boot)", async () => {

@@ -187,3 +187,56 @@ export async function saveFlnRubricScores({
 
   return savedRecord;
 }
+
+export interface FlnStudentPatch {
+  student: Student;
+  scoresPatch: Record<string, number | null>;
+}
+
+/**
+ * Atomic Dexie read-modify-write batch persistence for FLN skill cells.
+ * Always reads existing DB rows inside the transaction rather than relying on
+ * React props so concurrent/rapid edits never overwrite sibling skills.
+ */
+export async function saveFlnPhaseBatch({
+  classId,
+  phase,
+  subject,
+  schoolId,
+  patches,
+}: {
+  classId: number;
+  phase: FLNPhase;
+  subject: FLNSubject;
+  schoolId?: string;
+  patches: FlnStudentPatch[];
+}): Promise<string[]> {
+  if (patches.length === 0) return [];
+  const savedStudentIds: string[] = [];
+
+  await db.transaction("rw", db.flnPhases, async () => {
+    for (const { student, scoresPatch } of patches) {
+      const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
+      const existing = await db.flnPhases.get(id);
+      const mergedScores: Record<string, number | null> = {
+        ...(existing?.scores ?? {}),
+        ...scoresPatch,
+      };
+      await db.flnPhases.put({
+        id,
+        schoolId:
+          existing?.schoolId || schoolId || student.schoolId || SCHOOL_ID,
+        studentId: student.id,
+        classId: student.classId ?? classId,
+        roll: student.roll,
+        phase,
+        subject,
+        scores: mergedScores,
+        updatedAt: new Date().toISOString(),
+      });
+      savedStudentIds.push(student.id);
+    }
+  });
+
+  return savedStudentIds;
+}

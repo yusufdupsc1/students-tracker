@@ -204,11 +204,65 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     const progressRegion = screen.getByRole("region", {
       name: "শ্রেণিভিত্তিক FLN পর্যায় অগ্রগতি",
     });
-    expect(within(progressRegion).getByText("বেইজলাইন ১/২")).toBeInTheDocument();
+    expect(
+      within(progressRegion).getByText("বেইজলাইন ১/২"),
+    ).toBeInTheDocument();
 
     // ReportCard auto-reflects the entered score 2 out of 30 (7%)
     await waitFor(() => {
       expect(screen.getByText("2 (7%)")).toBeInTheDocument();
+    });
+  }, 10000);
+
+  it("flushes rapid edit on subject switch and unmount without overwriting sibling DB scores", async () => {
+    await seedFLNCockpitData();
+    await db.flnPhases.put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: { bn_2: 3 },
+      updatedAt: new Date().toISOString(),
+    });
+
+    const { unmount } = render(
+      <Wrapper>
+        <FLNCommandCenter />
+      </Wrapper>,
+    );
+
+    const entryPanel = await screen.findByLabelText(
+      "FLN ১০-দক্ষতা ডেটা এন্ট্রি প্যানেল",
+    );
+    const skillInput = within(entryPanel).getByLabelText(
+      "মেঘনা — বর্ণ-ধ্বনি শনাক্তকরণ",
+    );
+    fireEvent.change(skillInput, { target: { value: "২" } });
+
+    // Switch subject tab immediately BEFORE 500ms debounce expires
+    fireEvent.click(
+      within(entryPanel).getByRole("button", { name: "গণিত (১০ দক্ষতা)" }),
+    );
+
+    await waitFor(async () => {
+      const rec = await db.flnPhases.get("1_1_baseline_bangla");
+      expect(rec?.scores?.bn_1).toBe(2);
+      expect(rec?.scores?.bn_2).toBe(3); // sibling DB score preserved via tx read-modify-write
+    });
+
+    // Edit math skill and unmount immediately without waiting 500ms
+    const mathInput = await within(entryPanel).findByLabelText(
+      "মেঘনা — সংখ্যা শনাক্তকরণ",
+    );
+    fireEvent.change(mathInput, { target: { value: "৩" } });
+    unmount();
+
+    await waitFor(async () => {
+      const recMath = await db.flnPhases.get("1_1_baseline_math");
+      expect(recMath?.scores?.math_1).toBe(3);
     });
   }, 10000);
 });

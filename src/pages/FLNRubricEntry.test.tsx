@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import FLNRubricEntry from "./FLNRubricEntry";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -10,7 +16,11 @@ import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <MemoryRouter initialEntries={["/app/fln-entry?classId=1&subject=bangla&phase=baseline"]}>
+    <MemoryRouter
+      initialEntries={[
+        "/app/fln-entry?classId=1&subject=bangla&phase=baseline",
+      ]}
+    >
       <AuthProvider>
         <ToastProvider>{children}</ToastProvider>
       </AuthProvider>
@@ -43,9 +53,7 @@ async function seedTestData() {
       schoolId: "school",
       id: 1,
       name: "প্রথম",
-      subjects: [
-        { id: "bn", name: "বাংলা", fullMarks: 50 },
-      ],
+      subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
     },
   ]);
   await db.students.bulkPut([
@@ -149,9 +157,7 @@ describe("FLNRubricEntry page", () => {
     );
     const markInputs = screen
       .getAllByRole("textbox")
-      .filter(
-        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
-      );
+      .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "৪৫" } });
     await waitFor(
@@ -184,9 +190,7 @@ describe("FLNRubricEntry page", () => {
     );
     const markInputs = screen
       .getAllByRole("textbox")
-      .filter(
-        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
-      );
+      .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "45" } });
     await waitFor(
@@ -219,9 +223,7 @@ describe("FLNRubricEntry page", () => {
     );
     const markInputs = screen
       .getAllByRole("textbox")
-      .filter(
-        (el) => (el.getAttribute("aria-label") ?? "").includes("—"),
-      );
+      .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
     fireEvent.change(markInputs[0], { target: { value: "১৫০" } });
     await waitFor(
@@ -312,7 +314,9 @@ describe("FLNRubricEntry page", () => {
     );
     const filterLabel = screen.getByText(/অসম্পূর্ণ শিক্ষার্থী/);
     expect(filterLabel).toBeInTheDocument();
-    const checkbox = filterLabel.closest("label")?.querySelector('input[type="checkbox"]');
+    const checkbox = filterLabel
+      .closest("label")
+      ?.querySelector('input[type="checkbox"]');
     expect(checkbox).toBeInTheDocument();
     fireEvent.click(checkbox!);
     await waitFor(() => {
@@ -366,5 +370,54 @@ describe("FLNRubricEntry page", () => {
     );
     const fillBtn = screen.getByRole("button", { name: /অনুপস্থিত = খালি/ });
     expect(fillBtn).toBeInTheDocument();
+  });
+
+  it("flushes rapid edit before phase switch, persists cleared score, and flushes on unmount", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+
+    const { unmount } = render(
+      <TestWrapper>
+        <FLNRubricEntry />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+
+    // Edit first skill then immediately switch phase to মিডলাইন without waiting 800ms
+    const input = screen.getByLabelText("শিক্ষার্থী এক — বর্ণ-ধ্বনি শনাক্তকরণ");
+    fireEvent.change(input, { target: { value: "৩" } });
+    fireEvent.click(screen.getByRole("button", { name: "মিডলাইন" }));
+
+    await waitFor(async () => {
+      const rec = await db.flnPhases.get("1_1_baseline_bangla");
+      expect(rec?.scores?.bn_1).toBe(3);
+    });
+
+    // Switch back to বেইজলাইন, clear a score ("3" -> ""), and unmount before debounce
+    fireEvent.click(screen.getByRole("button", { name: "বেইজলাইন" }));
+    const baselineInput = await screen.findByLabelText(
+      "শিক্ষার্থী এক — বর্ণ-ধ্বনি শনাক্তকরণ",
+    );
+    await waitFor(() =>
+      expect((baselineInput as HTMLInputElement).value).toBe("3"),
+    );
+    fireEvent.change(baselineInput, { target: { value: "" } });
+    unmount();
+
+    await waitFor(async () => {
+      const rec = await db.flnPhases.get("1_1_baseline_bangla");
+      expect(rec?.scores?.bn_1).toBeNull();
+    });
   });
 });

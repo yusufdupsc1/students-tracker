@@ -1,10 +1,19 @@
-import { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
+import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useAuth } from "../contexts/AuthContext";
+import { saveFlnPhaseBatch, type FlnStudentPatch } from "../lib/marksEntry";
 import { useToast } from "../components/Toast";
 import {
   DataEntryIcon,
@@ -65,7 +74,7 @@ export default function FLNRubricEntry() {
   const { profile } = useAuth();
   const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const urlClassId = searchParams.get("classId");
   const rawSubject = searchParams.get("subject");
@@ -93,15 +102,32 @@ export default function FLNRubricEntry() {
   >({});
   const [saving, setSaving] = useState<boolean>(false);
   const [saved, setSaved] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
 
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
   const lastScopeRef = useRef<string>("");
+  const cellEditsRef = useRef(cellEdits);
+  useLayoutEffect(() => {
+    cellEditsRef.current = cellEdits;
+  }, [cellEdits]);
+  const scopeRef = useRef<{
+    classId: number | null;
+    subject: SubjectTab;
+    phase: FLNPhase;
+    schoolId: string;
+    clsStudents: NonNullable<typeof students>;
+  }>({
+    classId,
+    subject: activeSubject,
+    phase,
+    schoolId,
+    clsStudents: [],
+  });
 
   const dbTimedOut = useDbFallbackTimeout(2500);
   const schoolRaw = useLiveQuery(() => db.school.get("school"));
@@ -136,6 +162,14 @@ export default function FLNRubricEntry() {
       .filter((s) => s.classId === classId)
       .sort((a, b) => (a.roll || 0) - (b.roll || 0));
   }, [students, classId]);
+
+  scopeRef.current = {
+    classId,
+    subject: activeSubject,
+    phase,
+    schoolId,
+    clsStudents,
+  };
 
   const filteredStudents = useMemo(() => {
     if (!showIncompleteOnly) return clsStudents;
@@ -174,10 +208,6 @@ export default function FLNRubricEntry() {
     const scopeKey = `${classId ?? ""}:${activeSubject}:${phase}`;
     const scopeChanged = lastScopeRef.current !== scopeKey;
     lastScopeRef.current = scopeKey;
-    if (scopeChanged && autosaveTimer.current) {
-      clearTimeout(autosaveTimer.current);
-      autosaveTimer.current = null;
-    }
 
     const next: Record<string, Record<string, CellEdit>> = {};
     if (classId != null && students && flnRecords) {
@@ -199,7 +229,9 @@ export default function FLNRubricEntry() {
       }
     }
     setCellEdits((prev) => {
-      if (scopeChanged) return next;
+      if (scopeChanged) {
+        return next;
+      }
       const merged: Record<string, Record<string, CellEdit>> = { ...next };
       for (const [sId, row] of Object.entries(prev)) {
         for (const [k, cell] of Object.entries(row)) {
@@ -219,84 +251,104 @@ export default function FLNRubricEntry() {
       }
       return nextStatus;
     });
+    if (scopeChanged) setSaveError(null);
   }, [classId, clsStudents, students, flnRecords, activeSubject, phase]);
 
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (classId != null) params.set("classId", String(classId));
-    params.set("subject", activeSubject);
-    params.set("phase", phase);
-    void history.replaceState(null, "", `?${params.toString()}`);
-  }, [classId, activeSubject, phase, searchParams]);
+    const next = new URLSearchParams(searchParams);
+    if (classId != null) next.set("classId", String(classId));
+    next.set("subject", activeSubject);
+    next.set("phase", phase);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [classId, activeSubject, phase, searchParams, setSearchParams]);
 
   const autosave = useCallback(async () => {
-    if (!classId || !schoolId || !isMounted.current) return;
-    setSaving(true);
-    try {
-      const puts: Array<Promise<unknown>> = [];
-      const savedIds: string[] = [];
-      for (const s of clsStudents) {
-        const studentEdits = cellEdits[s.id];
-        if (!studentEdits || Object.keys(studentEdits).length === 0) continue;
-        const dirtyEntries = Object.entries(studentEdits).filter(
-          ([, edit]) =>
-            edit.isDirty &&
-            edit.validation.isValid &&
-            edit.validation.severity === "info",
-        );
-        if (dirtyEntries.length === 0) continue;
+    const {
+      classId: snapshotClassId,
+      subject: snapshotSubject,
+      phase: snapshotPhase,
+      schoolId: snapshotSchoolId,
+      clsStudents: snapshotStudents,
+    } = scopeRef.current;
+    if (!snapshotClassId || !snapshotSchoolId) return;
 
-        const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-        const existing = (flnRecords ?? []).find((r) => r.id === id);
-        const scores: Record<string, number | null> = {
-          ...(existing?.scores ?? {}),
-        };
-        for (const [k, edit] of dirtyEntries) {
-          scores[k] =
-            edit.value.trim() === "" ? null : parseCellInput(edit.value);
-        }
-        setRowSaveStatus((prev) => ({
-          ...prev,
-          [s.id]: { state: "saving" },
-        }));
-        puts.push(
-          db.flnPhases
-            .put({
-              id,
-              schoolId,
-              studentId: s.id,
-              classId,
-              roll: s.roll,
-              phase,
-              subject: activeSubject,
-              scores,
-              updatedAt: new Date().toISOString(),
-            })
-            .then(() => {
-              savedIds.push(s.id);
-              setRowSaveStatus((prev) => ({
-                ...prev,
-                [s.id]: { state: "saved", lastSavedAt: new Date() },
-              }));
-            })
-            .catch((err) => {
-              setRowSaveStatus((prev) => ({
-                ...prev,
-                [s.id]: { state: "error", errorMessage: err.message },
-              }));
-            }),
-        );
+    const currentEdits = cellEditsRef.current;
+    const patches: FlnStudentPatch[] = [];
+    const savedValuesByStudent = new Map<string, Record<string, string>>();
+
+    for (const s of snapshotStudents) {
+      const studentEdits = currentEdits[s.id];
+      if (!studentEdits) continue;
+      const dirtyEntries = Object.entries(studentEdits).filter(
+        ([, edit]) =>
+          edit.isDirty &&
+          edit.validation.isValid &&
+          edit.validation.severity === "info",
+      );
+      if (dirtyEntries.length === 0) continue;
+
+      const scoresPatch: Record<string, number | null> = {};
+      const vals: Record<string, string> = {};
+      for (const [k, edit] of dirtyEntries) {
+        scoresPatch[k] =
+          edit.value.trim() === "" ? null : parseCellInput(edit.value);
+        vals[k] = edit.value;
       }
-      await Promise.all(puts);
-      if (savedIds.length > 0) {
+      patches.push({ student: s, scoresPatch });
+      savedValuesByStudent.set(s.id, vals);
+    }
+
+    if (patches.length === 0) return;
+
+    const sameScope = () =>
+      isMounted.current &&
+      scopeRef.current.classId === snapshotClassId &&
+      scopeRef.current.subject === snapshotSubject &&
+      scopeRef.current.phase === snapshotPhase;
+
+    if (sameScope()) {
+      setSaving(true);
+      setSaveError(null);
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        for (const { student } of patches) {
+          next[student.id] = { state: "saving" };
+        }
+        return next;
+      });
+    }
+
+    try {
+      const savedIds = await saveFlnPhaseBatch({
+        classId: snapshotClassId,
+        phase: snapshotPhase,
+        subject: snapshotSubject,
+        schoolId: snapshotSchoolId,
+        patches,
+      });
+
+      if (savedIds.length > 0 && sameScope()) {
+        setRowSaveStatus((prev) => {
+          const next = { ...prev };
+          for (const sId of savedIds) {
+            next[sId] = { state: "saved", lastSavedAt: new Date() };
+          }
+          return next;
+        });
+
         setCellEdits((prev) => {
           const next = { ...prev };
           for (const sId of savedIds) {
             const row = next[sId];
             if (!row) continue;
+            const savedVals = savedValuesByStudent.get(sId) ?? {};
             const cleaned: Record<string, CellEdit> = {};
             for (const [k, cell] of Object.entries(row)) {
               if (
+                k in savedVals &&
+                cell.value === savedVals[k] &&
                 cell.validation.isValid &&
                 cell.validation.severity === "info"
               ) {
@@ -311,63 +363,58 @@ export default function FLNRubricEntry() {
           }
           return next;
         });
+
         setSaved(true);
         if (savedTimer.current) clearTimeout(savedTimer.current);
         savedTimer.current = setTimeout(() => {
           if (isMounted.current) setSaved(false);
         }, 1500);
       }
+    } catch (err) {
+      if (sameScope()) {
+        const msg = err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি";
+        setSaveError(msg);
+        setRowSaveStatus((prev) => {
+          const next = { ...prev };
+          for (const { student } of patches) {
+            next[student.id] = { state: "error", errorMessage: msg };
+          }
+          return next;
+        });
+      }
     } finally {
       if (isMounted.current) setSaving(false);
     }
-  }, [
-    classId,
-    schoolId,
-    clsStudents,
-    cellEdits,
-    flnRecords,
-    phase,
-    activeSubject,
-  ]);
+  }, []);
 
-  useEffect(() => {
-    if (!isMounted.current) return;
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    const hasAnyEdit = Object.values(cellEdits).some(
-      (e) => Object.keys(e).length > 0,
-    );
-    if (!hasAnyEdit) return;
-    autosaveTimer.current = setTimeout(() => {
-      void autosave();
-    }, DEBOUNCE_MS);
-    return () => {
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    };
-  }, [cellEdits, autosave]);
+  const debouncedSave = useDebouncedCallback(() => {
+    void autosave();
+  }, DEBOUNCE_MS);
 
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       if (savedTimer.current) clearTimeout(savedTimer.current);
     };
   }, []);
 
+  const anyDirty = useMemo(
+    () =>
+      Object.values(cellEdits).some((row) =>
+        Object.values(row).some((cell) => cell.isDirty),
+      ),
+    [cellEdits],
+  );
+
   useEffect(() => {
-    const anyDirty = Object.values(cellEdits).some((row) =>
-      Object.values(row).some((cell) => cell.isDirty),
-    );
     const cleanup = setupBeforeUnloadWarning(anyDirty);
     return cleanup;
-  }, [cellEdits]);
+  }, [anyDirty]);
 
   async function saveAllScores() {
     if (!classId || !schoolId) return;
-    if (autosaveTimer.current) {
-      clearTimeout(autosaveTimer.current);
-      autosaveTimer.current = null;
-    }
+    debouncedSave.cancel();
     await autosave();
   }
 
@@ -383,20 +430,33 @@ export default function FLNRubricEntry() {
       allowEmpty: true,
     });
 
-    setCellEdits((prev) => {
-      const row = { ...(prev[studentId] ?? {}) };
-      row[skillKey] = {
-        value: rawValue,
-        isDirty: true,
-        validation,
-      };
-      return { ...prev, [studentId]: row };
-    });
+    const nextCell: CellEdit = {
+      value: rawValue,
+      isDirty: true,
+      validation,
+    };
+    const nextRow = {
+      ...(cellEditsRef.current[studentId] ?? {}),
+      [skillKey]: nextCell,
+    };
+    cellEditsRef.current = {
+      ...cellEditsRef.current,
+      [studentId]: nextRow,
+    };
 
+    setCellEdits((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] ?? {}),
+        [skillKey]: nextCell,
+      },
+    }));
     setRowSaveStatus((prev) => ({
       ...prev,
       [studentId]: { state: "dirty" },
     }));
+    setSaveError(null);
+    debouncedSave();
   }
 
   function handleKeyDown(
@@ -420,7 +480,9 @@ export default function FLNRubricEntry() {
           }, 0);
         }
       },
-      () => {},
+      () => {
+        debouncedSave.flush();
+      },
     );
     if (handled) {
       e.preventDefault();
@@ -429,6 +491,7 @@ export default function FLNRubricEntry() {
 
   async function copyFromPreviousTerm() {
     if (!classId || !schoolId || !clsStudents.length) return;
+    debouncedSave.flush();
     const phaseOrder: FLNPhase[] = ["baseline", "midline", "endline"];
     const currentIndex = phaseOrder.indexOf(phase);
     if (currentIndex === 0) {
@@ -501,6 +564,7 @@ export default function FLNRubricEntry() {
 
   async function fillAbsentAsBlank() {
     if (!classId || !schoolId || !clsStudents.length) return;
+    debouncedSave.flush();
     await captureSnapshot("FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত");
     const snap = await db.snapshots.orderBy("createdAt").last();
     const snapId = snap?.id;
@@ -587,10 +651,6 @@ export default function FLNRubricEntry() {
   }, 0);
 
   const totalExpected = filteredStudents.length * subtasks.length;
-
-  const anyDirty = Object.values(cellEdits).some((row) =>
-    Object.values(row).some((cell) => cell.isDirty),
-  );
 
   if (!school) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
@@ -763,7 +823,10 @@ export default function FLNRubricEntry() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveSubject(tab.id as SubjectTab)}
+                onClick={() => {
+                  debouncedSave.flush();
+                  setActiveSubject(tab.id as SubjectTab);
+                }}
                 className={`flex-1 min-w-fit px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   activeSubject === tab.id
                     ? "bg-bd-green-800 text-white shadow-sm"
@@ -784,7 +847,10 @@ export default function FLNRubricEntry() {
               <button
                 key={p.id}
                 type="button"
-                onClick={() => setPhase(p.id)}
+                onClick={() => {
+                  debouncedSave.flush();
+                  setPhase(p.id);
+                }}
                 className={`flex-1 min-w-fit px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   phase === p.id
                     ? "bg-bd-green-800 text-white shadow-sm"
@@ -802,9 +868,10 @@ export default function FLNRubricEntry() {
           </span>
           <select
             value={classId ?? ""}
-            onChange={(e) =>
-              setClassId(e.target.value ? Number(e.target.value) : null)
-            }
+            onChange={(e) => {
+              debouncedSave.flush();
+              setClassId(e.target.value ? Number(e.target.value) : null);
+            }}
             className="flex-1 min-w-0 px-3 py-1.5 min-h-[36px] rounded-lg text-xs sm:text-sm font-medium border border-bd-green-300 bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 focus:border-bd-green-600 focus:outline-none cursor-pointer"
             disabled={!classes || classes.length === 0}
           >
@@ -928,6 +995,7 @@ export default function FLNRubricEntry() {
                           )
                         }
                         onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+                        onBlur={() => debouncedSave.flush()}
                         onFocus={() => {
                           focusedCell.current = { rowIndex, colIndex };
                         }}
@@ -957,7 +1025,9 @@ export default function FLNRubricEntry() {
                   );
                 });
                 const total = subtasks.reduce(
-                  (a, st) => a + (parseCellInput(studentEdits[st.key]?.value ?? "") ?? 0),
+                  (a, st) =>
+                    a +
+                    (parseCellInput(studentEdits[st.key]?.value ?? "") ?? 0),
                   0,
                 );
                 return (
@@ -1040,17 +1110,36 @@ export default function FLNRubricEntry() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {saved && (
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap">
+            {saving && (
+              <span
+                role="status"
+                className="text-xs font-bold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <ClockIcon size={12} /> সংরক্ষণ হচ্ছে…
+              </span>
+            )}
+            {!saving && saveError && (
+              <span
+                role="alert"
+                className="text-xs font-bold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <AlertCircleIcon size={12} /> ত্রুটি: {saveError}
+              </span>
+            )}
+            {!saving && !saveError && saved && (
+              <span
+                role="status"
+                className="text-xs font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap"
+              >
                 <CheckCircleIcon size={12} /> স্বয়ংক্রিয় সংরক্ষিত
               </span>
             )}
             <button
               type="button"
               onClick={saveAllScores}
-              disabled={saving || enteredCount === 0}
+              disabled={saving || !anyDirty}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-                saving || enteredCount === 0
+                saving || !anyDirty
                   ? "opacity-50 cursor-not-allowed bg-gray-200 dark:bg-slate-800 text-gray-500 dark:text-slate-400"
                   : "bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15"
               }`}
@@ -1063,9 +1152,9 @@ export default function FLNRubricEntry() {
       )}
 
       <div className="mt-4 text-xs text-gray-400 dark:text-slate-400 text-center print:hidden">
-        এন্টার: নিচের সারি • ট্যাব: ডান দিক • তীর কী (Arrow): যেকোনো দিক • বাংলা/ইংরেজি
-        সংখ্যা উভয়ই গ্রহণযোগ্য • প্রতিটি পরিবর্তন {DEBOUNCE_MS / 1000} সেকেন্ডে
-        স্বয়ংক্রিয় সংরক্ষিত
+        এন্টার: নিচের সারি • ট্যাব: ডান দিক • তীর কী (Arrow): যেকোনো দিক •
+        বাংলা/ইংরেজি সংখ্যা উভয়ই গ্রহণযোগ্য • প্রতিটি পরিবর্তন {DEBOUNCE_MS / 1000}{" "}
+        সেকেন্ডে স্বয়ংক্রিয় সংরক্ষিত
       </div>
     </div>
   );

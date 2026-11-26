@@ -48,4 +48,40 @@ describe("Landing page", () => {
       }
     }
   });
+
+  it("prevents small-device header and CTA overflow using responsive stacking and wrapping", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("overflow-x-hidden");
+
+    // Top nav stacks below xl (768px) so AppLogo is never squeezed next to nav actions on 360px-600px devices
+    const nav = container.querySelector("nav");
+    expect(nav).not.toBeNull();
+    expect(nav?.className).toContain("flex-col");
+    expect(nav?.className).toContain("xl:flex-row");
+
+    // All three top nav actions remain accessible and wrap cleanly on small devices
+    const loginLink = screen.getByRole("link", { name: "লগইন" });
+    const adminLink = screen.getByRole("link", { name: "অ্যাডমিন লগইন" });
+    const startLink = screen.getByRole("link", { name: "শুরু করুন" });
+    expect(loginLink.closest("div")?.className).toContain("flex-wrap");
+    expect(loginLink.closest("div")?.className).not.toContain("hidden");
+    expect(adminLink.className).toContain("whitespace-nowrap");
+    expect(startLink.className).toContain("whitespace-nowrap");
+
+    // AppLogo stays bounded within its container
+    const brandTitle = screen.getByText("Students Management System");
+    const brandWrapper = brandTitle.closest("div.inline-flex");
+    expect(brandWrapper?.className).toContain("max-w-full");
+    expect(brandWrapper?.className).toContain("min-w-0");
+
+    // Primary CTA buttons constrain width to avoid overflowing narrow mobile cards
+    const signupCta = screen.getByRole("link", { name: /বিনামূল্যে অ্যাকাউন্ট তৈরি করুন/ });
+    expect(signupCta.className).toContain("max-w-full");
+  });
 });

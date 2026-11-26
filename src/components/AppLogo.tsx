@@ -246,7 +246,7 @@ export function AppLogo({
             }
           : undefined
       }
-      className={`inline-flex items-center gap-3 select-none ${onClick ? "cursor-pointer" : ""} ${className}`}
+      className={`inline-flex items-center gap-3 select-none max-w-full min-w-0 ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       <AppLogoMark size={size} />
       <div className="min-w-0">

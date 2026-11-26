@@ -87,44 +87,44 @@ const STATS = [
 
 export default function Landing() {
   return (
-    <div className="min-h-full bg-white dark:bg-slate-950">
+    <div className="min-h-full w-full max-w-full overflow-x-hidden bg-white dark:bg-slate-950">
       {/* Hero — refined, professional, trending mesh gradient */}
       <header className="relative overflow-hidden bg-emerald-950">
         {/* Mesh gradient — trending 2024-2025 */}
         <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-emerald-950 to-emerald-900" />
-        <div className="absolute inset-0 opacity-30">
+        <div className="pointer-events-none absolute inset-0 opacity-30">
           <div className="absolute -top-24 -right-24 w-[600px] h-[600px] bg-emerald-600 rounded-full blur-[120px] opacity-20" />
           <div className="absolute -bottom-32 -left-32 w-[700px] h-[700px] bg-teal-600 rounded-full blur-[130px] opacity-15" />
         </div>
         {/* Subtle grid */}
         <div
-          className="absolute inset-0 opacity-[0.04]"
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
           style={{
             backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`,
             backgroundSize: "32px 32px",
           }}
         />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="relative max-w-6xl mx-auto px-4 lg:px-6">
           {/* Top bar */}
-          <nav className="flex items-center justify-between py-6">
-            <AppLogo size={42} theme="light" />
-            <div className="hidden sm:flex items-center gap-2">
+          <nav className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 xl:gap-4 py-4 xl:py-6">
+            <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 to="/login"
-                className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors"
+                className="px-3 py-2 xl:px-5 xl:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors whitespace-nowrap"
               >
                 লগইন
               </Link>
               <Link
                 to="/login?role=admin"
-                className="px-5 py-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg px-4"
+                className="px-3 py-2 xl:px-4 xl:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg whitespace-nowrap"
               >
                 অ্যাডমিন লগইন
               </Link>
               <Link
                 to="/signup"
-                className="px-6 py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg"
+                className="px-4 py-2 xl:px-6 xl:py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg whitespace-nowrap"
               >
                 শুরু করুন
               </Link>
@@ -132,13 +132,13 @@ export default function Landing() {
           </nav>
 
           {/* Hero content */}
-          <div className="py-12 sm:py-20 md:py-28 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white/90 text-sm mb-8">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              ১০০% অফলাইন • কোনো সার্ভার লাগে না • PWA
+          <div className="py-10 sm:py-14 xl:py-24 text-center">
+            <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white/90 text-xs sm:text-sm mb-6 sm:mb-8">
+              <span className="w-2 h-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
+              <span>১০০% অফলাইন • কোনো সার্ভার লাগে না • PWA</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold text-white mb-6 leading-[1.05]">
+            <h1 className="text-4xl lg:text-5xl xl:text-6xl font-heading font-bold text-white mb-6 leading-[1.05]">
               স্কুলের রেজাল্ট
               <br />
               <span className="bg-gradient-to-r from-emerald-200 to-teal-200 bg-clip-text text-transparent">
@@ -146,20 +146,20 @@ export default function Landing() {
               </span>
             </h1>
 
-            <p className="text-lg md:text-xl text-white/75 mb-10 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base sm:text-lg xl:text-xl text-white/75 mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">
               সরকারি প্রাথমিক বিদ্যালয় (১ম - ৫ম শ্রেণি) — হাজিরা, নম্বর, ফলাফল কার্ড,
               MTR — সব এক জায়গায়।
               <span className="text-white font-medium"> ইন্টারনেট ছাড়াই।</span>
             </p>
 
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
+            <div className="flex flex-col lg:flex-row justify-center gap-4">
               <Link
                 to="/signup"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-8 py-4 text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
+                className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
               >
-                বিনামূল্যে শুরু করুন
+                <span>বিনামূল্যে শুরু করুন</span>
                 <svg
-                  className="w-4 h-4"
+                  className="w-4 h-4 shrink-0"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -179,17 +179,17 @@ export default function Landing() {
             </p>
 
             {/* Admin access notice */}
-            <div className="mt-10 rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-5 max-w-md mx-auto">
+            <div className="mt-10 rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 sm:p-5 max-w-md mx-auto">
               <h3 className="text-sm font-semibold text-emerald-100 mb-2 flex items-center gap-2">
-                <ShieldCheckIcon size={14} className="text-emerald-400" />
-                অ্যাডমিন লগইন ও নিরাপত্তা
+                <ShieldCheckIcon size={14} className="text-emerald-400 shrink-0" />
+                <span>অ্যাডমিন লগইন ও নিরাপত্তা</span>
               </h3>
               <div className="text-xs text-white/80 space-y-2">
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-white/60">ইউজারনেম:</span>
                   <span className="font-mono font-bold text-white">admin</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-white/60">পাসওয়ার্ড:</span>
                   <span className="font-mono text-white/70">
                     •••••••• (সিস্টিম মাস্টার কী)
@@ -202,7 +202,7 @@ export default function Landing() {
             </div>
 
             {/* Stats bar — bento style */}
-            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
+            <div className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-3xl mx-auto">
               {STATS.map((s) => (
                 <div
                   key={s.label}
@@ -224,29 +224,29 @@ export default function Landing() {
 
       {/* Social proof */}
       <div className="border-y border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-950/50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-600 dark:text-slate-300">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6 py-4 flex flex-wrap items-center justify-center gap-4 lg:gap-6 text-sm text-gray-600 dark:text-slate-300">
           <span className="flex items-center gap-2 font-medium">
-            <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+            <span className="w-2 h-2 shrink-0 bg-emerald-500 rounded-full animate-pulse" />
             অফলাইন PWA
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
             <ShieldCheckIcon
               size={16}
-              className="text-emerald-600 dark:text-emerald-400"
+              className="text-emerald-600 dark:text-emerald-400 shrink-0"
             />
             <span>সব ডেটা আপনার ব্রাউজারে</span>
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <ZapIcon size={16} className="text-amber-500 dark:text-amber-400" />
+            <ZapIcon size={16} className="text-amber-500 dark:text-amber-400 shrink-0" />
             <span>১ সেকেন্ডে ইনস্ট্যান্ট লোড</span>
           </span>
-          <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
             <PrinterIcon
               size={16}
-              className="text-bd-green-800 dark:text-bd-green-400"
+              className="text-bd-green-800 dark:text-bd-green-400 shrink-0"
             />
             <span>সরকারি A4 প্রিন্ট রেডি</span>
           </span>
@@ -254,10 +254,10 @@ export default function Landing() {
       </div>
 
       {/* Features — bento grid trending */}
-      <section className="py-16 md:py-24 bg-white dark:bg-slate-900 border-t border-b border-gray-100 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mx-auto text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-gray-900 dark:text-slate-100 mb-4">
+      <section className="py-12 lg:py-24 bg-white dark:bg-slate-900 border-t border-b border-gray-100 dark:border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6">
+          <div className="max-w-2xl mx-auto text-center mb-10 lg:mb-12">
+            <h2 className="text-2xl sm:text-3xl xl:text-4xl font-heading font-bold text-gray-900 dark:text-slate-100 mb-4">
               সবকিছু এক জায়গায়
             </h2>
             <p className="text-gray-600 dark:text-slate-300">
@@ -265,14 +265,14 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid xl:grid-cols-3 gap-4">
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
                 className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${i === 0
-                    ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
+                    ? "xl:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
-                      ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
+                      ? "xl:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
                       : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
                   }`}
               >
@@ -290,7 +290,7 @@ export default function Landing() {
           </div>
 
           {/* Feature highlight bar */}
-          <div className="mt-8 rounded-3xl bg-gray-900 dark:bg-slate-800 text-white p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="mt-8 rounded-3xl bg-gray-900 dark:bg-slate-800 text-white p-6 xl:p-8 flex flex-col xl:flex-row items-center justify-between gap-6 text-center xl:text-left">
             <div>
               <h3 className="font-heading font-semibold text-lg">
                 .xlsx • .csv • .json — সব ফরম্যাট
@@ -300,7 +300,7 @@ export default function Landing() {
                 করা যায়
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-sm">
                 Excel
               </span>
@@ -316,9 +316,9 @@ export default function Landing() {
       </section>
 
       {/* How it works */}
-      <section className="py-16 bg-gray-50 dark:bg-slate-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-3 gap-8">
+      <section className="py-12 lg:py-16 bg-gray-50 dark:bg-slate-950">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6">
+          <div className="grid xl:grid-cols-3 gap-8">
             <div className="text-center">
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ১
@@ -357,13 +357,13 @@ export default function Landing() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <div className="rounded-[2rem] bg-gradient-to-br from-bd-green-800 to-emerald-800 p-8 md:p-12 text-center text-white relative overflow-hidden">
-            <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-400/20 rounded-full blur-3xl" />
+      <section className="py-12 lg:py-20">
+        <div className="max-w-4xl mx-auto px-4 lg:px-6">
+          <div className="rounded-[2rem] bg-gradient-to-br from-bd-green-800 to-emerald-800 p-6 sm:p-8 xl:p-12 text-center text-white relative overflow-hidden">
+            <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-400/20 rounded-full blur-3xl" />
             <div className="relative">
-              <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">
+              <h2 className="text-2xl sm:text-3xl xl:text-4xl font-heading font-bold mb-4">
                 আজই শুরু করুন
               </h2>
               <p className="text-white/80 mb-8 max-w-xl mx-auto">
@@ -371,11 +371,11 @@ export default function Landing() {
               </p>
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-8 py-4 font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all"
+                className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-5 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all text-center"
               >
-                বিনামূল্যে অ্যাকাউন্ট তৈরি করুন
+                <span>বিনামূল্যে অ্যাকাউন্ট তৈরি করুন</span>
                 <svg
-                  className="w-4 h-4"
+                  className="w-4 h-4 shrink-0"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -398,14 +398,14 @@ export default function Landing() {
 
       {/* Footer — minimal, professional */}
       <footer className="border-t border-gray-100 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6 flex flex-col lg:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400 text-center lg:text-left">
           <p>
             © {new Date().getFullYear()} BD-gps — ওপেন সোর্স • MIT •
             অফলাইন PWA
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-6">
             <span className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-emerald-500 rounded-full" />
+              <span className="w-2 h-2 shrink-0 bg-emerald-500 rounded-full" />
               সব ডেটা লোকাল
             </span>
             <a

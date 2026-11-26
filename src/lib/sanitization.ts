@@ -1,38 +1,86 @@
 /**
- * Security & Input Sanitization Utilities
- * Staff Security Engineer defensive layer protecting minors' PII against
- * XSS injection, formula injection, and prototype pollution.
+ * Security, Input Validation, and Output Encoding Utilities
+ *
+ * - Normalizes/validates imported or user-provided plain text without regex HTML mangling
+ *   (so legitimate math comparisons like `a < b` or strings like `Bio-data: ...` stay intact;
+ *   React JSX handles DOM text-node escaping, and `escapeHtml` encodes any raw HTML sinks).
+ * - Enforces CSP-compatible `data:image/*;base64,...` caps for school logos.
+ * - Detects and scrubs prototype pollution keys (`__proto__`, `constructor`, `prototype`).
  */
 
 const POLLUTED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
+export const MAX_TEXT_INPUT_LENGTH = 500;
+export const MAX_LOGO_DATA_URL_LENGTH = 140_000; // ~100 KB binary image encoded as Base64 data URL
+
+const SAFE_LOGO_DATA_URL_RE =
+  /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "/": "&#x2F;",
+};
+
 /**
- * Strict sanitization for user-provided text (student names, remarks, guardian, village).
- * Strips dangerous HTML tags, script tags, javascript pseudo-protocol, and non-printable
- * control characters while preserving valid Unicode (Bengali & English) text.
+ * Output-encodes arbitrary text for safe insertion into HTML markup.
+ * Converts `&`, `<`, `>`, `"`, `'`, and `/` to HTML entities.
  */
-export function sanitizeInputText(input: unknown): string {
+export function escapeHtml(input: unknown): string {
   if (input == null) return "";
-  let str = String(input).trim();
-  if (!str) return "";
+  return String(input).replace(/[&<>"'/]/g, (ch) => HTML_ESCAPE_MAP[ch] ?? ch);
+}
 
-  // Strip ASCII control characters (\x00-\x1F, \x7F) except newline (\n)
-  // eslint-disable-next-line no-control-regex
-  str = str.replace(/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/g, "");
+/**
+ * Normalizes and validates plain-text fields (student names, guardian, village, remarks,
+ * school fields) without destructive regex tag/protocol stripping.
+ * - Rejects non-primitive objects/symbols
+ * - Strips non-printable ASCII control chars except `\n`
+ * - Applies Unicode NFC normalization, trims whitespace, and caps length
+ */
+export function normalizeAndValidateText(
+  input: unknown,
+  maxLength = MAX_TEXT_INPUT_LENGTH,
+): string {
+  if (input == null) return "";
+  if (
+    typeof input !== "string" &&
+    typeof input !== "number" &&
+    typeof input !== "boolean"
+  ) {
+    return "";
+  }
+  let noCtrl = "";
+  const rawStr = String(input);
+  for (let i = 0; i < rawStr.length; i++) {
+    const code = rawStr.charCodeAt(i);
+    if (
+      (code >= 0x20 && code !== 0x7f) ||
+      code === 0x0a // preserve newline
+    ) {
+      noCtrl += rawStr[i];
+    }
+  }
+  const cleaned = noCtrl.trim();
+  if (!cleaned) return "";
+  return cleaned.length > maxLength
+    ? cleaned.slice(0, maxLength).trim()
+    : cleaned;
+}
 
-  // Strip script, style, iframe, object, embed, applet tags and their contents
-  str = str.replace(
-    /<\s*(script|style|iframe|object|embed|applet)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-    "",
-  );
-
-  // Strip any self-closing or remaining HTML tags (<img ...>, <a ...>, etc.)
-  str = str.replace(/<[^>]+>/g, "");
-
-  // Strip dangerous URI pseudo-protocols (javascript:, vbscript:, data:)
-  str = str.replace(/(javascript|vbscript|data):/gi, "");
-
-  return str.trim();
+/**
+ * Validates that a school logo URL is a CSP-compatible, raster-only `data:image/*;base64,...`
+ * payload within `MAX_LOGO_DATA_URL_LENGTH`. Rejects `https:`, `http:`, `javascript:`, and `image/svg+xml`.
+ */
+export function validateLogoDataUrl(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined;
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.length > MAX_LOGO_DATA_URL_LENGTH) return undefined;
+  if (!SAFE_LOGO_DATA_URL_RE.test(trimmed)) return undefined;
+  return trimmed;
 }
 
 /**

@@ -3,7 +3,6 @@ import { db } from "../db/schema";
 import {
   signUpLocal,
   signInLocal,
-  hashPassword,
   clearStoredSession,
   findUserByEmail,
 } from "./localAuth";
@@ -59,13 +58,36 @@ describe("auth flow (signup -> signin roundtrip)", () => {
     expect(user.email).toBe("teacher@example.edu.bd");
   });
 
-  it("upgrades legacy unsalted hashes on login", async () => {
-    // Simulate an account created before salting existed.
+  it("upgrades legacy v1 PBKDF2 and unsalted hashes to PBKDF2 v2 on login", async () => {
+    // Construct a legacy v1 PBKDF2 hash (100k iterations with default unsalted string)
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey(
+      "raw",
+      enc.encode("legacy123"),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: enc.encode("bejkhonda-default-salt"),
+        iterations: 100000,
+        hash: "SHA-256",
+      },
+      keyMat,
+      256,
+    );
+    const legacyHex = Array.from(new Uint8Array(bits))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const legacyHash = `pbkdf2$100000$${legacyHex}`;
+
     await db.users.put({
       id: "legacy-1",
       email: "legacy@example.edu.bd",
       fullName: "Legacy User",
-      passwordHash: await hashPassword("legacy123"),
+      passwordHash: legacyHash,
       role: "admin",
       schoolId: "school",
       createdAt: new Date().toISOString(),
@@ -73,10 +95,9 @@ describe("auth flow (signup -> signin roundtrip)", () => {
     });
     const { user } = await signInLocal("legacy@example.edu.bd", "legacy123");
     expect(user.email).toBe("legacy@example.edu.bd");
-    // Hash must now be the salted variant
+
     const stored = await findUserByEmail("legacy@example.edu.bd");
-    expect(stored?.passwordHash).toBe(
-      await hashPassword("legacy123", "legacy@example.edu.bd"),
-    );
+    expect(stored?.passwordHash.startsWith("pbkdf2$v2$")).toBe(true);
+    expect(stored?.passwordHash).not.toBe(legacyHash);
   });
 });

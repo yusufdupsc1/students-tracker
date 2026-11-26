@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { AppLogo } from "../components/AppLogo";
 import { AlertCircleIcon } from "../components/Icons";
+import { isFirstRunSetup } from "../lib/localAuth";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Login() {
@@ -17,11 +18,24 @@ export default function Login() {
   const location = useLocation();
 
   const isAdminRoute = searchParams.get("role") === "admin";
-  const [email, setEmail] = useState(isAdminRoute ? "admin" : "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void isFirstRunSetup()
+      .then((firstRun) => {
+        if (active) setNeedsFirstRunSetup(firstRun);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
   const stateFrom = (
@@ -72,12 +86,29 @@ export default function Login() {
               আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন
             </p>
 
+            {needsFirstRunSetup && (
+              <div className="mt-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200 text-xs sm:text-sm px-4 py-3 space-y-1.5">
+                <p className="font-semibold">
+                  প্রথমবার ব্যবহার? কোনো অ্যাডমিন অ্যাকাউন্ট তৈরি করা হয়নি।
+                </p>
+                <Link
+                  to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
+                  className="inline-block font-bold underline text-bd-green-800 dark:text-emerald-300"
+                >
+                  প্রধান অ্যাডমিন সেটআপ শুরু করুন →
+                </Link>
+              </div>
+            )}
+
             {error && (
               <div
                 role="alert"
                 className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-300 dark:border-rose-900/50 text-red-900 dark:text-rose-200 text-sm px-4 py-3 flex items-center gap-2.5"
               >
-                <AlertCircleIcon size={16} className="text-red-700 dark:text-rose-400 shrink-0" />
+                <AlertCircleIcon
+                  size={16}
+                  className="text-red-700 dark:text-rose-400 shrink-0"
+                />
                 <span className="font-medium">{error}</span>
               </div>
             )}
@@ -92,13 +123,13 @@ export default function Login() {
                 </label>
                 <input
                   id="login-email"
-                  type={isAdminRoute ? "text" : "email"}
+                  type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
                   className="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
-                  placeholder={isAdminRoute ? "admin" : "admin@school.edu.bd"}
+                  placeholder="admin@school.edu.bd"
                 />
               </div>
               <div>
@@ -122,7 +153,9 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    aria-label={showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"}
+                    aria-label={
+                      showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
+                    }
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
@@ -166,7 +199,9 @@ export default function Login() {
 
             <div className="mt-6 flex items-center gap-3">
               <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
-              <span className="text-xs text-gray-700 dark:text-slate-400 font-bold">বা</span>
+              <span className="text-xs text-gray-700 dark:text-slate-400 font-bold">
+                বা
+              </span>
               <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
             </div>
 

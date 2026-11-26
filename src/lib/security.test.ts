@@ -18,7 +18,9 @@ import {
   loadProfileLocal,
 } from "../lib/localAuth";
 import {
-  sanitizeInputText,
+  normalizeAndValidateText,
+  escapeHtml,
+  validateLogoDataUrl,
   containsPrototypePollution,
   cleanObject,
 } from "../lib/sanitization";
@@ -125,7 +127,9 @@ describe("Staff Security Engineer Regression Suite", () => {
     it("blocks script execution schemes and data URIs", () => {
       expect(sanitizeReturnTo("javascript:alert(1)", "/app")).toBe("/app");
       expect(sanitizeReturnTo("javascript:void(0)", "/app")).toBe("/app");
-      expect(sanitizeReturnTo("data:text/html,<script>alert(1)</script>", "/app")).toBe("/app");
+      expect(
+        sanitizeReturnTo("data:text/html,<script>alert(1)</script>", "/app"),
+      ).toBe("/app");
     });
 
     it("blocks control characters and newline injection", () => {
@@ -135,17 +139,23 @@ describe("Staff Security Engineer Regression Suite", () => {
       expect(sanitizeReturnTo("/app\x00evil", "/app")).toBe("/app");
     });
 
-    it("blocks unauthorized routes outside app hierarchy", () => {
+    it("blocks unauthorized routes and /app prefix-boundary tricks", () => {
       expect(sanitizeReturnTo("/admin", "/app")).toBe("/app");
       expect(sanitizeReturnTo("/api/internal", "/app")).toBe("/app");
       expect(sanitizeReturnTo("/secrets", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/apparatus", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/app-phish/steal", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/apple?next=1", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/login-evil", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/%5cevil.com", "/app")).toBe("/app");
+      expect(sanitizeReturnTo("/%2f/evil.com", "/app")).toBe("/app");
     });
 
     it("allows valid internal routes with query params and hash", () => {
       expect(sanitizeReturnTo("/app")).toBe("/app");
-      expect(sanitizeReturnTo("/app/report-card?classId=1&roll=2", "/app")).toBe(
-        "/app/report-card?classId=1&roll=2",
-      );
+      expect(
+        sanitizeReturnTo("/app/report-card?classId=1&roll=2", "/app"),
+      ).toBe("/app/report-card?classId=1&roll=2");
       expect(sanitizeReturnTo("/app/settings#danger-zone", "/app")).toBe(
         "/app/settings#danger-zone",
       );
@@ -199,7 +209,7 @@ describe("Staff Security Engineer Regression Suite", () => {
         guardian: "+8801712345678",
         village: "-গ্রাম",
         attendance: 90,
-        marks: { "বাংলা": null },
+        marks: { বাংলা: null },
       } as Student);
 
       await db.students.put({
@@ -211,7 +221,7 @@ describe("Staff Security Engineer Regression Suite", () => {
         guardian: "%13%10calc",
         village: "|dangerous",
         attendance: 80,
-        marks: { "বাংলা": 95 },
+        marks: { বাংলা: 95 },
       } as Student);
 
       const csv = await exportCsv();
@@ -228,93 +238,86 @@ describe("Staff Security Engineer Regression Suite", () => {
     });
   });
 
-  describe("4. XSS payload neutralization in student names & remarks", () => {
-    it("strips script, iframe, and object tags while preserving valid names", () => {
-      expect(sanitizeInputText("<script>alert('XSS')</script>Md. Rahim")).toBe(
-        "Md. Rahim",
+  describe("4. Output encoding, non-mangling validation & CSP logo checks", () => {
+    it("normalizes text without mangling valid punctuation or math expressions", () => {
+      expect(normalizeAndValidateText("মোঃ কামরুল হাসান")).toBe(
+        "মোঃ কামরুল হাসান",
       );
-      expect(sanitizeInputText("<img src=x onerror=alert(1)>করিম")).toBe(
-        "করিম",
-      );
-      expect(
-        sanitizeInputText('<iframe src="https://attacker.com"></iframe>'),
-      ).toBe("");
-      expect(
-        sanitizeInputText("<svg onload=alert(document.cookie)>"),
-      ).toBe("");
-    });
-
-    it("strips dangerous pseudo-protocols like javascript: and data:", () => {
-      expect(sanitizeInputText("javascript:alert(1)")).toBe("alert(1)");
-      expect(sanitizeInputText("data:text/html,<script>alert(1)</script>")).toBe(
-        "text/html,",
-      );
-    });
-
-    it("preserves authentic Bengali student names, numbers, and punctuation", () => {
-      expect(sanitizeInputText("মোঃ কামরুল হাসান")).toBe("মোঃ কামরুল হাসান");
-      expect(sanitizeInputText("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়")).toBe(
+      expect(normalizeAndValidateText("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়")).toBe(
         "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
       );
-      expect(sanitizeInputText("রোল: ১২, ক্লাস: ৫")).toBe("রোল: ১২, ক্লাস: ৫");
+      expect(normalizeAndValidateText("রোল: ১২, ক্লাস: ৫")).toBe(
+        "রোল: ১২, ক্লাস: ৫",
+      );
+      expect(normalizeAndValidateText("a < b > c")).toBe("a < b > c");
+      expect(normalizeAndValidateText("Bio-data: 2026")).toBe("Bio-data: 2026");
+      expect(normalizeAndValidateText("hello\x00world")).toBe("helloworld");
+      expect(normalizeAndValidateText({ bad: true })).toBe("");
     });
 
-    it("neutralizes XSS payloads ingested through CSV files", async () => {
-      const csvData = `Class,Roll,Name,Guardian,Village\n1,1,"<script>alert('hacked')</script>সুমন","<img src=x onerror=steal()>পিতা","গ্রাম"`;
-      const file = new File([csvData], "xss_students.csv", { type: "text/csv" });
+    it("encodes dangerous HTML metacharacters cleanly on output", () => {
+      expect(escapeHtml("<script>alert('XSS')</script>")).toBe(
+        "&lt;script&gt;alert(&#39;XSS&#39;)&lt;&#x2F;script&gt;",
+      );
+      expect(escapeHtml('<img src="x" onerror=alert(1)>')).toBe(
+        "&lt;img src=&quot;x&quot; onerror=alert(1)&gt;",
+      );
+      expect(escapeHtml("রোল & নাম")).toBe("রোল &amp; নাম");
+    });
+
+    it("enforces CSP-safe raster data: URLs for logoUrl and rejects external/SVG/oversized URLs", () => {
+      const tinyPng =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+      expect(validateLogoDataUrl(tinyPng)).toBe(tinyPng);
+      expect(validateLogoDataUrl("https://evil.com/logo.png")).toBeUndefined();
+      expect(validateLogoDataUrl("javascript:alert(1)")).toBeUndefined();
+      expect(
+        validateLogoDataUrl("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="),
+      ).toBeUndefined();
+      expect(
+        validateLogoDataUrl("data:image/png;base64," + "A".repeat(150_000)),
+      ).toBeUndefined();
+    });
+
+    it("preserves CSV/JSON text safely without corrupting imported strings", async () => {
+      const csvData = `Class,Roll,Name,Guardian,Village\n1,1,"সুমন <প্রথম>","Bio-data: পিতা","গ্রাম"`;
+      const file = new File([csvData], "names.csv", { type: "text/csv" });
       const result = await importCsvFile(file);
-      expect(result.students[0].name).toBe("সুমন");
-      expect(result.students[0].name).not.toContain("<script>");
-      expect(result.students[0].guardian).toBe("পিতা");
-      expect(result.students[0].guardian).not.toContain("<img");
-    });
+      expect(result.students[0].name).toBe("সুমন <প্রথম>");
+      expect(result.students[0].guardian).toBe("Bio-data: পিতা");
 
-    it("neutralizes XSS payloads ingested through JSON files", async () => {
       const jsonData = JSON.stringify([
         {
           classId: 1,
           roll: 1,
-          name: "<script>alert('json-xss')</script>আরিফ",
-          guardian: "<iframe src='evil.com'></iframe>মা",
+          name: "আরিফ",
+          guardian: "মা",
         },
       ]);
-      const file = new File([jsonData], "xss_students.json", {
+      const jsonFile = new File([jsonData], "students.json", {
         type: "application/json",
       });
-      const result = await importJsonFile(file);
-      expect(result.students[0].name).toBe("আরিফ");
-      expect(result.students[0].name).not.toContain("<script>");
-      expect(result.students[0].guardian).toBe("মা");
+      const jsonResult = await importJsonFile(jsonFile);
+      expect(jsonResult.students[0].name).toBe("আরিফ");
+      expect(jsonResult.students[0].guardian).toBe("মা");
     });
   });
 
-  describe("5. WebCrypto PBKDF2 Password Hashing & Migration", () => {
-    it("derives key using PBKDF2 with 100,000 iterations and pbkdf2$ prefix", async () => {
-      const email = "teacher@school.edu.bd";
-      const hash = await hashPassword("securePassword123", email);
-      expect(hash.startsWith("pbkdf2$100000$")).toBe(true);
-      expect(hash.length).toBeGreaterThan(40);
-    });
-
-    it("produces deterministic hash for identical password and salt", async () => {
-      const hash1 = await hashPassword("password123", "same@school.bd");
-      const hash2 = await hashPassword("password123", "same@school.bd");
-      expect(hash1).toBe(hash2);
-    });
-
-    it("produces distinct hashes for different salts", async () => {
-      const hash1 = await hashPassword("password123", "user1@school.bd");
-      const hash2 = await hashPassword("password123", "user2@school.bd");
+  describe("5. WebCrypto PBKDF2 v2 Password Hashing & Migration", () => {
+    it("derives key using PBKDF2 v2 with per-user random salt and documented iterations", async () => {
+      const hash1 = await hashPassword("securePassword123");
+      const hash2 = await hashPassword("securePassword123");
+      expect(hash1.startsWith("pbkdf2$v2$210000$")).toBe(true);
       expect(hash1).not.toBe(hash2);
+      expect(
+        (await verifyPassword("securePassword123", "t@s.bd", hash1)).valid,
+      ).toBe(true);
+      expect(
+        (await verifyPassword("securePassword123", "t@s.bd", hash2)).valid,
+      ).toBe(true);
     });
 
-    it("email salting is case-insensitive", async () => {
-      const hashLower = await hashPassword("password123", "teacher@school.bd");
-      const hashUpper = await hashPassword("password123", "TEACHER@SCHOOL.BD");
-      expect(hashLower).toBe(hashUpper);
-    });
-
-    it("verifies and seamlessly upgrades legacy SHA-256 hashes on login", async () => {
+    it("verifies and upgrades legacy SHA-256 and FNV-1a hashes to PBKDF2 v2 on login", async () => {
       await db.users.clear();
       const email = "legacy-user@bejkhonda.edu.bd";
       const legacyPassword = "myOldPassword";
@@ -340,7 +343,6 @@ describe("Staff Security Engineer Regression Suite", () => {
         updatedAt: new Date().toISOString(),
       });
 
-      // Verify that verifyPassword detects legacy hash and flags needsUpgrade
       const verification = await verifyPassword(
         legacyPassword,
         email,
@@ -349,14 +351,14 @@ describe("Staff Security Engineer Regression Suite", () => {
       expect(verification.valid).toBe(true);
       expect(verification.needsUpgrade).toBe(true);
 
-      // Sign-in with the legacy password must succeed and upgrade to PBKDF2
+      // Sign-in with the legacy password must succeed and upgrade to PBKDF2 v2
       const { user } = await signInLocal(email, legacyPassword);
       expect(user.email).toBe(email);
 
       const updatedUser = await db.users.get("legacy-uid-1");
-      expect(updatedUser?.passwordHash.startsWith("pbkdf2$100000$")).toBe(true);
+      expect(updatedUser?.passwordHash.startsWith("pbkdf2$v2$")).toBe(true);
 
-      // Subsequent sign-in uses the upgraded PBKDF2 hash
+      // Subsequent sign-in uses the upgraded PBKDF2 v2 hash
       const { user: user2 } = await signInLocal(email, legacyPassword);
       expect(user2.email).toBe(email);
     });
@@ -390,7 +392,10 @@ describe("Staff Security Engineer Regression Suite", () => {
       const updatedUser = await db.users.get(user.id);
       expect(updatedUser?.passwordChangedAt).toBeDefined();
 
-      const expired = isSessionExpired(oldSession, updatedUser?.passwordChangedAt);
+      const expired = isSessionExpired(
+        oldSession,
+        updatedUser?.passwordChangedAt,
+      );
       expect(expired).toBe(true);
 
       // loadProfileLocal must reject the old session
@@ -441,19 +446,21 @@ describe("Staff Security Engineer Regression Suite", () => {
         "অকার্যকর অপারেটর কোড",
       );
       expect(() => buildWhatsAppLink("javascript:alert(1)", "test")).toThrow();
-      expect(() => buildWhatsAppLink("", "test")).toThrow("ফোন নম্বর দেওয়া হয়নি");
+      expect(() => buildWhatsAppLink("", "test")).toThrow(
+        "ফোন নম্বর দেওয়া হয়নি",
+      );
     });
   });
 
   describe("8. Prototype-pollution defense", () => {
     it("detects prototype pollution keys via containsPrototypePollution", () => {
       expect(
-        containsPrototypePollution(
-          JSON.parse('{"__proto__": {"evil": true}}'),
-        ),
+        containsPrototypePollution(JSON.parse('{"__proto__": {"evil": true}}')),
       ).toBe(true);
       expect(containsPrototypePollution({ constructor: "bad" })).toBe(true);
-      expect(containsPrototypePollution({ nested: { prototype: {} } })).toBe(true);
+      expect(containsPrototypePollution({ nested: { prototype: {} } })).toBe(
+        true,
+      );
       expect(containsPrototypePollution({ safeKey: "safeValue" })).toBe(false);
     });
 
@@ -462,7 +469,9 @@ describe("Staff Security Engineer Regression Suite", () => {
         version: 1,
         exportedAt: new Date().toISOString(),
         students: [
-          JSON.parse('{"__proto__": {"polluted": true}, "name": "Hack", "classId": 1, "roll": 1, "marks": {}}'),
+          JSON.parse(
+            '{"__proto__": {"polluted": true}, "name": "Hack", "classId": 1, "roll": 1, "marks": {}}',
+          ),
         ],
         classes: [],
         gradingScale: [],

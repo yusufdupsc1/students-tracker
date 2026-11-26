@@ -1,14 +1,5 @@
-import { test, expect, Page } from '@playwright/test'
-
-async function loginAsUser(page: Page) {
-  await page.goto('/login')
-  await page.waitForLoadState('domcontentloaded')
-  await page.getByLabel('ইমেইল').fill('admin')
-  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-  await page.getByRole('button', { name: /লগইন/ }).click()
-  await page.waitForURL('**/app**')
-  await page.waitForLoadState('networkidle')
-}
+import { test, expect } from '@playwright/test'
+import { loginAsUser, signUpTestUser } from './helpers'
 
 test.describe('Release Gate Regression Suite', () => {
   test.beforeEach(async () => {
@@ -17,6 +8,9 @@ test.describe('Release Gate Regression Suite', () => {
 
   // 1. Deep-Link Return Preservation & Open-Redirect Protection
   test('1. Unauthenticated deep link preserves target route and rejects open redirects', async ({ page }) => {
+    const email = await signUpTestUser(page, { password: 'golden-pass-123' })
+    await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
+
     // Attempt unauthenticated navigation with class and roll params
     await page.goto('/app/report-card?classId=2&roll=1')
     await page.waitForURL('**/login**')
@@ -25,8 +19,8 @@ test.describe('Release Gate Regression Suite', () => {
     expect(page.url()).toContain('returnTo=')
 
     // Perform login
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
 
     // Confirm navigation returned to exact deep-link destination
@@ -34,10 +28,11 @@ test.describe('Release Gate Regression Suite', () => {
     expect(page.url()).toContain('/app/report-card')
 
     // Test open redirect neutralization
+    await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=https://evil-attacker.com')
     await page.waitForLoadState('networkidle')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await page.waitForURL('**/app**')
     expect(page.url()).not.toContain('evil-attacker.com')

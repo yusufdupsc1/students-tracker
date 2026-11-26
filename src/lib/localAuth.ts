@@ -3,7 +3,7 @@
  * No external Supabase, no network. Data is created automatically when you open the site.
  * - Users stored in Dexie table `users`
  * - Session stored in localStorage `bejkhonda-session`
- * - Passwords hashed with SHA-256 (Web Crypto) before storage
+ * - Passwords hashed with versioned PBKDF2-HMAC-SHA256 + per-user random salt (Web Crypto)
  */
 
 import { db, type LocalUser } from "../db/schema";
@@ -16,7 +16,14 @@ const USERS_KEY_FALLBACK = "bejkhonda-users-fallback"; // used only if IndexedDB
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 30 * 1000; // 30 seconds
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days absolute session max age
-const PBKDF2_ITERATIONS = 100000;
+/**
+ * PBKDF2-HMAC-SHA256 work factor for offline browser auth.
+ * 210,000 iterations provides strong brute-force resistance while staying fast (~80-150ms)
+ * on low-end Android tablets without blocking the UI thread.
+ */
+export const PBKDF2_ITERATIONS = 210000;
+export const PBKDF2_HASH_VERSION = "v2";
+const PBKDF2_SALT_BYTES = 16;
 const PBKDF2_KEY_LEN = 256; // 32 bytes
 const LOCKOUT_STORAGE_PREFIX = "bejkhonda-lockout-";
 
@@ -30,131 +37,228 @@ export interface LocalAuthUser {
 export type { LocalProfile };
 
 // ---------- crypto helpers ----------
-function toHex(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer))
+function toHex(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
-function fnv1aFallback(s: string): string {
+function fromHex(hex: string): Uint8Array | null {
+  if (!/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function requireCrypto(): {
+  subtle: SubtleCrypto;
+  getRandomValues: Crypto["getRandomValues"];
+} {
+  const subtle =
+    typeof crypto !== "undefined"
+      ? (crypto as unknown as { subtle?: SubtleCrypto }).subtle
+      : undefined;
+  if (!subtle || typeof crypto.getRandomValues !== "function") {
+    throw new Error(
+      "নিরাপদ ক্রিপ্টোগ্রাফি (Web Crypto API) অনুপলব্ধ — নিরাপদ HTTPS বা আধুনিক ব্রাউজার ব্যবহার করুন।",
+    );
+  }
+  return {
+    subtle,
+    getRandomValues: crypto.getRandomValues.bind(crypto),
+  };
+}
+
+/** Strictly read-only matcher for verifying legacy `fnv1a-*` hashes prior to migration. Never used to generate hashes. */
+function legacyFnv1aMatch(input: string, storedHash: string): boolean {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
-  for (let i = 0; i < s.length; i++) {
-    h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
-    h2 = Math.imul(h2 + s.charCodeAt(i), 0x811c9dc5) >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h1 = Math.imul(h1 ^ input.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + input.charCodeAt(i), 0x811c9dc5) >>> 0;
   }
-  return `fnv1a-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  const candidate = `fnv1a-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  return constantTimeEqual(candidate, storedHash);
 }
 
 async function sha256Digest(data: Uint8Array): Promise<string> {
-  if (
-    typeof crypto !== "undefined" &&
-    (crypto as unknown as { subtle?: SubtleCrypto }).subtle
-  ) {
-    const buf = await (
-      crypto as unknown as { subtle: SubtleCrypto }
-    ).subtle.digest("SHA-256", data as unknown as BufferSource);
-    return toHex(buf);
-  }
-  return fnv1aFallback(new TextDecoder().decode(data));
+  const { subtle } = requireCrypto();
+  const buf = await subtle.digest("SHA-256", data as unknown as BufferSource);
+  return toHex(buf);
+}
+
+async function derivePbkdf2Hex(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<string> {
+  const { subtle } = requireCrypto();
+  const enc = new TextEncoder();
+  const keyMaterial = await subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const derivedBits = await subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: salt as unknown as BufferSource,
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    PBKDF2_KEY_LEN,
+  );
+  return toHex(derivedBits);
 }
 
 /**
- * PBKDF2 password derivation (100,000 iterations, SHA-256) matching encryptedBackup.ts.
- * Formatted with prefix `pbkdf2$100000$<hex>` for unambiguous identification.
+ * Hashes a password with PBKDF2-HMAC-SHA256 using a per-user cryptographic random salt.
+ * Format: `pbkdf2$v2$<iterations>$<saltHex>$<derivedHex>`.
+ * Fails closed when Web Crypto (`crypto.subtle`) is unavailable.
  */
 export async function hashPasswordPbkdf2(
   password: string,
-  saltString: string = "",
+  explicitSaltHex?: string,
 ): Promise<string> {
-  const enc = new TextEncoder();
-  const salt = enc.encode(
-    saltString ? saltString.toLowerCase() : "bejkhonda-default-salt",
-  );
-  if (
-    typeof crypto !== "undefined" &&
-    (crypto as unknown as { subtle?: SubtleCrypto }).subtle
-  ) {
-    const keyMaterial = await (
-      crypto as unknown as { subtle: SubtleCrypto }
-    ).subtle.importKey(
-      "raw",
-      enc.encode(password),
-      "PBKDF2",
-      false,
-      ["deriveBits"],
-    );
-    const derivedBits = await (
-      crypto as unknown as { subtle: SubtleCrypto }
-    ).subtle.deriveBits(
-      {
-        name: "PBKDF2",
-        salt,
-        iterations: PBKDF2_ITERATIONS,
-        hash: "SHA-256",
-      },
-      keyMaterial,
-      PBKDF2_KEY_LEN,
-    );
-    return `pbkdf2$${PBKDF2_ITERATIONS}$${toHex(derivedBits)}`;
+  const { getRandomValues } = requireCrypto();
+  let saltHex: string;
+  let saltBytes: Uint8Array;
+
+  if (explicitSaltHex !== undefined) {
+    const decoded = fromHex(explicitSaltHex);
+    if (!decoded || decoded.length < 8) {
+      throw new Error("অকার্যকর ক্রিপ্টোগ্রাফিক সল্ট");
+    }
+    saltHex = explicitSaltHex.toLowerCase();
+    saltBytes = decoded;
+  } else {
+    saltBytes = getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
+    saltHex = toHex(saltBytes);
   }
-  return fnv1aFallback(
-    (saltString ? `${saltString.toLowerCase()}::` : "") + password,
+
+  const derivedHex = await derivePbkdf2Hex(
+    password,
+    saltBytes,
+    PBKDF2_ITERATIONS,
   );
+  return `pbkdf2$${PBKDF2_HASH_VERSION}$${PBKDF2_ITERATIONS}$${saltHex}$${derivedHex}`;
 }
 
-export async function hashPassword(
-  password: string,
-  salt: string = "",
-): Promise<string> {
-  return hashPasswordPbkdf2(password, salt);
+export async function hashPassword(password: string): Promise<string> {
+  return hashPasswordPbkdf2(password);
 }
 
 /**
- * Verifies password against stored hash supporting both PBKDF2 and legacy SHA-256/FNV-1a.
- * Returns { valid: boolean, needsUpgrade: boolean }.
+ * Verifies password against stored hash supporting versioned random-salt PBKDF2 (v2)
+ * as well as legacy v1 PBKDF2, SHA-256, and FNV-1a hashes for seamless login migration.
+ * Fails closed if Web Crypto (`crypto.subtle`) is unavailable.
  */
 export async function verifyPassword(
   password: string,
   email: string,
   storedHash: string,
 ): Promise<{ valid: boolean; needsUpgrade: boolean }> {
+  requireCrypto();
   const normalizedEmail = email.trim().toLowerCase();
+  const parts = storedHash.split("$");
 
-  // 1. PBKDF2 hash
-  if (storedHash.startsWith("pbkdf2$")) {
-    const candidateSalted = await hashPasswordPbkdf2(password, normalizedEmail);
-    if (candidateSalted === storedHash) {
-      return { valid: true, needsUpgrade: false };
+  // 1. Versioned PBKDF2 v2: pbkdf2$v2$<iterations>$<saltHex>$<derivedHex>
+  if (
+    parts.length === 5 &&
+    parts[0] === "pbkdf2" &&
+    parts[1] === PBKDF2_HASH_VERSION
+  ) {
+    const iterations = Number(parts[2]);
+    const saltBytes = fromHex(parts[3]);
+    const expectedHex = parts[4];
+    if (
+      !Number.isInteger(iterations) ||
+      iterations < 10000 ||
+      iterations > 10_000_000 ||
+      !saltBytes ||
+      !expectedHex
+    ) {
+      return { valid: false, needsUpgrade: false };
     }
-    const candidateUnsalted = await hashPasswordPbkdf2(password, "");
-    if (candidateUnsalted === storedHash) {
+    const candidateHex = await derivePbkdf2Hex(password, saltBytes, iterations);
+    const valid = constantTimeEqual(candidateHex, expectedHex);
+    return {
+      valid,
+      needsUpgrade: valid && iterations < PBKDF2_ITERATIONS,
+    };
+  }
+
+  // 2. Legacy v1 PBKDF2 (deterministic email salt or default salt): pbkdf2$<iterations>$<derivedHex>
+  if (parts.length === 3 && parts[0] === "pbkdf2") {
+    const iterations = Number(parts[1]);
+    const expectedHex = parts[2];
+    if (
+      !Number.isInteger(iterations) ||
+      iterations < 10000 ||
+      iterations > 10_000_000 ||
+      !expectedHex
+    ) {
+      return { valid: false, needsUpgrade: false };
+    }
+    const enc = new TextEncoder();
+    if (normalizedEmail) {
+      const candidateSalted = await derivePbkdf2Hex(
+        password,
+        enc.encode(normalizedEmail),
+        iterations,
+      );
+      if (constantTimeEqual(candidateSalted, expectedHex)) {
+        return { valid: true, needsUpgrade: true };
+      }
+    }
+    const candidateUnsalted = await derivePbkdf2Hex(
+      password,
+      enc.encode("bejkhonda-default-salt"),
+      iterations,
+    );
+    if (constantTimeEqual(candidateUnsalted, expectedHex)) {
       return { valid: true, needsUpgrade: true };
     }
     return { valid: false, needsUpgrade: false };
   }
 
-  // 2. Legacy salted SHA-256
+  // 3. Legacy SHA-256 hashes (salted with email or unsalted)
   const enc = new TextEncoder();
   const legacySalted = await sha256Digest(
     enc.encode(`${normalizedEmail}::${password}`),
   );
-  if (legacySalted === storedHash) {
+  if (constantTimeEqual(legacySalted, storedHash)) {
     return { valid: true, needsUpgrade: true };
   }
 
-  // 3. Legacy unsalted SHA-256
   const legacyUnsalted = await sha256Digest(enc.encode(password));
-  if (legacyUnsalted === storedHash) {
+  if (constantTimeEqual(legacyUnsalted, storedHash)) {
     return { valid: true, needsUpgrade: true };
   }
 
-  // 4. Legacy FNV-1a fallbacks
-  if (fnv1aFallback(`${normalizedEmail}::${password}`) === storedHash) {
-    return { valid: true, needsUpgrade: true };
-  }
-  if (fnv1aFallback(password) === storedHash) {
-    return { valid: true, needsUpgrade: true };
+  // 4. Legacy FNV-1a read-only migration match
+  if (storedHash.startsWith("fnv1a-")) {
+    if (
+      legacyFnv1aMatch(`${normalizedEmail}::${password}`, storedHash) ||
+      legacyFnv1aMatch(password, storedHash)
+    ) {
+      return { valid: true, needsUpgrade: true };
+    }
   }
 
   return { valid: false, needsUpgrade: false };
@@ -357,8 +461,8 @@ export async function changePassword(
     throw new Error("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
   }
 
-  // Hash new password using PBKDF2 and invalidate sessions by stamping passwordChangedAt
-  const newHash = await hashPassword(newPassword, trimmedEmail);
+  // Hash new password using random-salt PBKDF2 v2 and invalidate sessions via passwordChangedAt
+  const newHash = await hashPassword(newPassword);
   await saveUserToStore({
     ...stored,
     passwordHash: newHash,
@@ -404,17 +508,54 @@ async function saveUserToStore(user: LocalUser) {
 }
 
 // ---------- public API ----------
+export async function hasAnyAdmin(): Promise<boolean> {
+  const users = await listLocalUsers();
+  return users.some((u) => u.role === "admin" && u.approved !== false);
+}
+
+export async function isFirstRunSetup(): Promise<boolean> {
+  return !(await hasAnyAdmin());
+}
+
+export async function approveUserLocal(userId: string): Promise<void> {
+  const users = await listLocalUsers();
+  const target = users.find((u) => u.id === userId);
+  if (!target) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+  await saveUserToStore({
+    ...target,
+    approved: true,
+    updatedAt: nowISO(),
+  });
+}
+
+export async function rejectUserLocal(userId: string): Promise<void> {
+  try {
+    await db.users.delete(userId);
+  } catch {
+    const raw = localStorage.getItem(USERS_KEY_FALLBACK);
+    const arr: LocalUser[] = raw ? JSON.parse(raw) : [];
+    localStorage.setItem(
+      USERS_KEY_FALLBACK,
+      JSON.stringify(arr.filter((u) => u.id !== userId)),
+    );
+  }
+}
+
 export async function signUpLocal(
   email: string,
   password: string,
   fullName: string,
   schoolName: string,
-): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
+): Promise<{
+  user: LocalAuthUser;
+  profile: LocalProfile;
+  pendingApproval?: boolean;
+}> {
   const trimmedEmail = email.trim().toLowerCase();
   const trimmedName = fullName.trim();
   const trimmedSchool = schoolName.trim();
 
-  if (!trimmedEmail || !password || !trimmedName || !trimmedSchool) {
+  if (!trimmedEmail || !password || !trimmedName) {
     throw new Error("সব ফিল্ড পূরণ করুন");
   }
   if (password.length < 6) throw new Error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে");
@@ -424,58 +565,69 @@ export async function signUpLocal(
   if (existing)
     throw new Error("এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে। লগইন করুন।");
 
-  const passwordHash = await hashPassword(password, trimmedEmail);
-  // Use fixed 'school' id so it aligns with seedDatabase and Settings (single local school per device — simple, no multi-tenant complexity)
-  const schoolId = "school";
-  const userId = generateId();
+  const firstSetup = await isFirstRunSetup();
 
-  // Check if school already exists (e.g., seeded default school)
-  let school: School | undefined;
+  // Check if school already exists (never overwrite an already configured school name)
+  const schoolId = "school";
+  let existingSchool: School | undefined;
   try {
-    school = await db.school.get(schoolId);
+    existingSchool = await db.school.get(schoolId);
   } catch {
     // non-fatal: school lookup is best-effort
   }
-  if (school) {
-    // Update school name to the newly signed-up school's name
-    school = { ...school, name: trimmedSchool };
-  } else {
-    school = {
-      id: schoolId,
-      name: trimmedSchool,
-      village: "",
-      postOffice: "",
-      upazila: "",
-      district: "",
-      academicYear: "2026",
-      session: "2026",
-    };
+  const hasNamedSchool = Boolean(existingSchool?.name?.trim());
+  if (firstSetup && !hasNamedSchool && !trimmedSchool) {
+    throw new Error("সব ফিল্ড পূরণ করুন");
   }
+
+  const passwordHash = await hashPassword(password);
+  const userId = generateId();
+  const assignedRole: LocalUser["role"] = firstSetup ? "admin" : "teacher";
+  const approved = firstSetup;
+
+  const school: School = existingSchool
+    ? hasNamedSchool || !trimmedSchool
+      ? existingSchool
+      : { ...existingSchool, name: trimmedSchool }
+    : {
+        id: schoolId,
+        name: trimmedSchool || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+        village: "",
+        postOffice: "",
+        upazila: "",
+        district: "",
+        academicYear: "2026",
+        session: "2026",
+      };
 
   const user: LocalUser = {
     id: userId,
     email: trimmedEmail,
     fullName: trimmedName,
     passwordHash,
-    role: "admin",
+    role: assignedRole,
+    approved,
     schoolId,
     createdAt: nowISO(),
     updatedAt: nowISO(),
     passwordChangedAt: nowISO(),
   };
 
-  // Persist: school + user atomically via Dexie transaction
+  // Persist: school (only when missing or unnamed) + user atomically via Dexie transaction
   try {
     await db.transaction("rw", db.school, db.users, async () => {
-      await db.school.put(school);
+      if (!existingSchool || (!hasNamedSchool && trimmedSchool)) {
+        await db.school.put(school);
+      }
       await saveUserToStore(user);
     });
   } catch {
-    // If Dexie transaction fails due to fallback, do manual
-    await db.school.put(school).catch(() => {
-      const key = "bejkhonda-school-fallback";
-      localStorage.setItem(key, JSON.stringify(school));
-    });
+    if (!existingSchool || (!hasNamedSchool && trimmedSchool)) {
+      await db.school.put(school).catch(() => {
+        const key = "bejkhonda-school-fallback";
+        localStorage.setItem(key, JSON.stringify(school));
+      });
+    }
     await saveUserToStore(user);
   }
 
@@ -488,15 +640,18 @@ export async function signUpLocal(
     id: userId,
     email: trimmedEmail,
     full_name: trimmedName,
-    role: "admin",
+    role: assignedRole,
+    approved,
     school_id: schoolId,
     school,
     created_at: user.createdAt,
     updated_at: user.updatedAt,
   };
 
-  setStoredSession(authUser);
-  return { user: authUser, profile };
+  if (approved) {
+    setStoredSession(authUser);
+  }
+  return { user: authUser, profile, pendingApproval: !approved };
 }
 
 export async function signInLocal(
@@ -520,8 +675,8 @@ export async function signInLocal(
   const genericError = new Error("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।");
 
   if (!stored) {
-    // Still hash to make timing indistinguishable
-    await hashPassword(password, "nonexistent-user-salt");
+    // Still hash to make timing indistinguishable (and fail closed if crypto.subtle missing)
+    await hashPassword(password);
     recordFailedAttempt(trimmedEmail);
     throw genericError;
   }
@@ -537,10 +692,10 @@ export async function signInLocal(
     throw genericError;
   }
 
-  // Seamless PBKDF2 migration: upgrade legacy hash on first successful login
+  // Seamless PBKDF2 v2 migration: upgrade legacy / v1 hash on first successful login
   if (needsUpgrade) {
     try {
-      const upgradedHash = await hashPassword(password, trimmedEmail);
+      const upgradedHash = await hashPassword(password);
       await saveUserToStore({
         ...stored,
         passwordHash: upgradedHash,
@@ -549,6 +704,12 @@ export async function signInLocal(
     } catch {
       /* non-fatal */
     }
+  }
+
+  if (stored.approved === false) {
+    throw new Error(
+      "আপনার অ্যাকাউন্ট এখনো অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে। অনুমোদনের পর লগইন করুন।",
+    );
   }
 
   // Successful login — clear attempt record
@@ -593,6 +754,7 @@ export async function signInLocal(
     email: stored.email,
     full_name: stored.fullName,
     role: stored.role,
+    approved: stored.approved,
     school_id: stored.schoolId,
     school,
     created_at: stored.createdAt,
@@ -619,7 +781,10 @@ export async function loadProfileLocal(
       user = arr.find((u) => u.id === userId);
     }
   }
-  if (!user) return null;
+  if (!user || user.approved === false) {
+    if (user?.approved === false) clearStoredSession();
+    return null;
+  }
 
   // Invalidate session if password changed after this session was granted
   if (
@@ -665,6 +830,7 @@ export async function loadProfileLocal(
     email: user.email,
     full_name: user.fullName,
     role: user.role,
+    approved: user.approved,
     school_id: user.schoolId,
     school,
     created_at: user.createdAt,

@@ -6,6 +6,8 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { db } from "../db/schema";
+import { isFirstRunSetup } from "../lib/localAuth";
 import { AppLogo } from "../components/AppLogo";
 import { AlertCircleIcon, CheckIcon } from "../components/Icons";
 import { sanitizeReturnUrl } from "../lib/navigation";
@@ -13,6 +15,10 @@ import { sanitizeReturnUrl } from "../lib/navigation";
 export default function Signup() {
   const [fullName, setFullName] = useState("");
   const [schoolName, setSchoolName] = useState("");
+  const [existingSchoolName, setExistingSchoolName] = useState<string | null>(
+    null,
+  );
+  const [firstRunSetup, setFirstRunSetup] = useState<boolean>(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -23,6 +29,30 @@ export default function Signup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const [firstRun, sch] = await Promise.all([
+          isFirstRunSetup(),
+          db.school.get("school").catch(() => undefined),
+        ]);
+        if (!active) return;
+        setFirstRunSetup(firstRun);
+        const existingName = sch?.name?.trim() || "";
+        if (existingName) {
+          setExistingSchoolName(existingName);
+          setSchoolName(existingName);
+        }
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const rawReturn = searchParams.get("returnTo") || searchParams.get("next");
   const stateFrom = (
@@ -45,7 +75,13 @@ export default function Signup() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!fullName.trim() || !schoolName.trim() || !email.trim() || !password) {
+    const effectiveSchoolName = existingSchoolName ?? schoolName;
+    if (
+      !fullName.trim() ||
+      (firstRunSetup && !effectiveSchoolName.trim()) ||
+      !email.trim() ||
+      !password
+    ) {
       setError("সব ফিল্ড পূরণ করুন");
       return;
     }
@@ -56,13 +92,31 @@ export default function Signup() {
     setError("");
     setSuccess("");
     setBusy(true);
-    const { error } = await signUp(email, password, fullName, schoolName);
+    const { error, pendingApproval } = await signUp(
+      email,
+      password,
+      fullName,
+      effectiveSchoolName,
+    );
     if (error) {
       const msg = error.message || "";
       setError(msg || "সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।");
       setBusy(false);
+    } else if (pendingApproval) {
+      setBusy(false);
+      setSuccess(
+        "শিক্ষক অ্যাকাউন্ট তৈরি হয়েছে! অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।",
+      );
+      timer.current = setTimeout(
+        () => navigate("/login", { replace: true }),
+        1500,
+      );
     } else {
-      setSuccess("রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…");
+      setSuccess(
+        firstRunSetup
+          ? "প্রধান অ্যাডমিন সেটআপ সম্পন্ন! ড্যাশবোর্ডে নিয়ে যাচ্ছি…"
+          : "রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…",
+      );
       timer.current = setTimeout(
         () => navigate(destination, { replace: true }),
         800,
@@ -80,20 +134,31 @@ export default function Signup() {
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-100 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
             <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
-              অ্যাকাউন্ট তৈরি
+              {firstRunSetup ? "প্রথমবার অ্যাডমিন সেটআপ" : "শিক্ষক অ্যাকাউন্ট তৈরি"}
             </h1>
             <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              নতুন স্কুল — ৩০ সেকেন্ডে শুরু
+              {firstRunSetup
+                ? "বিদ্যালয়ের প্রথম প্রধান অ্যাডমিন অ্যাকাউন্ট সেটআপ করুন"
+                : "সহকারী শিক্ষক নিবন্ধন — অ্যাডমিন অনুমোদনের পর সক্রিয় হবে"}
             </p>
 
             {error && (
-              <div className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-900/50 text-red-700 dark:text-rose-300 text-sm px-4 py-3 flex items-center gap-2.5">
-                <AlertCircleIcon size={16} className="text-red-600 dark:text-rose-400 shrink-0" />
+              <div
+                role="alert"
+                className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-900/50 text-red-700 dark:text-rose-300 text-sm px-4 py-3 flex items-center gap-2.5"
+              >
+                <AlertCircleIcon
+                  size={16}
+                  className="text-red-600 dark:text-rose-400 shrink-0"
+                />
                 <span>{error}</span>
               </div>
             )}
             {success && (
-              <div className="mt-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm px-4 py-3">
+              <div
+                role="status"
+                className="mt-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm px-4 py-3"
+              >
                 {success}
               </div>
             )}
@@ -103,9 +168,15 @@ export default function Signup() {
                 <CheckIcon size={16} className="text-emerald-400" />
               </div>
               <div className="text-sm">
-                <p className="font-medium">কোনো ইমেইল ভেরিফিকেশন নেই</p>
+                <p className="font-medium">
+                  {firstRunSetup
+                    ? "কোনো ইমেইল ভেরিফিকেশন নেই"
+                    : "অ্যাডমিন অনুমোদন ভিত্তিক শিক্ষক অ্যাক্সেস"}
+                </p>
                 <p className="text-white/70 text-xs mt-1">
-                  সাইন আপ → তাৎক্ষণিক লগইন → ড্যাশবোর্ড
+                  {firstRunSetup
+                    ? "সেটআপ → তাৎক্ষণিক অ্যাডমিন লগইন → ড্যাশবোর্ড"
+                    : "নিবন্ধনের পর অ্যাডমিন ড্যাশবোর্ড থেকে অনুমোদন করতে হবে"}
                 </p>
               </div>
             </div>
@@ -116,24 +187,36 @@ export default function Signup() {
                   htmlFor="signup-school"
                   className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
                 >
-                  স্কুলের নাম *
+                  স্কুলের নাম {firstRunSetup && !existingSchoolName ? "*" : ""}
                 </label>
-                <input
-                  id="signup-school"
-                  type="text"
-                  value={schoolName}
-                  onChange={(e) => setSchoolName(e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
-                  placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
-                />
+                {existingSchoolName ? (
+                  <input
+                    id="signup-school"
+                    type="text"
+                    value={existingSchoolName}
+                    readOnly
+                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 text-gray-700 dark:text-slate-300 px-3.5 py-3 text-sm"
+                  />
+                ) : (
+                  <input
+                    id="signup-school"
+                    type="text"
+                    value={schoolName}
+                    onChange={(e) => setSchoolName(e.target.value)}
+                    required={firstRunSetup}
+                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
+                    placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
+                  />
+                )}
               </div>
               <div>
                 <label
                   htmlFor="signup-fullname"
                   className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5"
                 >
-                  প্রধান শিক্ষকের নাম *
+                  {firstRunSetup
+                    ? "প্রধান শিক্ষক / অ্যাডমিনের নাম *"
+                    : "শিক্ষকের নাম *"}
                 </label>
                 <input
                   id="signup-fullname"

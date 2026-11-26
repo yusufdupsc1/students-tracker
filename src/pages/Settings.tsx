@@ -10,6 +10,7 @@ import type {
   SubjectSlot,
 } from "../types";
 import { DarkModeToggle } from "../components/DarkModeToggle";
+import { ChangePasswordCard } from "../components/ChangePasswordCard";
 import { stampSchoolId } from "../lib/schoolScope";
 import {
   clearBrowserCachePreservingData,
@@ -19,6 +20,10 @@ import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { normalizeClassSubjects } from "../lib/classes";
+import {
+  MAX_LOGO_DATA_URL_LENGTH,
+  validateLogoDataUrl,
+} from "../lib/sanitization";
 import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/Icons";
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string };
@@ -59,6 +64,7 @@ export default function Settings() {
     persisted: boolean;
   } | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const studentCount = useLiveQuery(() => db.students.count(), [], 0);
   const flnPhaseCount = useLiveQuery(() => db.flnPhases.count(), [], 0);
   const mtrRecordCount = useLiveQuery(() => db.mtrRecords.count(), [], 0);
@@ -626,24 +632,88 @@ export default function Settings() {
           </div>
           <div className="rounded-xl border border-bd-green-100 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
             <div className="font-semibold text-bd-green-800 dark:text-emerald-400">
-              লোগো URL
+              স্কুল লোগো (ছবি আপলোড)
             </div>
             <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
-              প্রিন্ট কার্ডে লোগো দেখাতে URL দিন (ঐচ্ছিক)
+              প্রিন্ট কার্ডে লোগো দেখাতে PNG/JPG/WebP ছবি আপলোড করুন (সর্বোচ্চ ~১০০ KB
+              ডাটা URI)
             </div>
-            <input
-              className="glass-input mt-2"
-              value={school?.logoUrl ?? ""}
-              onChange={(e) => onSchool({ logoUrl: e.target.value })}
-              placeholder="https://..."
-              aria-label="স্কুল লোগো URL"
-            />
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
+              {validateLogoDataUrl(school?.logoUrl) && (
+                <img
+                  src={validateLogoDataUrl(school?.logoUrl)}
+                  alt="স্কুল লোগো প্রিভিউ"
+                  className="h-12 w-12 object-contain rounded-lg border border-gray-200 dark:border-slate-700 bg-white p-1"
+                />
+              )}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                aria-label="স্কুল লোগো আপলোড"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  setLogoError(null);
+                  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+                    setLogoError(
+                      "শুধুমাত্র PNG, JPG, WebP বা GIF ছবি আপলোড করা যাবে।",
+                    );
+                    return;
+                  }
+                  if (file.size > MAX_LOGO_DATA_URL_LENGTH) {
+                    setLogoError(
+                      "ছবির আকার অনেক বড় — অনুগ্রহ করে ১০০ KB-এর নিচে ছবি দিন।",
+                    );
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const validated = validateLogoDataUrl(reader.result);
+                    if (!validated) {
+                      setLogoError(
+                        "ছবিটি নিরাপদ ফরম্যাটে নেই বা নির্ধারিত আকারের বেশি।",
+                      );
+                      return;
+                    }
+                    onSchool({ logoUrl: validated });
+                  };
+                  reader.onerror = () => {
+                    setLogoError("ছবি পড়তে সমস্যা হয়েছে।");
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                className="text-xs text-slate-700 dark:text-slate-300 file:mr-2.5 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-bd-green-800 file:text-white file:text-xs file:font-semibold hover:file:bg-bd-green-900 cursor-pointer"
+              />
+              {validateLogoDataUrl(school?.logoUrl) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogoError(null);
+                    onSchool({ logoUrl: "" });
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                >
+                  লোগো সরান
+                </button>
+              )}
+            </div>
+            {logoError && (
+              <p
+                role="alert"
+                className="mt-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+              >
+                {logoError}
+              </p>
+            )}
           </div>
         </div>
         <div className="mt-3 text-xs text-slate-700 dark:text-slate-400 font-medium">
           এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।
         </div>
       </section>
+
+      <ChangePasswordCard />
 
       {/* Device Security & Practical Guidance — Transparent Threat Model */}
       <section className="glass-card p-6 border border-emerald-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-soft">

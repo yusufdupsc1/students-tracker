@@ -67,6 +67,8 @@ jobs:
       - run: npm run build
       - name: Bundle Size & Font Performance Budget Guard
         run: npm run verify:budget
+      - name: Verify production build excludes dev routes
+        run: npm run verify:no-dev-routes
       - name: Scan dist/ and Workbox precache for student PII
         env:
           PII_DENYLIST_SECRET: ${{ secrets.PII_DENYLIST }}

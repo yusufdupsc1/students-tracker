@@ -17,46 +17,58 @@ export function sanitizeReturnUrl(
   const trimmed = target.trim();
   if (!trimmed) return fallback;
 
-  // Disallow control characters and whitespace characters like \r, \n, \t
+  // Disallow control characters, whitespace (\r, \n, \t), raw backslashes, and encoded backslashes (%5c)
   const hasControl =
-    /[\r\n\t]/.test(trimmed) ||
+    /[\r\n\t\x7f]/.test(trimmed) ||
     [...trimmed].some((ch) => ch.charCodeAt(0) < 0x20);
-  if (hasControl) {
+  if (hasControl || trimmed.includes("\\") || /%5c/i.test(trimmed)) {
     return fallback;
   }
 
-  // Must strictly start with a single forward slash and NOT start with '//' or '/\'
+  // Must strictly start with a single forward slash and reject protocol-relative or authority prefixes
   if (
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
-    trimmed.startsWith("/\\")
+    trimmed.startsWith("/\\") ||
+    /^\/%2f/i.test(trimmed) ||
+    trimmed.startsWith("/@")
   ) {
     return fallback;
   }
 
-  // Disallow common URL scheme indicators anywhere before query parameters
+  // Disallow URL scheme delimiters anywhere before query/hash
   const pathPart = trimmed.split("?")[0].split("#")[0];
-  if (pathPart.includes(":") || pathPart.includes("\\")) {
+  if (pathPart.includes(":")) {
     return fallback;
   }
 
   try {
-    // Parse against a controlled localhost dummy base
     const parsed = new URL(trimmed, "http://localhost");
-
-    // Must resolve on http://localhost without changing hostname or protocol
     if (parsed.protocol !== "http:" || parsed.host !== "localhost") {
       return fallback;
     }
 
-    // Must be either exactly '/' or start with '/app' (or '/login', '/signup')
     const pathname = parsed.pathname;
-    if (
-      pathname !== "/" &&
-      !pathname.startsWith("/app") &&
-      !pathname.startsWith("/login") &&
-      !pathname.startsWith("/signup")
-    ) {
+    if (pathname.startsWith("//") || pathname.includes("\\")) {
+      return fallback;
+    }
+    try {
+      const decodedPath = decodeURIComponent(pathname);
+      if (decodedPath.startsWith("//") || decodedPath.includes("\\")) {
+        return fallback;
+      }
+    } catch {
+      return fallback;
+    }
+
+    // Strict route boundary: exact `/app` or `/app/*`, plus exact `/`, `/login`, `/signup`
+    const isAllowed =
+      pathname === "/app" ||
+      pathname.startsWith("/app/") ||
+      pathname === "/" ||
+      pathname === "/login" ||
+      pathname === "/signup";
+    if (!isAllowed) {
       return fallback;
     }
 

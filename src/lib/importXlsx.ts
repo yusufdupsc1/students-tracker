@@ -19,7 +19,7 @@ import {
   type ValidatedImport,
 } from "./importSchema";
 import { parseLocalizedNumber } from "./numerals";
-import { sanitizeInputText } from "./sanitization";
+import { normalizeAndValidateText } from "./sanitization";
 
 export type { ImportResult, ValidatedImport };
 
@@ -210,11 +210,12 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
   const school: School = {
     id: "school",
     name:
-      sanitizeInputText(cellVal(settingsWs, 4, 1)) || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়",
-    village: sanitizeInputText(address.village || rawAddr),
-    postOffice: sanitizeInputText(address.postOffice),
-    upazila: sanitizeInputText(address.upazila),
-    district: sanitizeInputText(address.district),
+      normalizeAndValidateText(cellVal(settingsWs, 4, 1)) ||
+      "বেজখন্ড সঃ প্রাঃ বিদ্যালয়",
+    village: normalizeAndValidateText(address.village || rawAddr),
+    postOffice: normalizeAndValidateText(address.postOffice),
+    upazila: normalizeAndValidateText(address.upazila),
+    district: normalizeAndValidateText(address.district),
   };
 
   const gradingScale: GradingScaleRow[] = [];
@@ -225,8 +226,8 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
     gradingScale.push({
       minPercent: minPct,
       gpa: gpa >= 0 ? gpa : 0,
-      grade: sanitizeInputText(cellVal(settingsWs, r, 1)),
-      remark: sanitizeInputText(cellVal(settingsWs, r, 4)),
+      grade: normalizeAndValidateText(cellVal(settingsWs, r, 1)),
+      remark: normalizeAndValidateText(cellVal(settingsWs, r, 4)),
     });
   }
   gradingScale.sort((a, b) => a.minPercent - b.minPercent);
@@ -250,7 +251,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
       const label = cws[XLSX.utils.encode_cell({ r: 4, c })];
       const rawSubjName = label ? str(label.v) : "";
       if (!rawSubjName) break;
-      const name = sanitizeInputText(rawSubjName);
+      const name = normalizeAndValidateText(rawSubjName);
       if (!name) break;
       const rawFullMarks =
         num(cws[XLSX.utils.encode_cell({ r: 3, c })]?.v) ?? 0;
@@ -269,7 +270,7 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
 
     for (const r of rowIndices) {
       const rawName = str(cellVal(cws, r, 3));
-      const name = sanitizeInputText(rawName);
+      const name = normalizeAndValidateText(rawName);
       if (!name) continue;
 
       const rollRaw = num(cws[XLSX.utils.encode_cell({ r, c: 1 })]?.v);
@@ -312,10 +313,10 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
         name,
         explicitRoll,
         guardian: rawGuardian
-          ? sanitizeInputText(rawGuardian) || undefined
+          ? normalizeAndValidateText(rawGuardian) || undefined
           : undefined,
         village: rawVillage
-          ? sanitizeInputText(rawVillage) || undefined
+          ? normalizeAndValidateText(rawVillage) || undefined
           : undefined,
         attendance,
         marks,

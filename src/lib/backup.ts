@@ -1,6 +1,6 @@
 import { db } from "../db/schema";
 import { stampSchoolId } from "./schoolScope";
-import { sanitizeInputText } from "./sanitization";
+import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
 import type {
   School,
   GradingScaleRow,
@@ -183,7 +183,10 @@ export async function applyBackup(json: string): Promise<void> {
       throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
     }
   }
-  const school = parsed.school as School | undefined;
+  const rawSchool = parsed.school as School | undefined;
+  const school = rawSchool
+    ? { ...rawSchool, logoUrl: validateLogoDataUrl(rawSchool.logoUrl) }
+    : undefined;
 
   if (
     !Array.isArray(parsed.gradingScale) ||
@@ -290,9 +293,9 @@ export async function applyBackup(json: string): Promise<void> {
     .map((s) => ({
       ...s,
       id: s.id ?? `${s.classId}_${s.roll}`,
-      name: sanitizeInputText(s.name),
-      guardian: s.guardian ? sanitizeInputText(s.guardian) : undefined,
-      village: s.village ? sanitizeInputText(s.village) : undefined,
+      name: normalizeAndValidateText(s.name),
+      guardian: s.guardian ? normalizeAndValidateText(s.guardian) : undefined,
+      village: s.village ? normalizeAndValidateText(s.village) : undefined,
     }));
 
   const classes = parsed.classes.filter((c): c is ClassConfig => {

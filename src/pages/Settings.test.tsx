@@ -159,4 +159,46 @@ describe("Settings page", () => {
     expect((remainingInputs[0] as HTMLInputElement).value).toBe("বাংলা প্রথম");
     expect((remainingInputs[1] as HTMLInputElement).value).toBe("English");
   });
+
+  it("renders password change card and rejects SVG logo uploads", async () => {
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "a@b.c",
+      lastAuth: new Date().toISOString(),
+    });
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "a@b.c",
+      full_name: "Teacher",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "Test School" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    render(
+      <TestWrapper>
+        <Settings />
+      </TestWrapper>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "পাসওয়ার্ড পরিবর্তন" }),
+    ).toBeInTheDocument();
+
+    const logoInput = screen.getByLabelText("স্কুল লোগো আপলোড");
+    const svgFile = new File(["<svg></svg>"], "bad.svg", {
+      type: "image/svg+xml",
+    });
+    fireEvent.change(logoInput, { target: { files: [svgFile] } });
+    expect(
+      await screen.findByText(/শুধুমাত্র PNG, JPG, WebP বা GIF ছবি/),
+    ).toBeInTheDocument();
+
+    await waitFor(() => expect(localAuth.loadProfileLocal).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "পাসওয়ার্ড আপডেট করুন" }));
+    expect(
+      await screen.findByText("সব পাসওয়ার্ড ফিল্ড পূরণ করুন।"),
+    ).toBeInTheDocument();
+  });
 });

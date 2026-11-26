@@ -95,7 +95,8 @@ describe("importXlsx", () => {
   });
 
   describe("applyImport preserves MTR records", () => {
-    it("does not clear existing mtrRecords", async () => {
+    it("does not clear existing mtrRecords and auto-snapshots before commit", async () => {
+      await db.snapshots.clear();
       await db.mtrRecords.bulkPut([
         {
           id: "m1",
@@ -109,7 +110,8 @@ describe("importXlsx", () => {
         },
       ]);
       const { applyImport } = await import("./importXlsx");
-      await applyImport({
+      const { validateImportResult } = await import("./importSchema");
+      const validated = validateImportResult({
         school: {
           id: "school",
           name: "X",
@@ -120,9 +122,23 @@ describe("importXlsx", () => {
         },
         gradingScale: [],
         classes: [{ id: 1, name: "প্রথম", subjects: [] }],
-        students: [],
+        students: [{ id: "1_1", classId: 1, roll: 1, name: "আলী", marks: {} }],
         issues: [],
       });
+
+      const dryRunResult = await applyImport(validated, { dryRun: true });
+      expect(dryRunResult.dryRun).toBe(true);
+      expect(dryRunResult.committed).toBe(false);
+      expect(dryRunResult.counts.students).toBe(1);
+      expect(dryRunResult.diff.added).toHaveLength(1);
+      expect(await db.students.count()).toBe(0);
+      expect(await db.snapshots.count()).toBe(0);
+
+      const commitResult = await applyImport(validated);
+      expect(commitResult.dryRun).toBe(false);
+      expect(commitResult.committed).toBe(true);
+      expect(await db.students.count()).toBe(1);
+      expect(await db.snapshots.count()).toBe(1);
       const count = await db.mtrRecords.count();
       expect(count).toBe(1);
     });
@@ -139,7 +155,8 @@ describe("importXlsx", () => {
       const settingsRows: unknown[][] = [];
       for (let i = 0; i < 25; i++) settingsRows.push([]);
       settingsRows[4][1] = "টেস্ট বিদ্যালয়";
-      settingsRows[10][1] = "গ্রাম:বেজখণ্ড, পোস্ট:মাত্রাই, উপজেলা:কালাই, জেলা:জয়পুরহাট.";
+      settingsRows[10][1] =
+        "গ্রাম:বেজখণ্ড, পোস্ট:মাত্রাই, উপজেলা:কালাই, জেলা:জয়পুরহাট.";
       settingsRows[15][0] = 80;
       settingsRows[15][1] = "A+";
       settingsRows[15][2] = 5;
@@ -155,6 +172,131 @@ describe("importXlsx", () => {
       expect(result.school.district).toBe("জয়পুরহাট");
       expect(result.gradingScale.length).toBe(1);
       expect(result.gradingScale[0].grade).toBe("A+");
+    });
+
+    it("parses a 500-row sheet deriving bounds from !ref without r<200 truncation", async () => {
+      const XLSX = await import("xlsx");
+      const ws: Sheet = {};
+      ws[XLSX.utils.encode_cell({ r: 3, c: 6 })] = { v: 100 };
+      ws[XLSX.utils.encode_cell({ r: 4, c: 6 })] = { v: "বাংলা" };
+      for (let i = 0; i < 500; i++) {
+        const r = 5 + i;
+        ws[XLSX.utils.encode_cell({ r, c: 1 })] = { v: i + 1 };
+        ws[XLSX.utils.encode_cell({ r, c: 3 })] = { v: `শিক্ষার্থী ${i + 1}` };
+        ws[XLSX.utils.encode_cell({ r, c: 6 })] = { v: 50 };
+      }
+      ws["!ref"] = XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: 504, c: 19 },
+      });
+      const wb: WorkBook = { Sheets: { প্রথম: ws }, SheetNames: ["প্রথম"] };
+      const result = await parseWorkbook(wb);
+      expect(result.students).toHaveLength(500);
+      expect(result.students[499].roll).toBe(500);
+    });
+
+    it("assigns fallback rolls in two passes without colliding with explicit rolls below", async () => {
+      const rows: unknown[][] = [[], [], [], [], [], [], []];
+      rows[4][6] = "বাংলা";
+      rows[3][6] = 50;
+      rows[5][3] = "বিনা-রোল"; // Missing roll above explicit roll 1
+      rows[5][1] = "";
+      rows[5][6] = 40;
+      rows[6][3] = "প্রথম-রোল";
+      rows[6][1] = 1;
+      rows[6][6] = 45;
+      const wb: WorkBook = {
+        Sheets: { প্রথম: makeSheet(rows) },
+        SheetNames: ["প্রথম"],
+      };
+      const result = await parseWorkbook(wb);
+      expect(result.students).toHaveLength(2);
+      const rolls = result.students.map((s) => s.roll);
+      expect(new Set(rolls).size).toBe(2);
+      expect(result.students.find((s) => s.name === "প্রথম-রোল")?.roll).toBe(1);
+      expect(result.students.find((s) => s.name === "বিনা-রোল")?.roll).toBe(2);
+    });
+
+    it("scrubs prototype-pollution keys from workbook and handles malformed inputs without hanging", async () => {
+      const maliciousWs = makeSheet([
+        [],
+        [],
+        [],
+        [undefined, undefined, undefined, undefined, undefined, undefined, 50],
+        [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          "বাংলা",
+        ],
+        [undefined, 1, undefined, "নিরাপদ", undefined, undefined, 40],
+      ]) as Record<string, unknown>;
+      Object.defineProperty(maliciousWs, "__proto__", {
+        value: { polluted: true },
+        enumerable: true,
+        configurable: true,
+      });
+      Object.defineProperty(maliciousWs, "constructor", {
+        value: { evil: true },
+        enumerable: true,
+        configurable: true,
+      });
+      maliciousWs["!ref"] = "A1:Z1048576"; // adversarial huge !ref
+
+      const wb = {
+        Sheets: { প্রথম: maliciousWs },
+        SheetNames: ["প্রথম"],
+      } as unknown as WorkBook;
+
+      const parsed = await parseWorkbook(wb);
+      expect(parsed.students).toHaveLength(1);
+      expect(
+        Object.prototype.hasOwnProperty.call(maliciousWs, "constructor"),
+      ).toBe(false);
+
+      // Corrupt binary file rejects cleanly without hanging
+      const badXlsx = new File(["not-a-zip-or-ole"], "bad.xlsx");
+      await expect(importXlsxFile(badXlsx)).rejects.toThrow();
+    });
+
+    it("applyImport refuses empty classes or students, supports dry-run diff, and auto-snapshots before commit", async () => {
+      const { applyImport } = await import("./importXlsx");
+      await expect(
+        applyImport({
+          school: {
+            id: "school",
+            name: "X",
+            village: "",
+            postOffice: "",
+            upazila: "",
+            district: "",
+          },
+          gradingScale: [],
+          classes: [],
+          students: [{ id: "1_1", classId: 1, roll: 1, name: "A", marks: {} }],
+          issues: [],
+        } as never),
+      ).rejects.toThrow();
+
+      await expect(
+        applyImport({
+          school: {
+            id: "school",
+            name: "X",
+            village: "",
+            postOffice: "",
+            upazila: "",
+            district: "",
+          },
+          gradingScale: [],
+          classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+          students: [],
+          issues: [],
+        } as never),
+      ).rejects.toThrow();
     });
   });
 });

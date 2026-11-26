@@ -1,5 +1,5 @@
 import { db } from "../db/schema";
-import type { ImportResult } from "./importXlsx";
+import type { ImportResult } from "./importSchema";
 import type { Student } from "../types";
 
 export interface ImportDiff {

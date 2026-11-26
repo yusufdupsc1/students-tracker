@@ -14,17 +14,19 @@ export async function captureSnapshot(reason: string): Promise<void> {
     );
     return;
   }
-  await db.snapshots.add({
-    schoolId: backup.school?.id,
-    createdAt: new Date().toISOString(),
-    reason,
-    json,
+  await db.transaction("rw", db.snapshots, async () => {
+    await db.snapshots.add({
+      schoolId: backup.school?.id,
+      createdAt: new Date().toISOString(),
+      reason,
+      json,
+    });
+    const all = await db.snapshots.orderBy("createdAt").toArray();
+    if (all.length > MAX_SNAPSHOTS) {
+      const excess = all.slice(0, all.length - MAX_SNAPSHOTS);
+      await db.snapshots.bulkDelete(excess.map((s) => s.id!));
+    }
   });
-  const all = await db.snapshots.orderBy("createdAt").toArray();
-  if (all.length > MAX_SNAPSHOTS) {
-    const excess = all.slice(0, all.length - MAX_SNAPSHOTS);
-    await db.snapshots.bulkDelete(excess.map((s) => s.id!));
-  }
 }
 
 export async function restoreSnapshot(id: number): Promise<void> {

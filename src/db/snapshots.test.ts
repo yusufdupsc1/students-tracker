@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { db } from "./schema";
 import { captureSnapshot, restoreSnapshot } from "./snapshots";
 import { buildBackup } from "../lib/backup";
@@ -11,6 +11,9 @@ describe("snapshots", () => {
     await db.classes.clear();
     await db.students.clear();
     await db.gradingScale.clear();
+    await db.mtrRecords.clear();
+    await db.flnPhases.clear();
+    await db.attendance.clear();
     const { DEFAULT_SCHOOL, DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } =
       await import("./seed");
     await db.school.put(DEFAULT_SCHOOL);
@@ -65,5 +68,43 @@ describe("snapshots", () => {
       const after = await db.snapshots.count();
       expect(after).toBeGreaterThanOrEqual(before);
     }
+  });
+
+  it("captures and restores attendance records inside snapshots", async () => {
+    await db.attendance.put({
+      id: "1_1_2026-03-10",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      date: "2026-03-10",
+      status: "present",
+      updatedAt: "2026-03-10T09:00:00.000Z",
+    });
+
+    await captureSnapshot("with attendance");
+    await db.attendance.clear();
+    expect(await db.attendance.count()).toBe(0);
+
+    const snaps = await db.snapshots.orderBy("createdAt").toArray();
+    await restoreSnapshot(snaps[0].id!);
+    const restoredAttendance = await db.attendance.toArray();
+    expect(restoredAttendance).toHaveLength(1);
+    expect(restoredAttendance[0].id).toBe("1_1_2026-03-10");
+  });
+
+  it("prunes snapshots inside a db transaction even under concurrent captures", async () => {
+    const txSpy = vi.spyOn(db, "transaction");
+    await Promise.all([
+      captureSnapshot("c1"),
+      captureSnapshot("c2"),
+      captureSnapshot("c3"),
+      captureSnapshot("c4"),
+      captureSnapshot("c5"),
+      captureSnapshot("c6"),
+    ]);
+
+    expect(txSpy).toHaveBeenCalled();
+    expect(await db.snapshots.count()).toBe(5);
+    txSpy.mockRestore();
   });
 });

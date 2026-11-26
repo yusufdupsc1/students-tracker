@@ -1,35 +1,33 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { db } from "./schema";
-import { seedDatabase } from "./seed";
-
-async function clearDomain() {
-  await db.school.clear();
-  await db.gradingScale.clear();
-  await db.classes.clear();
-  await db.students.clear();
-  await db.mtrRecords.clear();
-  await db.flnPhases.clear();
-  await db.users.clear();
-}
+import { DEFAULT_CLASSES, seedDatabase } from "./seed";
+import { freshTestDb, makeClass, makeStudent } from "../test/dbHelper";
 
 describe("seedDatabase", () => {
   beforeEach(async () => {
-    await clearDomain();
+    await freshTestDb();
   }, 15000);
 
-  it("seeds the full dataset on an empty DB (no primary-key collapse)", async () => {
-    // Regression test for the P0 schema bug where `schoolId` was listed FIRST
-    // (i.e. as the primary key) in Dexie versions 3-4, so every table
-    // collapsed to a single row and the whole app showed 1 class / 1 student.
+  it("seeds the full dataset on an empty DB with non-empty unique subject IDs", async () => {
     const seeded = await seedDatabase();
     expect(seeded).toBe(true);
     expect(await db.classes.count()).toBe(5);
+    const c1 = await db.classes.get(1);
     const c3 = await db.classes.get(3);
     const c4 = await db.classes.get(4);
     const c5 = await db.classes.get(5);
+    expect(c1?.subjects).toHaveLength(3);
     expect(c3?.subjects).toHaveLength(6);
     expect(c4?.subjects).toHaveLength(6);
     expect(c5?.subjects).toHaveLength(6);
+
+    // Every subject (including Bengali names) must have a non-empty unique ID
+    for (const cls of DEFAULT_CLASSES) {
+      const ids = cls.subjects.map((s) => s.id);
+      expect(ids.every((id) => id.trim().length > 0)).toBe(true);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+
     expect(await db.students.count()).toBe(0);
     expect(await db.gradingScale.count()).toBe(7);
     expect(await db.users.count()).toBe(1);
@@ -38,8 +36,7 @@ describe("seedDatabase", () => {
     );
   }, 15000);
 
-  it("heals a collapsed pre-v5 database and preserves the school name", async () => {
-    // Simulate the debris left by the buggy schema: one surviving row.
+  it("reload with 1 student and 3 classes keeps all user data (never clears on boot)", async () => {
     await db.school.put({
       id: "school",
       name: "My Real School",
@@ -48,33 +45,37 @@ describe("seedDatabase", () => {
       upazila: "",
       district: "",
     });
-    await db.classes.put({
-      schoolId: "school",
-      id: 5,
-      name: "পঞ্চম",
-      subjects: [],
-    });
-    await db.students.put({
-      schoolId: "school",
-      id: "lonely",
-      classId: 5,
-      roll: 1,
-      name: "Lonely",
-      marks: {},
-    });
+    await db.classes.bulkPut([
+      makeClass({ id: 1, name: "প্রথম" }),
+      makeClass({ id: 2, name: "দ্বিতীয়" }),
+      makeClass({ id: 3, name: "তৃতীয়" }),
+    ]);
+    await db.students.put(
+      makeStudent({
+        classId: 1,
+        roll: 1,
+        name: "শিক্ষার্থী ১",
+        marks: { বাংলা: 45 },
+      }),
+    );
 
     const seeded = await seedDatabase();
-    expect(seeded).toBe(true);
-    expect(await db.classes.count()).toBe(5);
-    const c3 = await db.classes.get(3);
-    const c4 = await db.classes.get(4);
-    const c5 = await db.classes.get(5);
-    expect(c3?.subjects).toHaveLength(6);
-    expect(c4?.subjects).toHaveLength(6);
-    expect(c5?.subjects).toHaveLength(6);
-    expect(await db.students.count()).toBe(0);
-    // The teacher's school name must survive the heal, not be reset to default.
+    expect(seeded).toBe(false);
+    expect(await db.classes.count()).toBe(3);
+    expect(await db.students.count()).toBe(1);
+    expect((await db.students.get("1_1"))?.name).toBe("শিক্ষার্থী ১");
     expect((await db.school.get("school"))?.name).toBe("My Real School");
+  }, 15000);
+
+  it("does not reseed when 1 class and 1 student exist (no isCorrupted wipe)", async () => {
+    await db.classes.put(makeClass({ id: 5, name: "পঞ্চম" }));
+    await db.students.put(makeStudent({ classId: 5, roll: 1, name: "Lonely" }));
+
+    const seeded = await seedDatabase();
+    expect(seeded).toBe(false);
+    expect(await db.classes.count()).toBe(1);
+    expect(await db.students.count()).toBe(1);
+    expect((await db.students.get("5_1"))?.name).toBe("Lonely");
   }, 15000);
 
   it("does not reseed a healthy database", async () => {

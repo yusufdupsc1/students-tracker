@@ -9,6 +9,7 @@ import type {
   Student,
   SubjectSlot,
 } from "../types";
+import { makeSubjectId } from "./classes";
 import { sanitizeInputText } from "./sanitization";
 
 // The source spreadsheet uses one sheet per class plus a 'Settings' sheet.
@@ -41,13 +42,6 @@ function num(v: unknown): number | null {
 function str(v: unknown): string {
   if (v == null) return "";
   return String(v).trim();
-}
-
-function slug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 function parseAddress(addr: string) {
@@ -133,11 +127,17 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
     }
 
     const subjects: SubjectSlot[] = [];
+    const usedIds = new Set<string>();
     for (let c = 6; c <= 13; c++) {
       const label = cws[XLSX.utils.encode_cell({ r: 4, c })];
       if (!label || str(label.v) === "") break;
       const fullMarks = num(cws[XLSX.utils.encode_cell({ r: 3, c })]?.v) ?? 0;
-      subjects.push({ id: slug(str(label.v)), name: str(label.v), fullMarks });
+      const name = str(label.v);
+      subjects.push({
+        id: makeSubjectId(name, subjects.length, usedIds),
+        name,
+        fullMarks,
+      });
     }
     classes.push({ id: classId, name: sheetName, subjects });
 
@@ -168,8 +168,12 @@ export async function parseWorkbook(wb: WorkBook): Promise<ImportResult> {
         classId,
         roll,
         name,
-        guardian: rawGuardian ? sanitizeInputText(rawGuardian) || undefined : undefined,
-        village: rawVillage ? sanitizeInputText(rawVillage) || undefined : undefined,
+        guardian: rawGuardian
+          ? sanitizeInputText(rawGuardian) || undefined
+          : undefined,
+        village: rawVillage
+          ? sanitizeInputText(rawVillage) || undefined
+          : undefined,
         attendance: attendance ?? undefined,
         marks,
       });

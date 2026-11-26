@@ -118,4 +118,45 @@ describe("Settings page", () => {
     expect(await db.gradingScale.count()).toBeGreaterThan(0);
     putSpy.mockRestore();
   });
+
+  it("editing or deleting one Bengali subject touches only that subject", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "a@b.c",
+      full_name: "Teacher",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "Test School" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+
+    const { DEFAULT_CLASSES } = await import("../db/seed");
+    await db.classes.clear();
+    await db.classes.put(DEFAULT_CLASSES[0]);
+
+    render(
+      <TestWrapper>
+        <Settings />
+      </TestWrapper>,
+    );
+
+    const subjectInputs = await screen.findAllByLabelText("বিষয় (ক্লাস প্রথম)");
+    expect(subjectInputs).toHaveLength(3);
+
+    // Edit only the first Bengali subject ("বাংলা")
+    fireEvent.change(subjectInputs[0], { target: { value: "বাংলা প্রথম" } });
+    const updatedInputs = screen.getAllByLabelText("বিষয় (ক্লাস প্রথম)");
+    expect((updatedInputs[0] as HTMLInputElement).value).toBe("বাংলা প্রথম");
+    expect((updatedInputs[1] as HTMLInputElement).value).toBe("English");
+    expect((updatedInputs[2] as HTMLInputElement).value).toBe("গণিত");
+
+    // Delete only "গণিত" — "বাংলা প্রথম" and "English" must remain
+    const deleteBtn = screen.getByRole("button", { name: "বিষয় মুছুন (গণিত)" });
+    fireEvent.click(deleteBtn);
+    const remainingInputs = screen.getAllByLabelText("বিষয় (ক্লাস প্রথম)");
+    expect(remainingInputs).toHaveLength(2);
+    expect((remainingInputs[0] as HTMLInputElement).value).toBe("বাংলা প্রথম");
+    expect((remainingInputs[1] as HTMLInputElement).value).toBe("English");
+  });
 });

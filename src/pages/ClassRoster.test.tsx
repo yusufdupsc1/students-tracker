@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  cleanup,
+  fireEvent,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ClassRoster from "./ClassRoster";
 import { db } from "../db/schema";
@@ -76,5 +82,45 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     );
     expect(css).not.toMatch(/^\.w-full\s*\{/m);
     expect(css).not.toMatch(/^\.flex-1\s*\{/m);
+  });
+
+  it("validates localized Bengali digits and shows field-level error on invalid subject mark", async () => {
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <ClassRoster />
+          </ToastProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    const addBtn = await screen.findByRole("button", { name: "নতুন শিক্ষার্থী" });
+    fireEvent.click(addBtn);
+
+    const rollInput = await screen.findByPlaceholderText("যেমন: ১");
+    const nameInput = screen.getByPlaceholderText("যেমন: মোঃ রহিম হাসান");
+    const banglaInput = screen.getByLabelText(/বাংলা প্রাপ্ত নম্বর/);
+
+    fireEvent.change(rollInput, { target: { value: "২" } });
+    fireEvent.change(nameInput, { target: { value: "রাফি" } });
+    fireEvent.change(banglaInput, { target: { value: "abc" } });
+
+    // Field-level error must be visible cleanly on invalid input and save must block
+    expect(await screen.findByText(/সঠিক সংখ্যা দিন/)).toBeInTheDocument();
+
+    const saveBtn = screen.getByRole("button", { name: /সংরক্ষণ/ });
+    fireEvent.click(saveBtn);
+    expect(await db.students.get("1_2")).toBeUndefined();
+
+    // Entering valid Bengali numeral saves properly
+    fireEvent.change(banglaInput, { target: { value: "৪২" } });
+    fireEvent.click(saveBtn);
+
+    await waitFor(async () => {
+      const saved = await db.students.get("1_2");
+      expect(saved?.name).toBe("রাফি");
+      expect(saved?.marks["বাংলা"]).toBe(42);
+    });
   });
 });

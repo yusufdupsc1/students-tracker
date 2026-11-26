@@ -126,6 +126,7 @@ export default function ClassRoster() {
   });
   const [modal, setModal] = useState<FormState | null>(null);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [editMode, setEditMode] = useState(false);
   const [cellEdits, setCellEdits] = useState<
     Record<string, Record<string, CellEdit>>
@@ -315,23 +316,29 @@ export default function ClassRoster() {
 
   function openAdd() {
     setError("");
+    setFieldErrors({});
     setModal(emptyForm(classId, active));
   }
 
   function openEdit(s: Student) {
     setError("");
+    setFieldErrors({});
     setModal(studentToForm(s, active, term === "annual" ? "term1" : term));
   }
 
   async function handleSave() {
     if (!modal) return;
+    setFieldErrors({});
+    const nextFieldErrors: Record<string, string> = {};
     const targetClassId = modal.classId;
     const targetConfig = await db.classes.get(targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : active;
-    const rollNum = Number(modal.roll);
-    if (!Number.isInteger(rollNum) || rollNum < 1) {
+    const rollNum = parseLocalizedNumber(modal.roll);
+    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
+      nextFieldErrors.roll = "রোল সঠিক নয় (১ বা তার বেশি হতে হবে)";
+      setFieldErrors(nextFieldErrors);
       setError("রোল সঠিক নয় (১ বা তার বেশি হতে হবে)");
       return;
     }
@@ -340,13 +347,21 @@ export default function ClassRoster() {
       return;
     }
     const attendanceRaw = modal.attendance.trim();
-    const attendance = attendanceRaw === "" ? undefined : Number(attendanceRaw);
-    if (
-      attendance != null &&
-      (!Number.isFinite(attendance) || attendance < 0 || attendance > 100)
-    ) {
-      setError("উপস্থিতি ০–১০০ এর মধ্যে হতে হবে");
-      return;
+    let attendance: number | undefined;
+    if (attendanceRaw !== "") {
+      const parsedAtt = parseLocalizedNumber(attendanceRaw);
+      if (
+        parsedAtt === null ||
+        !Number.isFinite(parsedAtt) ||
+        parsedAtt < 0 ||
+        parsedAtt > 100
+      ) {
+        nextFieldErrors.attendance = "উপস্থিতি ০–১০০ এর মধ্যে হতে হবে";
+        setFieldErrors(nextFieldErrors);
+        setError("উপস্থিতি ০–১০০ এর মধ্যে হতে হবে");
+        return;
+      }
+      attendance = parsedAtt;
     }
 
     const marks: Record<string, number | null> = {};
@@ -356,15 +371,22 @@ export default function ClassRoster() {
         marks[s.name] = null;
       } else {
         const parsed = parseLocalizedNumber(raw);
-        if (Number.isNaN(parsed)) {
-          setError(`${s.name}: নম্বর সঠিক নয়`);
+        if (parsed === null || !Number.isFinite(parsed)) {
+          nextFieldErrors[s.name] = "সঠিক সংখ্যা দিন";
+          setFieldErrors(nextFieldErrors);
+          setError(`${s.name}: সঠিক সংখ্যা দিন`);
           return;
         }
         if (parsed < 0) {
+          nextFieldErrors[s.name] = "নম্বর ০-এর কম হতে পারবে না";
+          setFieldErrors(nextFieldErrors);
           setError(`${s.name}: নম্বর ০-এর কম হতে পারবে না`);
           return;
         }
         if (parsed > s.fullMarks) {
+          nextFieldErrors[s.name] =
+            `নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`;
+          setFieldErrors(nextFieldErrors);
           setError(
             `${s.name}: নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`,
           );
@@ -1508,9 +1530,11 @@ export default function ClassRoster() {
           onClose={() => {
             setModal(null);
             setError("");
+            setFieldErrors({});
           }}
           onSave={handleSave}
           error={error}
+          fieldErrors={fieldErrors}
           classNames={CLASS_NAMES}
         />
       )}

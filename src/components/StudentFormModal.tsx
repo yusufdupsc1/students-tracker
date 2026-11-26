@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Student, TermKey } from "../types";
 import { getStudentTermMarks } from "../lib/calculations";
+import { parseLocalizedNumber } from "../lib/numerals";
 import { CloseIcon, CheckIcon, UserPlusIcon } from "./Icons";
 
 export type FormState = {
@@ -94,6 +95,7 @@ export function StudentFormModal({
   onClose,
   onSave,
   error,
+  fieldErrors,
   classNames,
 }: {
   form: FormState;
@@ -102,6 +104,7 @@ export function StudentFormModal({
   onClose: () => void;
   onSave: () => void;
   error: string;
+  fieldErrors?: Record<string, string>;
   classNames?: Record<number, string>;
 }) {
   const setMark = (name: string, value: string) =>
@@ -251,15 +254,41 @@ export function StudentFormModal({
 
               <label className="block">
                 <span className={labelClass}>রোল নম্বর *</span>
-                <input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={form.roll}
-                  onChange={(e) => setForm({ ...form, roll: e.target.value })}
-                  className={inputClass}
-                  placeholder="যেমন: ১"
-                />
+                {(() => {
+                  const rawRoll = form.roll.trim();
+                  const parsedRoll =
+                    rawRoll === "" ? null : parseLocalizedNumber(rawRoll);
+                  const rollErr =
+                    rawRoll !== "" &&
+                    (parsedRoll === null ||
+                      !Number.isInteger(parsedRoll) ||
+                      parsedRoll < 1)
+                      ? "সঠিক রোল দিন (১ বা তার বেশি)"
+                      : fieldErrors?.roll;
+                  return (
+                    <>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={form.roll}
+                        onChange={(e) =>
+                          setForm({ ...form, roll: e.target.value })
+                        }
+                        aria-invalid={Boolean(rollErr)}
+                        className={inputClass}
+                        placeholder="যেমন: ১"
+                      />
+                      {rollErr && (
+                        <p
+                          role="alert"
+                          className="text-xs text-bd-red-600 dark:text-rose-400 mt-1"
+                        >
+                          {rollErr}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </label>
 
               <label className="block col-span-2 sm:col-span-1">
@@ -408,18 +437,39 @@ export function StudentFormModal({
 
               <label className="block">
                 <span className={labelClass}>উপস্থিতির হার (%)</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  inputMode="decimal"
-                  value={form.attendance}
-                  onChange={(e) =>
-                    setForm({ ...form, attendance: e.target.value })
-                  }
-                  className={inputClass}
-                  placeholder="যেমন: ৯৫"
-                />
+                {(() => {
+                  const rawAtt = form.attendance.trim();
+                  const parsedAtt =
+                    rawAtt === "" ? null : parseLocalizedNumber(rawAtt);
+                  const attErr =
+                    rawAtt !== "" &&
+                    (parsedAtt === null || parsedAtt < 0 || parsedAtt > 100)
+                      ? "উপস্থিতি ০–১০০ এর মধ্যে সঠিক সংখ্যা দিন"
+                      : fieldErrors?.attendance;
+                  return (
+                    <>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={form.attendance}
+                        onChange={(e) =>
+                          setForm({ ...form, attendance: e.target.value })
+                        }
+                        aria-invalid={Boolean(attErr)}
+                        className={inputClass}
+                        placeholder="যেমন: ৯৫"
+                      />
+                      {attErr && (
+                        <p
+                          role="alert"
+                          className="text-xs text-bd-red-600 dark:text-rose-400 mt-1"
+                        >
+                          {attErr}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </label>
             </div>
 
@@ -474,9 +524,19 @@ export function StudentFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {active.map((s) => {
                   const raw = form.marks[s.name]?.trim() ?? "";
-                  const m = raw === "" ? null : Number(raw);
+                  const m = raw === "" ? null : parseLocalizedNumber(raw);
+                  let fieldErr = fieldErrors?.[s.name];
+                  if (!fieldErr && raw !== "") {
+                    if (m === null) {
+                      fieldErr = "সঠিক সংখ্যা দিন";
+                    } else if (m < 0) {
+                      fieldErr = "নম্বর ০-এর কম হতে পারবে না";
+                    } else if (m > s.fullMarks) {
+                      fieldErr = `নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`;
+                    }
+                  }
                   const pct =
-                    m == null || !Number.isFinite(m)
+                    m == null || !Number.isFinite(m) || s.fullMarks <= 0
                       ? null
                       : (m / s.fullMarks) * 100;
                   return (
@@ -498,17 +558,20 @@ export function StudentFormModal({
                       <div className="flex items-center gap-2">
                         <input
                           id={`subject-mark-${s.name}`}
-                          type="number"
-                          min={0}
-                          max={s.fullMarks}
+                          type="text"
                           inputMode="decimal"
                           value={raw}
                           placeholder="প্রাপ্ত নম্বর"
                           aria-label={`${s.name} প্রাপ্ত নম্বর (পূর্ণমান ${s.fullMarks})`}
+                          aria-invalid={Boolean(fieldErr)}
                           onChange={(e) => setMark(s.name, e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/20 focus:outline-none transition-all shadow-xs"
+                          className={`w-full rounded-lg border bg-white dark:bg-gray-700 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:outline-none transition-all shadow-xs ${
+                            fieldErr
+                              ? "border-bd-red-500 focus:border-bd-red-600 focus:ring-bd-red-500/20"
+                              : "border-gray-300 dark:border-gray-600 focus:border-bd-green-600 focus:ring-bd-green-600/20"
+                          }`}
                         />
-                        {pct != null && (
+                        {pct != null && !fieldErr && (
                           <span
                             className={`text-xs font-bold px-2 py-1 rounded-lg shrink-0 ${
                               pct >= 80
@@ -522,6 +585,14 @@ export function StudentFormModal({
                           </span>
                         )}
                       </div>
+                      {fieldErr && (
+                        <p
+                          role="alert"
+                          className="text-xs text-bd-red-600 dark:text-rose-400 mt-1"
+                        >
+                          {fieldErr}
+                        </p>
+                      )}
                     </div>
                   );
                 })}

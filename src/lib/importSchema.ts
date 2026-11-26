@@ -8,7 +8,11 @@ import type {
 } from "../types";
 import { normalizeClassSubjects } from "./classes";
 import { parseLocalizedNumber } from "./numerals";
-import { containsPrototypePollution, sanitizeInputText } from "./sanitization";
+import {
+  containsPrototypePollution,
+  normalizeAndValidateText,
+  validateLogoDataUrl,
+} from "./sanitization";
 
 export interface ImportResult {
   school: School;
@@ -54,7 +58,7 @@ function validateMarkMap(
     if (FORBIDDEN_KEYS.has(key.toLowerCase())) {
       throw new Error("ইমপোর্ট ডেটায় অনিরাপদ কী পাওয়া গেছে");
     }
-    const cleanKey = sanitizeInputText(key);
+    const cleanKey = normalizeAndValidateText(key);
     if (!cleanKey) continue;
     const rawVal = rawMap[key];
     if (rawVal === null || rawVal === undefined || rawVal === "") {
@@ -81,7 +85,7 @@ function validateSchool(raw: unknown): School {
   if (clean.name !== undefined && typeof clean.name !== "string") {
     throw new Error("স্কুলের নাম সঠিক নয়");
   }
-  const name = sanitizeInputText(clean.name);
+  const name = normalizeAndValidateText(clean.name);
   const id =
     typeof clean.id === "string" && clean.id.trim() !== ""
       ? clean.id.trim()
@@ -91,10 +95,11 @@ function validateSchool(raw: unknown): School {
     ...clean,
     id,
     name,
-    village: sanitizeInputText(clean.village),
-    postOffice: sanitizeInputText(clean.postOffice),
-    upazila: sanitizeInputText(clean.upazila),
-    district: sanitizeInputText(clean.district),
+    village: normalizeAndValidateText(clean.village),
+    postOffice: normalizeAndValidateText(clean.postOffice),
+    upazila: normalizeAndValidateText(clean.upazila),
+    district: normalizeAndValidateText(clean.district),
+    logoUrl: validateLogoDataUrl(clean.logoUrl),
   } as School;
 }
 
@@ -127,8 +132,8 @@ function validateGradingScale(raw: unknown): GradingScaleRow[] {
         : {}),
       minPercent,
       gpa,
-      grade: sanitizeInputText(item.grade),
-      remark: sanitizeInputText(item.remark),
+      grade: normalizeAndValidateText(item.grade),
+      remark: normalizeAndValidateText(item.remark),
     };
   });
 }
@@ -145,7 +150,7 @@ function validateClasses(raw: unknown): ClassConfig[] {
     const id = parseLocalizedNumber(
       item.id as string | number | null | undefined,
     );
-    const name = sanitizeInputText(item.name);
+    const name = normalizeAndValidateText(item.name);
     if (
       id === null ||
       !Number.isInteger(id) ||
@@ -164,7 +169,7 @@ function validateClasses(raw: unknown): ClassConfig[] {
       if (!isPlainObject(sub)) {
         throw new Error(`শ্রেণি ${name} বিষয় ${sIdx + 1}: গঠন সঠিক নয়`);
       }
-      const subName = sanitizeInputText(sub.name);
+      const subName = normalizeAndValidateText(sub.name);
       const fullMarks =
         parseLocalizedNumber(
           sub.fullMarks as string | number | null | undefined,
@@ -190,7 +195,7 @@ function validateClasses(raw: unknown): ClassConfig[] {
       ...(Array.isArray(item.sections)
         ? {
             sections: item.sections
-              .map((s) => sanitizeInputText(s))
+              .map((s) => normalizeAndValidateText(s))
               .filter(Boolean),
           }
         : {}),
@@ -215,7 +220,7 @@ function validateStudents(raw: unknown): Student[] {
     const roll = parseLocalizedNumber(
       clean.roll as string | number | null | undefined,
     );
-    const name = sanitizeInputText(clean.name);
+    const name = normalizeAndValidateText(clean.name);
     if (
       classId === null ||
       !Number.isInteger(classId) ||
@@ -273,8 +278,8 @@ function validateStudents(raw: unknown): Student[] {
       attendance = parsedAtt;
     }
 
-    const guardian = sanitizeInputText(clean.guardian) || undefined;
-    const village = sanitizeInputText(clean.village) || undefined;
+    const guardian = normalizeAndValidateText(clean.guardian) || undefined;
+    const village = normalizeAndValidateText(clean.village) || undefined;
 
     return {
       ...clean,
@@ -312,7 +317,7 @@ export function validateImportResult(input: unknown): ValidatedImport {
   const classes = validateClasses(input.classes);
   const students = validateStudents(input.students);
   const issues = Array.isArray(input.issues)
-    ? input.issues.map((i) => sanitizeInputText(i)).filter(Boolean)
+    ? input.issues.map((i) => normalizeAndValidateText(i)).filter(Boolean)
     : [];
 
   const result: ValidatedImport = {

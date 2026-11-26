@@ -11,7 +11,10 @@ import {
   DEFAULT_SCHOOL,
 } from "../db/seed";
 import { parseLocalizedNumber } from "./numerals";
-import { sanitizeInputText, containsPrototypePollution } from "./sanitization";
+import {
+  normalizeAndValidateText,
+  containsPrototypePollution,
+} from "./sanitization";
 
 export type { ImportResult, ValidatedImport };
 
@@ -42,7 +45,7 @@ function normalizeStudentMarks(
   if (!isPlainObject(rawMarks)) return {};
   const marks: Record<string, number | null> = {};
   for (const key of Object.getOwnPropertyNames(rawMarks)) {
-    const cleanKey = sanitizeInputText(key);
+    const cleanKey = normalizeAndValidateText(key);
     if (!cleanKey) continue;
     const rawVal = rawMarks[key];
     if (rawVal === null || rawVal === undefined || rawVal === "") {
@@ -84,7 +87,7 @@ function parseStudentsArray(
       continue;
     }
 
-    const name = sanitizeInputText(item.name);
+    const name = normalizeAndValidateText(item.name);
     if (!name) {
       issues.push(`সারি ${i + 1}: নাম নেই — বাদ`);
       continue;
@@ -153,8 +156,8 @@ function parseStudentsArray(
         ? attParsed
         : undefined;
 
-    const guardian = sanitizeInputText(item.guardian) || undefined;
-    const village = sanitizeInputText(item.village) || undefined;
+    const guardian = normalizeAndValidateText(item.guardian) || undefined;
+    const village = normalizeAndValidateText(item.village) || undefined;
 
     validStudents.push({
       id: rawId,
@@ -254,13 +257,17 @@ export async function importJsonFile(file: File): Promise<ValidatedImport> {
           typeof rawSchool.id === "string" && rawSchool.id.trim() !== ""
             ? rawSchool.id.trim()
             : fallbackSchool.id,
-        name: sanitizeInputText(rawSchool.name) || fallbackSchool.name,
-        village: sanitizeInputText(rawSchool.village ?? fallbackSchool.village),
-        postOffice: sanitizeInputText(
+        name: normalizeAndValidateText(rawSchool.name) || fallbackSchool.name,
+        village: normalizeAndValidateText(
+          rawSchool.village ?? fallbackSchool.village,
+        ),
+        postOffice: normalizeAndValidateText(
           rawSchool.postOffice ?? fallbackSchool.postOffice,
         ),
-        upazila: sanitizeInputText(rawSchool.upazila ?? fallbackSchool.upazila),
-        district: sanitizeInputText(
+        upazila: normalizeAndValidateText(
+          rawSchool.upazila ?? fallbackSchool.upazila,
+        ),
+        district: normalizeAndValidateText(
           rawSchool.district ?? fallbackSchool.district,
         ),
       }

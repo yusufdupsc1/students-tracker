@@ -7,7 +7,7 @@ import {
 import type { School, GradingScaleRow, ClassConfig, Student } from "../types";
 import { CLASS_NAMES } from "./classes";
 import { parseLocalizedNumber } from "./numerals";
-import { sanitizeInputText } from "./sanitization";
+import { normalizeAndValidateText } from "./sanitization";
 
 export type { ImportResult, ValidatedImport };
 
@@ -162,7 +162,7 @@ export async function importCsvFile(file: File): Promise<ValidatedImport> {
     if (!trimmed) return;
     const norm = normalizeHeader(trimmed);
     if (["sl", "no", "id", "serial"].includes(norm)) return;
-    const cleanSubject = sanitizeInputText(trimmed);
+    const cleanSubject = normalizeAndValidateText(trimmed);
     if (!cleanSubject) return;
     subjectHeaders.push({ idx: i, name: cleanSubject });
   });
@@ -274,7 +274,7 @@ export async function importCsvFile(file: File): Promise<ValidatedImport> {
         ? row[idx].trim()
         : "";
 
-    const name = sanitizeInputText(get(idxName));
+    const name = normalizeAndValidateText(get(idxName));
     if (!name) {
       issues.push(`সারি ${r + 2}: নাম নেই — বাদ দেওয়া হয়েছে`);
       continue;
@@ -330,11 +330,11 @@ export async function importCsvFile(file: File): Promise<ValidatedImport> {
 
     const guardian =
       idxGuardian !== -1
-        ? sanitizeInputText(get(idxGuardian)) || undefined
+        ? normalizeAndValidateText(get(idxGuardian)) || undefined
         : undefined;
     const village =
       idxVillage !== -1
-        ? sanitizeInputText(get(idxVillage)) || undefined
+        ? normalizeAndValidateText(get(idxVillage)) || undefined
         : undefined;
     const attendanceRaw = idxAttendance !== -1 ? get(idxAttendance) : "";
     let attendance: number | undefined = undefined;

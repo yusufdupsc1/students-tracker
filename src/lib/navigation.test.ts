@@ -23,16 +23,21 @@ describe("sanitizeReturnUrl", () => {
     expect(sanitizeReturnUrl("file:///etc/passwd")).toBe("/app");
   });
 
-  it("rejects protocol-relative URLs (//)", () => {
+  it("rejects protocol-relative URLs (//) and encoded slash/authority tricks", () => {
     expect(sanitizeReturnUrl("//evil.com")).toBe("/app");
     expect(sanitizeReturnUrl("//evil.com/app/report-card")).toBe("/app");
     expect(sanitizeReturnUrl("///evil.com")).toBe("/app");
+    expect(sanitizeReturnUrl("/%2f/evil.com")).toBe("/app");
+    expect(sanitizeReturnUrl("/@evil.com")).toBe("/app");
+    expect(sanitizeReturnUrl("https:evil.com")).toBe("/app");
   });
 
-  it("rejects backslash obfuscation", () => {
+  it("rejects backslash and encoded-backslash obfuscation", () => {
     expect(sanitizeReturnUrl("/\\evil.com")).toBe("/app");
     expect(sanitizeReturnUrl("\\evil.com")).toBe("/app");
     expect(sanitizeReturnUrl("/app\\something")).toBe("/app");
+    expect(sanitizeReturnUrl("/%5cevil.com")).toBe("/app");
+    expect(sanitizeReturnUrl("/app/%5cevil")).toBe("/app");
   });
 
   it("rejects script execution schemes (javascript:, data:, vbscript:)", () => {
@@ -45,9 +50,14 @@ describe("sanitizeReturnUrl", () => {
     ).toBe("/app");
   });
 
-  it("rejects URLs attempting to escape to non-app routes", () => {
+  it("enforces strict /app boundary and rejects non-app routes or prefix lookalikes", () => {
     expect(sanitizeReturnUrl("/admin")).toBe("/app");
     expect(sanitizeReturnUrl("/api/internal")).toBe("/app");
+    expect(sanitizeReturnUrl("/apparatus")).toBe("/app");
+    expect(sanitizeReturnUrl("/app-evil/phish")).toBe("/app");
+    expect(sanitizeReturnUrl("/apple")).toBe("/app");
+    expect(sanitizeReturnUrl("/login-evil")).toBe("/app");
+    expect(sanitizeReturnUrl("/signup-evil")).toBe("/app");
   });
 
   it("falls back to custom fallback if provided", () => {

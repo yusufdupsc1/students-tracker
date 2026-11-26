@@ -10,6 +10,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['icons/*', 'fonts/*', 'favicon.ico', 'favicon.svg'],
       manifest: {
         name: 'Bejkhonda School',
@@ -31,7 +32,7 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ['**/*.{js,css,woff2,woff,ttf,png,svg,ico}'],
-        globIgnores: ['**/index.html'],
+        globIgnores: ['**/index.html', '**/sw.js', '**/registerSW.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       devOptions: {

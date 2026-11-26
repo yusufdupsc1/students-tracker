@@ -30,18 +30,10 @@ export function toEnDigits(input: string): string {
 }
 
 /**
- * String-only overload used by existing callers: returns a plain number
- * (NaN when no valid number can be parsed).
- */
-export function parseLocalizedNumber(input: string): number;
-/**
  * Parses a localized number string (English or Bengali digits, optional
  * leading minus, optional decimal point) into a finite JS number.
  * Returns `null` for null/undefined/empty/whitespace/non-finite/garbage input.
  */
-export function parseLocalizedNumber(
-  raw: string | number | null | undefined,
-): number | null;
 export function parseLocalizedNumber(
   raw: string | number | null | undefined,
 ): number | null {

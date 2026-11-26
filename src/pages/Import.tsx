@@ -3,10 +3,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   importXlsxFile,
   applyImport,
-  type ImportResult,
+  type ValidatedImport,
 } from "../lib/importXlsx";
 import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
+import { parseLocalizedNumber } from "../lib/numerals";
 import {
   downloadBackup,
   applyBackup,
@@ -23,7 +24,7 @@ import { db } from "../db/schema";
 import { seedDemoData } from "../db/seedReal";
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
-import { computeImportDiff, type ImportDiff } from "../lib/importDiff";
+import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { useToast } from "../components/Toast";
 import { getActiveSubjects } from "../lib/calculations";
@@ -42,7 +43,7 @@ export default function Import() {
   const schoolId = profile?.school?.id || profile?.school_id;
 
   // Unified file import (xlsx / csv / json)
-  const [result, setResult] = useState<ImportResult | null>(null);
+  const [result, setResult] = useState<ValidatedImport | null>(null);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -171,7 +172,7 @@ export default function Import() {
     const isJson = lower.endsWith(".json") || file.type.includes("json");
 
     try {
-      let parsed: ImportResult | null = null;
+      let parsed: ValidatedImport | null = null;
       if (isCsv) {
         setFileType("csv");
         parsed = await importCsvFile(file);
@@ -204,8 +205,8 @@ export default function Import() {
       }
       setResult(parsed);
       const run = ++diffRunRef.current;
-      void computeImportDiff(parsed).then((computed) => {
-        if (diffRunRef.current === run) setDiff(computed);
+      void applyImport(parsed, { dryRun: true }).then((preview) => {
+        if (diffRunRef.current === run) setDiff(preview.diff);
       });
     } catch (e) {
       setDiff(null);
@@ -231,7 +232,6 @@ export default function Import() {
     }
     setBusy(true);
     try {
-      await captureSnapshot(`${typeLabel} ইমপোর্টের পূর্বে`);
       await applyImport(result);
       setDone(true);
       setResult(null);
@@ -389,8 +389,8 @@ export default function Import() {
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : addActive;
-    const rollNum = Number(addModal.roll);
-    if (!Number.isInteger(rollNum) || rollNum < 1) {
+    const rollNum = parseLocalizedNumber(addModal.roll);
+    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
       setAddError("রোল সঠিক নয়");
       return;
     }
@@ -399,21 +399,27 @@ export default function Import() {
       return;
     }
     const attendanceRaw = addModal.attendance.trim();
-    const attendance = attendanceRaw === "" ? undefined : Number(attendanceRaw);
-    if (
-      attendance != null &&
-      (!Number.isFinite(attendance) || attendance < 0 || attendance > 100)
-    ) {
-      setAddError("উপস্থিতি ০–১০০");
-      return;
+    let attendance: number | undefined;
+    if (attendanceRaw !== "") {
+      const parsedAtt = parseLocalizedNumber(attendanceRaw);
+      if (
+        parsedAtt === null ||
+        !Number.isFinite(parsedAtt) ||
+        parsedAtt < 0 ||
+        parsedAtt > 100
+      ) {
+        setAddError("উপস্থিতি ০–১০০");
+        return;
+      }
+      attendance = parsedAtt;
     }
     const marks: Record<string, number | null> = {};
     for (const s of targetActive) {
       const raw = addModal.marks[s.name]?.trim() ?? "";
       if (raw === "") marks[s.name] = null;
       else {
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > s.fullMarks) {
+        const n = parseLocalizedNumber(raw);
+        if (n === null || !Number.isFinite(n) || n < 0 || n > s.fullMarks) {
           setAddError(`${s.name}: ০–${s.fullMarks}`);
           return;
         }

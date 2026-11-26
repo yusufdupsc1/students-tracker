@@ -32,7 +32,7 @@ export function validateCellValue(
   }
 
   const parsed = parseLocalizedNumber(value);
-  if (parsed == null || Number.isNaN(parsed)) {
+  if (parsed == null) {
     return { isValid: false, message: "সঠিক সংখ্যা দিন", severity: "error" };
   }
 
@@ -57,8 +57,7 @@ export function validateCellValue(
 
 export function parseCellInput(value: string): number | null {
   if (value === "" || value == null) return null;
-  const parsed = parseLocalizedNumber(value);
-  return Number.isNaN(parsed) ? null : parsed;
+  return parseLocalizedNumber(value);
 }
 
 export function formatCellDisplay(value: number | null): string {
@@ -123,9 +122,15 @@ export function handleKeyboardNavigation(
     event.preventDefault();
     if (onEditCommit) onEditCommit();
     if (!shiftKey && current.colIndex === dims.colCount - 1) {
-      onNavigate({ rowIndex: Math.min(current.rowIndex + 1, dims.rowCount - 1), colIndex: 0 });
+      onNavigate({
+        rowIndex: Math.min(current.rowIndex + 1, dims.rowCount - 1),
+        colIndex: 0,
+      });
     } else if (shiftKey && current.colIndex === 0) {
-      onNavigate({ rowIndex: Math.max(current.rowIndex - 1, 0), colIndex: dims.colCount - 1 });
+      onNavigate({
+        rowIndex: Math.max(current.rowIndex - 1, 0),
+        colIndex: dims.colCount - 1,
+      });
     } else {
       const next = shiftKey
         ? getNextCellCoordinate(current, dims, "left")

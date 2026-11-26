@@ -107,6 +107,60 @@ describe("exportCsv", () => {
   it("throws when CSV has headers but zero student data rows", async () => {
     const csvContent = "Class,Roll,Name,Bangla\n";
     const file = new File([csvContent], "empty.csv", { type: "text/csv" });
-    await expect(importCsvFile(file)).rejects.toThrow("CSV থেকে কোনো শিক্ষার্থী পাওয়া যায়নি");
+    await expect(importCsvFile(file)).rejects.toThrow(
+      "CSV থেকে কোনো শিক্ষার্থী পাওয়া যায়নি",
+    );
+  });
+
+  it("ignores forbidden headers by index without shifting subsequent columns", async () => {
+    const csv = "Class,__proto__,Roll,Name,Bangla\n1,evil,2,Rahim,45";
+    const result = await importCsvFile(csvFile(csv));
+    expect(result.students).toHaveLength(1);
+    expect(result.students[0].roll).toBe(2);
+    expect(result.students[0].name).toBe("Rahim");
+    expect(result.students[0].marks["Bangla"]).toBe(45);
+  });
+
+  it("rejects negative marks and supports Bengali numerals", async () => {
+    const csv = "Class,Roll,Name,Bangla,English\n১,২,তানহা,-10,৪২";
+    const result = await importCsvFile(csvFile(csv));
+    expect(result.students[0].classId).toBe(1);
+    expect(result.students[0].roll).toBe(2);
+    expect(result.students[0].marks["Bangla"]).toBeNull();
+    expect(result.students[0].marks["English"]).toBe(42);
+    expect(
+      result.issues.some((i) => i.includes("ঋণাত্মক") || i.includes("-10")),
+    ).toBe(true);
+  });
+
+  it("checks existing DB students when auto-assigning missing rolls", async () => {
+    await db.students.put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "Existing Roll 1",
+      marks: {},
+    });
+    const csv = "Class,Name\n1,Newcomer";
+    const result = await importCsvFile(csvFile(csv));
+    expect(result.students[0].roll).toBe(2);
+    expect(result.students[0].id).toBe("1_2");
+  });
+
+  it("fuzz malformed CSV payloads never throw uncaught or hang", async () => {
+    const payloads = [
+      'Class,Name,Bangla\n1,"unterminated,50',
+      "\x00\x01\x02,,,\n",
+      "Roll,Guardian\n1,X",
+    ];
+    for (const p of payloads) {
+      await expect(
+        importCsvFile(csvFile(p)).catch((e) => {
+          expect(e).toBeInstanceOf(Error);
+          return null;
+        }),
+      ).resolves.not.toThrow();
+    }
   });
 });

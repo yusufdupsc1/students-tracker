@@ -43,14 +43,18 @@ export function NumericStepper({
   const didLongPressRef = useRef(false);
   const [draft, setDraft] = useState<string | null>(null);
 
-  const numericValue = typeof value === "number" && !isNaN(value) ? value : null;
+  const numericValue =
+    typeof value === "number" && !isNaN(value) ? value : null;
 
   useEffect(() => {
     setDraft(null);
   }, [numericValue]);
 
   const triggerHaptic = useCallback(() => {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
       try {
         navigator.vibrate(10);
       } catch {
@@ -63,7 +67,7 @@ export function NumericStepper({
     (val: number): number => {
       return Math.min(Math.max(val, min), max);
     },
-    [min, max]
+    [min, max],
   );
 
   const increment = useCallback(
@@ -74,7 +78,7 @@ export function NumericStepper({
       const next = clamp(current + delta);
       onChange(next);
     },
-    [disabled, triggerHaptic, numericValue, min, max, clamp, onChange]
+    [disabled, triggerHaptic, numericValue, min, max, clamp, onChange],
   );
 
   const latestIncrementRef = useRef(increment);
@@ -127,7 +131,7 @@ export function NumericStepper({
       return;
     }
     const parsed = parseLocalizedNumber(raw);
-    if (parsed !== null && !isNaN(parsed)) {
+    if (parsed !== null) {
       setDraft(null);
       onChange(clamp(parsed));
     }
@@ -169,7 +173,8 @@ export function NumericStepper({
     return () => clearLongPress();
   }, []);
 
-  const displayString = draft !== null ? draft : numericValue !== null ? toBn(numericValue) : "";
+  const displayString =
+    draft !== null ? draft : numericValue !== null ? toBn(numericValue) : "";
 
   return (
     <div
@@ -189,7 +194,9 @@ export function NumericStepper({
         aria-label={`${label} কমান (${step})`}
         className="w-12 h-12 flex items-center justify-center rounded-md border border-border bg-surface text-text-primary text-body font-bold hover:bg-accent-subtle hover:text-accent hover:border-accent active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all touch-manipulation select-none"
       >
-        <span aria-hidden="true" className="text-xl leading-none">−</span>
+        <span aria-hidden="true" className="text-xl leading-none">
+          −
+        </span>
       </button>
 
       <input
@@ -225,7 +232,9 @@ export function NumericStepper({
         aria-label={`${label} বাড়ান (${step})`}
         className="w-12 h-12 flex items-center justify-center rounded-md border border-border bg-surface text-text-primary text-body font-bold hover:bg-accent-subtle hover:text-accent hover:border-accent active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all touch-manipulation select-none"
       >
-        <span aria-hidden="true" className="text-xl leading-none">+</span>
+        <span aria-hidden="true" className="text-xl leading-none">
+          +
+        </span>
       </button>
     </div>
   );

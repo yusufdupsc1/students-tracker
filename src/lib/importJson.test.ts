@@ -56,7 +56,13 @@ describe("importJsonFile", () => {
 
     const data = {
       students: [
-        { name: "Valid Student", classId: 1, roll: 1, guardian: "Father", village: "Village" },
+        {
+          name: "Valid Student",
+          classId: 1,
+          roll: 1,
+          guardian: "Father",
+          village: "Village",
+        },
         { name: "", classId: 1, roll: 2 }, // missing name
         { name: "No Class", roll: 3 }, // missing class
         { name: "No Roll", classId: 1 }, // missing roll
@@ -81,7 +87,9 @@ describe("importJsonFile", () => {
       { classId: 1, roll: 2, name: "   " }, // whitespace name
     ];
     const file = jsonFile(arr);
-    await expect(importJsonFile(file)).rejects.toThrow("JSON অ্যারে থেকে কোনো শিক্ষার্থী পাওয়া যায়নি");
+    await expect(importJsonFile(file)).rejects.toThrow(
+      "JSON অ্যারে থেকে কোনো শিক্ষার্থী পাওয়া যায়নি",
+    );
   });
 
   it("parses simple student array", async () => {
@@ -140,5 +148,41 @@ describe("importJsonFile", () => {
   it("exports JSON to file with download link", () => {
     const json = exportJsonFile({ test: 123 }, "custom.json");
     expect(json).toContain('"test": 123');
+  });
+
+  it("handles null, primitive, and malformed JSON shapes safely without uncaught TypeError", async () => {
+    const fuzzInputs = [
+      "null",
+      "123",
+      '"text"',
+      "true",
+      "[]",
+      JSON.stringify([
+        null,
+        42,
+        "bad",
+        { name: null },
+        { classId: 1, roll: 1, name: "Valid", marks: {} },
+      ]),
+      JSON.stringify({ students: [null, "bad"] }),
+      JSON.stringify({
+        school: null,
+        classes: "not-array",
+        students: "not-array",
+      }),
+    ];
+
+    for (let i = 0; i < fuzzInputs.length; i++) {
+      const f = new File([fuzzInputs[i]], `fuzz-${i}.json`, {
+        type: "application/json",
+      });
+      if (i === 5) {
+        const parsed = await importJsonFile(f);
+        expect(parsed.students).toHaveLength(1);
+        expect(parsed.students[0].name).toBe("Valid");
+      } else {
+        await expect(importJsonFile(f)).rejects.toThrow();
+      }
+    }
   });
 });

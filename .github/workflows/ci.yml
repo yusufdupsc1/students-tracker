@@ -162,3 +162,21 @@ jobs:
         run: |
           kill $(cat /tmp/preview.pid) || true
           cat /tmp/preview.log || true
+
+  docker-headers:
+    name: Docker NGINX Security & Cache Headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t students-tracker:ci .
+      - name: Start NGINX container and verify headers per path
+        run: |
+          docker rm -f headers-check >/dev/null 2>&1 || true
+          trap 'docker rm -f headers-check >/dev/null 2>&1 || true' EXIT
+          docker run -d --name headers-check -p 8080:80 students-tracker:ci
+          npx --yes wait-on http://127.0.0.1:8080 --timeout 30000
+          ASSET_FILE=$(docker exec headers-check sh -c 'basename "$(ls /usr/share/nginx/html/assets/*.js | head -n1)"')
+          ASSET_PATH="/assets/${ASSET_FILE}" bash scripts/verify-nginx-headers.sh http://127.0.0.1:8080

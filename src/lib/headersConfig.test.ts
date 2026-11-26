@@ -1,0 +1,118 @@
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const rootDir = path.resolve(__dirname, "../..");
+
+describe("HTTP security, caching, and robots header configs", () => {
+  const nginxConf = fs.readFileSync(path.join(rootDir, "nginx.conf"), "utf8");
+  const snippetConf = fs.readFileSync(
+    path.join(rootDir, "nginx-security-headers.conf"),
+    "utf8",
+  );
+  const dockerfile = fs.readFileSync(path.join(rootDir, "Dockerfile"), "utf8");
+  const vercelJson = JSON.parse(
+    fs.readFileSync(path.join(rootDir, "vercel.json"), "utf8"),
+  ) as {
+    headers: Array<{
+      source: string;
+      headers: Array<{ key: string; value: string }>;
+    }>;
+  };
+  const viteConfig = fs.readFileSync(
+    path.join(rootDir, "vite.config.ts"),
+    "utf8",
+  );
+
+  it("defines shared security-headers snippet and copies it in Dockerfile", () => {
+    expect(snippetConf).toContain('add_header X-Frame-Options "DENY" always;');
+    expect(snippetConf).toContain(
+      'add_header X-Content-Type-Options "nosniff" always;',
+    );
+    expect(snippetConf).toContain("Content-Security-Policy");
+    expect(dockerfile).toContain(
+      "COPY nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf",
+    );
+  });
+
+  it("includes security-headers snippet in EVERY NGINX location block using add_header", () => {
+    const locationBlocks = [
+      ...nginxConf.matchAll(/location\s+[^{]+\{([\s\S]*?)\n\s*\}/g),
+    ];
+    expect(locationBlocks.length).toBeGreaterThanOrEqual(8);
+
+    for (const match of locationBlocks) {
+      const body = match[1];
+      if (body.includes("add_header")) {
+        expect(body).toContain(
+          "include /etc/nginx/snippets/security-headers.conf;",
+        );
+      }
+    }
+  });
+
+  it("applies 1y immutable ONLY to /assets/ and no-cache to sw.js, registerSW.js, manifest, index.html", () => {
+    const nonCommentNginx = nginxConf
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("#"))
+      .join("\n");
+    const locationBlocks = [
+      ...nonCommentNginx.matchAll(/location\s+([^{]+)\{([\s\S]*?)\n\s*\}/g),
+    ];
+    const immutableLocations = locationBlocks
+      .filter(([, , body]) => /\bimmutable\b/.test(body))
+      .map(([, loc]) => loc.trim());
+    expect(immutableLocations).toEqual(["^~ /assets/"]);
+
+    for (const noCacheLoc of [
+      "location = /sw.js",
+      "location = /registerSW.js",
+      "location = /manifest.webmanifest",
+      "location = /index.html",
+    ]) {
+      expect(nonCommentNginx).toContain(noCacheLoc);
+    }
+    expect(nonCommentNginx).not.toContain("stale-while-revalidate");
+  });
+
+  it("enforces X-Robots-Tag on /app and /app/* in both nginx.conf and vercel.json without stale-while-revalidate", () => {
+    expect(nginxConf).toContain("location ~* ^/(app|login|signup)(/|$)");
+    expect(nginxConf).toContain(
+      'add_header X-Robots-Tag "noindex, nofollow, noarchive" always;',
+    );
+
+    const bySource = new Map(
+      vercelJson.headers.map((entry) => [
+        entry.source,
+        new Map(entry.headers.map((h) => [h.key.toLowerCase(), h.value])),
+      ]),
+    );
+
+    expect(bySource.get("/app")?.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive",
+    );
+    expect(bySource.get("/app/(.*)")?.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive",
+    );
+    expect(bySource.get("/assets/(.*)")?.get("cache-control")).toContain(
+      "immutable",
+    );
+    for (const pathKey of [
+      "/",
+      "/sw.js",
+      "/registerSW.js",
+      "/manifest.webmanifest",
+      "/index.html",
+    ]) {
+      const cc = bySource.get(pathKey)?.get("cache-control") ?? "";
+      expect(cc).toContain("no-cache");
+      expect(cc).not.toContain("stale-while-revalidate");
+      expect(cc).not.toContain("immutable");
+    }
+  });
+
+  it("disables duplicate registerSW injection in vite.config.ts", () => {
+    expect(viteConfig).toContain("registerType: 'autoUpdate'");
+    expect(viteConfig).toContain("injectRegister: false");
+  });
+});

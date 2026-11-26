@@ -34,7 +34,7 @@ const FEATURES = [
   },
   {
     title: "ডেটা এন্ট্রি কনসোল ও ককপিট",
-    desc: "১ম-৫ম শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে জাম্প।",
+    desc: "১ম-৫ম শ্রেণির একাডেমিক ও FLN মূল্যায়নের এন্ট্রি অগ্রগতি ট্র্যাকিং — এক ক্লিকে সরাসরি ফর্মে প্রবেশ।",
     icon: (
       <DataEntryIcon
         size={22}
@@ -79,10 +79,10 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { value: "৫", label: "ক্লাস সাপোর্ট", sub: "১ম - ৫ম শ্রেণি" },
+  { value: "৫", label: "শ্রেণি সাপোর্ট", sub: "১ম - ৫ম শ্রেণি" },
   { value: "১০০%", label: "অফলাইন", sub: "PWA" },
   { value: "০৳", label: "খরচ", sub: "ওপেন সোর্স" },
-  { value: "∞", label: "শিক্ষার্থী", sub: "আনলিমিটেড" },
+  { value: "∞", label: "শিক্ষার্থী", sub: "সীমাহীন" },
 ];
 
 export default function Landing() {
@@ -175,31 +175,8 @@ export default function Landing() {
             </div>
 
             <p className="mt-6 text-sm text-white/60">
-              কোনো ক্রেডিট কার্ড লাগে না • ওপেন সোর্স • আজীবন ফ্রি
+              সরকারি প্রাথমিক বিদ্যালয়ের জন্য • ওপেন সোর্স • সম্পূর্ণ বিনামূল্যে
             </p>
-
-            {/* Admin access notice */}
-            <div className="mt-10 rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 sm:p-5 max-w-md mx-auto">
-              <h3 className="text-sm font-semibold text-emerald-100 mb-2 flex items-center gap-2">
-                <ShieldCheckIcon size={14} className="text-emerald-400 shrink-0" />
-                <span>অ্যাডমিন লগইন ও নিরাপত্তা</span>
-              </h3>
-              <div className="text-xs text-white/80 space-y-2">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="text-white/60">ইউজারনেম:</span>
-                  <span className="font-mono font-bold text-white">admin</span>
-                </div>
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="text-white/60">পাসওয়ার্ড:</span>
-                  <span className="font-mono text-white/70">
-                    •••••••• (সিস্টিম মাস্টার কী)
-                  </span>
-                </div>
-              </div>
-              <p className="text-micro text-white/50 mt-2">
-                অ্যাডমিন ড্যাশবোর্ডে যেতে অ্যাডমিন লগইন বাটনে ক্লিক করুন
-              </p>
-            </div>
 
             {/* Stats bar — bento style */}
             <div className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-3xl mx-auto">
@@ -239,8 +216,11 @@ export default function Landing() {
           </span>
           <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <ZapIcon size={16} className="text-amber-500 dark:text-amber-400 shrink-0" />
-            <span>১ সেকেন্ডে ইনস্ট্যান্ট লোড</span>
+            <ZapIcon
+              size={16}
+              className="text-amber-500 dark:text-amber-400 shrink-0"
+            />
+            <span>দ্রুত ও তাৎক্ষণিক লোড</span>
           </span>
           <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
@@ -269,12 +249,13 @@ export default function Landing() {
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
-                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${i === 0
+                className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${
+                  i === 0
                     ? "xl:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
                       ? "xl:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
                       : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
-                  }`}
+                }`}
               >
                 <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">
                   {f.icon}
@@ -327,7 +308,7 @@ export default function Landing() {
                 সাইন আপ করুন
               </h3>
               <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">
-                ইমেইল ও পাসওয়ার্ড — কোনো ভেরিফিকেশন ছাড়াই
+                ইমেইল ও পাসওয়ার্ড দিয়ে তাৎক্ষণিক অ্যাকাউন্ট তৈরি করুন
               </p>
             </div>
             <div className="text-center">
@@ -367,7 +348,8 @@ export default function Landing() {
                 আজই শুরু করুন
               </h2>
               <p className="text-white/80 mb-8 max-w-xl mx-auto">
-                বেজখণ্ড সহ ১০+ স্কুল ইতিমধ্যে ব্যবহার করছে — আপনি পরবর্তী
+                বেজখণ্ড সঃ প্রাঃ বিদ্যালয়সহ প্রাথমিক বিদ্যালয়সমূহের ডিজিটাল ফলাফল
+                ব্যবস্থাপনার জন্য নির্মিত
               </p>
               <Link
                 to="/signup"
@@ -389,7 +371,7 @@ export default function Landing() {
                 </svg>
               </Link>
               <p className="mt-4 text-sm text-white/60">
-                ৫ সেকেন্ডে সেটআপ • ডেটা কখনো বাইরে যায় না
+                দ্রুত সেটআপ • সব ডেটা আপনার ডিভাইসেই সুরক্ষিত থাকে
               </p>
             </div>
           </div>
@@ -400,8 +382,7 @@ export default function Landing() {
       <footer className="border-t border-gray-100 dark:border-slate-800 py-8 bg-white dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 lg:px-6 flex flex-col lg:flex-row items-center justify-between gap-4 text-sm text-gray-500 dark:text-slate-400 text-center lg:text-left">
           <p>
-            © {new Date().getFullYear()} BD-gps — ওপেন সোর্স • MIT •
-            অফলাইন PWA
+            © {new Date().getFullYear()} BD-GPS — ওপেন সোর্স • MIT • অফলাইন PWA
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-6">
             <span className="flex items-center gap-2">

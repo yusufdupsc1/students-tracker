@@ -81,7 +81,22 @@ describe("Landing page", () => {
     expect(brandWrapper?.className).toContain("min-w-0");
 
     // Primary CTA buttons constrain width to avoid overflowing narrow mobile cards
-    const signupCta = screen.getByRole("link", { name: /বিনামূল্যে অ্যাকাউন্ট তৈরি করুন/ });
+    const signupCta = screen.getByRole("link", {
+      name: /বিনামূল্যে অ্যাকাউন্ট তৈরি করুন/,
+    });
     expect(signupCta.className).toContain("max-w-full");
+  });
+
+  it("omits admin credential hints and unprofessional marketing copy", () => {
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/অ্যাডমিন লগইন ও নিরাপত্তা/)).toBeNull();
+    expect(screen.queryByText(/সিস্টিম মাস্টার কী/)).toBeNull();
+    expect(screen.queryByText(/ক্রেডিট কার্ড/)).toBeNull();
+    expect(screen.queryByText(/১০\+ স্কুল/)).toBeNull();
   });
 });

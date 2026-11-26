@@ -138,22 +138,9 @@ window.addEventListener("unhandledrejection", (event) => {
   console.error("Unhandled promise rejection:", event.reason);
 });
 
+// Single SW update lifecycle powered by vite-plugin-pwa (`registerType: 'autoUpdate'`).
+// `registerSW` listens to Workbox `activated` and reloads once on updates.
 if ("serviceWorker" in navigator) {
-  let hadController = Boolean(navigator.serviceWorker.controller);
-  let reloadingForSwUpdate = false;
-
-  // Automatically reload once when a new Service Worker takes over an active
-  // tab so users immediately see the latest deployed UI without manual refresh.
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController) {
-      hadController = true;
-      return;
-    }
-    if (reloadingForSwUpdate) return;
-    reloadingForSwUpdate = true;
-    window.location.reload();
-  });
-
   import("virtual:pwa-register")
     .then(({ registerSW }) => {
       registerSW({

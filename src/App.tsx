@@ -58,13 +58,15 @@ const FLNRubricEntry = lazy(
 const AdminDashboard = lazy(
   safeLazyImport(() => import("./pages/AdminDashboard")),
 );
-const TokenShowcase = lazy(
-  safeLazyImport(() => import("./pages/TokenShowcase")),
-);
-const TypographyLab = lazy(
-  safeLazyImport(() => import("./pages/TypographyLab")),
-);
-const FontTest = lazy(safeLazyImport(() => import("./pages/FontTest")));
+const TokenShowcase = import.meta.env.DEV
+  ? lazy(safeLazyImport(() => import("./pages/TokenShowcase")))
+  : null;
+const TypographyLab = import.meta.env.DEV
+  ? lazy(safeLazyImport(() => import("./pages/TypographyLab")))
+  : null;
+const FontTest = import.meta.env.DEV
+  ? lazy(safeLazyImport(() => import("./pages/FontTest")))
+  : null;
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
 function lazyPage(node: React.ReactNode) {
@@ -189,10 +191,24 @@ export default function App({
           <Route path="/" element={lazyPage(<Landing />)} />
           <Route path="/login" element={lazyPage(<Login />)} />
           <Route path="/signup" element={lazyPage(<Signup />)} />
-          <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
-          <Route path="/typography-lab" element={lazyPage(<TypographyLab />)} />
-          <Route path="/dev/font-test" element={lazyPage(<FontTest />)} />
-          <Route path="/app/dev/font-test" element={lazyPage(<FontTest />)} />
+          {import.meta.env.DEV && TokenShowcase && (
+            <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
+          )}
+          {import.meta.env.DEV && TypographyLab && (
+            <Route
+              path="/typography-lab"
+              element={lazyPage(<TypographyLab />)}
+            />
+          )}
+          {import.meta.env.DEV && FontTest && (
+            <>
+              <Route path="/dev/font-test" element={lazyPage(<FontTest />)} />
+              <Route
+                path="/app/dev/font-test"
+                element={lazyPage(<FontTest />)}
+              />
+            </>
+          )}
           <Route
             path="app/*"
             element={
@@ -203,7 +219,9 @@ export default function App({
           >
             <Route index element={lazyPage(<Dashboard />)} />
             <Route path="dashboard" element={lazyPage(<Dashboard />)} />
-            <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
+            {import.meta.env.DEV && FontTest && (
+              <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
+            )}
             <Route path="roster" element={lazyPage(<ClassRoster />)} />
             <Route path="attendance" element={lazyPage(<DailyAttendance />)} />
             <Route path="report-card" element={lazyPage(<ReportCard />)} />

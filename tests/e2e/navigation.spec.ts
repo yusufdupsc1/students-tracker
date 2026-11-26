@@ -1,25 +1,9 @@
-import { test, expect, type Page } from '@playwright/test'
-import { loadDemoData } from './helpers'
-
-async function loginAsUser(page: Page, email = 'admin', password = '19191919') {
-  // Sign up first if needed, then log in
-  await page.goto('/signup')
-  await page.getByLabel('ইমেইল').fill(email)
-  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password)
-  await page.getByLabel('পূরণ নাম').fill('শিক্ষক')
-  await page.getByLabel('स्कूलের নাম').fill('আদর্শ স্কুল')
-  await page.getByRole('button', { name: /সাইন আপ করুন/ }).click()
-  await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
-}
+import { test, expect } from '@playwright/test'
+import { loadDemoData, signUpTestUser } from './helpers'
 
 test.describe('Navigation, Deep Links & Security', () => {
   test('direct Report Card URL preserves query params through Login and returns to exact report', async ({ page }) => {
-    // Seed synthetic demo data as an authenticated user, then sign out
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    const email = await signUpTestUser(page, { password: 'golden-pass-123' })
     await loadDemoData(page)
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
 
@@ -34,8 +18,8 @@ test.describe('Navigation, Deep Links & Security', () => {
 
     // 3. Sign in
     await expect(page.getByRole('heading', { name: 'স্বাগতম' })).toBeVisible()
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 4. Expect browser to return to the exact requested report card URL
@@ -52,11 +36,7 @@ test.describe('Navigation, Deep Links & Security', () => {
   })
 
   test('direct Report Card URL with studentId alias preserves student and term', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    const email = await signUpTestUser(page, { password: 'golden-pass-123' })
     await loadDemoData(page)
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
 
@@ -65,8 +45,8 @@ test.describe('Navigation, Deep Links & Security', () => {
     await expect(page).toHaveURL(/\/login\?returnTo=/)
 
     // 2. Sign in
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
 
     // 3. Settle on report card with classId=1, term=annual
@@ -79,20 +59,22 @@ test.describe('Navigation, Deep Links & Security', () => {
   })
 
   test('rejects external open redirect injection attempts', async ({ page }) => {
+    const email = await signUpTestUser(page, { password: 'golden-pass-123' })
+    await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
+
     // 1. Attempt https: open redirect injection
     await page.goto('/login?returnTo=https://evil.com/phish')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('evil.com')
 
     // 2. Attempt protocol-relative open redirect injection (//)
-    await page.goto('/login?returnTo=//attacker.com/steal')
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=//attacker.com/steal')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
     expect(page.url()).not.toContain('attacker.com')
@@ -100,18 +82,14 @@ test.describe('Navigation, Deep Links & Security', () => {
     // 3. Attempt javascript: URI injection
     await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
     await page.goto('/login?returnTo=javascript:alert(document.domain)')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByLabel('ইমেইল').fill(email)
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('golden-pass-123')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
   })
 
   test('student search links directly to exact student report card', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await signUpTestUser(page)
     await loadDemoData(page)
 
     // Navigate to Search
@@ -137,11 +115,7 @@ test.describe('Navigation, Deep Links & Security', () => {
   test('mobile bottom navigation More sheet opens, is keyboard accessible, and closes on Escape', async ({ page }) => {
     // Set mobile viewport
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await signUpTestUser(page)
 
     // Mobile bottom nav must be visible
     const bottomNav = page.locator('nav.app-bottomnav')
@@ -173,11 +147,7 @@ test.describe('Navigation, Deep Links & Security', () => {
   })
 
   test('unknown routes display useful 404 recovery screen without dead ends', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await signUpTestUser(page)
 
     // Navigate to unknown internal route
     await page.goto('/app/some-unknown-path')
@@ -201,11 +171,7 @@ test.describe('Navigation, Deep Links & Security', () => {
     })
     page.on('pageerror', (err) => consoleErrors.push(String(err)))
 
-    await page.goto('/login')
-    await page.getByLabel('ইমেইল').fill('admin')
-    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
-    await page.getByRole('button', { name: /লগইন/ }).click()
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await signUpTestUser(page)
 
     const routes = [
       '/app',

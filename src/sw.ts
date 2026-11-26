@@ -28,10 +28,22 @@ interface SWGlobalScope {
   __WB_MANIFEST: Array<PrecacheEntry | string>;
   clients: SWClients;
   skipWaiting(): Promise<void>;
-  addEventListener(type: "install", listener: (event: SWExtendableEvent) => void): void;
-  addEventListener(type: "activate", listener: (event: SWExtendableEvent) => void): void;
-  addEventListener(type: "fetch", listener: (event: SWFetchEvent) => void): void;
-  addEventListener(type: "message", listener: (event: SWMessageEvent) => void): void;
+  addEventListener(
+    type: "install",
+    listener: (event: SWExtendableEvent) => void,
+  ): void;
+  addEventListener(
+    type: "activate",
+    listener: (event: SWExtendableEvent) => void,
+  ): void;
+  addEventListener(
+    type: "fetch",
+    listener: (event: SWFetchEvent) => void,
+  ): void;
+  addEventListener(
+    type: "message",
+    listener: (event: SWMessageEvent) => void,
+  ): void;
 }
 
 declare const self: SWGlobalScope;
@@ -117,9 +129,8 @@ async function networkFirstHtml(request: Request): Promise<Response> {
 }
 
 self.addEventListener("install", (event) => {
-  // Activate the updated Service Worker immediately without waiting for old tabs to close.
-  void self.skipWaiting();
-  event.waitUntil(warmHtmlCache());
+  // Warm HTML shell first, then skipWaiting() so `registerType: 'autoUpdate'` activates cleanly.
+  event.waitUntil(warmHtmlCache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -139,9 +150,7 @@ self.addEventListener("message", (event) => {
 
 // Network-First for all SPA navigation requests (always fetches latest HTML when online,
 // falls back to cached /index.html when offline).
-registerRoute(
-  new NavigationRoute(({ request }) => networkFirstHtml(request)),
-);
+registerRoute(new NavigationRoute(({ request }) => networkFirstHtml(request)));
 
 // Also handle direct requests to /index.html with Network-First.
 registerRoute(

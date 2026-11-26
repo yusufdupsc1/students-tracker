@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link } from "react-router-dom";
 import { db } from "../db/schema";
@@ -7,6 +7,7 @@ import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { setupBeforeUnloadWarning } from "../lib/spreadsheet";
 import type {
   Student,
   MTRRecord,
@@ -40,7 +41,11 @@ const OFFICIAL_ROWS: { classId: number; skill: SkillKey; label: string }[] = [
   { classId: 4, skill: "mathFourRules", label: "৪র্থ শ্রেণি (গণিত চার নিয়ম)" },
   { classId: 5, skill: "banglaReading", label: "৫ম শ্রেণি (বাংলা পঠন)" },
   { classId: 5, skill: "mathFourRules", label: "৫ম শ্রেণি (গণিত চার নিয়ম)" },
-  { classId: 5, skill: "englishReading", label: "৫ম শ্রেণি (English সাবলীল পঠন)" },
+  {
+    classId: 5,
+    skill: "englishReading",
+    label: "৫ম শ্রেণি (English সাবলীল পঠন)",
+  },
 ];
 
 const FLN_PHASES: { p: "baseline" | "midline" | "endline"; label: string }[] = [
@@ -77,7 +82,8 @@ function TriState({
     {
       v: "unassessed",
       label: "—",
-      active: "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 font-bold border border-gray-200 dark:border-slate-600",
+      active:
+        "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 font-bold border border-gray-200 dark:border-slate-600",
     },
     {
       v: "yes",
@@ -130,8 +136,26 @@ export default function MTRTracking() {
     [],
     [] as ClassConfig[],
   );
-  const [savedAt, setSavedAt] = useState(0);
+  const [saveState, setSaveState] = useState<
+    "idle" | "dirty" | "saving" | "saved" | "error"
+  >("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
+  const isMounted = useRef(true);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const pendingDirtyRef = useRef(
+    new Map<
+      string,
+      {
+        student: Student;
+        phase: "baseline" | "midline" | "endline";
+        patch: Partial<Pick<MTRRecord, SkillKey>>;
+      }
+    >(),
+  );
+  const [dirtyCount, setDirtyCount] = useState(0);
 
   const studentsAll = useLiveQuery(() =>
     schoolId
@@ -186,33 +210,86 @@ export default function MTRTracking() {
     }
   }, [studentsInClass, mtrInClass, classId, phase]);
 
-  const saveRecords = useDebouncedCallback((all: Record<string, MTRRecord>) => {
-    // Stamp schoolId so records saved from older in-memory defaults stay
-    // visible to the schoolId-filtered live queries.
-    void db.mtrRecords.bulkPut(
-      Object.values(all).map((r) =>
-        r.schoolId ? r : { ...r, schoolId: SCHOOL_ID },
-      ),
-    );
-    setSavedAt(Date.now());
+  const flushPendingMtr = useCallback(async () => {
+    if (pendingDirtyRef.current.size === 0) return;
+    const entries = Array.from(pendingDirtyRef.current.entries());
+    pendingDirtyRef.current.clear();
+
+    if (isMounted.current) {
+      setDirtyCount(0);
+      setSaveState("saving");
+      setSaveError(null);
+    }
+
+    try {
+      await db.transaction("rw", db.mtrRecords, async () => {
+        for (const [recId, { student, phase: recPhase, patch }] of entries) {
+          const existing = await db.mtrRecords.get(recId);
+          const base = existing ?? defaultRecord(student, recPhase);
+          await db.mtrRecords.put({
+            ...base,
+            ...patch,
+            id: recId,
+            phase: recPhase,
+            schoolId: existing?.schoolId ?? SCHOOL_ID,
+          });
+        }
+      });
+
+      if (isMounted.current) {
+        setSaveState("saved");
+        if (savedTimerRef.current !== undefined) {
+          clearTimeout(savedTimerRef.current);
+        }
+        savedTimerRef.current = setTimeout(() => {
+          if (isMounted.current) setSaveState("idle");
+        }, 1500);
+      }
+    } catch (err) {
+      // Re-queue uncommitted dirty entries on error so no user input is dropped
+      for (const [k, v] of entries) {
+        const cur = pendingDirtyRef.current.get(k);
+        pendingDirtyRef.current.set(
+          k,
+          cur ? { ...v, patch: { ...v.patch, ...cur.patch } } : v,
+        );
+      }
+      if (isMounted.current) {
+        setDirtyCount(pendingDirtyRef.current.size);
+        setSaveState("error");
+        setSaveError(err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি");
+      }
+    }
+  }, []);
+
+  const saveRecords = useDebouncedCallback(() => {
+    void flushPendingMtr();
   }, 500);
 
   const setSkill = (studentId: string, key: SkillKey, val: MTRSkillStatus) => {
-    const prev =
-      records[studentId] ||
-      defaultRecord(
-        studentsInClass.find((s) => s.id === studentId)!,
-        phase,
-      );
+    const student = studentsInClass.find((s) => s.id === studentId);
+    if (!student) return;
+    const prev = records[studentId] || defaultRecord(student, phase);
+    const recId = `${student.classId}_${student.roll}_${phase}`;
     const updated: MTRRecord = {
       ...prev,
-      id: `${prev.classId}_${prev.roll}_${phase}`,
+      id: recId,
       phase,
       [key]: val,
     };
     const next = { ...records, [studentId]: updated };
     setRecords(next);
-    saveRecords(next);
+
+    const existingPending = pendingDirtyRef.current.get(recId);
+    pendingDirtyRef.current.set(recId, {
+      student,
+      phase,
+      patch: { ...(existingPending?.patch ?? {}), [key]: val },
+    });
+    setDirtyCount(pendingDirtyRef.current.size);
+    setSaveState("dirty");
+    setSaveError(null);
+    saveRecords();
   };
 
   // Summary across all classes, derived from live data for active phase.
@@ -264,12 +341,20 @@ export default function MTRTracking() {
     };
   }
 
-  // Auto-hide saved indicator after 1.5s
   useEffect(() => {
-    if (!savedAt) return;
-    const t = setTimeout(() => setSavedAt(0), 1500);
-    return () => clearTimeout(t);
-  }, [savedAt]);
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      if (savedTimerRef.current !== undefined) {
+        clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const cleanup = setupBeforeUnloadWarning(dirtyCount > 0);
+    return cleanup;
+  }, [dirtyCount]);
 
   // Print the official form only.
   useEffect(() => {
@@ -280,7 +365,8 @@ export default function MTRTracking() {
     return () => window.removeEventListener("afterprint", onAfter);
   }, [printing]);
 
-  if (!school) return <p className="text-gray-500 dark:text-slate-400 p-4">লোড হচ্ছে…</p>;
+  if (!school)
+    return <p className="text-gray-500 dark:text-slate-400 p-4">লোড হচ্ছে…</p>;
 
   if (printing) {
     return (
@@ -298,8 +384,6 @@ export default function MTRTracking() {
       </div>
     );
   }
-
-  const showSaved = savedAt > 0 && Date.now() - savedAt < 1500;
 
   return (
     <div>
@@ -342,7 +426,10 @@ export default function MTRTracking() {
             <button
               key={t.k}
               type="button"
-              onClick={() => setTab(t.k as "entry" | "summary" | "official")}
+              onClick={() => {
+                saveRecords.flush();
+                setTab(t.k as "entry" | "summary" | "official");
+              }}
               className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-200 whitespace-nowrap ${
                 tab === t.k ? "tab-active" : "tab-inactive"
               }`}
@@ -358,7 +445,10 @@ export default function MTRTracking() {
             <button
               key={item.p}
               type="button"
-              onClick={() => setPhase(item.p)}
+              onClick={() => {
+                saveRecords.flush();
+                setPhase(item.p);
+              }}
               className={`flex-1 xl:flex-initial min-w-fit px-2.5 sm:px-3 py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
                 phase === item.p
                   ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-bd-green-300 shadow-sm font-bold"
@@ -378,7 +468,10 @@ export default function MTRTracking() {
               <button
                 key={cls.id}
                 type="button"
-                onClick={() => setClassId(cls.id)}
+                onClick={() => {
+                  saveRecords.flush();
+                  setClassId(cls.id);
+                }}
                 className={`flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-all duration-200 whitespace-nowrap ${
                   classId === cls.id ? "tab-active" : "tab-inactive"
                 }`}
@@ -416,10 +509,39 @@ export default function MTRTracking() {
             );
           })}
           {studentsInClass.length === 0 && (
-            <p className="text-gray-500 dark:text-slate-400">এই ক্লাসে কোনো শিক্ষার্থী নেই।</p>
+            <p className="text-gray-500 dark:text-slate-400">
+              এই ক্লাসে কোনো শিক্ষার্থী নেই।
+            </p>
           )}
-          {showSaved && (
-            <div className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5">
+          {saveState === "saving" && (
+            <div
+              role="status"
+              className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-blue-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+            >
+              <span>সংরক্ষণ হচ্ছে…</span>
+            </div>
+          )}
+          {saveState === "error" && (
+            <div
+              role="alert"
+              className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-rose-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+            >
+              <span>ত্রুটি{saveError ? `: ${saveError}` : ""}</span>
+            </div>
+          )}
+          {saveState === "dirty" && (
+            <div
+              role="status"
+              className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-amber-600 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+            >
+              <span>অপেক্ষমান…</span>
+            </div>
+          )}
+          {saveState === "saved" && (
+            <div
+              role="status"
+              className="no-print fixed bottom-20 xl:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+            >
               <CheckIcon size={14} />
               <span>সংরক্ষিত</span>
             </div>
@@ -432,7 +554,12 @@ export default function MTRTracking() {
           <h2 className="text-lg font-heading font-semibold mb-4 text-bd-green-900 dark:text-bd-green-300">
             ক্লাসভিত্তিক MTR সারসংক্ষেপ
           </h2>
-          <div className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700" tabIndex={0} role="region" aria-label="ক্লাসভিত্তিক MTR সারসংক্ষেপ টেবিল">
+          <div
+            className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700"
+            tabIndex={0}
+            role="region"
+            aria-label="ক্লাসভিত্তিক MTR সারসংক্ষেপ টেবিল"
+          >
             <table className="w-full text-left border-collapse min-w-[560px]">
               <thead>
                 <tr className="text-sm text-bd-green-800 dark:text-bd-green-300 bg-bd-green-50/50 dark:bg-bd-green-900/20">
@@ -517,74 +644,84 @@ function OfficialForm({
         </div>
         <div className="mt-2 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" />
         <div className="mt-2 text-sm font-heading font-semibold text-gold">
-          <span lang="en" className="tracking-[0.2em]">MID TERM REVIEW (MTR)</span> — সরকারি ফর্ম
+          <span lang="en" className="tracking-[0.2em]">
+            MID TERM REVIEW (MTR)
+          </span>{" "}
+          — সরকারি ফর্ম
         </div>
       </div>
 
-          <div tabIndex={0} role="region" aria-label="সরকারি এমটিআর ফর্ম টেবিল" className="overflow-x-auto">
-            <table className="mt-4 w-full border-collapse text-sm">
-        <thead>
-          <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              ক্রমিক
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">
-              শ্রেণি ও বিষয়
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              মোট
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              সক্ষম
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              অক্ষম
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              মূল্যায়ন বাকি
-            </th>
-            <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
-              % অর্জন
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {OFFICIAL_ROWS.map((row, i) => {
-            const c = skillCounts(row.classId, row.skill);
-            return (
-              <tr
-                key={row.label}
-                className="hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors duration-150"
-              >
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {i + 1}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 font-medium">
-                  {row.label}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {c.total}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {c.yes}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {c.no}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {c.unassessed}
-                </td>
-                <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                  {c.achievedPct != null ? c.achievedPct.toFixed(1) + "%" : "—"}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-          </table>
-          </div>
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="সরকারি এমটিআর ফর্ম টেবিল"
+        className="overflow-x-auto"
+      >
+        <table className="mt-4 w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                ক্রমিক
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">
+                শ্রেণি ও বিষয়
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                মোট
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                সক্ষম
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                অক্ষম
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                মূল্যায়ন বাকি
+              </th>
+              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+                % অর্জন
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {OFFICIAL_ROWS.map((row, i) => {
+              const c = skillCounts(row.classId, row.skill);
+              return (
+                <tr
+                  key={row.label}
+                  className="hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors duration-150"
+                >
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {i + 1}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 font-medium">
+                    {row.label}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {c.total}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {c.yes}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {c.no}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {c.unassessed}
+                  </td>
+                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                    {c.achievedPct != null
+                      ? c.achievedPct.toFixed(1) + "%"
+                      : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-          <div className="mt-6 flex justify-between text-sm">
+      <div className="mt-6 flex justify-between text-sm">
         <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
           শিক্ষক
         </div>

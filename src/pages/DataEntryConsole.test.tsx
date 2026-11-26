@@ -240,16 +240,22 @@ describe("DataEntryConsole page", () => {
     );
     const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
     fireEvent.change(input, { target: { value: "৫৫" } });
-    await waitFor(() => {
-      const currentInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
-      expect(currentInput.classList.contains("border-red-500")).toBe(true);
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        const currentInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+        expect(currentInput.classList.contains("border-red-500")).toBe(true);
+      },
+      { timeout: 3000 },
+    );
     const currentInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
     fireEvent.blur(currentInput);
-    await waitFor(async () => {
-      const student = await db.students.get("1_1");
-      expect(student?.termMarks?.term1?.["বাংলা"]).toBeUndefined();
-    }, { timeout: 3000 });
+    await waitFor(
+      async () => {
+        const student = await db.students.get("1_1");
+        expect(student?.termMarks?.term1?.["বাংলা"]).toBeUndefined();
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("Tab moves focus across subjects in the same row", async () => {
@@ -309,9 +315,7 @@ describe("DataEntryConsole page", () => {
     );
     const absentBtn = screen.getByRole("button", { name: /অনুপস্থিত = ফাঁকা/ });
     expect(absentBtn).toBeInTheDocument();
-    expect(
-      screen.queryByText(/এন্টার\/↓: নিচের সারি/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/এন্টার\/↓: নিচের সারি/)).not.toBeInTheDocument();
     fireEvent.click(absentBtn);
     await waitFor(() => {
       expect(
@@ -320,6 +324,88 @@ describe("DataEntryConsole page", () => {
       expect(
         screen.getAllByRole("button", { name: /পূর্বাবস্থায় আনুন/ }).length,
       ).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it("flushes rapid edit before class switch without losing data", async () => {
+    signInMock();
+    await seedBasic();
+    await db.classes.put({
+      schoolId: "school",
+      id: 2,
+      name: "দ্বিতীয়",
+      subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
+    });
+
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+
+    const input = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
+    fireEvent.change(input, { target: { value: "৩৮" } });
+
+    // Switch class immediately BEFORE debounce timeout fires
+    const select = screen.getByLabelText("শ্রেণি:");
+    fireEvent.change(select, { target: { value: "2" } });
+
+    await waitFor(async () => {
+      const st = await db.students.get("1_1");
+      expect(st?.termMarks?.term1?.["বাংলা"]).toBe(38);
+    });
+  });
+
+  it("tracks cleared cell as dirty for beforeunload and persists null cleanly", async () => {
+    signInMock();
+    await seedBasic();
+    await db.students.update("1_1", {
+      marks: { বাংলা: 40 },
+      termMarks: { term1: { বাংলা: 40 } },
+    });
+
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
+    expect((input as HTMLInputElement).value).toBe("40");
+
+    // Clear existing saved mark
+    fireEvent.change(input, { target: { value: "" } });
+
+    // beforeunload must warn while cleared edit is unsaved
+    const ev = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+
+    fireEvent.blur(input);
+    await waitFor(async () => {
+      const st = await db.students.get("1_1");
+      expect(st?.termMarks?.term1?.["বাংলা"]).toBeNull();
+    });
+  });
+
+  it("flushes unsaved mark edits immediately on unmount", async () => {
+    signInMock();
+    await seedBasic();
+
+    const { unmount } = render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
+    fireEvent.change(input, { target: { value: "৪১" } });
+    unmount();
+
+    await waitFor(async () => {
+      const st = await db.students.get("1_1");
+      expect(st?.termMarks?.term1?.["বাংলা"]).toBe(41);
     });
   });
 });

@@ -1,0 +1,149 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import MTRTracking from "./MtrTracking";
+import { AuthProvider } from "../contexts/AuthContext";
+import { db } from "../db/schema";
+import * as localAuth from "../lib/localAuth";
+import type { LocalProfile } from "../types";
+
+vi.mock("../lib/localAuth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/localAuth")>();
+  return {
+    ...actual,
+    loadProfileLocal: vi.fn(),
+    getStoredSession: vi.fn(),
+  };
+});
+
+const PROFILE: LocalProfile = {
+  id: "u1",
+  email: "teacher@school.edu.bd",
+  full_name: "শিক্ষক",
+  role: "admin",
+  school_id: "school",
+  school: {
+    id: "school",
+    name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+    village: "",
+    postOffice: "",
+    upazila: "",
+    district: "",
+  },
+  created_at: "t",
+  updated_at: "t",
+};
+
+async function seedMtrData() {
+  await db.school.put({
+    id: "school",
+    name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+    village: "",
+    postOffice: "",
+    upazila: "",
+    district: "",
+  });
+  await db.classes.bulkPut([
+    { schoolId: "school", id: 1, name: "প্রথম", subjects: [] },
+    { schoolId: "school", id: 2, name: "দ্বিতীয়", subjects: [] },
+  ]);
+  await db.students.bulkPut([
+    {
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "ছাত্র এক",
+      marks: {},
+    },
+    {
+      schoolId: "school",
+      id: "2_1",
+      classId: 2,
+      roll: 1,
+      name: "ছাত্র দুই",
+      marks: {},
+    },
+  ]);
+}
+
+describe("MtrTracking autosave lifecycle", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(localAuth.loadProfileLocal).mockResolvedValue(PROFILE);
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      lastAuth: new Date().toISOString(),
+    });
+    await db.school.clear();
+    await db.classes.clear();
+    await db.students.clear();
+    await db.mtrRecords.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("flushes pending skill updates when rapidly switching class or phase and preserves sibling DB rows", async () => {
+    await seedMtrData();
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <MTRTracking />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/ছাত্র এক/)).toBeInTheDocument();
+
+    // Mark "হ্যাঁ" on banglaReading (first Yes button) then immediately switch to দ্বিতীয় class before debounce expires
+    const yesButtons = screen.getAllByRole("button", { name: "হ্যাঁ" });
+    fireEvent.click(yesButtons[0]);
+    fireEvent.click(screen.getByRole("button", { name: "দ্বিতীয়" }));
+
+    await waitFor(async () => {
+      const rec = await db.mtrRecords.get("1_1_baseline");
+      expect(rec?.banglaReading).toBe("yes");
+    });
+
+    // Mark in Class 2 then immediately switch phase to Endline
+    const class2Yes = await screen.findAllByRole("button", { name: "হ্যাঁ" });
+    fireEvent.click(class2Yes[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Endline/ }));
+
+    await waitFor(async () => {
+      const rec2 = await db.mtrRecords.get("2_1_baseline");
+      expect(rec2?.banglaReading).toBe("yes");
+    });
+  });
+
+  it("flushes pending MTR update immediately on unmount", async () => {
+    await seedMtrData();
+    const { unmount } = render(
+      <MemoryRouter>
+        <AuthProvider>
+          <MTRTracking />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/ছাত্র এক/)).toBeInTheDocument();
+    const noButtons = screen.getAllByRole("button", { name: "না" });
+    fireEvent.click(noButtons[0]);
+    unmount();
+
+    await waitFor(async () => {
+      const rec = await db.mtrRecords.get("1_1_baseline");
+      expect(rec?.banglaReading).toBe("no");
+    });
+  });
+});

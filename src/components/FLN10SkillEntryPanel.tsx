@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
-import { db } from "../db/schema";
+import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import {
   getFLSkills,
   PHASE_LABELS,
@@ -8,13 +15,15 @@ import {
   type FLNPhase,
   type FLNSubject,
 } from "../lib/flnSkills";
-import { buildFLNRecordId, findFLNRecord } from "../lib/flnAnalytics";
+import { findFLNRecord } from "../lib/flnAnalytics";
+import { saveFlnPhaseBatch, type FlnStudentPatch } from "../lib/marksEntry";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { toBn } from "../lib/numerals";
 import {
   createCellId,
   handleKeyboardNavigation,
   parseCellInput,
+  setupBeforeUnloadWarning,
   validateCellValue,
   type CellCoordinate,
   type SpreadsheetDimensions,
@@ -94,10 +103,25 @@ export function FLN10SkillEntryPanel({
   >({});
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(true);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const cellEditsRef = useRef(cellEdits);
+  useLayoutEffect(() => {
+    cellEditsRef.current = cellEdits;
+  }, [cellEdits]);
+  const lastScopeRef = useRef<string | null>(null);
+  const scopeRef = useRef({
+    classId,
+    subject,
+    phase,
+    classStudents: [] as Student[],
+    schoolId: effectiveSchoolId,
+  });
 
   const allSkills = useMemo(() => getFLSkills(subject), [subject]);
 
@@ -114,10 +138,28 @@ export function FLN10SkillEntryPanel({
       .sort((a, b) => (a.roll || 0) - (b.roll || 0));
   }, [students, classId]);
 
-  // Clear local draft edits when switching context so loaded DB values display cleanly
+  scopeRef.current = {
+    classId,
+    subject,
+    phase,
+    classStudents,
+    schoolId: effectiveSchoolId,
+  };
+
+  // Clear local draft edits when switching context (flushing happens before state transition)
   useEffect(() => {
-    setCellEdits({});
-    setRowSaveStatus({});
+    if (classId == null) {
+      lastScopeRef.current = null;
+      return;
+    }
+    const scopeKey = `${classId}:${subject}:${phase}`;
+    if (lastScopeRef.current !== null && lastScopeRef.current !== scopeKey) {
+      cellEditsRef.current = {};
+      setCellEdits({});
+      setRowSaveStatus({});
+      setSaveError(null);
+    }
+    lastScopeRef.current = scopeKey;
   }, [classId, subject, phase]);
 
   // Hydrate cellEdits from live flnRecords, keeping only active dirty cells
@@ -195,82 +237,76 @@ export function FLN10SkillEntryPanel({
   );
 
   const persistDirtyCells = useCallback(async () => {
-    if (classId == null) return;
-    const rowsToSave: Array<{
-      student: Student;
-      dirtyEntries: Array<[string, CellEdit]>;
-    }> = [];
+    const {
+      classId: snapshotClassId,
+      subject: snapshotSubject,
+      phase: snapshotPhase,
+      classStudents: snapshotStudents,
+      schoolId: snapshotSchoolId,
+    } = scopeRef.current;
+    if (snapshotClassId == null) return;
 
-    for (const s of classStudents) {
-      const row = cellEdits[s.id];
+    const currentEdits = cellEditsRef.current;
+    const patches: FlnStudentPatch[] = [];
+    const savedValuesByStudent = new Map<string, Record<string, string>>();
+
+    for (const s of snapshotStudents) {
+      const row = currentEdits[s.id];
       if (!row) continue;
       const dirtyEntries = Object.entries(row).filter(
         ([, cell]) => cell.isDirty && cell.validation.isValid,
       );
-      if (dirtyEntries.length > 0) {
-        rowsToSave.push({ student: s, dirtyEntries });
+      if (dirtyEntries.length === 0) continue;
+
+      const scoresPatch: Record<string, number | null> = {};
+      const valSnapshot: Record<string, string> = {};
+      for (const [skillKey, cell] of dirtyEntries) {
+        scoresPatch[skillKey] =
+          cell.value.trim() === "" ? null : parseCellInput(cell.value);
+        valSnapshot[skillKey] = cell.value;
       }
+      patches.push({ student: s, scoresPatch });
+      savedValuesByStudent.set(s.id, valSnapshot);
     }
 
-    if (rowsToSave.length === 0) return;
+    if (patches.length === 0) return;
 
-    const snapshotClassId = classId;
-    const snapshotSubject = subject;
-    const snapshotPhase = phase;
-    const savedValuesByStudent = new Map<string, Record<string, string>>();
-    for (const { student: s, dirtyEntries } of rowsToSave) {
-      savedValuesByStudent.set(
-        s.id,
-        Object.fromEntries(dirtyEntries.map(([k, c]) => [k, c.value])),
-      );
+    const sameScope = () =>
+      isMounted.current &&
+      scopeRef.current.classId === snapshotClassId &&
+      scopeRef.current.subject === snapshotSubject &&
+      scopeRef.current.phase === snapshotPhase;
+
+    if (sameScope()) {
+      setSaving(true);
+      setSaveError(null);
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        for (const { student } of patches) {
+          next[student.id] = { state: "saving" };
+        }
+        return next;
+      });
     }
 
-    setSaving(true);
     try {
-      const savedStudentIds: string[] = [];
-      for (const { student: s, dirtyEntries } of rowsToSave) {
-        if (isMounted.current) {
-          setRowSaveStatus((prev) => ({
-            ...prev,
-            [s.id]: { state: "saving" },
-          }));
-        }
+      const savedStudentIds = await saveFlnPhaseBatch({
+        classId: snapshotClassId,
+        phase: snapshotPhase,
+        subject: snapshotSubject,
+        schoolId: snapshotSchoolId,
+        patches,
+      });
 
-        const existing = findFLNRecord(flnRecords, s, snapshotSubject, snapshotPhase);
-        const recordId =
-          existing?.id ??
-          buildFLNRecordId(snapshotClassId, s.roll, snapshotPhase, snapshotSubject);
-        const scores: Record<string, number | null> = {
-          ...(existing?.scores ?? {}),
-        };
-
-        for (const [skillKey, cell] of dirtyEntries) {
-          scores[skillKey] =
-            cell.value.trim() === "" ? null : parseCellInput(cell.value);
-        }
-
-        await db.flnPhases.put({
-          id: recordId,
-          schoolId: effectiveSchoolId,
-          studentId: s.id,
-          classId: s.classId,
-          roll: s.roll,
-          phase: snapshotPhase,
-          subject: snapshotSubject,
-          scores,
-          updatedAt: new Date().toISOString(),
+      if (savedStudentIds.length > 0 && sameScope()) {
+        setRowSaveStatus((prev) => {
+          const next = { ...prev };
+          for (const sId of savedStudentIds) {
+            next[sId] = { state: "saved" };
+          }
+          return next;
         });
 
-        savedStudentIds.push(s.id);
-        if (isMounted.current) {
-          setRowSaveStatus((prev) => ({
-            ...prev,
-            [s.id]: { state: "saved" },
-          }));
-        }
-      }
-
-      if (savedStudentIds.length > 0 && isMounted.current) {
         setCellEdits((prev) => {
           const next = { ...prev };
           for (const sId of savedStudentIds) {
@@ -279,7 +315,11 @@ export function FLN10SkillEntryPanel({
             const savedVals = savedValuesByStudent.get(sId) ?? {};
             const cleaned: Record<string, CellEdit> = {};
             for (const [k, cell] of Object.entries(row)) {
-              if (k in savedVals && cell.value === savedVals[k] && cell.validation.isValid) {
+              if (
+                k in savedVals &&
+                cell.value === savedVals[k] &&
+                cell.validation.isValid
+              ) {
                 if (cell.value.trim() !== "") {
                   cleaned[k] = { ...cell, isDirty: false };
                 }
@@ -293,29 +333,32 @@ export function FLN10SkillEntryPanel({
         });
 
         setJustSaved(true);
-        setTimeout(() => {
+        if (savedTimerRef.current !== undefined) {
+          clearTimeout(savedTimerRef.current);
+        }
+        savedTimerRef.current = setTimeout(() => {
           if (isMounted.current) setJustSaved(false);
         }, 1800);
       }
-    } catch {
-      for (const { student: s } of rowsToSave) {
-        setRowSaveStatus((prev) => ({
-          ...prev,
-          [s.id]: { state: "error" },
-        }));
+    } catch (err) {
+      if (sameScope()) {
+        setSaveError(err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি");
+        setRowSaveStatus((prev) => {
+          const next = { ...prev };
+          for (const { student } of patches) {
+            next[student.id] = { state: "error" };
+          }
+          return next;
+        });
       }
     } finally {
       if (isMounted.current) setSaving(false);
     }
-  }, [
-    classId,
-    classStudents,
-    cellEdits,
-    flnRecords,
-    subject,
-    phase,
-    effectiveSchoolId,
-  ]);
+  }, []);
+
+  const debouncedSave = useDebouncedCallback(() => {
+    void persistDirtyCells();
+  }, DEBOUNCE_MS);
 
   const anyDirty = useMemo(
     () =>
@@ -326,21 +369,17 @@ export function FLN10SkillEntryPanel({
   );
 
   useEffect(() => {
-    if (!anyDirty) return;
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    autosaveTimer.current = setTimeout(() => {
-      void persistDirtyCells();
-    }, DEBOUNCE_MS);
-    return () => {
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    };
-  }, [anyDirty, persistDirtyCells]);
+    const cleanup = setupBeforeUnloadWarning(anyDirty);
+    return cleanup;
+  }, [anyDirty]);
 
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+      if (savedTimerRef.current !== undefined) {
+        clearTimeout(savedTimerRef.current);
+      }
     };
   }, []);
 
@@ -356,20 +395,33 @@ export function FLN10SkillEntryPanel({
       allowEmpty: true,
     });
 
-    setCellEdits((prev) => {
-      const row = { ...(prev[studentId] ?? {}) };
-      row[skillKey] = {
-        value: rawValue,
-        isDirty: true,
-        validation,
-      };
-      return { ...prev, [studentId]: row };
-    });
+    const nextCell: CellEdit = {
+      value: rawValue,
+      isDirty: true,
+      validation,
+    };
+    const nextRow = {
+      ...(cellEditsRef.current[studentId] ?? {}),
+      [skillKey]: nextCell,
+    };
+    cellEditsRef.current = {
+      ...cellEditsRef.current,
+      [studentId]: nextRow,
+    };
 
+    setCellEdits((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] ?? {}),
+        [skillKey]: nextCell,
+      },
+    }));
     setRowSaveStatus((prev) => ({
       ...prev,
       [studentId]: { state: "dirty" },
     }));
+    setSaveError(null);
+    debouncedSave();
   }
 
   function handleKeyDown(
@@ -393,7 +445,7 @@ export function FLN10SkillEntryPanel({
         }, 0);
       },
       () => {
-        void persistDirtyCells();
+        debouncedSave.flush();
       },
     );
     if (handled) {
@@ -473,7 +525,7 @@ export function FLN10SkillEntryPanel({
             </div>
             <button
               type="button"
-              onClick={() => void persistDirtyCells()}
+              onClick={() => debouncedSave.flush()}
               disabled={saving || !anyDirty}
               className={`flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || !anyDirty
@@ -504,7 +556,10 @@ export function FLN10SkillEntryPanel({
               aria-label="FLN এন্ট্রির শ্রেণি নির্বাচন"
               value={classId ?? ""}
               onChange={(e) => {
-                if (e.target.value) onClassChange(Number(e.target.value));
+                if (e.target.value) {
+                  debouncedSave.flush();
+                  onClassChange(Number(e.target.value));
+                }
               }}
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
             >
@@ -526,7 +581,10 @@ export function FLN10SkillEntryPanel({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => onSubjectChange(t.id)}
+                onClick={() => {
+                  debouncedSave.flush();
+                  onSubjectChange(t.id);
+                }}
                 className={`flex-1 min-w-fit px-2.5 sm:px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   subject === t.id
                     ? "bg-bd-green-800 text-white shadow-xs"
@@ -548,7 +606,10 @@ export function FLN10SkillEntryPanel({
               <button
                 key={p.id}
                 type="button"
-                onClick={() => onPhaseChange(p.id)}
+                onClick={() => {
+                  debouncedSave.flush();
+                  onPhaseChange(p.id);
+                }}
                 className={`flex-1 min-w-fit px-2.5 sm:px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
                   phase === p.id
                     ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
@@ -560,7 +621,25 @@ export function FLN10SkillEntryPanel({
             ))}
           </div>
 
-          {justSaved && (
+          {saving && (
+            <span
+              role="status"
+              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
+            >
+              <ClockIcon size={13} />
+              <span>সংরক্ষণ হচ্ছে…</span>
+            </span>
+          )}
+          {!saving && saveError && (
+            <span
+              role="alert"
+              className="inline-flex items-center justify-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
+            >
+              <XCircleIcon size={13} />
+              <span>ত্রুটি: {saveError}</span>
+            </span>
+          )}
+          {!saving && !saveError && justSaved && (
             <span
               role="status"
               className="inline-flex items-center justify-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
@@ -783,6 +862,7 @@ export function FLN10SkillEntryPanel({
                             onKeyDown={(e) =>
                               handleKeyDown(e, rowIndex, colIndex)
                             }
+                            onBlur={() => debouncedSave.flush()}
                             aria-label={`${s.name} — ${st.label}`}
                             aria-invalid={!validation.isValid}
                             maxLength={4}

@@ -5,7 +5,12 @@ import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import "./print.css";
-import { db, openDatabaseSafely } from "./db/schema";
+import {
+  db,
+  DB_INIT_TIMEOUT_MS,
+  openDatabaseSafely,
+  type SafeDbOpenResult,
+} from "./db/schema";
 import { seedDatabase } from "./db/seed";
 import {
   requestPersistentStorage,
@@ -19,13 +24,13 @@ import { normalizeSchoolId } from "./lib/schoolScope";
 const upgradePromise = allyFactoryResetIfNeeded().catch(() => false);
 
 // --- Persistent storage & DB initialization ---
-async function initializeAppCore(): Promise<void> {
+async function initializeAppCore(): Promise<SafeDbOpenResult> {
   // Wait for the upgrade check to complete (up to 1s)
   await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {
     // Open IndexedDB safely first with bounded timeout + versionchange/blocked guards.
-    const dbOpen = await openDatabaseSafely(3000);
+    const dbOpen = await openDatabaseSafely(DB_INIT_TIMEOUT_MS);
     if (!dbOpen.ok) {
       console.warn(
         "[Init] IndexedDB safe-open fallback:",
@@ -74,22 +79,43 @@ async function initializeAppCore(): Promise<void> {
         `[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`,
       );
     }
+
+    if (dbOpen.ok || db.isOpen()) {
+      return { ok: true, timedOut: false, blocked: false };
+    }
+    return {
+      ok: false,
+      timedOut: dbOpen.timedOut,
+      blocked: dbOpen.blocked,
+      error: dbOpen.error || "ডাটাবেস চালু করা যায়নি",
+    };
   } catch (e) {
     console.error("[Init] Failed to initialize app:", e);
+    return {
+      ok: false,
+      timedOut: false,
+      blocked: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
   }
 }
 
-async function initializeApp(): Promise<void> {
+async function initializeApp(): Promise<SafeDbOpenResult> {
   // Never allow DB/storage initialization to hang indefinitely on loading screen.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
+    return await Promise.race([
       initializeAppCore(),
-      new Promise<void>((resolve) => {
+      new Promise<SafeDbOpenResult>((resolve) => {
         timer = setTimeout(() => {
           console.warn("[Init] Initialization timeout reached — continuing");
-          resolve();
-        }, 4500);
+          resolve({
+            ok: false,
+            timedOut: true,
+            blocked: false,
+            error: `ডাটাবেস চালু হতে সময়সীমা (${DB_INIT_TIMEOUT_MS}ms) অতিক্রম করেছে`,
+          });
+        }, DB_INIT_TIMEOUT_MS);
       }),
     ]);
   } finally {
@@ -106,7 +132,7 @@ if (root) {
       <BrowserRouter
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
-        <AuthProvider>
+        <AuthProvider dbInitPromise={initPromise}>
           <App initPromise={initPromise} />
         </AuthProvider>
       </BrowserRouter>

@@ -7,7 +7,7 @@ import { OfflineBanner } from "./components/OfflineBanner";
 import PageLoader from "./components/PageLoader";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ToastProvider } from "./components/Toast";
-import { db } from "./db/schema";
+import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "./db/schema";
 
 function safeLazyImport(
   loader: () => Promise<{ default?: unknown }>,
@@ -75,9 +75,14 @@ function lazyPage(node: React.ReactNode) {
   );
 }
 
-export default function App({ initPromise }: { initPromise?: Promise<void> }) {
+export default function App({
+  initPromise,
+}: {
+  initPromise?: Promise<SafeDbOpenResult | void>;
+}) {
   const school = useLiveQuery(() => db.school.get("school"));
   const [initDone, setInitDone] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
 
   useEffect(() => {
     const name = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
@@ -85,13 +90,44 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
   }, [school]);
 
   useEffect(() => {
-    if (initPromise) {
-      initPromise.then(() => setInitDone(true)).catch(() => setInitDone(true));
-      const t = setTimeout(() => setInitDone(true), 2000);
-      return () => clearTimeout(t);
-    } else {
+    if (!initPromise) {
       setInitDone(true);
+      return;
     }
+
+    let settled = false;
+    const t = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        setInitError("ডাটাবেস চালু হতে অতিরিক্ত সময় নিচ্ছে");
+        setInitDone(true);
+      }
+    }, DB_INIT_TIMEOUT_MS);
+
+    initPromise
+      .then((res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        if (res && typeof res === "object" && "ok" in res && !res.ok) {
+          setInitError(res.error || "ডাটাবেস চালু করতে সমস্যা হয়েছে");
+        }
+        setInitDone(true);
+      })
+      .catch((err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        setInitError(
+          err instanceof Error ? err.message : "ডাটাবেস চালু করতে সমস্যা হয়েছে",
+        );
+        setInitDone(true);
+      });
+
+    return () => {
+      settled = true;
+      clearTimeout(t);
+    };
   }, [initPromise]);
 
   if (!initDone) {
@@ -120,6 +156,34 @@ export default function App({ initPromise }: { initPromise?: Promise<void> }) {
   return (
     <ToastProvider>
       <OfflineBanner />
+      {initError && (
+        <div
+          role="alert"
+          className="bg-amber-50 border-b border-amber-300 text-amber-950 px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3"
+        >
+          <span>
+            <strong>ডাটাবেস সতর্কতা:</strong> {initError}। অনুগ্রহ করে ব্রাউজার
+            রিলোড করুন বা স্টোরেজ পরীক্ষা করুন।
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-2.5 py-1 rounded-md bg-amber-900 text-white text-xs font-semibold hover:bg-amber-800"
+            >
+              পুনরায় চেষ্টা
+            </button>
+            <button
+              type="button"
+              onClick={() => setInitError(null)}
+              aria-label="সতর্কতা বন্ধ করুন"
+              className="px-1.5 py-0.5 rounded text-amber-800 hover:bg-amber-200/70 font-bold"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={lazyPage(<Landing />)} />

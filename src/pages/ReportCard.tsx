@@ -25,6 +25,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { validateBdPhone } from "../lib/phone";
 import { computeStudentAttendanceRate } from "../lib/attendance";
+import { validateLogoDataUrl } from "../lib/sanitization";
 import type {
   AttendanceRecord,
   Student,
@@ -337,13 +338,16 @@ function ReportCardView({
         <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
         {/* School Header: logo, name, EIIN, location, academic year */}
         <div className="text-center relative pb-2.5 border-b-2 border-amber-400/60">
-          {school.logoUrl && (
-            <img
-              src={school.logoUrl}
-              alt={`School crest: ${school.name}`}
-              className="mx-auto h-12 sm:h-14 w-auto object-contain mb-1.5 print:h-11 print:w-auto"
-            />
-          )}
+          {(() => {
+            const safeLogoUrl = validateLogoDataUrl(school.logoUrl);
+            return safeLogoUrl ? (
+              <img
+                src={safeLogoUrl}
+                alt={`School crest: ${school.name}`}
+                className="mx-auto h-12 sm:h-14 w-auto object-contain mb-1.5 print:h-11 print:w-auto"
+              />
+            ) : null;
+          })()}
           <div className="text-2xl sm:text-3xl font-heading font-extrabold text-bd-green-950 tracking-tight">
             {school.name}
           </div>
@@ -355,20 +359,30 @@ function ReportCardView({
           </div>
           <div className="text-sm text-slate-700 font-semibold mt-0.5 flex items-center justify-center gap-3 flex-wrap">
             <span>
-              EIIN: <b className="text-bd-green-900 font-extrabold">{school.eiin || "১১০৫৪০"}</b>
+              EIIN:{" "}
+              <b className="text-bd-green-900 font-extrabold">
+                {school.eiin || "১১০৫৪০"}
+              </b>
             </span>
             <span>•</span>
             <span>
               শিক্ষাবর্ষ:{" "}
-              <b className="text-bd-green-900 font-extrabold">{school.academicYear || "২০২৬"}</b>
+              <b className="text-bd-green-900 font-extrabold">
+                {school.academicYear || "২০২৬"}
+              </b>
             </span>
             <span>•</span>
             <span>
               মেয়াদ:{" "}
-              <b className="text-bd-green-900 font-extrabold">{school.session || "২০২৬-২০২৭"}</b>
+              <b className="text-bd-green-900 font-extrabold">
+                {school.session || "২০২৬-২০২৭"}
+              </b>
             </span>
           </div>
-          <div lang="en" className="mt-2 inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm sm:text-base font-extrabold tracking-wider shadow-sm border border-amber-400/40">
+          <div
+            lang="en"
+            className="mt-2 inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm sm:text-base font-extrabold tracking-wider shadow-sm border border-amber-400/40"
+          >
             <span>◆</span>
             <span>
               {isAnnual
@@ -385,7 +399,10 @@ function ReportCardView({
             </span>
             <span className="text-slate-500">•</span>
             <span className="text-slate-800">
-              শ্রেণি: <b className="text-bd-green-950 font-extrabold">{classConfig.name}</b>
+              শ্রেণি:{" "}
+              <b className="text-bd-green-950 font-extrabold">
+                {classConfig.name}
+              </b>
             </span>
           </div>
         </div>
@@ -451,7 +468,8 @@ function ReportCardView({
                 {attendancePct != null ? `${attendancePct}%` : "—"}
                 {liveAttendance.totalDays > 0 && (
                   <span className="text-xs font-semibold text-slate-600 ml-1">
-                    ({liveAttendance.presentDays}/{liveAttendance.totalDays} দিন)
+                    ({liveAttendance.presentDays}/{liveAttendance.totalDays}{" "}
+                    দিন)
                   </span>
                 )}
               </b>
@@ -653,7 +671,9 @@ function ReportCardView({
             <span className="text-slate-700 font-bold block text-xs sm:text-sm">
               গ্রেড
             </span>
-            <b className="text-bd-green-950 text-base font-extrabold">{grade}</b>
+            <b className="text-bd-green-950 text-base font-extrabold">
+              {grade}
+            </b>
           </div>
           <div className="bg-bd-green-50/90 p-2 rounded-lg border border-bd-green-200">
             <span className="text-slate-700 font-bold block text-xs sm:text-sm">
@@ -751,7 +771,10 @@ function ReportCardView({
         <div className="rc-coscholastic-grid mt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs sm:text-sm print:grid-cols-2">
           <div className="border border-bd-green-200 rounded-xl p-2 bg-white">
             <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1 pb-1 border-b border-bd-green-100 text-xs sm:text-sm">
-              <StarIcon size={13} className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <StarIcon
+                size={13}
+                className="w-3.5 h-3.5 text-amber-600 shrink-0"
+              />
               <span>CO-SCHOLASTIC AREA / সহ-শিক্ষাক্রমিক</span>
             </div>
             <div className="mt-1.5 space-y-1">
@@ -1184,23 +1207,20 @@ export default function ReportCard() {
     () => [...(students ?? [])].sort((a, b) => (a.roll || 0) - (b.roll || 0)),
     [students],
   );
-  const ranks = useMemo(
-    () => {
-      if (!classConfig || !students) return {};
-      if (term === "annual") {
-        return scale
-          ? calculateAnnualMeritRank(
-              students,
-              classConfig,
-              scale,
-              school?.termWeights,
-            )
-          : {};
-      }
-      return calculateMeritRank(students, classConfig, term);
-    },
-    [students, classConfig, term, scale, school?.termWeights],
-  );
+  const ranks = useMemo(() => {
+    if (!classConfig || !students) return {};
+    if (term === "annual") {
+      return scale
+        ? calculateAnnualMeritRank(
+            students,
+            classConfig,
+            scale,
+            school?.termWeights,
+          )
+        : {};
+    }
+    return calculateMeritRank(students, classConfig, term);
+  }, [students, classConfig, term, scale, school?.termWeights]);
 
   const batchIncomplete = useMemo(() => {
     if (!batch || !classConfig || !scale || !sorted) return [];
@@ -1243,7 +1263,16 @@ export default function ReportCard() {
       lastWrittenParamsRef.current = nextStr;
       setParams(next, { replace: true });
     }
-  }, [students, classId, selected?.id, selected?.roll, batch, term, params, setParams]);
+  }, [
+    students,
+    classId,
+    selected?.id,
+    selected?.roll,
+    batch,
+    term,
+    params,
+    setParams,
+  ]);
 
   useEffect(() => {
     const currentStr = params.toString();
@@ -1399,7 +1428,9 @@ export default function ReportCard() {
               <StarIcon
                 size={12}
                 className={
-                  term === "annual" ? "text-amber-300 shrink-0" : "text-amber-600 shrink-0"
+                  term === "annual"
+                    ? "text-amber-300 shrink-0"
+                    : "text-amber-600 shrink-0"
                 }
               />
               <span>বার্ষিক সারাংশ</span>
@@ -1492,8 +1523,7 @@ export default function ReportCard() {
               >
                 <PrinterIcon size={14} className="shrink-0" />
                 <span>
-                  প্রিন্ট করুন{" "}
-                  <span className="hidden lg:inline">(২ পৃষ্ঠা)</span>
+                  প্রিন্ট করুন <span className="hidden lg:inline">(২ পৃষ্ঠা)</span>
                 </span>
               </button>
             </div>
@@ -1606,7 +1636,10 @@ export default function ReportCard() {
                     প্রাপকের নম্বর নিশ্চিতকরণ (Privacy Masked):
                   </span>
                   <div className="flex items-center gap-2 mt-1">
-                    <b lang="en" className="font-mono text-sm tracking-wider text-emerald-900 dark:text-emerald-200">
+                    <b
+                      lang="en"
+                      className="font-mono text-sm tracking-wider text-emerald-900 dark:text-emerald-200"
+                    >
                       {phoneVal.masked}
                     </b>
                     <span className="text-emerald-800 dark:text-emerald-300 text-xs font-mono">
@@ -1712,14 +1745,17 @@ export default function ReportCard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm no-print">
           <div className="bg-rose-50 dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60 rounded-2xl shadow-xl max-w-lg w-full p-6">
             <div className="flex items-start gap-3 mb-4">
-              <AlertCircleIcon size={24} className="text-rose-600 dark:text-rose-400 shrink-0" />
+              <AlertCircleIcon
+                size={24}
+                className="text-rose-600 dark:text-rose-400 shrink-0"
+              />
               <div>
                 <h3 className="font-heading font-bold text-rose-900 dark:text-rose-200 text-lg mb-1">
                   প্রিন্ট-পূর্ব সতর্কতা (Pre-flight Check)
                 </h3>
                 <p className="text-sm text-slate-700 dark:text-slate-300">
-                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা অসম্পূর্ণ আছে — প্রিন্ট করা যাবে
-                  না যতক্ষণ পর্যন্ত পূরণ না করেন:
+                  নিম্নলিখিত শিক্ষার্থীর নম্বর বা FLN ডেটা অসম্পূর্ণ আছে — প্রিন্ট করা
+                  যাবে না যতক্ষণ পর্যন্ত পূরণ না করেন:
                 </p>
               </div>
             </div>

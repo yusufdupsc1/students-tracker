@@ -3,6 +3,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
+import { approveUserLocal, rejectUserLocal } from "../lib/localAuth";
+import { ChangePasswordCard } from "../components/ChangePasswordCard";
 import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/Icons";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -52,11 +54,39 @@ export default function AdminDashboard() {
     }
   }, [message]);
 
+  const pendingUsers = useMemo(
+    () => (users ?? []).filter((u) => u.approved === false),
+    [users],
+  );
+
+  const handleApproveUser = async (userId: string) => {
+    if (!isAdmin) return;
+    try {
+      await approveUserLocal(userId);
+      setMessage({ type: "success", text: "ব্যবহারকারী অনুমোদিত হয়েছে।" });
+    } catch {
+      setMessage({ type: "error", text: "অনুমোদন করতে সমস্যা হয়েছে।" });
+    }
+  };
+
+  const handleRejectUser = async (userId: string) => {
+    if (!isAdmin) return;
+    try {
+      await rejectUserLocal(userId);
+      setMessage({ type: "success", text: "অপেক্ষমাণ আবেদন বাতিল করা হয়েছে।" });
+    } catch {
+      setMessage({ type: "error", text: "আবেদন বাতিল করতে সমস্যা হয়েছে।" });
+    }
+  };
+
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
     if (!isAdmin) {
-      setMessage({ type: "error", text: "শুধুমাত্র অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।" });
+      setMessage({
+        type: "error",
+        text: "শুধুমাত্র অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।",
+      });
       return;
     }
     try {
@@ -75,7 +105,10 @@ export default function AdminDashboard() {
     e.preventDefault();
     if (!deletingUser) return;
     if (!isAdmin) {
-      setMessage({ type: "error", text: "শুধুমাত্র অ্যাডমিন ব্যবহারকারী অপসারণ করতে পারেন।" });
+      setMessage({
+        type: "error",
+        text: "শুধুমাত্র অ্যাডমিন ব্যবহারকারী অপসারণ করতে পারেন।",
+      });
       return;
     }
     if (deletingUser === currentUserId) {
@@ -84,7 +117,10 @@ export default function AdminDashboard() {
     }
     const targetUser = users?.find((u) => u.id === deletingUser);
     if (targetUser?.role === "admin" && adminCount <= 1) {
-      setMessage({ type: "error", text: "সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না।" });
+      setMessage({
+        type: "error",
+        text: "সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না।",
+      });
       return;
     }
     try {
@@ -163,16 +199,16 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Admin Credentials Card */}
+      {/* Admin Account Card */}
       <div className="glass-card border border-bd-green-200 dark:border-emerald-800/40 bg-bd-green-50/40 dark:bg-emerald-950/20 rounded-2xl p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
           <div className="min-w-0">
             <h2 className="font-heading font-bold text-bd-green-900 dark:text-emerald-400 text-sm sm:text-base leading-snug break-words">
-              ডিফল্ট অ্যাডমিন অ্যাকাউন্ট
+              অ্যাডমিন অ্যাকাউন্ট ও নিরাপত্তা
             </h2>
             <p className="text-xs text-bd-green-700 dark:text-emerald-300 mt-0.5 leading-relaxed break-words">
-              সিস্টিমের প্রথম লগইন অ্যাকাউন্ট — ডাটাবেসে সেভ করা আছে, প্রথম লগইনের পর
-              পাসওয়ার্ড পরিবর্তন করুন
+              বর্তমান অ্যাডমিন অ্যাকাউন্ট — নিচ থেকে পাসওয়ার্ড পরিবর্তন ও নতুন শিক্ষকদের
+              অনুমোদন পরিচালনা করুন
             </p>
           </div>
         </div>
@@ -190,15 +226,58 @@ export default function AdminDashboard() {
               পাসওয়ার্ড স্ট্যাটাস
             </div>
             <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 break-words mt-0.5">
-              ডাটাবেসে সেভ করা আছে (হ্যাশ করা)
+              PBKDF2-SHA256 (পার-ইউজার র্যান্ডম সল্ট)
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500 dark:text-slate-400 mt-3 leading-relaxed">
-          অ্যাডমিন অ্যাকাউন্টটি ডাটাবেসে সেভ করা আছে। প্রথম লগইনের পর পাসওয়ার্ড
-          পরিবর্তন করতে পারেন।
-        </p>
       </div>
+
+      {/* Pending Teacher Approvals */}
+      {pendingUsers.length > 0 && (
+        <div className="glass-card rounded-2xl border border-amber-300 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 sm:p-6 shadow-sm">
+          <h2 className="font-heading font-bold text-amber-950 dark:text-amber-200 text-sm sm:text-base mb-1">
+            অনুমোদনের অপেক্ষায় ({pendingUsers.length} জন শিক্ষক)
+          </h2>
+          <p className="text-xs text-amber-900 dark:text-amber-300 mb-3">
+            নতুন সাইন আপ করা শিক্ষকরা অ্যাডমিন অনুমোদনের আগে লগইন করতে পারবেন না।
+          </p>
+          <div className="space-y-2">
+            {pendingUsers.map((pu) => (
+              <div
+                key={pu.id}
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                    {pu.fullName}
+                  </div>
+                  <div className="text-xs text-gray-600 dark:text-slate-400 break-all">
+                    {pu.email}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleApproveUser(pu.id)}
+                    className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-colors"
+                  >
+                    অনুমোদন করুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRejectUser(pu.id)}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors"
+                  >
+                    বাতিল
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ChangePasswordCard />
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
@@ -278,9 +357,13 @@ export default function AdminDashboard() {
               {users?.map((u) => {
                 const isCurrentUser = u.id === currentUserId;
                 const roleColor =
-                  ROLE_BADGE_COLORS[u.role] || "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300";
+                  ROLE_BADGE_COLORS[u.role] ||
+                  "bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300";
                 return (
-                  <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/40 transition-colors">
+                  <tr
+                    key={u.id}
+                    className="hover:bg-gray-50 dark:hover:bg-slate-800/40 transition-colors"
+                  >
                     <td className="px-6 py-3 text-sm text-gray-900 dark:text-slate-100 font-medium">
                       {u.email}
                     </td>
@@ -293,6 +376,11 @@ export default function AdminDashboard() {
                       >
                         {ROLE_LABELS[u.role]}
                       </span>
+                      {u.approved === false && (
+                        <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                          অপেক্ষমাণ
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-3 text-sm text-gray-500 dark:text-slate-400">
                       {new Date(u.createdAt).toLocaleDateString("bn-BD", {
@@ -373,7 +461,10 @@ export default function AdminDashboard() {
                               className="p-1.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-600"
                               title="শেষ অ্যাডমিন অপসারণ করা যাবে না"
                             >
-                              <TrashIcon size={14} className="text-gray-400 dark:text-slate-600" />
+                              <TrashIcon
+                                size={14}
+                                className="text-gray-400 dark:text-slate-600"
+                              />
                             </button>
                           )}
                         </div>
@@ -427,7 +518,9 @@ export default function AdminDashboard() {
         </h3>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 text-xs">
           <div>
-            <div className="text-gray-500 dark:text-slate-400 font-medium">স্কুল</div>
+            <div className="text-gray-500 dark:text-slate-400 font-medium">
+              স্কুল
+            </div>
             <div className="text-gray-900 dark:text-slate-100 font-medium">
               {school?.name || "নাম রাখা হয়নি"}
             </div>

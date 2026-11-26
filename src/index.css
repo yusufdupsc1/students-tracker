@@ -540,21 +540,17 @@ svg {
 /* ==========================================================================
    Responsive Layout Utilities — every div/flex/grid stays within viewport
    ========================================================================== */
-* {
-  box-sizing: border-box;
-}
-.block,
-.flex,
-.grid,
-.inline-flex,
-.inline-grid {
-  min-width: 0;
-}
-.w-full {
-  width: 100%;
-}
-.max-w-full {
-  max-width: 100%;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  .block,
+  .flex,
+  .grid,
+  .inline-flex,
+  .inline-grid {
+    min-width: 0;
+  }
 }
 .container-responsive {
   width: 100%;
@@ -575,18 +571,6 @@ svg {
     padding-left: 2rem;
     padding-right: 2rem;
   }
-}
-.flex-1 {
-  flex: 1 1 0%;
-}
-.min-w-0 {
-  min-width: 0;
-}
-.shrink-0 {
-  flex-shrink: 0;
-}
-.grow {
-  flex-grow: 1;
 }
 
 /* Mobile-safe responsive containers for pages */

@@ -1,0 +1,80 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import ClassRoster from "./ClassRoster";
+import { db } from "../db/schema";
+import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } from "../db/seed";
+import { AuthProvider } from "../contexts/AuthContext";
+import { ToastProvider } from "../components/Toast";
+
+describe("ClassRoster responsive tabs and toolbar", () => {
+  beforeEach(async () => {
+    await db.classes.clear();
+    await db.gradingScale.clear();
+    await db.students.clear();
+    await db.attendance.clear();
+    await db.classes.bulkPut(DEFAULT_CLASSES);
+    await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("uses flex-wrap with min-w-fit and max-w-full on term/class tabs and toolbar buttons so labels never overlap", async () => {
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <ClassRoster />
+          </ToastProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("বার্ষিক সমন্বিত সারাংশ")).toBeInTheDocument(),
+    );
+
+    const termLabels = [
+      "১ম প্রান্তিক",
+      "২য় প্রান্তিক",
+      "৩য় প্রান্তিক",
+      "বার্ষিক সমন্বিত সারাংশ",
+    ];
+    for (const label of termLabels) {
+      const btn = screen.getByRole("button", { name: label });
+      expect(btn.className).toContain("min-w-fit");
+      expect(btn.className).toContain("max-w-full");
+      expect(btn.className).toContain("whitespace-nowrap");
+      expect(btn.parentElement?.className).toContain("flex-wrap");
+    }
+
+    const toolbarBtns = [
+      "নতুন শিক্ষার্থী",
+      "সম্পাদনা মোড",
+      "গত প্রান্তিক থেকে কপি",
+      "অনুপস্থিত = খালি",
+    ];
+    for (const label of toolbarBtns) {
+      const btn = screen.getByRole("button", { name: label });
+      expect(btn.className).toContain("min-w-fit");
+      expect(btn.className).toContain("max-w-full");
+      expect(btn.parentElement?.className).toContain("flex-wrap");
+    }
+  });
+
+  it("keeps base min-width-0 rules inside @layer base in index.css so utility min-w-fit is never overridden", () => {
+    const css = fs.readFileSync(
+      path.resolve(__dirname, "../index.css"),
+      "utf-8",
+    );
+    expect(css).toMatch(
+      /@layer base\s*\{[\s\S]*?\.inline-flex[\s\S]*?min-width:\s*0/,
+    );
+    expect(css).not.toMatch(/^\.w-full\s*\{/m);
+    expect(css).not.toMatch(/^\.flex-1\s*\{/m);
+  });
+});

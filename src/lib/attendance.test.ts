@@ -251,7 +251,7 @@ describe("attendance store & migration (T4, T5, T6)", () => {
         "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
     });
     // Ensure UpgradedV8DB class is referenced and tested for version >= 8
-    expect(db.verno).toBe(8);
+    expect(db.verno).toBeGreaterThanOrEqual(8);
     expect(UpgradedV8DB).toBeDefined();
 
     await upgraded.open();

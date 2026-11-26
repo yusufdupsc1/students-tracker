@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Dexie from "dexie";
-import { db, openDatabaseSafely } from "./schema";
+import { AppDB, db, openDatabaseSafely } from "./schema";
 
 describe("AppDB & openDatabaseSafely", () => {
   beforeEach(async () => {
@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(8);
+    expect(db.verno).toBe(12);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -156,5 +156,203 @@ describe("AppDB & openDatabaseSafely", () => {
 
     v8.close();
     await Dexie.delete(testDbName);
+  });
+
+  it("upgrades AppDB cleanly from a v3 fixture preserving data and backfilling empty subject IDs", async () => {
+    const testDbName = `upgrade-appdb-v3-${Date.now()}`;
+    const v3 = new Dexie(testDbName);
+    v3.version(3).stores({
+      school: "id",
+      gradingScale: "schoolId, minPercent",
+      classes: "schoolId, id",
+      students: "schoolId, id, classId, roll, &[classId+roll]",
+      mtrRecords: "schoolId, id, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+    });
+    await v3.open();
+    await v3.table("school").put({ id: "school", name: "V3 School" });
+    await v3.table("gradingScale").put({
+      schoolId: "school",
+      minPercent: 33,
+      gpa: 1,
+      grade: "D",
+      remark: "pass",
+    });
+    await v3.table("classes").put({
+      schoolId: "school",
+      id: 1,
+      name: "প্রথম",
+      subjects: [
+        { id: "", name: "বাংলা", fullMarks: 50 },
+        { id: "english", name: "English", fullMarks: 50 },
+        { id: "", name: "গণিত", fullMarks: 50 },
+      ],
+    });
+    await v3.table("students").put({
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "V3 Student",
+      marks: { বাংলা: 44, English: 41, গণিত: 48 },
+    });
+    v3.close();
+
+    const upgraded = new AppDB(testDbName);
+    await upgraded.open();
+    expect(upgraded.verno).toBeGreaterThanOrEqual(9);
+    expect((await upgraded.school.get("school"))?.name).toBe("V3 School");
+    const cls1 = await upgraded.classes.get(1);
+    expect(cls1?.subjects.map((s) => s.id)).not.toContain("");
+    expect(new Set(cls1?.subjects.map((s) => s.id)).size).toBe(3);
+    const st = await upgraded.students.get("1_1");
+    expect(st?.name).toBe("V3 Student");
+    expect(st?.marks["বাংলা"]).toBe(44);
+    expect(st?.marks["গণিত"]).toBe(48);
+
+    upgraded.close();
+    await Dexie.delete(testDbName);
+  });
+
+  it("upgrades AppDB cleanly from a v4 fixture preserving users, students, and duplicate subject IDs", async () => {
+    const testDbName = `upgrade-appdb-v4-${Date.now()}`;
+    const v4 = new Dexie(testDbName);
+    v4.version(4).stores({
+      school: "id",
+      gradingScale: "schoolId, minPercent",
+      classes: "schoolId, id",
+      students: "schoolId, id, classId, roll, &[classId+roll]",
+      mtrRecords: "schoolId, id, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+    });
+    await v4.open();
+    await v4.table("users").put({
+      id: "u-v4",
+      email: "teacher@v4.edu",
+      fullName: "Teacher V4",
+      passwordHash: "h",
+      role: "admin",
+      schoolId: "school",
+      createdAt: "2026-01-01",
+      updatedAt: "2026-01-01",
+    });
+    await v4.table("classes").put({
+      schoolId: "school",
+      id: 2,
+      name: "দ্বিতীয়",
+      subjects: [
+        { id: "dup", name: "বাংলা", fullMarks: 50 },
+        { id: "dup", name: "গণিত", fullMarks: 50 },
+      ],
+    });
+    await v4.table("students").put({
+      schoolId: "school",
+      id: "2_1",
+      classId: 2,
+      roll: 1,
+      name: "V4 Student",
+      marks: { বাংলা: 39, গণিত: 43 },
+    });
+    v4.close();
+
+    const upgraded = new AppDB(testDbName);
+    await upgraded.open();
+    expect((await upgraded.users.get("u-v4"))?.email).toBe("teacher@v4.edu");
+    const cls2 = await upgraded.classes.get(2);
+    expect(new Set(cls2?.subjects.map((s) => s.id)).size).toBe(2);
+    const st = await upgraded.students.get("2_1");
+    expect(st?.marks["বাংলা"]).toBe(39);
+    expect(st?.marks["গণিত"]).toBe(43);
+
+    upgraded.close();
+    await Dexie.delete(testDbName);
+  });
+
+  it("upgrades AppDB cleanly from v6 and v7 fixtures preserving flnPhases and aligning localProfiles.id as string", async () => {
+    const v6Name = `upgrade-appdb-v6-${Date.now()}`;
+    const v6 = new Dexie(v6Name);
+    v6.version(6).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+    });
+    await v6.open();
+    await v6.table("flnPhases").put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: { bn_1: 12 },
+    });
+    v6.close();
+
+    const up6 = new AppDB(v6Name);
+    await up6.open();
+    expect((await up6.flnPhases.get("1_1_baseline_bangla"))?.scores.bn_1).toBe(
+      12,
+    );
+    up6.close();
+    await Dexie.delete(v6Name);
+
+    const v7Name = `upgrade-appdb-v7-${Date.now()}`;
+    const v7 = new Dexie(v7Name);
+    v7.version(6).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+    });
+    v7.version(7).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      localProfiles: "++id, &email, schoolId",
+    });
+    await v7.open();
+    await v7.table("flnPhases").put({
+      id: "1_2_midline_math",
+      schoolId: "school",
+      studentId: "1_2",
+      classId: 1,
+      roll: 2,
+      phase: "midline",
+      subject: "math",
+      scores: { math_1: 14 },
+    });
+    await v7.table("localProfiles").put({
+      email: "prof@v7.edu",
+      full_name: "Prof V7",
+      role: "teacher",
+      school_id: "school",
+    });
+    v7.close();
+
+    const up7 = new AppDB(v7Name);
+    await up7.open();
+    expect((await up7.flnPhases.get("1_2_midline_math"))?.scores.math_1).toBe(
+      14,
+    );
+    const profiles = await up7.localProfiles.toArray();
+    expect(profiles).toHaveLength(1);
+    expect(typeof profiles[0].id).toBe("string");
+    up7.close();
+    await Dexie.delete(v7Name);
   });
 });

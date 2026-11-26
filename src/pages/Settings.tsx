@@ -18,6 +18,7 @@ import {
 import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
+import { normalizeClassSubjects } from "../lib/classes";
 import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/Icons";
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string };
@@ -178,7 +179,14 @@ export default function Settings() {
   );
   const [classes, setClasses] = useState<ClassConfig[]>([]);
   useEffect(() => {
-    if (classesLive && classes.length === 0) setClasses(classesLive);
+    if (classesLive && classes.length === 0) {
+      setClasses(
+        classesLive.map((cls) => {
+          const { subjects, changed } = normalizeClassSubjects(cls.subjects);
+          return changed ? { ...cls, subjects } : cls;
+        }),
+      );
+    }
   }, [classesLive, classes.length]);
 
   const saveClasses = useDebouncedCallback((all: ClassConfig[]) => {
@@ -208,9 +216,13 @@ export default function Settings() {
   const addSubject = (classId: number) => {
     const cls = classes.find((c) => c.id === classId);
     if (!cls || cls.subjects.length >= 8) return;
+    const newId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : uid();
     updateClass(classId, [
       ...cls.subjects,
-      { id: uid(), name: "", fullMarks: 0 },
+      { id: newId, name: "", fullMarks: 0 },
     ]);
   };
   const removeSubject = (classId: number, subjId: string) => {

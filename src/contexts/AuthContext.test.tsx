@@ -12,12 +12,14 @@ import * as localAuth from "../lib/localAuth";
 import type { LocalProfile } from "../types";
 
 function TestConsumer() {
-  const { user, profile, loading, signIn, signUp, signOut } = useAuth();
+  const { user, profile, loading, dbInitError, signIn, signUp, signOut } =
+    useAuth();
   return (
     <div>
       <div data-testid="user">{user?.email ?? "none"}</div>
       <div data-testid="profile">{profile?.full_name ?? "none"}</div>
       <div data-testid="loading">{String(loading)}</div>
+      <div data-testid="db-init-error">{dbInitError ?? "none"}</div>
       <button data-testid="signin" onClick={() => signIn("a@b.c", "p")}>
         signin
       </button>
@@ -141,5 +143,71 @@ describe("AuthContext", () => {
     );
     fireEvent.click(screen.getByTestId("signout"));
     expect(vi.mocked(localAuth.signOutLocal)).toHaveBeenCalled();
+  });
+
+  it("awaits dbInitPromise before calling loadProfileLocal", async () => {
+    let resolveInit!: () => void;
+    const dbInitPromise = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "a@b.c",
+      lastAuth: new Date().toISOString(),
+    });
+    vi.mocked(localAuth.loadProfileLocal).mockResolvedValue({
+      id: "u1",
+      email: "a@b.c",
+      full_name: "Ready Teacher",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "School" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider dbInitPromise={dbInitPromise}>
+          <TestConsumer />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    // Give effect microtasks a tick — loadProfileLocal must NOT run until dbInitPromise resolves
+    await new Promise((r) => setTimeout(r, 10));
+    expect(vi.mocked(localAuth.loadProfileLocal)).not.toHaveBeenCalled();
+
+    resolveInit();
+    await waitFor(() =>
+      expect(screen.getByTestId("profile").textContent).toBe("Ready Teacher"),
+    );
+    expect(vi.mocked(localAuth.loadProfileLocal)).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes dbInitError when dbInitPromise fails or times out", async () => {
+    vi.mocked(localAuth.getStoredSession).mockReturnValue(null);
+    const dbInitPromise = Promise.resolve({
+      ok: false,
+      timedOut: true,
+      blocked: false,
+      error: "IndexedDB open timed out",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider dbInitPromise={dbInitPromise}>
+          <TestConsumer />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("loading").textContent).toBe("false"),
+    );
+    expect(screen.getByTestId("db-init-error").textContent).toBe(
+      "IndexedDB open timed out",
+    );
   });
 });

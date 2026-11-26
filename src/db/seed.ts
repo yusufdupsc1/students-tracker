@@ -1,5 +1,6 @@
 import { db } from "./schema";
 import { hashPassword } from "../lib/localAuth";
+import { makeSubjectId } from "../lib/classes";
 import type {
   School,
   GradingScaleRow,
@@ -47,15 +48,13 @@ export const DEFAULT_GRADING_SCALE: GradingScaleRow[] = [
   },
 ];
 
-function slug(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 function subjects(names: string[], fullMarks: number): SubjectSlot[] {
-  return names.map((name) => ({ id: slug(name), name, fullMarks }));
+  const usedIds = new Set<string>();
+  return names.map((name, index) => ({
+    id: makeSubjectId(name, index, usedIds),
+    name,
+    fullMarks,
+  }));
 }
 
 const SUBJECTS_3 = ["বাংলা", "English", "গণিত"];
@@ -118,59 +117,42 @@ export const DEFAULT_SCHOOL: School = {
  * The school name is left blank until the admin signs up and sets it.
  */
 export async function seedDatabase(): Promise<boolean> {
-  const existing = await db.classes.count();
-
-  // Detect v3/v4 corruption: schoolId was the primary key, collapsing `classes`
-  // to a single row. Never treat a healthy 5-class DB with 1 student as corrupted.
-  const isCorrupted = existing === 0 || existing === 1;
-
-  if (existing >= 5 && !isCorrupted) {
+  const seedFlag = await db.meta.get("initialSeedDone");
+  if (seedFlag?.value === true) {
     await ensureAdminUser();
     return false;
   }
 
-  let preserveSchool: School | undefined;
-  if (existing > 0) {
-    preserveSchool = await db.school.get("school");
-    if (isCorrupted) {
-      const studentCount = await db.students.count();
-      console.log(
-        "[Seed] v3/v4 corruption detected (classes=" +
-          existing +
-          ", students=" +
-          studentCount +
-          ") — clearing and reseeding",
-      );
-    }
-    await db.transaction(
-      "rw",
-      db.gradingScale,
-      db.classes,
-      db.students,
-      db.mtrRecords,
-      db.users,
-      async () => {
-        await db.gradingScale.clear();
-        await db.classes.clear();
-        await db.students.clear();
-        await db.mtrRecords.clear();
-        await db.users.clear();
-      },
-    );
+  const [classCount, studentCount, userCount, mtrCount] = await Promise.all([
+    db.classes.count(),
+    db.students.count(),
+    db.users.count(),
+    db.mtrRecords.count(),
+  ]);
+
+  // Never clear or overwrite existing user data on boot. If any core table already
+  // holds data, record the persisted seed flag and leave user records untouched.
+  if (classCount > 0 || studentCount > 0 || userCount > 0 || mtrCount > 0) {
+    await db.meta.put({
+      key: "initialSeedDone",
+      value: true,
+      updatedAt: new Date().toISOString(),
+    });
+    await ensureAdminUser();
+    return false;
   }
+
+  const existingSchool = await db.school.get("school");
 
   // Hash admin password outside the transaction (Web Crypto is async)
   const adminPasswordHash = await hashPassword("19191919");
 
   await db.transaction(
     "rw",
-    db.school,
-    db.gradingScale,
-    db.classes,
-    db.users,
+    [db.school, db.gradingScale, db.classes, db.users, db.meta],
     async () => {
-      if (preserveSchool) {
-        await db.school.put(preserveSchool);
+      if (existingSchool) {
+        await db.school.put(existingSchool);
       } else {
         await db.school.put(DEFAULT_SCHOOL);
       }
@@ -194,6 +176,12 @@ export async function seedDatabase(): Promise<boolean> {
           updatedAt: new Date().toISOString(),
         });
       }
+
+      await db.meta.put({
+        key: "initialSeedDone",
+        value: true,
+        updatedAt: new Date().toISOString(),
+      });
     },
   );
   return true;

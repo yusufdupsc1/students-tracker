@@ -1,4 +1,5 @@
-import Dexie, { type Table } from "dexie";
+import Dexie, { type PromiseExtended, type Table } from "dexie";
+import { normalizeClassSubjects } from "../lib/classes";
 import type {
   School,
   GradingScaleRow,
@@ -9,6 +10,14 @@ import type {
   LocalProfile,
   AttendanceRecord,
 } from "../types";
+
+export const DB_INIT_TIMEOUT_MS = 4000;
+
+export interface DbMetaRow {
+  key: string;
+  value: unknown;
+  updatedAt?: string;
+}
 
 export interface Snapshot {
   id?: number;
@@ -47,11 +56,14 @@ export class AppDB extends Dexie {
   snapshots!: Table<Snapshot, number>;
   users!: Table<LocalUser, string>;
   flnPhases!: Table<FLNPhaseRecord, string>;
-  localProfiles!: Table<LocalProfile, number>;
+  localProfiles!: Table<LocalProfile, string>;
   attendance!: Table<AttendanceRecord, string>;
+  meta!: Table<DbMetaRow, string>;
 
-  constructor() {
-    super("bejkhonda-school");
+  private legacyMigrationChecked = false;
+
+  constructor(dbName = "bejkhonda-school") {
+    super(dbName);
     this.version(1).stores({
       // Single row keyed by 'school'.
       school: "id",
@@ -146,6 +158,132 @@ export class AppDB extends Dexie {
         "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
     });
 
+    // v9: Repair legacy v7 flnPhases omission, backfill empty/duplicate subject IDs,
+    // add persisted metadata store (`meta`), and stage `localProfiles` rows for string PK migration.
+    this.version(9)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "++id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        _mig_localProfiles: "id, &email, schoolId",
+      })
+      .upgrade(async (tx) => {
+        const classesTable = tx.table<ClassConfig, number>("classes");
+        const allClasses = await classesTable.toArray();
+        for (const cls of allClasses) {
+          if (!Array.isArray(cls.subjects)) continue;
+          const { subjects, changed } = normalizeClassSubjects(cls.subjects);
+          if (changed) {
+            await classesTable.put({ ...cls, subjects });
+          }
+        }
+
+        if (tx.idbtrans.db.objectStoreNames.contains("localProfiles")) {
+          const existingProfiles = await tx
+            .table<Record<string, unknown>, number>("localProfiles")
+            .toArray();
+          if (existingProfiles.length > 0) {
+            const staged = existingProfiles.map((row, idx) => ({
+              ...row,
+              id:
+                row.id !== undefined &&
+                row.id !== null &&
+                String(row.id).trim() !== ""
+                  ? String(row.id)
+                  : `profile-${idx + 1}`,
+            }));
+            await tx.table("_mig_localProfiles").bulkPut(staged);
+          }
+        }
+
+        const [clsCount, stuCount, usrCount, mtrCount] = await Promise.all([
+          classesTable.count(),
+          tx.table("students").count(),
+          tx.table("users").count(),
+          tx.table("mtrRecords").count(),
+        ]);
+        if (clsCount > 0 || stuCount > 0 || usrCount > 0 || mtrCount > 0) {
+          await tx.table<DbMetaRow, string>("meta").put({
+            key: "initialSeedDone",
+            value: true,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      });
+
+    // v10: Drop numeric `++id` localProfiles store so v11 can recreate it with string `"id"` PK.
+    this.version(10).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+      localProfiles: null,
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+      meta: "key",
+      _mig_localProfiles: "id, &email, schoolId",
+    });
+
+    // v11: Recreate `localProfiles` with string `"id"` PK and restore staged rows.
+    this.version(11)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        _mig_localProfiles: "id, &email, schoolId",
+      })
+      .upgrade(async (tx) => {
+        if (tx.idbtrans.db.objectStoreNames.contains("_mig_localProfiles")) {
+          const staged = await tx
+            .table<LocalProfile, string>("_mig_localProfiles")
+            .toArray();
+          if (staged.length > 0) {
+            await tx
+              .table<LocalProfile, string>("localProfiles")
+              .bulkPut(staged);
+          }
+        }
+      });
+
+    // v12: Remove temporary `_mig_localProfiles` staging store.
+    this.version(12).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students: "id, schoolId, classId, roll, &[classId+roll]",
+      mtrRecords: "id, schoolId, classId, studentId",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases: "id, schoolId, classId, studentId, phase, subject",
+      localProfiles: "id, &email, schoolId",
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+      meta: "key",
+      _mig_localProfiles: null,
+    });
+
     // Safe multi-tab upgrade coordination: cleanly close this connection when
     // another tab requests a version upgrade (or deletion) so upgrades never deadlock.
     this.on("versionchange", (event) => {
@@ -161,6 +299,134 @@ export class AppDB extends Dexie {
       );
     });
   }
+
+  override open(): PromiseExtended<Dexie> {
+    if (this.legacyMigrationChecked || this.isOpen()) {
+      return super.open();
+    }
+    return Dexie.Promise.resolve()
+      .then(() => migrateLegacyV3V4IfNeeded(this.name))
+      .then(() => {
+        this.legacyMigrationChecked = true;
+        return super.open();
+      });
+  }
+}
+
+const LEGACY_V5_PK_STORES = [
+  "gradingScale",
+  "classes",
+  "students",
+  "mtrRecords",
+] as const;
+
+async function migrateLegacyV3V4IfNeeded(dbName: string): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  if (typeof indexedDB.databases !== "function") return;
+
+  let existingVersion: number | undefined;
+  try {
+    const list = await indexedDB.databases();
+    const entry = list.find((d) => d.name === dbName);
+    if (!entry || !entry.version || entry.version > 40) return;
+    existingVersion = entry.version;
+  } catch {
+    return;
+  }
+
+  // Extract all rows from legacy v3/v4 stores before recreating with v5 primary keys
+  const saved = await new Promise<Record<string, unknown[]>>(
+    (resolve, reject) => {
+      const req = indexedDB.open(dbName, existingVersion);
+      req.onerror = () =>
+        reject(req.error ?? new Error("Legacy IDB open failed"));
+      req.onsuccess = () => {
+        const idb = req.result;
+        const present = LEGACY_V5_PK_STORES.filter((s) =>
+          idb.objectStoreNames.contains(s),
+        );
+        if (present.length === 0) {
+          idb.close();
+          resolve({});
+          return;
+        }
+        const tx = idb.transaction([...present], "readonly");
+        const out: Record<string, unknown[]> = {};
+        for (const storeName of present) {
+          const getReq = tx.objectStore(storeName).getAll();
+          getReq.onsuccess = () => {
+            out[storeName] = getReq.result ?? [];
+          };
+        }
+        tx.oncomplete = () => {
+          idb.close();
+          resolve(out);
+        };
+        tx.onerror = () => {
+          const err = tx.error ?? new Error("Legacy IDB read failed");
+          idb.close();
+          reject(err);
+        };
+      };
+    },
+  );
+
+  // Recreate affected stores with v5 primary keys at IDB version 45 (= Dexie 4.5)
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open(dbName, 45);
+    req.onerror = () =>
+      reject(req.error ?? new Error("Legacy IDB upgrade failed"));
+    req.onupgradeneeded = () => {
+      const idb = req.result;
+      const recreateStore = (
+        name: (typeof LEGACY_V5_PK_STORES)[number],
+        keyPath: string,
+        indexes: Array<{
+          name: string;
+          keyPath: string | string[];
+          unique: boolean;
+        }>,
+      ) => {
+        if (idb.objectStoreNames.contains(name)) {
+          idb.deleteObjectStore(name);
+        }
+        const store = idb.createObjectStore(name, { keyPath });
+        for (const idx of indexes) {
+          store.createIndex(idx.name, idx.keyPath, { unique: idx.unique });
+        }
+        for (const row of saved[name] ?? []) {
+          if (row && typeof row === "object") {
+            const putReq = store.put(row);
+            putReq.onerror = (ev) => {
+              ev.preventDefault();
+            };
+          }
+        }
+      };
+
+      recreateStore("gradingScale", "minPercent", [
+        { name: "schoolId", keyPath: "schoolId", unique: false },
+      ]);
+      recreateStore("classes", "id", [
+        { name: "schoolId", keyPath: "schoolId", unique: false },
+      ]);
+      recreateStore("students", "id", [
+        { name: "schoolId", keyPath: "schoolId", unique: false },
+        { name: "classId", keyPath: "classId", unique: false },
+        { name: "roll", keyPath: "roll", unique: false },
+        { name: "[classId+roll]", keyPath: ["classId", "roll"], unique: true },
+      ]);
+      recreateStore("mtrRecords", "id", [
+        { name: "schoolId", keyPath: "schoolId", unique: false },
+        { name: "classId", keyPath: "classId", unique: false },
+        { name: "studentId", keyPath: "studentId", unique: false },
+      ]);
+    };
+    req.onsuccess = () => {
+      req.result.close();
+      resolve();
+    };
+  });
 }
 
 export const db = new AppDB();
@@ -178,7 +444,7 @@ export interface SafeDbOpenResult {
  * the loading screen ("লোড হচ্ছে…").
  */
 export async function openDatabaseSafely(
-  timeoutMs = 3000,
+  timeoutMs = DB_INIT_TIMEOUT_MS,
 ): Promise<SafeDbOpenResult> {
   if (db.isOpen()) {
     return { ok: true, timedOut: false, blocked: false };

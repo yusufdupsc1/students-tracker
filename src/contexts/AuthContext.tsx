@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
 import {
   getStoredSession,
   setStoredSession,
@@ -24,6 +25,7 @@ interface AuthContextType {
   user: LocalAuthUser | null;
   profile: LocalProfile | null;
   loading: boolean;
+  dbInitError: string | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (
     email: string,
@@ -41,16 +43,54 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  dbInitPromise,
+}: {
+  children: ReactNode;
+  dbInitPromise?: Promise<SafeDbOpenResult | void>;
+}) {
   const [user, setUser] = useState<LocalAuthUser | null>(null);
   const [profile, setProfile] = useState<LocalProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dbInitError, setDbInitError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
       try {
+        if (dbInitPromise) {
+          const INIT_TIMED_OUT = Symbol("db-init-timeout");
+          try {
+            const initResult = await Promise.race([
+              dbInitPromise,
+              new Promise<typeof INIT_TIMED_OUT>((resolve) =>
+                setTimeout(() => resolve(INIT_TIMED_OUT), DB_INIT_TIMEOUT_MS),
+              ),
+            ]);
+            if (!cancelled) {
+              if (initResult === INIT_TIMED_OUT) {
+                setDbInitError("ডাটাবেস চালু হতে অতিরিক্ত সময় নিচ্ছে");
+              } else if (
+                initResult &&
+                typeof initResult === "object" &&
+                "ok" in initResult &&
+                initResult.ok === false
+              ) {
+                setDbInitError(
+                  initResult.error || "ডাটাবেস চালু করতে সমস্যা হয়েছে",
+                );
+              }
+            }
+          } catch (err) {
+            if (!cancelled) {
+              setDbInitError(
+                err instanceof Error ? err.message : "ডাটাবেস ত্রুটি",
+              );
+            }
+          }
+        }
         // Ensure persistent storage is requested (IndexedDB stays under pressure)
         try {
           if (navigator.storage?.persist) {
@@ -103,11 +143,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const prof = await Promise.race([
           loadProfileLocal(session.id, session.lastAuth),
           new Promise<typeof TIMED_OUT>((resolve) =>
-            setTimeout(() => resolve(TIMED_OUT), 3000),
+            setTimeout(() => resolve(TIMED_OUT), DB_INIT_TIMEOUT_MS),
           ),
         ]);
         if (prof === TIMED_OUT) {
-          console.warn("[LocalAuth] Profile load timed out — keeping cached session");
+          console.warn(
+            "[LocalAuth] Profile load timed out — keeping cached session",
+          );
           if (!cancelled) {
             setUser(session);
             setProfile({
@@ -180,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [dbInitPromise]);
 
   async function signIn(email: string, password: string) {
     setLoading(true);
@@ -246,6 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         loading,
+        dbInitError,
         signIn,
         signUp,
         signOut,

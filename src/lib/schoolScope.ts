@@ -36,7 +36,14 @@ export async function normalizeSchoolId(): Promise<number> {
   let fixed = 0;
   await db.transaction(
     "rw",
-    [db.gradingScale, db.classes, db.students, db.mtrRecords, db.flnPhases],
+    [
+      db.gradingScale,
+      db.classes,
+      db.students,
+      db.mtrRecords,
+      db.flnPhases,
+      db.attendance,
+    ],
     async () => {
       // Grading scale is keyed by minPercent; the rest are keyed by id.
       const missingScale = await db.gradingScale
@@ -72,6 +79,13 @@ export async function normalizeSchoolId(): Promise<number> {
         .toArray();
       for (const row of missingFln) {
         await db.flnPhases.update(row.id, { schoolId: SCHOOL_ID });
+        fixed++;
+      }
+      const missingAttendance = await db.attendance
+        .filter((r) => !r.schoolId)
+        .toArray();
+      for (const row of missingAttendance) {
+        await db.attendance.update(row.id, { schoolId: SCHOOL_ID });
         fixed++;
       }
     },

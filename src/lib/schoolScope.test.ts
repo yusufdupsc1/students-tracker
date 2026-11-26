@@ -8,6 +8,7 @@ async function clearTables() {
   await db.students.clear();
   await db.mtrRecords.clear();
   await db.flnPhases.clear();
+  await db.attendance.clear();
 }
 
 describe("schoolScope", () => {
@@ -71,15 +72,28 @@ describe("schoolScope", () => {
           scores: { bn_1: 8 },
         },
       ]);
+      await db.attendance.bulkPut([
+        {
+          id: "1_1_2026-03-10",
+          studentId: "1_1",
+          classId: 1,
+          date: "2026-03-10",
+          status: "present",
+          updatedAt: "2026-03-10T08:00:00.000Z",
+        },
+      ]);
 
       const fixed = await normalizeSchoolId();
-      expect(fixed).toBe(5); // 1 scale + 1 class + 1 student + 1 mtr + 1 flnPhase
+      expect(fixed).toBe(6); // 1 scale + 1 class + 1 student + 1 mtr + 1 flnPhase + 1 attendance
 
       expect((await db.gradingScale.get(0))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.classes.get(1))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.students.get("1_1"))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.mtrRecords.get("m1"))?.schoolId).toBe(SCHOOL_ID);
       expect((await db.flnPhases.get("1_1_baseline_bangla"))?.schoolId).toBe(
+        SCHOOL_ID,
+      );
+      expect((await db.attendance.get("1_1_2026-03-10"))?.schoolId).toBe(
         SCHOOL_ID,
       );
     });

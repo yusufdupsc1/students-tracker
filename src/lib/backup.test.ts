@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   buildBackup,
   applyBackup,
@@ -21,6 +21,7 @@ describe("backup", () => {
     await db.gradingScale.clear();
     await db.mtrRecords.clear();
     await db.flnPhases.clear();
+    await db.attendance.clear();
     await db.snapshots.clear();
     const { DEFAULT_SCHOOL, DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } =
       await import("../db/seed");
@@ -29,12 +30,13 @@ describe("backup", () => {
     await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE);
   });
 
-  it("builds backup with all fields", async () => {
+  it("builds backup with all fields at version 2", async () => {
     const backup = await buildBackup();
-    expect(backup.version).toBe(1);
+    expect(backup.version).toBe(2);
     expect(backup.school).toBeDefined();
     expect(backup.classes.length).toBeGreaterThan(0);
     expect(backup.gradingScale.length).toBeGreaterThan(0);
+    expect(Array.isArray(backup.attendance)).toBe(true);
     expect(backup.exportedAt).toBeDefined();
   });
 
@@ -182,5 +184,210 @@ describe("backup", () => {
     const json = await downloadBackup();
     expect(json).toBeDefined();
     expect(getLastBackupTime()).not.toBeNull();
+  });
+
+  it("round-trips every domain table including attendance identically", async () => {
+    await db.students.put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "তানহা",
+      marks: { বাংলা: 45 },
+    });
+    await db.mtrRecords.put({
+      id: "1_1",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      banglaReading: "yes",
+      mathFourRules: "yes",
+      englishReading: "no",
+    });
+    await db.flnPhases.put({
+      id: "1_1_baseline_bangla",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      subject: "bangla",
+      scores: { bn_1: 10 },
+    });
+    await db.attendance.put({
+      id: "1_1_2026-03-10",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      date: "2026-03-10",
+      status: "present",
+      updatedAt: "2026-03-10T08:00:00.000Z",
+    });
+
+    const original = await buildBackup();
+    expect(original.version).toBe(2);
+    expect(original.attendance).toHaveLength(1);
+
+    await Promise.all([
+      db.school.clear(),
+      db.gradingScale.clear(),
+      db.classes.clear(),
+      db.students.clear(),
+      db.mtrRecords.clear(),
+      db.flnPhases.clear(),
+      db.attendance.clear(),
+    ]);
+
+    await applyBackup(JSON.stringify(original));
+
+    expect(await db.school.get("school")).toEqual(original.school);
+    expect(await db.gradingScale.toArray()).toEqual(original.gradingScale);
+    expect(await db.classes.toArray()).toEqual(original.classes);
+    expect(await db.students.toArray()).toEqual(original.students);
+    expect(await db.mtrRecords.toArray()).toEqual(original.mtrRecords);
+    expect(await db.flnPhases.toArray()).toEqual(original.flnPhases);
+    expect(await db.attendance.toArray()).toEqual(original.attendance);
+  });
+
+  it("restores legacy v1 backup missing attendance and optional mtrRecords", async () => {
+    const legacyV1 = {
+      version: 1,
+      exportedAt: "2026-01-01T00:00:00.000Z",
+      school: await db.school.get("school"),
+      gradingScale: await db.gradingScale.toArray(),
+      classes: await db.classes.toArray(),
+      students: [
+        {
+          id: "1_2",
+          classId: 1,
+          roll: 2,
+          name: "পুরোনো শিক্ষার্থী",
+          marks: { বাংলা: 40 },
+        },
+      ],
+    };
+
+    await applyBackup(JSON.stringify(legacyV1));
+    expect((await db.students.get("1_2"))?.name).toBe("পুরোনো শিক্ষার্থী");
+    expect(await db.mtrRecords.toArray()).toEqual([]);
+    expect(await db.flnPhases.toArray()).toEqual([]);
+    expect(await db.attendance.toArray()).toEqual([]);
+  });
+
+  it("rejects malformed backup inputs before mutating DB and filters invalid class rows", async () => {
+    await db.students.put({
+      id: "1_9",
+      schoolId: "school",
+      classId: 1,
+      roll: 9,
+      name: "Protected Student",
+      marks: {},
+    });
+
+    const malformedPayloads = [
+      "null",
+      "[]",
+      '"just a string"',
+      "42",
+      JSON.stringify({
+        school: null,
+        gradingScale: [],
+        classes: [{ id: 1, name: "পথম", subjects: [] }],
+        students: [],
+      }),
+      JSON.stringify({
+        school: [],
+        gradingScale: [],
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+        students: [],
+      }),
+      JSON.stringify({
+        gradingScale: "bad",
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+        students: [],
+      }),
+      JSON.stringify({
+        gradingScale: [],
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+        students: [],
+        mtrRecords: "not-an-array",
+      }),
+      JSON.stringify({
+        gradingScale: [],
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+        students: [],
+        attendance: { bad: true },
+      }),
+      JSON.stringify({
+        gradingScale: [{ minPercent: "bad" }],
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+        students: [],
+      }),
+    ];
+
+    for (const payload of malformedPayloads) {
+      await expect(applyBackup(payload)).rejects.toThrow();
+    }
+
+    // Existing DB data must remain completely untouched after every rejected backup
+    expect((await db.students.get("1_9"))?.name).toBe("Protected Student");
+
+    // Mixed valid + invalid classes must write ONLY the validated classes array
+    await applyBackup(
+      JSON.stringify({
+        version: 2,
+        exportedAt: "2026-03-10T00:00:00.000Z",
+        gradingScale: [],
+        classes: [{ id: 1, name: "প্রথম", subjects: [] }, { broken: true }],
+        students: [],
+      }),
+    );
+    const savedClasses = await db.classes.toArray();
+    expect(savedClasses).toHaveLength(1);
+    expect(savedClasses[0].id).toBe(1);
+
+    // Mid-transaction failure must roll back ALL writes cleanly (nothing changes)
+    await db.students.put({
+      id: "1_50",
+      schoolId: "school",
+      classId: 1,
+      roll: 50,
+      name: "Should Survive Rollback",
+      marks: {},
+    });
+    const putSpy = vi
+      .spyOn(db.attendance, "bulkPut")
+      .mockRejectedValueOnce(new Error("Simulated mid-tx write failure"));
+
+    await expect(
+      applyBackup(
+        JSON.stringify({
+          version: 2,
+          exportedAt: "2026-03-10T00:00:00.000Z",
+          gradingScale: [],
+          classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+          students: [
+            { id: "1_1", classId: 1, roll: 1, name: "Replaced", marks: {} },
+          ],
+          attendance: [
+            {
+              id: "1_1_2026-03-10",
+              studentId: "1_1",
+              classId: 1,
+              date: "2026-03-10",
+              status: "present",
+              updatedAt: "2026-03-10T08:00:00.000Z",
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow("Simulated mid-tx write failure");
+    putSpy.mockRestore();
+
+    expect((await db.students.get("1_50"))?.name).toBe(
+      "Should Survive Rollback",
+    );
+    expect(await db.students.get("1_1")).toBeUndefined();
   });
 });

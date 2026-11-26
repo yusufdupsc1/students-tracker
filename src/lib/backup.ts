@@ -8,10 +8,13 @@ import type {
   Student,
   MTRRecord,
   FLNPhaseRecord,
+  AttendanceRecord,
 } from "../types";
 
+export const CURRENT_BACKUP_VERSION = 2;
+
 export interface Backup {
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   school?: School;
   gradingScale: GradingScaleRow[];
@@ -19,20 +22,29 @@ export interface Backup {
   students: Student[];
   mtrRecords: MTRRecord[];
   flnPhases: FLNPhaseRecord[];
+  attendance?: AttendanceRecord[];
 }
 
 export async function buildBackup(): Promise<Backup> {
-  const [school, gradingScale, classes, students, mtrRecords, flnPhases] =
-    await Promise.all([
-      db.school.get("school"),
-      db.gradingScale.toArray(),
-      db.classes.toArray(),
-      db.students.toArray(),
-      db.mtrRecords.toArray(),
-      db.flnPhases.toArray(),
-    ]);
+  const [
+    school,
+    gradingScale,
+    classes,
+    students,
+    mtrRecords,
+    flnPhases,
+    attendance,
+  ] = await Promise.all([
+    db.school.get("school"),
+    db.gradingScale.toArray(),
+    db.classes.toArray(),
+    db.students.toArray(),
+    db.mtrRecords.toArray(),
+    db.flnPhases.toArray(),
+    db.attendance.toArray(),
+  ]);
   return {
-    version: 1,
+    version: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     school,
     gradingScale,
@@ -40,6 +52,7 @@ export async function buildBackup(): Promise<Backup> {
     students,
     mtrRecords,
     flnPhases,
+    attendance,
   };
 }
 
@@ -136,6 +149,10 @@ function containsPollutedKeys(value: unknown): boolean {
   return false;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
   let parsed: unknown;
@@ -149,38 +166,109 @@ export async function applyBackup(json: string): Promise<void> {
   if (containsPollutedKeys(parsed)) {
     throw new Error("ব্যাকআপে নিরাপদবিরোধী কী পাওয়া গেছে।");
   }
-  const data = parsed as Backup;
-  const school = data.school;
+  if (!isPlainObject(parsed)) {
+    throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+  }
+
+  const rawVersion = parsed.version;
+  if (rawVersion !== undefined && rawVersion !== 1 && rawVersion !== 2) {
+    throw new Error("অসমর্থিত ব্যাকআপ ভার্সন");
+  }
+
+  if (parsed.school !== undefined) {
+    if (
+      !isPlainObject(parsed.school) ||
+      (parsed.school.id !== undefined && typeof parsed.school.id !== "string")
+    ) {
+      throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+    }
+  }
+  const school = parsed.school as School | undefined;
+
   if (
-    !data ||
-    typeof data !== "object" ||
-    !Array.isArray(data.gradingScale) ||
-    !Array.isArray(data.classes) ||
-    !Array.isArray(data.students) ||
-    !Array.isArray((data as Backup).mtrRecords ?? []) ||
-    !Array.isArray((data as Backup).flnPhases ?? []) ||
-    ((data as Backup).school !== undefined &&
-      typeof (data as Backup).school !== "object")
+    !Array.isArray(parsed.gradingScale) ||
+    !Array.isArray(parsed.classes) ||
+    !Array.isArray(parsed.students)
   ) {
     throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
   }
+
+  const rawMtrRecords = parsed.mtrRecords ?? [];
+  const rawFlnPhases = parsed.flnPhases ?? [];
+  const rawAttendance = parsed.attendance ?? [];
+  if (
+    !Array.isArray(rawMtrRecords) ||
+    !Array.isArray(rawFlnPhases) ||
+    !Array.isArray(rawAttendance)
+  ) {
+    throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+  }
+
+  const gradingScale: GradingScaleRow[] = [];
+  for (const row of parsed.gradingScale) {
+    if (
+      !isPlainObject(row) ||
+      typeof row.minPercent !== "number" ||
+      !Number.isFinite(row.minPercent)
+    ) {
+      throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+    }
+    gradingScale.push(row as unknown as GradingScaleRow);
+  }
+
+  const mtrRecords: MTRRecord[] = [];
+  for (const row of rawMtrRecords) {
+    if (
+      !isPlainObject(row) ||
+      typeof row.id !== "string" ||
+      row.id.trim() === ""
+    ) {
+      throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+    }
+    mtrRecords.push(row as unknown as MTRRecord);
+  }
+
+  const flnPhases: FLNPhaseRecord[] = [];
+  for (const row of rawFlnPhases) {
+    if (
+      !isPlainObject(row) ||
+      typeof row.id !== "string" ||
+      row.id.trim() === ""
+    ) {
+      throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+    }
+    flnPhases.push(row as unknown as FLNPhaseRecord);
+  }
+
+  const attendance: AttendanceRecord[] = [];
+  for (const row of rawAttendance) {
+    if (
+      !isPlainObject(row) ||
+      typeof row.id !== "string" ||
+      row.id.trim() === "" ||
+      typeof row.studentId !== "string" ||
+      typeof row.date !== "string"
+    ) {
+      throw new Error("ব্যাকআপ ফাইলের গঠন সঠিক নয়");
+    }
+    attendance.push(row as unknown as AttendanceRecord);
+  }
+
   // Row-level validation: a single malformed or duplicate row must never corrupt the DB or
   // crash every page. Invalid rows are dropped (and reported via console).
   const seenStudentIds = new Set<string>();
   const seenClassRolls = new Set<string>();
-  const students = (data.students as unknown[])
+  const students = parsed.students
     .filter((s): s is Student => {
       const row = s as Student;
       const ok =
-        !!s &&
-        typeof s === "object" &&
+        isPlainObject(s) &&
         typeof row.name === "string" &&
         row.name.trim() !== "" &&
         Number.isInteger(row.classId) &&
         Number.isInteger(row.roll) &&
         row.roll > 0 &&
-        row.marks != null &&
-        typeof row.marks === "object";
+        isPlainObject(row.marks);
       if (!ok) {
         console.warn(
           "[Backup] Dropping malformed student row: missing required fields",
@@ -207,11 +295,10 @@ export async function applyBackup(json: string): Promise<void> {
       village: s.village ? sanitizeInputText(s.village) : undefined,
     }));
 
-  const classes = (data.classes as unknown[]).filter((c): c is ClassConfig => {
+  const classes = parsed.classes.filter((c): c is ClassConfig => {
     const row = c as ClassConfig;
     const ok =
-      !!c &&
-      typeof c === "object" &&
+      isPlainObject(c) &&
       Number.isInteger(row.id) &&
       typeof row.name === "string" &&
       Array.isArray(row.subjects);
@@ -222,6 +309,7 @@ export async function applyBackup(json: string): Promise<void> {
     return ok;
   });
   if (classes.length === 0) throw new Error("Backup has no valid classes");
+
   await db.transaction(
     "rw",
     [
@@ -231,19 +319,22 @@ export async function applyBackup(json: string): Promise<void> {
       db.students,
       db.mtrRecords,
       db.flnPhases,
+      db.attendance,
     ],
     async () => {
-      if (school) await db.school.put(school);
+      if (school) await db.school.put({ ...school, id: school.id ?? "school" });
       await db.gradingScale.clear();
-      await db.gradingScale.bulkPut(stampSchoolId(data.gradingScale));
+      await db.gradingScale.bulkPut(stampSchoolId(gradingScale));
       await db.classes.clear();
-      await db.classes.bulkPut(stampSchoolId(data.classes));
+      await db.classes.bulkPut(stampSchoolId(classes));
       await db.students.clear();
       await db.students.bulkPut(stampSchoolId(students));
       await db.mtrRecords.clear();
-      await db.mtrRecords.bulkPut(stampSchoolId(data.mtrRecords));
+      await db.mtrRecords.bulkPut(stampSchoolId(mtrRecords));
       await db.flnPhases.clear();
-      await db.flnPhases.bulkPut(stampSchoolId(data.flnPhases ?? []));
+      await db.flnPhases.bulkPut(stampSchoolId(flnPhases));
+      await db.attendance.clear();
+      await db.attendance.bulkPut(stampSchoolId(attendance));
     },
   );
 }

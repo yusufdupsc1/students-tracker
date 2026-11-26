@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { loadDemoData } from './helpers'
 
 async function loginAsUser(page: Page, email = 'admin', password = '19191919') {
   // Sign up first if needed, then log in
@@ -6,13 +7,22 @@ async function loginAsUser(page: Page, email = 'admin', password = '19191919') {
   await page.getByLabel('ইমেইল').fill(email)
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password)
   await page.getByLabel('পূরণ নাম').fill('শিক্ষক')
-  await page.getByLabel('स्कूलের নাম').fill('বেজখণ্ড স্কুল')
+  await page.getByLabel('स्कूलের নাম').fill('আদর্শ স্কুল')
   await page.getByRole('button', { name: /সাইন আপ করুন/ }).click()
   await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
 }
 
 test.describe('Navigation, Deep Links & Security', () => {
   test('direct Report Card URL preserves query params through Login and returns to exact report', async ({ page }) => {
+    // Seed synthetic demo data as an authenticated user, then sign out
+    await page.goto('/login')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByRole('button', { name: /লগইন/ }).click()
+    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await loadDemoData(page)
+    await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
+
     // 1. Visit protected deep link with class=3, roll=5, term=term2 while unauthenticated
     await page.goto('/app/report-card?class=3&roll=5&term=term2')
 
@@ -37,11 +47,19 @@ test.describe('Navigation, Deep Links & Security', () => {
     // 5. Verify the report card renders for Class 3, Roll 5, and Term 2
     await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('দ্বিতীয় প্রান্তিক মূল্যায়ন')).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মোছা: মাছতুরা', { exact: true })).toBeVisible()
+    await expect(page.locator('.report-card').getByText('ফারহান সাদিক', { exact: true })).toBeVisible()
     await expect(page.locator('.report-card').getByText('রোল নম্বর').locator('..').getByText('5')).toBeVisible()
   })
 
   test('direct Report Card URL with studentId alias preserves student and term', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('ইমেইল').fill('admin')
+    await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
+    await page.getByRole('button', { name: /লগইন/ }).click()
+    await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await loadDemoData(page)
+    await page.evaluate(() => localStorage.removeItem('bejkhonda-session'))
+
     // 1. Visit protected deep link with classId=1, studentId=1_1, term=annual
     await page.goto('/app/report-card?classId=1&studentId=1_1&term=annual')
     await expect(page).toHaveURL(/\/login\?returnTo=/)
@@ -57,7 +75,7 @@ test.describe('Navigation, Deep Links & Security', () => {
     expect(page.url()).toContain('term=annual')
     await expect(page.locator('.report-card').first()).toBeVisible({ timeout: 15000 })
     await expect(page.getByText(/বার্ষিক সমন্বিত/)).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মেঘনা', { exact: true })).toBeVisible()
+    await expect(page.locator('.report-card').getByText('অরণ্য চৌধুরী', { exact: true })).toBeVisible()
   })
 
   test('rejects external open redirect injection attempts', async ({ page }) => {
@@ -94,15 +112,16 @@ test.describe('Navigation, Deep Links & Security', () => {
     await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill('19191919')
     await page.getByRole('button', { name: /লগইন/ }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await loadDemoData(page)
 
     // Navigate to Search
     await page.goto('/app/search')
     await expect(page.getByRole('heading', { name: 'অনুসন্ধান' })).toBeVisible()
 
-    // Search for seeded student "মেঘনা"
+    // Search for demo student "অরণ্য"
     const searchInput = page.getByLabel('শিক্ষার্থী অনুসন্ধান')
-    await searchInput.fill('মেঘনা')
-    await expect(page.locator('main').getByText('মেঘনা').first()).toBeVisible()
+    await searchInput.fill('অরণ্য')
+    await expect(page.locator('main').getByText('অরণ্য চৌধুরী').first()).toBeVisible()
 
     // Click direct report card link
     const reportLink = page.getByRole('link', { name: /ফলাফল কার্ড/ }).first()
@@ -112,7 +131,7 @@ test.describe('Navigation, Deep Links & Security', () => {
     // Should arrive directly on report card for that student
     await expect(page).toHaveURL(/\/app\/report-card\?classId=1&studentId=1_1/)
     await expect(page.locator('.report-card').first()).toBeVisible()
-    await expect(page.locator('.report-card').getByText('মেঘনা', { exact: true })).toBeVisible()
+    await expect(page.locator('.report-card').getByText('অরণ্য চৌধুরী', { exact: true })).toBeVisible()
   })
 
   test('mobile bottom navigation More sheet opens, is keyboard accessible, and closes on Escape', async ({ page }) => {

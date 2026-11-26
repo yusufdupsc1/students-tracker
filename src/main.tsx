@@ -43,21 +43,9 @@ async function initializeAppCore(): Promise<void> {
 
     if (dbOpen.ok || db.isOpen()) {
       await seedDatabase();
-      const studentCount = await db.students.count();
-      if (studentCount === 0) {
-        // Load all real student data from the baked-in spreadsheet (seed.json).
-        try {
-          const { seedRealData } = await import("./db/seedReal");
-          const realSeeded = await seedRealData();
-          if (realSeeded) {
-            console.log("[Init] Real student data loaded from spreadsheet ✓");
-          }
-        } catch (e) {
-          console.warn("[Init] Real student data load skipped:", e);
-        }
-      } else {
-        console.log("[Init] Database already exists — using persistent data ✓");
-      }
+      // Real student data is never bundled or auto-loaded pre-auth.
+      // Teachers load real records via .xlsx / .enc.json import (or synthetic
+      // demo data explicitly from the authenticated Import page).
 
       // Heal rows written by older versions that missed the schoolId stamp
       // (without it, pages querying by schoolId see an empty database).

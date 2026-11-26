@@ -69,6 +69,10 @@ test.describe('Automated WCAG 2.1 AA Audits on Key Routes', () => {
 
   test('4. Report Card Route A11y Audit', async ({ page }) => {
     await loginAsUser(page)
+    await page.goto('/app/import')
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('button', { name: 'নমুনা (Demo) ডেটা লোড করুন' }).click()
+    await expect(page.getByText(/নমুনা \(Demo\) ডেটা লোড হয়েছে/)).toBeVisible({ timeout: 15000 })
     await page.goto('/app/report-card?classId=1&roll=1')
     await page.waitForLoadState('networkidle')
     const { serious } = await logViolations('/app/report-card', page)

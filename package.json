@@ -18,6 +18,7 @@
     "verify:overflow": "node scripts/verify-layout-overflow.mjs",
     "verify:text-overlap": "node scripts/verify-text-overlap.mjs",
     "verify:budget": "node scripts/verify-bundle-budget.mjs",
+    "verify:no-pii": "node scripts/verify-no-pii.mjs",
     "gate:design": "npm run lint && npm run verify:overflow && npm run verify:text-overlap && npm run build && npm run verify:budget",
     "gate:qa": "npm run gate:design && npm run test",
     "lint:eslint": "eslint src --max-warnings=0",

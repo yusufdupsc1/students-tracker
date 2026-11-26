@@ -48,6 +48,16 @@ export async function loginAsUser(page: Page) {
 }
 
 /**
+ * Loads synthetic demo data explicitly from the authenticated Import page.
+ */
+export async function loadDemoData(page: Page) {
+  await page.goto('/app/import')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'নমুনা (Demo) ডেটা লোড করুন' }).click()
+  await expect(page.getByText(/নমুনা \(Demo\) ডেটা লোড হয়েছে/)).toBeVisible({ timeout: 15000 })
+}
+
+/**
  * Returns locators for dynamic elements that change across test runs
  * (clocks, timestamps, animated sync indicators, seed avatars)
  * to be masked during visual regression snapshot comparisons.

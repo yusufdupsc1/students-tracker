@@ -27,10 +27,16 @@ function resolveSpreadsheetPath() {
 }
 
 const XLSX_PATH = resolveSpreadsheetPath()
-if (!XLSX_PATH) {
+const allowRealSeed =
+  process.argv.includes('--allow-real-seed') || process.env.ALLOW_REAL_SEED === '1'
+if (!XLSX_PATH || !allowRealSeed) {
   const seedJsonPath = resolve(ROOT, 'src/data/seed.json')
   if (existsSync(seedJsonPath)) {
-    console.log('[Seed] No spreadsheet found, but src/data/seed.json is present. Skipping extraction for CI build.')
+    if (XLSX_PATH && !allowRealSeed) {
+      console.log('[Seed] Spreadsheet detected locally, but ALLOW_REAL_SEED is not set — preserving synthetic demo src/data/seed.json.')
+    } else {
+      console.log('[Seed] No spreadsheet found, but src/data/seed.json is present. Skipping extraction for CI build.')
+    }
     process.exit(0)
   }
   throw new Error('No Result_Card_Bejkhonda spreadsheet or seed.json found in root directory')

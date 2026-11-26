@@ -63,6 +63,10 @@ test.describe('Release Gate Regression Suite', () => {
   // 3. Incomplete and Absent Marks Handling
   test('3. Incomplete or absent marks do not crash or corrupt report calculation', async ({ page }) => {
     await loginAsUser(page)
+    await page.goto('/app/import')
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('button', { name: 'নমুনা (Demo) ডেটা লোড করুন' }).click()
+    await expect(page.getByText(/নমুনা \(Demo\) ডেটা লোড হয়েছে/)).toBeVisible({ timeout: 15000 })
     await page.goto('/app/report-card?classId=1&roll=1')
     await page.waitForLoadState('networkidle')
 

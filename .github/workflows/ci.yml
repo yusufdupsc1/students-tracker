@@ -67,6 +67,19 @@ jobs:
       - run: npm run build
       - name: Bundle Size & Font Performance Budget Guard
         run: npm run verify:budget
+      - name: Scan dist/ and Workbox precache for student PII
+        env:
+          PII_DENYLIST_SECRET: ${{ secrets.PII_DENYLIST }}
+        run: |
+          if [ -n "$PII_DENYLIST_SECRET" ]; then
+            printf '%s\n' "$PII_DENYLIST_SECRET" > "${{ runner.temp }}/pii-denylist.txt"
+            PII_DENYLIST_FILE="${{ runner.temp }}/pii-denylist.txt" REQUIRE_PII_DENYLIST=1 npm run verify:no-pii
+          else
+            npm run verify:no-pii
+          fi
+      - name: Cleanup temporary denylist file
+        if: always()
+        run: rm -f "${{ runner.temp }}/pii-denylist.txt"
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:

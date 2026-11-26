@@ -20,6 +20,7 @@ import {
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
+import { seedDemoData } from "../db/seedReal";
 import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { computeImportDiff, type ImportDiff } from "../lib/importDiff";
@@ -522,7 +523,9 @@ export default function Import() {
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ১
             </span>
-            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">নিয়মিত ব্যাকআপ</b>
+            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">
+              নিয়মিত ব্যাকআপ
+            </b>
             <span className="text-slate-700 dark:text-slate-300 font-medium">
               প্রতি সপ্তাহ বা নতুন পরীক্ষার পর "এনক্রিপ্টেড ব্যাকআপ" নিন। পাসওয়ার্ড মনে
               রাখুন।
@@ -532,7 +535,9 @@ export default function Import() {
             <span className="w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs mb-1.5">
               ২
             </span>
-            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">নিরাপদ সংরক্ষণ</b>
+            <b className="text-emerald-950 dark:text-emerald-200 block text-xs mb-1">
+              নিরাপদ সংরক্ষণ
+            </b>
             <span className="text-slate-700 dark:text-slate-300 font-medium">
               ডাউনলোডকৃত ফাইলটি পেনড্রাইভ, গুগল ড্রাইভ বা অন্য কম্পিউটারে কপি করে
               রাখুন।
@@ -747,13 +752,17 @@ export default function Import() {
                 <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   শিক্ষার্থী
                 </span>
-                <b className="text-gray-900 dark:text-slate-100">{result.students.length} জন</b>
+                <b className="text-gray-900 dark:text-slate-100">
+                  {result.students.length} জন
+                </b>
               </div>
               <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
                 <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
                   ক্লাস সংখ্যা
                 </span>
-                <b className="text-gray-900 dark:text-slate-100">{result.classes.length} টি</b>
+                <b className="text-gray-900 dark:text-slate-100">
+                  {result.classes.length} টি
+                </b>
               </div>
               <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-bd-green-100 dark:border-slate-700">
                 <span className="text-slate-700 dark:text-slate-300 text-xs font-medium block">
@@ -846,7 +855,9 @@ export default function Import() {
                   </div>
                 )}
                 <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি পূর্বাবস্থা স্ন্যাপশট (Undo Snapshot) নেওয়া হবে — পরবর্তীতে যেকোনো সময় "স্ন্যাপশট (Undo)" থেকে ফিরে আসা যাবে।
+                  লিখন করার পূর্বে স্বয়ংক্রিয়ভাবে একটি পূর্বাবস্থা স্ন্যাপশট (Undo
+                  Snapshot) নেওয়া হবে — পরবর্তীতে যেকোনো সময় "স্ন্যাপশট (Undo)"
+                  থেকে ফিরে আসা যাবে।
                 </p>
               </div>
             )}
@@ -872,6 +883,41 @@ export default function Import() {
             ফাইল থেকে ডেটা সফলভাবে ইমপোর্ট হয়েছে — সব ক্লাসে (1-5) প্রযোজ্য।
           </div>
         )}
+
+        <div className="mt-5 pt-4 border-t border-bd-green-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-slate-100">
+              পরীক্ষামূলক নমুনা (Demo) ডেটা
+            </h3>
+            <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+              অ্যাপের সব ফিচার যাচাই করতে কাল্পনিক (Synthetic) নমুনা শিক্ষার্থী লোড
+              করুন
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                studentCount > 0 &&
+                !window.confirm(
+                  "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
+                )
+              ) {
+                return;
+              }
+              if (studentCount > 0) {
+                await captureSnapshot("নমুনা ডেটা লোডের পূর্বে");
+              }
+              const ok = await seedDemoData({ replace: studentCount > 0 });
+              if (ok) {
+                show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
+              }
+            }}
+            className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors"
+          >
+            নমুনা (Demo) ডেটা লোড করুন
+          </button>
+        </div>
       </div>
 
       {/* 4. Plaintext / Unencrypted Exports (Privacy Warning Required) */}

@@ -1,12 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { loadDemoData } from './helpers'
 
 /**
  * Authenticated flow + print parity, fully offline in a real browser:
- * signup → FLN dashboard (real seeded data) → roster → report card →
+ * signup → explicit demo seed load → FLN dashboard → roster → report card →
  * print-media assertions (controls hidden, card visible).
- *
- * The app seeds 106 students from the baked spreadsheet on first boot, so
- * no external fixtures are needed — IndexedDB is the fixture.
  */
 test.describe('Signup flow + print parity', () => {
   test.beforeEach(async ({ page }) => {
@@ -18,9 +16,11 @@ test.describe('Signup flow + print parity', () => {
     await page.getByPlaceholder('কমপক্ষে ৬ অক্ষর').fill('e2e-pass-123')
     await page.getByRole('button', { name: 'অ্যাকাউন্ট তৈরি' }).click()
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 })
+    await loadDemoData(page)
+    await page.goto('/app')
   })
 
-  test('FLN dashboard shows real seeded data', async ({ page }) => {
+  test('FLN dashboard shows demo seeded data', async ({ page }) => {
     await expect(page.locator('h2', { hasText: 'FLN COMMAND CENTER' })).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('মোট').first()).toBeVisible()
   })

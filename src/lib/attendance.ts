@@ -69,7 +69,17 @@ export async function saveClassAttendance({
   }
 
   await db.transaction("rw", [db.attendance, db.students], async () => {
-    await db.attendance.bulkPut(records);
+    const versionedRecords: AttendanceRecord[] = [];
+    for (const rec of records) {
+      const existingAtt = await db.attendance.get(rec.id);
+      versionedRecords.push({
+        ...rec,
+        version: existingAtt ? (existingAtt.version ?? 1) + 1 : 1,
+        updatedAt: nowIso,
+      });
+    }
+    await db.attendance.bulkPut(versionedRecords);
+    records.splice(0, records.length, ...versionedRecords);
 
     // Recompute each affected student's cumulative attendance % from daily logs
     // so ReportCard, StudentSearch, ClassRoster, and Analytics stay synced.
@@ -91,7 +101,12 @@ export async function saveClassAttendance({
       const pct = Math.round((stats.present / stats.total) * 1000) / 10;
       const existingStudent = await db.students.get(rec.studentId);
       if (existingStudent) {
-        await db.students.update(rec.studentId, { attendance: pct });
+        await db.students.put({
+          ...existingStudent,
+          attendance: pct,
+          version: (existingStudent.version ?? 1) + 1,
+          updatedAt: nowIso,
+        });
       }
     }
   });

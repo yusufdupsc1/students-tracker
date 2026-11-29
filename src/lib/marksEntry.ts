@@ -1,9 +1,9 @@
 import { db } from "../db/schema";
+import { ConflictError, validateFlnScores, validateMarkValue } from "../domain";
 import { getActiveSubjects } from "./calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
-import { validateFlnScores, validateMarkValue } from "../domain";
 import { validateCellValue } from "./spreadsheet";
 import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
 
@@ -55,6 +55,7 @@ export interface SaveStudentTermMarksParams {
   term: TermKey;
   rawMarks: Record<string, string>;
   requireAtLeastOne?: boolean;
+  expectedVersion?: number;
 }
 
 /**
@@ -68,6 +69,7 @@ export async function saveStudentTermMarks({
   term,
   rawMarks,
   requireAtLeastOne = false,
+  expectedVersion,
 }: SaveStudentTermMarksParams): Promise<Student> {
   const active = getActiveSubjects(classConfig);
   const subjectByName = new Map(active.map((s) => [s.name, s]));
@@ -107,6 +109,16 @@ export async function saveStudentTermMarks({
     if (!existing) {
       throw new Error("শিক্ষার্থী পাওয়া যায়নি");
     }
+    const currentVersion = existing.version ?? 1;
+    if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+      throw new ConflictError({
+        resourceType: "marks",
+        resourceId: studentId,
+        expectedVersion,
+        actualVersion: currentVersion,
+        currentRecord: existing,
+      });
+    }
     const existingTermMarks = existing.termMarks ?? {
       term1: existing.marks ?? {},
       term2: {},
@@ -125,6 +137,8 @@ export async function saveStudentTermMarks({
       schoolId: existing.schoolId ?? SCHOOL_ID,
       marks: term === "term1" ? currentMarks : (existing.marks ?? {}),
       termMarks: updatedTermMarks,
+      version: currentVersion + 1,
+      updatedAt: new Date().toISOString(),
     };
     await db.students.put(updatedStudent);
   });
@@ -139,6 +153,7 @@ export interface SaveFlnRubricScoresParams {
   schoolId?: string;
   rawScores: Record<string, string>;
   requireAtLeastOne?: boolean;
+  expectedVersion?: number;
 }
 
 /**
@@ -151,6 +166,7 @@ export async function saveFlnRubricScores({
   schoolId,
   rawScores,
   requireAtLeastOne = false,
+  expectedVersion,
 }: SaveFlnRubricScoresParams): Promise<FLNPhaseRecord> {
   const skills = getFLSkills(subject);
   if (requireAtLeastOne) {
@@ -186,6 +202,16 @@ export async function saveFlnRubricScores({
 
   await db.transaction("rw", db.flnPhases, async () => {
     const existing = await db.flnPhases.get(id);
+    const currentVersion = existing ? (existing.version ?? 1) : 0;
+    if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+      throw new ConflictError({
+        resourceType: "fln",
+        resourceId: id,
+        expectedVersion,
+        actualVersion: currentVersion,
+        currentRecord: existing,
+      });
+    }
     const mergedScores: Record<string, number | null> = {
       ...(existing?.scores ?? {}),
       ...parsedScores,
@@ -199,6 +225,7 @@ export async function saveFlnRubricScores({
       phase,
       subject,
       scores: mergedScores,
+      version: currentVersion + 1,
       updatedAt: new Date().toISOString(),
     };
     await db.flnPhases.put(savedRecord);
@@ -210,6 +237,7 @@ export async function saveFlnRubricScores({
 export interface FlnStudentPatch {
   student: Student;
   scoresPatch: Record<string, number | null>;
+  expectedVersion?: number;
 }
 
 /**
@@ -240,9 +268,20 @@ export async function saveFlnPhaseBatch({
   const savedStudentIds: string[] = [];
 
   await db.transaction("rw", db.flnPhases, async () => {
-    for (const { student, scoresPatch } of patches) {
+    const nowIso = new Date().toISOString();
+    for (const { student, scoresPatch, expectedVersion } of patches) {
       const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
       const existing = await db.flnPhases.get(id);
+      const currentVersion = existing ? (existing.version ?? 1) : 0;
+      if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+        throw new ConflictError({
+          resourceType: "fln",
+          resourceId: id,
+          expectedVersion,
+          actualVersion: currentVersion,
+          currentRecord: existing,
+        });
+      }
       const mergedScores: Record<string, number | null> = {
         ...(existing?.scores ?? {}),
         ...scoresPatch,
@@ -257,7 +296,8 @@ export async function saveFlnPhaseBatch({
         phase,
         subject,
         scores: mergedScores,
-        updatedAt: new Date().toISOString(),
+        version: currentVersion + 1,
+        updatedAt: nowIso,
       });
       savedStudentIds.push(student.id);
     }

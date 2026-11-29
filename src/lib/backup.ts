@@ -26,7 +26,8 @@ export interface Backup {
   attendance?: AttendanceRecord[];
 }
 
-export async function buildBackup(): Promise<Backup> {
+export async function buildBackup(schoolId?: string): Promise<Backup> {
+  const effectiveSchoolId = schoolId;
   const [
     school,
     gradingScale,
@@ -35,15 +36,25 @@ export async function buildBackup(): Promise<Backup> {
     mtrRecords,
     flnPhases,
     attendance,
-  ] = await Promise.all([
-    db.school.get("school"),
-    db.gradingScale.toArray(),
-    db.classes.toArray(),
-    db.students.toArray(),
-    db.mtrRecords.toArray(),
-    db.flnPhases.toArray(),
-    db.attendance.toArray(),
-  ]);
+  ] = effectiveSchoolId
+    ? await Promise.all([
+        db.school.get(effectiveSchoolId),
+        db.gradingScale.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.classes.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.students.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.mtrRecords.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.flnPhases.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.attendance.where("schoolId").equals(effectiveSchoolId).toArray(),
+      ])
+    : await Promise.all([
+        db.school.get("school"),
+        db.gradingScale.toArray(),
+        db.classes.toArray(),
+        db.students.toArray(),
+        db.mtrRecords.toArray(),
+        db.flnPhases.toArray(),
+        db.attendance.toArray(),
+      ]);
   return {
     version: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),

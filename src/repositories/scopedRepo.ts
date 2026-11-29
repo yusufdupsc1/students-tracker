@@ -5,6 +5,7 @@
  * No unscoped queries are exposed — attempting to query without a `Scope` does not compile.
  */
 
+import Dexie from "dexie";
 import {
   db,
   type AuditLogRow,
@@ -12,17 +13,77 @@ import {
   type Snapshot,
 } from "../db/schema";
 import { AuthzError, type Scope } from "../auth/policy";
-import { parseSchoolId, validateClassConfig } from "../domain";
+import {
+  ConflictError,
+  InvariantError,
+  makeAttendanceRecordId,
+  makeFlnPhaseRecordId,
+  parseSchoolId,
+  validateClassConfig,
+} from "../domain";
 import type {
   AttendanceRecord,
   ClassConfig,
   FLNPhaseRecord,
   GradingScaleRow,
+  ImportJobRecord,
   MTRRecord,
   School,
   Student,
 } from "../types";
 import { listScopedAuditLogs } from "./auditRepo";
+
+/**
+ * Guards every read-modify-write and cascade repository operation so it cannot
+ * run outside an active Dexie read-write transaction.
+ */
+export function assertInsideRwTransaction(opName: string): void {
+  const tx = Dexie.currentTransaction;
+  if (!tx || tx.mode !== "readwrite") {
+    throw new InvariantError(
+      `[${opName}] Read-modify-write is banned outside a readwrite Dexie transaction`,
+      "INVARIANT_VIOLATION",
+      { opName, activeTxMode: tx?.mode ?? null },
+    );
+  }
+}
+
+export function checkExpectedVersion<T extends { version?: number }>(params: {
+  resourceType: string;
+  resourceId: string;
+  expectedVersion?: number;
+  existing?: T;
+}): number {
+  const { resourceType, resourceId, expectedVersion, existing } = params;
+  const currentVersion = existing ? (existing.version ?? 1) : 0;
+
+  if (expectedVersion !== undefined) {
+    if (expectedVersion === 0) {
+      if (existing) {
+        throw new ConflictError({
+          resourceType,
+          resourceId,
+          expectedVersion: 0,
+          actualVersion: currentVersion,
+          currentRecord: existing,
+        });
+      }
+      return 1;
+    }
+    if (!existing || currentVersion !== expectedVersion) {
+      throw new ConflictError({
+        resourceType,
+        resourceId,
+        expectedVersion,
+        actualVersion: currentVersion,
+        currentRecord: existing,
+      });
+    }
+    return expectedVersion + 1;
+  }
+
+  return existing ? currentVersion + 1 : 1;
+}
 
 function assertValidScope(scope: Scope): void {
   const sRes = parseSchoolId(scope?.schoolId);
@@ -84,6 +145,28 @@ export function createScopedRepositories(scope: Scope) {
         assertSchoolMatch(scope, school.id);
         return db.school.put({ ...school, id: schoolId });
       },
+      async putWithOcc(
+        school: School,
+        expectedVersion?: number,
+      ): Promise<{ saved: School; before?: School }> {
+        assertSchoolMatch(scope, school.id);
+        assertInsideRwTransaction("school.putWithOcc");
+        const before = await db.school.get(schoolId);
+        const nextVersion = checkExpectedVersion({
+          resourceType: "settings:school",
+          resourceId: schoolId,
+          expectedVersion: expectedVersion ?? school.version,
+          existing: before,
+        });
+        const saved: School = {
+          ...school,
+          id: schoolId,
+          version: nextVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.school.put(saved);
+        return { saved, before: before?.id === schoolId ? before : undefined };
+      },
     },
 
     gradingScale: {
@@ -96,6 +179,31 @@ export function createScopedRepositories(scope: Scope) {
         if (stamped.length > 0) {
           await db.gradingScale.bulkPut(stamped);
         }
+      },
+      async replaceAllInTx(
+        rows: GradingScaleRow[],
+      ): Promise<{ saved: GradingScaleRow[]; before: GradingScaleRow[] }> {
+        assertInsideRwTransaction("gradingScale.replaceAllInTx");
+        const before = await db.gradingScale
+          .where("schoolId")
+          .equals(schoolId)
+          .toArray();
+        const beforeByKey = new Map(before.map((b) => [b.minPercent, b]));
+        const nowIso = new Date().toISOString();
+        const stamped = rows.map((r) => {
+          const prev = beforeByKey.get(r.minPercent);
+          return {
+            ...r,
+            schoolId,
+            version: prev ? (prev.version ?? 1) + 1 : 1,
+            updatedAt: nowIso,
+          };
+        });
+        await db.gradingScale.where("schoolId").equals(schoolId).delete();
+        if (stamped.length > 0) {
+          await db.gradingScale.bulkPut(stamped);
+        }
+        return { saved: stamped, before };
       },
     },
 
@@ -125,6 +233,38 @@ export function createScopedRepositories(scope: Scope) {
         if (rows.length > 0) {
           await db.classes.bulkPut(rows.map((r) => ({ ...r, schoolId })));
         }
+      },
+      async putAllInTx(
+        rows: ClassConfig[],
+      ): Promise<{ saved: ClassConfig[]; before: ClassConfig[] }> {
+        assertInsideRwTransaction("classes.putAllInTx");
+        const before = (
+          await db.classes.where("schoolId").equals(schoolId).toArray()
+        ).filter((c) => isClassAllowedInScope(scope, c.id));
+        const beforeById = new Map(before.map((b) => [b.id, b]));
+        const nowIso = new Date().toISOString();
+        const stamped: ClassConfig[] = [];
+        for (const row of rows) {
+          assertSchoolMatch(scope, row.schoolId ?? schoolId);
+          assertClassInScope(scope, row.id);
+          const prev = beforeById.get(row.id);
+          const candidate: ClassConfig = {
+            ...row,
+            schoolId,
+            version: prev ? (prev.version ?? 1) + 1 : 1,
+            updatedAt: nowIso,
+          };
+          const check = validateClassConfig(candidate);
+          if (!check.ok) {
+            throw new Error(check.error.messageBn);
+          }
+          stamped.push(candidate);
+        }
+        await db.classes.where("schoolId").equals(schoolId).delete();
+        if (stamped.length > 0) {
+          await db.classes.bulkPut(stamped);
+        }
+        return { saved: stamped, before };
       },
     },
 
@@ -177,6 +317,212 @@ export function createScopedRepositories(scope: Scope) {
         await db.attendance.where("studentId").equals(studentId).delete();
         return existing;
       },
+      async putWithOcc(
+        student: Student,
+        expectedVersion?: number,
+      ): Promise<{ saved: Student; before?: Student }> {
+        assertSchoolMatch(scope, student.schoolId ?? schoolId);
+        assertClassInScope(scope, student.classId);
+        assertInsideRwTransaction("students.putWithOcc");
+        const before = await db.students.get(student.id);
+        if (before) {
+          assertSchoolMatch(scope, before.schoolId);
+          assertClassInScope(scope, before.classId);
+        }
+        const nextVersion = checkExpectedVersion({
+          resourceType: "student",
+          resourceId: student.id,
+          expectedVersion:
+            expectedVersion ?? (before ? student.version : undefined),
+          existing: before,
+        });
+        const saved: Student = {
+          ...student,
+          schoolId,
+          version: nextVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.students.put(saved);
+        return { saved, before };
+      },
+      async cascadeDeleteWithRelations(
+        studentId: string,
+        expectedVersion?: number,
+      ): Promise<
+        | {
+            deleted: Student;
+            cascades: {
+              mtrCount: number;
+              flnCount: number;
+              attendanceCount: number;
+            };
+          }
+        | undefined
+      > {
+        assertInsideRwTransaction("students.cascadeDeleteWithRelations");
+        const existing = await db.students.get(studentId);
+        if (!existing) {
+          if (expectedVersion !== undefined && expectedVersion >= 1) {
+            throw new ConflictError({
+              resourceType: "student",
+              resourceId: studentId,
+              expectedVersion,
+              actualVersion: 0,
+            });
+          }
+          return undefined;
+        }
+        assertSchoolMatch(scope, existing.schoolId);
+        assertClassInScope(scope, existing.classId);
+        checkExpectedVersion({
+          resourceType: "student",
+          resourceId: studentId,
+          expectedVersion,
+          existing,
+        });
+        const [mtrCount, flnCount, attendanceCount] = await Promise.all([
+          db.mtrRecords.where("studentId").equals(studentId).delete(),
+          db.flnPhases.where("studentId").equals(studentId).delete(),
+          db.attendance.where("studentId").equals(studentId).delete(),
+        ]);
+        await db.students.delete(studentId);
+        return {
+          deleted: existing,
+          cascades: { mtrCount, flnCount, attendanceCount },
+        };
+      },
+      async cascadeMigrateStudentId(params: {
+        previousId: string;
+        candidate: Student;
+        expectedVersion?: number;
+      }): Promise<{
+        saved: Student;
+        before: Student;
+        cascades: {
+          mtrCount: number;
+          flnCount: number;
+          attendanceCount: number;
+        };
+      }> {
+        const { previousId, candidate, expectedVersion } = params;
+        assertInsideRwTransaction("students.cascadeMigrateStudentId");
+        const before = await db.students.get(previousId);
+        if (!before) {
+          if (expectedVersion !== undefined && expectedVersion >= 1) {
+            throw new ConflictError({
+              resourceType: "student",
+              resourceId: previousId,
+              expectedVersion,
+              actualVersion: 0,
+            });
+          }
+          throw new Error("মূল শিক্ষার্থী পাওয়া যায়নি");
+        }
+        assertSchoolMatch(scope, before.schoolId);
+        assertClassInScope(scope, before.classId);
+        assertSchoolMatch(scope, candidate.schoolId ?? schoolId);
+        assertClassInScope(scope, candidate.classId);
+
+        const nextVersion = checkExpectedVersion({
+          resourceType: "student",
+          resourceId: previousId,
+          expectedVersion: expectedVersion ?? candidate.version,
+          existing: before,
+        });
+
+        const collision = await db.students.get(candidate.id);
+        if (collision) {
+          throw new ConflictError({
+            resourceType: "student",
+            resourceId: candidate.id,
+            expectedVersion: nextVersion - 1,
+            actualVersion: collision.version ?? 1,
+            currentRecord: collision,
+            message: `রোল ${candidate.roll} (আইডি ${candidate.id}) ইতিমধ্যে ব্যবহৃত হচ্ছে`,
+          });
+        }
+
+        const nowIso = new Date().toISOString();
+        const [oldMtrs, oldFlns, oldAtts] = await Promise.all([
+          db.mtrRecords.where("studentId").equals(previousId).toArray(),
+          db.flnPhases.where("studentId").equals(previousId).toArray(),
+          db.attendance.where("studentId").equals(previousId).toArray(),
+        ]);
+
+        // Re-key and migrate all child records atomically (delete old keys first to avoid unique index collisions).
+        if (oldMtrs.length > 0) {
+          await db.mtrRecords.bulkDelete(oldMtrs.map((r) => r.id));
+          await db.mtrRecords.bulkPut(
+            oldMtrs.map((r) => ({
+              ...r,
+              schoolId,
+              id: r.phase
+                ? `${candidate.classId}_${candidate.roll}_${r.phase}`
+                : `${candidate.classId}_${candidate.roll}`,
+              studentId: candidate.id,
+              classId: candidate.classId,
+              roll: candidate.roll,
+              version: (r.version ?? 1) + 1,
+              updatedAt: nowIso,
+            })),
+          );
+        }
+
+        if (oldFlns.length > 0) {
+          await db.flnPhases.bulkDelete(oldFlns.map((r) => r.id));
+          await db.flnPhases.bulkPut(
+            oldFlns.map((r) => ({
+              ...r,
+              schoolId,
+              id: makeFlnPhaseRecordId(
+                candidate.classId,
+                candidate.roll,
+                r.phase,
+                r.subject,
+              ),
+              studentId: candidate.id,
+              classId: candidate.classId,
+              roll: candidate.roll,
+              version: (r.version ?? 1) + 1,
+              updatedAt: nowIso,
+            })),
+          );
+        }
+
+        if (oldAtts.length > 0) {
+          await db.attendance.bulkDelete(oldAtts.map((r) => r.id));
+          await db.attendance.bulkPut(
+            oldAtts.map((r) => ({
+              ...r,
+              schoolId,
+              id: makeAttendanceRecordId(candidate.id, r.date),
+              studentId: candidate.id,
+              classId: candidate.classId,
+              version: (r.version ?? 1) + 1,
+              updatedAt: nowIso,
+            })),
+          );
+        }
+
+        await db.students.delete(previousId);
+        const saved: Student = {
+          ...candidate,
+          schoolId,
+          version: nextVersion,
+          updatedAt: nowIso,
+        };
+        await db.students.put(saved);
+
+        return {
+          saved,
+          before,
+          cascades: {
+            mtrCount: oldMtrs.length,
+            flnCount: oldFlns.length,
+            attendanceCount: oldAtts.length,
+          },
+        };
+      },
     },
 
     attendance: {
@@ -203,6 +549,33 @@ export function createScopedRepositories(scope: Scope) {
         });
         await db.attendance.bulkPut(prepared);
       },
+      async putBatchWithVersion(
+        records: AttendanceRecord[],
+      ): Promise<AttendanceRecord[]> {
+        assertInsideRwTransaction("attendance.putBatchWithVersion");
+        const prepared: AttendanceRecord[] = [];
+        const nowIso = new Date().toISOString();
+        for (const r of records) {
+          assertSchoolMatch(scope, r.schoolId ?? schoolId);
+          assertClassInScope(scope, r.classId);
+          const existing = await db.attendance.get(r.id);
+          if (existing) assertSchoolMatch(scope, existing.schoolId);
+          const nextVersion = checkExpectedVersion({
+            resourceType: "attendance",
+            resourceId: r.id,
+            expectedVersion: r.version,
+            existing,
+          });
+          prepared.push({
+            ...r,
+            schoolId,
+            version: nextVersion,
+            updatedAt: nowIso,
+          });
+        }
+        await db.attendance.bulkPut(prepared);
+        return prepared;
+      },
     },
 
     flnPhases: {
@@ -225,6 +598,34 @@ export function createScopedRepositories(scope: Scope) {
         assertClassInScope(scope, record.classId);
         return db.flnPhases.put({ ...record, schoolId });
       },
+      async putWithOcc(
+        record: FLNPhaseRecord,
+        expectedVersion?: number,
+      ): Promise<{ saved: FLNPhaseRecord; before?: FLNPhaseRecord }> {
+        assertSchoolMatch(scope, record.schoolId ?? schoolId);
+        assertClassInScope(scope, record.classId);
+        assertInsideRwTransaction("flnPhases.putWithOcc");
+        const before = await db.flnPhases.get(record.id);
+        if (before) {
+          assertSchoolMatch(scope, before.schoolId);
+          assertClassInScope(scope, before.classId);
+        }
+        const nextVersion = checkExpectedVersion({
+          resourceType: "fln",
+          resourceId: record.id,
+          expectedVersion:
+            expectedVersion ?? (before ? record.version : undefined),
+          existing: before,
+        });
+        const saved: FLNPhaseRecord = {
+          ...record,
+          schoolId,
+          version: nextVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.flnPhases.put(saved);
+        return { saved, before };
+      },
     },
 
     mtrRecords: {
@@ -246,6 +647,34 @@ export function createScopedRepositories(scope: Scope) {
         assertSchoolMatch(scope, record.schoolId ?? schoolId);
         assertClassInScope(scope, record.classId);
         return db.mtrRecords.put({ ...record, schoolId });
+      },
+      async putWithOcc(
+        record: MTRRecord,
+        expectedVersion?: number,
+      ): Promise<{ saved: MTRRecord; before?: MTRRecord }> {
+        assertSchoolMatch(scope, record.schoolId ?? schoolId);
+        assertClassInScope(scope, record.classId);
+        assertInsideRwTransaction("mtrRecords.putWithOcc");
+        const before = await db.mtrRecords.get(record.id);
+        if (before) {
+          assertSchoolMatch(scope, before.schoolId);
+          assertClassInScope(scope, before.classId);
+        }
+        const nextVersion = checkExpectedVersion({
+          resourceType: "mtr",
+          resourceId: record.id,
+          expectedVersion:
+            expectedVersion ?? (before ? record.version : undefined),
+          existing: before,
+        });
+        const saved: MTRRecord = {
+          ...record,
+          schoolId,
+          version: nextVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.mtrRecords.put(saved);
+        return { saved, before };
       },
       async delete(id: string): Promise<void> {
         const row = await db.mtrRecords.get(id);
@@ -270,17 +699,91 @@ export function createScopedRepositories(scope: Scope) {
         assertSchoolMatch(scope, user.schoolId);
         return db.users.put({ ...user, schoolId });
       },
+      async putWithOcc(
+        user: LocalUser,
+        expectedVersion?: number,
+      ): Promise<{ saved: LocalUser; before?: LocalUser }> {
+        assertSchoolMatch(scope, user.schoolId);
+        assertInsideRwTransaction("users.putWithOcc");
+        const before = await db.users.get(user.id);
+        if (before) assertSchoolMatch(scope, before.schoolId);
+        const nextVersion = checkExpectedVersion({
+          resourceType: "users",
+          resourceId: user.id,
+          expectedVersion:
+            expectedVersion ?? (before ? user.version : undefined),
+          existing: before,
+        });
+        const saved: LocalUser = {
+          ...user,
+          schoolId,
+          version: nextVersion,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.users.put(saved);
+        return { saved, before };
+      },
       async delete(userId: string): Promise<void> {
         const existing = await db.users.get(userId);
         if (!existing) return;
         assertSchoolMatch(scope, existing.schoolId);
         await db.users.delete(userId);
       },
+      async deleteWithOcc(
+        userId: string,
+        expectedVersion?: number,
+      ): Promise<LocalUser> {
+        assertInsideRwTransaction("users.deleteWithOcc");
+        const existing = await db.users.get(userId);
+        if (!existing) {
+          if (expectedVersion !== undefined && expectedVersion >= 1) {
+            throw new ConflictError({
+              resourceType: "users",
+              resourceId: userId,
+              expectedVersion,
+              actualVersion: 0,
+            });
+          }
+          throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+        }
+        assertSchoolMatch(scope, existing.schoolId);
+        checkExpectedVersion({
+          resourceType: "users",
+          resourceId: userId,
+          expectedVersion,
+          existing,
+        });
+        await db.users.delete(userId);
+        return existing;
+      },
     },
 
     snapshots: {
       async list(): Promise<Snapshot[]> {
         return db.snapshots.where("schoolId").equals(schoolId).toArray();
+      },
+      async get(snapshotId: number): Promise<Snapshot | undefined> {
+        const row = await db.snapshots.get(snapshotId);
+        if (!row) return undefined;
+        assertSchoolMatch(scope, row.schoolId ?? schoolId);
+        return row;
+      },
+    },
+
+    importJobs: {
+      async list(): Promise<ImportJobRecord[]> {
+        return db.importJobs.where("schoolId").equals(schoolId).toArray();
+      },
+      async get(jobId: string): Promise<ImportJobRecord | undefined> {
+        const row = await db.importJobs.get(jobId);
+        if (!row) return undefined;
+        assertSchoolMatch(scope, row.schoolId);
+        return row;
+      },
+      async putInTx(job: ImportJobRecord): Promise<string> {
+        assertSchoolMatch(scope, job.schoolId);
+        assertInsideRwTransaction("importJobs.putInTx");
+        return db.importJobs.put({ ...job, schoolId });
       },
     },
 

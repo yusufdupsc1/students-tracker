@@ -157,18 +157,22 @@ export default function MTRTracking() {
   );
   const [dirtyCount, setDirtyCount] = useState(0);
 
-  const studentsAll = useLiveQuery(() =>
-    schoolId
-      ? db.students.where("schoolId").equals(schoolId).toArray()
-      : db.students.toArray(),
+  const studentsAll = useLiveQuery(
+    () =>
+      schoolId
+        ? db.students.where("schoolId").equals(schoolId).toArray()
+        : db.students.toArray(),
+    [schoolId],
   );
-  const mtrAll = useLiveQuery(() =>
-    schoolId
-      ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
-      : db.mtrRecords.toArray(),
+  const mtrAll = useLiveQuery(
+    () =>
+      schoolId
+        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
+        : db.mtrRecords.toArray(),
+    [schoolId],
   );
   const dbTimedOut = useDbFallbackTimeout(2500);
-  const schoolRaw = useLiveQuery(() => db.school.get("school"));
+  const schoolRaw = useLiveQuery(() => db.school.get("school"), [schoolId]);
   const school = schoolRaw ?? (dbTimedOut ? DEFAULT_SCHOOL : undefined);
 
   // Per-class data for the entry view.

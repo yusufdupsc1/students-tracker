@@ -102,6 +102,9 @@ export function calculateResult(
   term?: TermKey,
 ): "Pass" | "Fail" | "Incomplete" {
   const active = getActiveSubjects(classConfig);
+  if (active.length === 0) {
+    return "Incomplete";
+  }
 
   const enteredCount = active.filter(
     (s) => enteredMark(student, s.name, term) != null,
@@ -222,8 +225,15 @@ export function calculateAnnualSummary(
     result = "Pass";
   }
 
+  const failRow = gradingScale.find((r) => r.grade === "F");
   const finalGpa = result === "Fail" ? 0 : lookup.gpa;
   const finalGrade = result === "Fail" ? "F" : lookup.grade;
+  const finalRemark =
+    result === "Fail"
+      ? failRow?.remark || "উন্নতির জন্য বিশেষ যত্ন প্রয়োজন"
+      : result === "Incomplete"
+        ? "মূল্যায়ন অসম্পূর্ণ"
+        : lookup.remark;
 
   return {
     term1Pct: t1Pct,
@@ -232,10 +242,41 @@ export function calculateAnnualSummary(
     weightedAvgPct,
     gpa: finalGpa,
     grade: finalGrade,
-    remark: lookup.remark,
+    remark: finalRemark,
     result,
     termsCompleted,
   };
+}
+
+/**
+ * Computes a student's weighted annual mark for a single subject across terms
+ * that have an entered mark for that subject (returns null if none entered).
+ */
+export function calculateSubjectAnnualMark(
+  student: Student,
+  subjectName: string,
+  weights: { term1: number; term2: number; term3: number } = {
+    term1: 34,
+    term2: 33,
+    term3: 33,
+  },
+): number | null {
+  const terms: { key: TermKey; weight: number }[] = [
+    { key: "term1", weight: weights.term1 },
+    { key: "term2", weight: weights.term2 },
+    { key: "term3", weight: weights.term3 },
+  ];
+  let weightedSum = 0;
+  let weightSum = 0;
+  for (const { key, weight } of terms) {
+    const mark = enteredMark(student, subjectName, key);
+    if (mark != null && weight > 0) {
+      weightedSum += mark * weight;
+      weightSum += weight;
+    }
+  }
+  if (weightSum === 0) return null;
+  return Math.round((weightedSum / weightSum) * 10) / 10;
 }
 
 /**
@@ -324,6 +365,7 @@ export function generateWhatsAppMessage({
   grade,
   merit,
   schoolName,
+  attendancePct,
 }: {
   student: Student;
   termTitle: string;
@@ -333,12 +375,15 @@ export function generateWhatsAppMessage({
   grade: string;
   merit?: number;
   schoolName?: string;
+  attendancePct?: number | null;
 }): string {
   const school = schoolName || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
   const meritText = merit ? `\n🏅 মেধা স্থান: ${toBn(merit)}তম` : "";
+  const effectiveAttendance =
+    attendancePct !== undefined ? attendancePct : student.attendance;
   const attendText =
-    student.attendance != null
-      ? `\n📅 উপস্থিতি: ${toBn(student.attendance)}%`
+    effectiveAttendance != null
+      ? `\n📅 উপস্থিতি: ${toBn(effectiveAttendance)}%`
       : "";
 
   return (

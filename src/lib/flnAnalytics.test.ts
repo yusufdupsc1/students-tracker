@@ -200,4 +200,36 @@ describe("flnAnalytics", () => {
     expect(matrix.skills.map((s) => s.key)).toEqual(["math_1", "math_4"]);
     expect(matrix.overallRiskPct).toBeNull();
   });
+
+  it("populates evaluatedStudents when falling back to subject marks and keeps vulnerableSkills independent of student score cutoff", () => {
+    const classesWithMarks: ClassConfig[] = [
+      {
+        id: 1,
+        name: "প্রথম",
+        subjects: [{ id: "bn", name: "বাংলা", fullMarks: 50 }],
+        schoolId: "school",
+      },
+    ];
+    const studentsWithSubjectMarks: Student[] = [
+      { id: "1_1", classId: 1, roll: 1, name: "অরণ্য", marks: { বাংলা: 15 } }, // 30% -> at risk
+      { id: "1_2", classId: 1, roll: 2, name: "রহিম", marks: { বাংলা: 25 } }, // 50% -> at risk under cutoff=60
+      { id: "1_3", classId: 1, roll: 3, name: "মেঘনা", marks: { বাংলা: 45 } }, // 90% -> safe
+      { id: "1_4", classId: 1, roll: 4, name: "তানভীর", marks: { বাংলা: 40 } }, // 80% -> safe
+    ];
+
+    // 2/4 = 50% atRiskPct when cutoff is 60%; high cutoff (60) must NOT hide a 50% at-risk skill
+    const matrix = computeSkillGapMatrix(
+      studentsWithSubjectMarks,
+      [],
+      "bangla",
+      "baseline",
+      60,
+      classesWithMarks,
+    );
+    const row = matrix.rows.find((r) => r.classId === 1)!;
+    expect(row.evaluatedStudents).toBe(4);
+    expect(row.tasks.bn_1.atRiskPct).toBe(50);
+    expect(matrix.vulnerableSkills.length).toBeGreaterThan(0);
+    expect(matrix.vulnerableSkills[0].atRiskPct).toBe(50);
+  });
 });

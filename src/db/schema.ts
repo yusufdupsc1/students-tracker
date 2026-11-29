@@ -3,6 +3,7 @@ import { normalizeClassSubjects } from "../lib/classes";
 import {
   unwrapResult,
   validateAttendanceRecord,
+  validateAuditLogRecord,
   validateClassConfig,
   validateFlnPhaseRecord,
   validateGradingScaleRow,
@@ -23,9 +24,24 @@ import type {
   FLNPhaseRecord,
   LocalProfile,
   AttendanceRecord,
+  Role,
 } from "../types";
 
 export const DB_INIT_TIMEOUT_MS = 4000;
+
+export interface AuditLogRow {
+  id?: number;
+  schoolId: string;
+  actorId: string;
+  actorRole: Role;
+  action: string;
+  resourceType: string;
+  resourceId?: string;
+  classId?: number;
+  beforeHash: string;
+  afterHash: string;
+  timestamp: string;
+}
 
 export interface DbMetaRow {
   key: string;
@@ -47,8 +63,9 @@ export interface LocalUser {
   email: string; // lowercased, unique
   fullName: string;
   passwordHash: string; // Versioned PBKDF2 v2 (`pbkdf2$v2$<iterations>$<saltHex>$<hashHex>`)
-  role: "admin" | "teacher" | "viewer";
+  role: Role;
   approved?: boolean;
+  assignedClassIds?: number[] | "all";
   schoolId: string; // FK → School.id
   createdAt: string;
   updatedAt: string;
@@ -74,6 +91,7 @@ export class AppDB extends Dexie {
   localProfiles!: Table<LocalProfile, string>;
   attendance!: Table<AttendanceRecord, string>;
   meta!: Table<DbMetaRow, string>;
+  auditLogs!: Table<AuditLogRow, number>;
 
   private legacyMigrationChecked = false;
 
@@ -344,6 +362,50 @@ export class AppDB extends Dexie {
         ]);
       });
 
+    // v14: Add immutable auditLogs store and normalize user approval + class assignment scope.
+    this.version(14)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+      })
+      .upgrade(async (tx) => {
+        if (!tx.idbtrans.db.objectStoreNames.contains("users")) return;
+        const usersTable = tx.table<LocalUser, string>("users");
+        const existingUsers = await usersTable.toArray();
+        for (const u of existingUsers) {
+          const normalizedApproved = u.approved !== false;
+          const normalizedClasses: number[] | "all" =
+            u.assignedClassIds !== undefined
+              ? u.assignedClassIds
+              : u.role === "admin" ||
+                  u.role === "head_teacher" ||
+                  u.role === "viewer"
+                ? "all"
+                : [];
+          if (
+            u.approved !== normalizedApproved ||
+            u.assignedClassIds !== normalizedClasses
+          ) {
+            await usersTable.put({
+              ...u,
+              approved: normalizedApproved,
+              assignedClassIds: normalizedClasses,
+            });
+          }
+        }
+      });
+
     // Runtime persistence boundary: every Dexie creating/updating write validates
     // row-level domain invariants synchronously so no code path can bypass them.
     this.installDomainHooks();
@@ -380,6 +442,7 @@ export class AppDB extends Dexie {
     );
     attachRowValidation(this.users, "users", validateUserRecord);
     attachRowValidation(this.snapshots, "snapshots", validateSnapshotRecord);
+    attachRowValidation(this.auditLogs, "auditLogs", validateAuditLogRecord);
   }
 
   override open(): PromiseExtended<Dexie> {

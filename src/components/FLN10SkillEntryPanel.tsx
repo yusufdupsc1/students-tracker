@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -77,6 +78,141 @@ const PHASES: { id: FLNPhase; label: string }[] = [
   { id: "midline", label: "মিডলাইন" },
   { id: "endline", label: "এন্ডলাইন" },
 ];
+
+const FLNStudentRow = memo(function FLNStudentRow({
+  student,
+  rowIndex,
+  activeSkills,
+  studentEdits,
+  rowStatus,
+  onCellChange,
+  onKeyDown,
+  onBlurFlush,
+  registerInputRef,
+}: {
+  student: Student;
+  rowIndex: number;
+  activeSkills: ReturnType<typeof getFLSkills>;
+  studentEdits: Record<string, CellEdit> | undefined;
+  rowStatus: RowSaveStatus | undefined;
+  onCellChange: (
+    studentId: string,
+    skillKey: string,
+    rawValue: string,
+    maxScore: number,
+  ) => void;
+  onKeyDown: (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    colIndex: number,
+  ) => void;
+  onBlurFlush: () => void;
+  registerInputRef: (cellId: string, el: HTMLInputElement | null) => void;
+}) {
+  const edits = studentEdits ?? {};
+  const status = rowStatus ?? { state: "idle" };
+  let rowSum = 0;
+  let hasAnyVal = false;
+  for (const sk of activeSkills) {
+    const v = parseCellInput(edits[sk.key]?.value ?? "");
+    if (v != null && v >= 0 && v <= sk.maxScore) {
+      rowSum += v;
+      hasAnyVal = true;
+    }
+  }
+  return (
+    <tr className="hover:bg-emerald-50/30 dark:hover:bg-slate-800/40 transition-colors">
+      <td className="py-2 px-3 text-left">
+        <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+          {student.name}
+        </div>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className="text-overline text-slate-500 dark:text-slate-400 tabular-nums">
+            রোল {toBn(student.roll)}
+          </span>
+          {status.state === "saving" && (
+            <span className="text-micro text-blue-600 dark:text-blue-400 font-medium">
+              সংরক্ষণ হচ্ছে…
+            </span>
+          )}
+          {status.state === "saved" && (
+            <span className="inline-flex items-center gap-0.5 text-micro text-emerald-700 dark:text-emerald-400 font-semibold">
+              <CheckCircleIcon size={10} /> সংরক্ষিত
+            </span>
+          )}
+          {status.state === "dirty" && (
+            <span className="inline-flex items-center gap-0.5 text-micro text-amber-700 dark:text-amber-400 font-medium">
+              <ClockIcon size={10} /> অপেক্ষমান
+            </span>
+          )}
+          {status.state === "error" && (
+            <span className="inline-flex items-center gap-0.5 text-micro text-rose-600 dark:text-rose-400 font-medium">
+              <XCircleIcon size={10} /> ত্রুটি
+            </span>
+          )}
+        </div>
+      </td>
+
+      {activeSkills.map((st, colIndex) => {
+        const cell = edits[st.key];
+        const val = cell?.value ?? "";
+        const validation = cell?.validation ?? {
+          isValid: true,
+          severity: "info",
+        };
+        const cellId = createCellId(rowIndex, colIndex, "cockpit-fln");
+        return (
+          <td key={st.key} className="py-1.5 px-1">
+            <input
+              ref={(el) => registerInputRef(cellId, el)}
+              type="text"
+              inputMode="numeric"
+              value={val}
+              onChange={(e) =>
+                onCellChange(student.id, st.key, e.target.value, st.maxScore)
+              }
+              onKeyDown={(e) => onKeyDown(e, rowIndex, colIndex)}
+              onBlur={onBlurFlush}
+              aria-label={`${student.name} — ${st.label}`}
+              aria-invalid={!validation.isValid}
+              maxLength={4}
+              placeholder="—"
+              className={`w-full px-1.5 py-1.5 text-xs text-center rounded-lg border outline-none transition-colors tabular-nums ${
+                !validation.isValid
+                  ? "border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
+                  : cell?.isDirty
+                    ? "border-amber-400 bg-amber-50/70 dark:bg-amber-950/40 text-slate-900 dark:text-slate-100"
+                    : val !== ""
+                      ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/30 text-slate-900 dark:text-slate-100 font-semibold"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+              }`}
+            />
+            {!validation.isValid && validation.message && (
+              <div
+                role="alert"
+                className="text-micro text-rose-600 dark:text-rose-400 mt-0.5 leading-tight"
+              >
+                {validation.message}
+              </div>
+            )}
+          </td>
+        );
+      })}
+
+      <td className="py-2 px-2 font-bold text-bd-green-900 dark:text-emerald-300 tabular-nums bg-slate-50/70 dark:bg-slate-800/40">
+        {hasAnyVal ? toBn(rowSum) : "—"}
+      </td>
+      <td className="py-2 px-2">
+        <Link
+          to={`/app/report-card?classId=${student.classId}&studentId=${encodeURIComponent(student.id)}`}
+          className="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-micro font-semibold transition-colors whitespace-nowrap"
+        >
+          রিপোর্ট →
+        </Link>
+      </td>
+    </tr>
+  );
+});
 
 export function FLN10SkillEntryPanel({
   classId,
@@ -383,75 +519,98 @@ export function FLN10SkillEntryPanel({
     };
   }, []);
 
-  function handleCellChange(
-    studentId: string,
-    skillKey: string,
-    rawValue: string,
-    maxScore: number,
-  ) {
-    const validation = validateCellValue(rawValue, {
-      min: 0,
-      max: maxScore,
-      allowEmpty: true,
-    });
+  const dimsRef = useRef(dims);
+  dimsRef.current = dims;
+  const debouncedSaveRef = useRef(debouncedSave);
+  debouncedSaveRef.current = debouncedSave;
 
-    const nextCell: CellEdit = {
-      value: rawValue,
-      isDirty: true,
-      validation,
-    };
-    const nextRow = {
-      ...(cellEditsRef.current[studentId] ?? {}),
-      [skillKey]: nextCell,
-    };
-    cellEditsRef.current = {
-      ...cellEditsRef.current,
-      [studentId]: nextRow,
-    };
+  const registerInputRef = useCallback(
+    (cellId: string, el: HTMLInputElement | null) => {
+      if (el) inputRefs.current[cellId] = el;
+      else delete inputRefs.current[cellId];
+    },
+    [],
+  );
 
-    setCellEdits((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...(prev[studentId] ?? {}),
+  const handleCellChange = useCallback(
+    (
+      studentId: string,
+      skillKey: string,
+      rawValue: string,
+      maxScore: number,
+    ) => {
+      const validation = validateCellValue(rawValue, {
+        min: 0,
+        max: maxScore,
+        allowEmpty: true,
+      });
+
+      const nextCell: CellEdit = {
+        value: rawValue,
+        isDirty: true,
+        validation,
+      };
+      const nextRow = {
+        ...(cellEditsRef.current[studentId] ?? {}),
         [skillKey]: nextCell,
-      },
-    }));
-    setRowSaveStatus((prev) => ({
-      ...prev,
-      [studentId]: { state: "dirty" },
-    }));
-    setSaveError(null);
-    debouncedSave();
-  }
+      };
+      cellEditsRef.current = {
+        ...cellEditsRef.current,
+        [studentId]: nextRow,
+      };
 
-  function handleKeyDown(
-    e: React.KeyboardEvent<HTMLInputElement>,
-    rowIndex: number,
-    colIndex: number,
-  ) {
-    const current: CellCoordinate = { rowIndex, colIndex };
-    const handled = handleKeyboardNavigation(
-      e,
-      current,
-      dims,
-      (coord) => {
-        const cellId = createCellId(
-          coord.rowIndex,
-          coord.colIndex,
-          "cockpit-fln",
-        );
-        setTimeout(() => {
-          inputRefs.current[cellId]?.focus();
-        }, 0);
-      },
-      () => {
-        debouncedSave.flush();
-      },
-    );
-    if (handled) {
-      e.preventDefault();
-    }
-  }
+      setCellEdits((prev) => ({
+        ...prev,
+        [studentId]: {
+          ...(prev[studentId] ?? {}),
+          [skillKey]: nextCell,
+        },
+      }));
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [studentId]: { state: "dirty" },
+      }));
+      setSaveError(null);
+      debouncedSaveRef.current();
+    },
+    [],
+  );
+
+  const handleKeyDown = useCallback(
+    (
+      e: React.KeyboardEvent<HTMLInputElement>,
+      rowIndex: number,
+      colIndex: number,
+    ) => {
+      const current: CellCoordinate = { rowIndex, colIndex };
+      const handled = handleKeyboardNavigation(
+        e,
+        current,
+        dimsRef.current,
+        (coord) => {
+          const cellId = createCellId(
+            coord.rowIndex,
+            coord.colIndex,
+            "cockpit-fln",
+          );
+          setTimeout(() => {
+            inputRefs.current[cellId]?.focus();
+          }, 0);
+        },
+        () => {
+          debouncedSaveRef.current.flush();
+        },
+      );
+      if (handled) {
+        e.preventDefault();
+      }
+    },
+    [],
+  );
+
+  const handleBlurFlush = useCallback(() => {
+    debouncedSaveRef.current.flush();
+  }, []);
 
   function toggleSkillSelection(skillKey: string) {
     const current =
@@ -495,7 +654,7 @@ export function FLN10SkillEntryPanel({
     >
       {/* Top Header */}
       <div className="p-4 sm:p-5 xl:p-6 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
-        <div className="flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold mb-2 max-w-full">
               <DataEntryIcon size={14} className="shrink-0" />
@@ -518,8 +677,8 @@ export function FLN10SkillEntryPanel({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:shrink-0">
-            <div className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center px-3 py-2 min-h-[38px] rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-xs font-bold text-blue-900 dark:text-blue-200 tabular-nums whitespace-nowrap">
+          <div className="flex flex-wrap items-stretch gap-2 w-full lg:w-auto lg:shrink-0">
+            <div className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center px-3 py-2 min-h-[38px] rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-xs font-bold text-blue-900 dark:text-blue-200 tabular-nums whitespace-nowrap">
               পূর্ণতা: {toBn(enteredCellsCount)}/{toBn(totalExpectedCells)} (
               {toBn(completionPct)}%)
             </div>
@@ -527,7 +686,7 @@ export function FLN10SkillEntryPanel({
               type="button"
               onClick={() => debouncedSave.flush()}
               disabled={saving || !anyDirty}
-              className={`flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              className={`flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || !anyDirty
                   ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed"
                   : "bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-sm"
@@ -538,7 +697,7 @@ export function FLN10SkillEntryPanel({
             </button>
             <Link
               to={`/app/fln-entry?classId=${classId ?? ""}&subject=${subject}&phase=${phase}`}
-              className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+              className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               <span>পূর্ণ-স্ক্রিন এন্ট্রি ↗</span>
             </Link>
@@ -548,7 +707,7 @@ export function FLN10SkillEntryPanel({
         {/* Controls Bar: Class + Subject + Phase */}
         <div className="mt-4 flex flex-wrap items-stretch gap-2.5">
           {/* Class Selector */}
-          <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[38px] flex-1 basis-[140px] min-w-0 2xl:flex-initial max-w-full">
+          <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[38px] flex-1 basis-[140px] min-w-0 lg:flex-initial max-w-full">
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
               শ্রেণি:
             </span>
@@ -573,7 +732,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Subject Switcher */}
           <div
-            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-[2] basis-[360px] min-w-0 max-w-full 2xl:flex-initial gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-[2] basis-[360px] min-w-0 max-w-full lg:flex-initial gap-1"
             role="group"
             aria-label="FLN বিষয় নির্বাচন"
           >
@@ -598,7 +757,7 @@ export function FLN10SkillEntryPanel({
 
           {/* Phase Switcher */}
           <div
-            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-1 basis-[230px] min-w-0 max-w-full 2xl:flex-initial gap-1"
+            className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 flex-1 basis-[230px] min-w-0 max-w-full lg:flex-initial gap-1"
             role="group"
             aria-label="FLN পর্যায় নির্বাচন"
           >
@@ -782,127 +941,20 @@ export function FLN10SkillEntryPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredStudents.map((s, rowIndex) => {
-                const studentEdits = cellEdits[s.id] ?? {};
-                const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
-                let rowSum = 0;
-                let hasAnyVal = false;
-                for (const sk of activeSkills) {
-                  const v = parseCellInput(studentEdits[sk.key]?.value ?? "");
-                  if (v != null && v >= 0 && v <= sk.maxScore) {
-                    rowSum += v;
-                    hasAnyVal = true;
-                  }
-                }
-                return (
-                  <tr
-                    key={s.id}
-                    className="hover:bg-emerald-50/30 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="py-2 px-3 text-left">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-                        {s.name}
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-overline text-slate-500 dark:text-slate-400 tabular-nums">
-                          রোল {toBn(s.roll)}
-                        </span>
-                        {rowStatus.state === "saving" && (
-                          <span className="text-micro text-blue-600 dark:text-blue-400 font-medium">
-                            সংরক্ষণ হচ্ছে…
-                          </span>
-                        )}
-                        {rowStatus.state === "saved" && (
-                          <span className="inline-flex items-center gap-0.5 text-micro text-emerald-700 dark:text-emerald-400 font-semibold">
-                            <CheckCircleIcon size={10} /> সংরক্ষিত
-                          </span>
-                        )}
-                        {rowStatus.state === "dirty" && (
-                          <span className="inline-flex items-center gap-0.5 text-micro text-amber-700 dark:text-amber-400 font-medium">
-                            <ClockIcon size={10} /> অপেক্ষমান
-                          </span>
-                        )}
-                        {rowStatus.state === "error" && (
-                          <span className="inline-flex items-center gap-0.5 text-micro text-rose-600 dark:text-rose-400 font-medium">
-                            <XCircleIcon size={10} /> ত্রুটি
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {activeSkills.map((st, colIndex) => {
-                      const cell = studentEdits[st.key];
-                      const val = cell?.value ?? "";
-                      const validation = cell?.validation ?? {
-                        isValid: true,
-                        severity: "info",
-                      };
-                      const cellId = createCellId(
-                        rowIndex,
-                        colIndex,
-                        "cockpit-fln",
-                      );
-                      return (
-                        <td key={st.key} className="py-1.5 px-1">
-                          <input
-                            ref={(el) => {
-                              if (el) inputRefs.current[cellId] = el;
-                            }}
-                            type="text"
-                            inputMode="numeric"
-                            value={val}
-                            onChange={(e) =>
-                              handleCellChange(
-                                s.id,
-                                st.key,
-                                e.target.value,
-                                st.maxScore,
-                              )
-                            }
-                            onKeyDown={(e) =>
-                              handleKeyDown(e, rowIndex, colIndex)
-                            }
-                            onBlur={() => debouncedSave.flush()}
-                            aria-label={`${s.name} — ${st.label}`}
-                            aria-invalid={!validation.isValid}
-                            maxLength={4}
-                            placeholder="—"
-                            className={`w-full px-1.5 py-1.5 text-xs text-center rounded-lg border outline-none transition-colors tabular-nums ${
-                              !validation.isValid
-                                ? "border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
-                                : cell?.isDirty
-                                  ? "border-amber-400 bg-amber-50/70 dark:bg-amber-950/40 text-slate-900 dark:text-slate-100"
-                                  : val !== ""
-                                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/30 text-slate-900 dark:text-slate-100 font-semibold"
-                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                            }`}
-                          />
-                          {!validation.isValid && validation.message && (
-                            <div
-                              role="alert"
-                              className="text-micro text-rose-600 dark:text-rose-400 mt-0.5 leading-tight"
-                            >
-                              {validation.message}
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })}
-
-                    <td className="py-2 px-2 font-bold text-bd-green-900 dark:text-emerald-300 tabular-nums bg-slate-50/70 dark:bg-slate-800/40">
-                      {hasAnyVal ? toBn(rowSum) : "—"}
-                    </td>
-                    <td className="py-2 px-2">
-                      <Link
-                        to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
-                        className="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-micro font-semibold transition-colors whitespace-nowrap"
-                      >
-                        রিপোর্ট →
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredStudents.map((s, rowIndex) => (
+                <FLNStudentRow
+                  key={s.id}
+                  student={s}
+                  rowIndex={rowIndex}
+                  activeSkills={activeSkills}
+                  studentEdits={cellEdits[s.id]}
+                  rowStatus={rowSaveStatus[s.id]}
+                  onCellChange={handleCellChange}
+                  onKeyDown={handleKeyDown}
+                  onBlurFlush={handleBlurFlush}
+                  registerInputRef={registerInputRef}
+                />
+              ))}
             </tbody>
           </table>
         </div>

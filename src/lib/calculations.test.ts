@@ -9,6 +9,7 @@ import {
   calculateResult,
   calculateMeritRank,
   calculateAnnualSummary,
+  calculateSubjectAnnualMark,
   calculateAnnualMeritRank,
   generateAutoRemarks,
   generateWhatsAppMessage,
@@ -429,5 +430,90 @@ describe("generateAutoRemarks branches", () => {
     expect(
       generateAutoRemarks({ grade: "F", gpa: 0, weakestSubject: "English" }),
     ).toContain("English");
+  });
+});
+
+describe("calculations regression guards (0 active subjects, annual fail remark, subject annual marks, WhatsApp attendance)", () => {
+  it("returns Incomplete when class has zero active subjects instead of Pass", () => {
+    const emptyClass = classConfig([
+      { name: "বাংলা", fullMarks: 0 },
+      { name: "গণিত", fullMarks: 0 },
+    ]);
+    const student: Student = {
+      schoolId: "test",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "মেঘনা",
+      marks: {},
+    };
+    expect(calculateResult(student, emptyClass, SCALE)).toBe("Incomplete");
+  });
+
+  it("updates remark to fail remark when annual result fails despite high weighted average", () => {
+    const cc = classConfig([
+      { name: "বাংলা", fullMarks: 50 },
+      { name: "English", fullMarks: 50 },
+    ]);
+    const student: Student = {
+      schoolId: "test",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "রহিম",
+      marks: {},
+      termMarks: {
+        // Term 1 high (96%) but Term 2 failed in English (10%) -> weighted avg ~80%+ (would map to A+)
+        term1: { বাংলা: 50, English: 50 },
+        term2: { বাংলা: 50, English: 5 },
+        term3: { বাংলা: 50, English: 50 },
+      },
+    };
+    const summary = calculateAnnualSummary(student, cc, SCALE);
+    expect(summary.result).toBe("Fail");
+    expect(summary.grade).toBe("F");
+    expect(summary.gpa).toBe(0);
+    expect(summary.remark).toBe("উন্নতির জন্য");
+  });
+
+  it("computes per-subject weighted annual marks and uses explicit attendancePct in WhatsApp messages", () => {
+    const student: Student = {
+      schoolId: "test",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "তানভীর",
+      marks: {},
+      attendance: 95,
+      termMarks: {
+        term1: { বাংলা: 40 },
+        term2: { বাংলা: 50 },
+      },
+    };
+    // (40*34 + 50*33) / 67 = 44.925 -> 44.9
+    expect(calculateSubjectAnnualMark(student, "বাংলা")).toBeCloseTo(44.9, 1);
+    expect(calculateSubjectAnnualMark(student, "গণিত")).toBeNull();
+
+    const msgWithLive = generateWhatsAppMessage({
+      student,
+      termTitle: "বার্ষিক সমন্বিত ফলাফল",
+      total: 90,
+      avgPct: 90,
+      gpa: 5,
+      grade: "A+",
+      attendancePct: 82,
+    });
+    expect(msgWithLive).toContain("উপস্থিতি: ৮২%");
+
+    const msgWithNull = generateWhatsAppMessage({
+      student,
+      termTitle: "বার্ষিক সমন্বিত ফলাফল",
+      total: 90,
+      avgPct: 90,
+      gpa: 5,
+      grade: "A+",
+      attendancePct: null,
+    });
+    expect(msgWithNull).not.toContain("উপস্থিতি:");
   });
 });

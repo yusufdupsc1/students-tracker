@@ -222,7 +222,7 @@ export default function SkillGapHeatmap() {
 
       {/* Control Panel: Subject + Phase + Cutoff (Hidden in print) */}
       <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl flex flex-wrap items-stretch justify-between gap-2.5 shadow-xs overflow-hidden">
-        <div className="flex flex-wrap items-stretch gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-lg flex-[2] basis-[270px] max-w-full 2xl:flex-initial">
+        <div className="flex flex-wrap items-stretch gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-lg flex-[2] basis-[270px] max-w-full lg:flex-initial">
           {HEATMAP_SUBJECTS.map((tab) => (
             <button
               key={tab.id}
@@ -239,7 +239,7 @@ export default function SkillGapHeatmap() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[240px] max-w-full 2xl:flex-initial">
+        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[240px] max-w-full lg:flex-initial">
           <span className="text-xs font-medium text-gray-500 dark:text-slate-400 whitespace-nowrap">
             পর্যায়:
           </span>
@@ -261,7 +261,7 @@ export default function SkillGapHeatmap() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 min-h-[38px] rounded-lg border border-gray-200/80 dark:border-slate-700 flex-1 basis-[210px] max-w-full 2xl:flex-initial">
+        <div className="flex items-center justify-between gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 min-h-[38px] rounded-lg border border-gray-200/80 dark:border-slate-700 flex-1 basis-[210px] max-w-full lg:flex-initial">
           <div className="inline-flex items-center gap-1.5 shrink-0">
             <SlidersIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
             <label className="text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap">

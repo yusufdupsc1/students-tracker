@@ -59,11 +59,11 @@ describe("Landing page", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("overflow-x-hidden");
 
-    // Top nav stacks below xl (768px) so AppLogo is never squeezed next to nav actions on 360px-600px devices
+    // Top nav stacks below md (768px) so AppLogo is never squeezed next to nav actions on 360px-600px devices
     const nav = container.querySelector("nav");
     expect(nav).not.toBeNull();
     expect(nav?.className).toContain("flex-col");
-    expect(nav?.className).toContain("xl:flex-row");
+    expect(nav?.className).toContain("md:flex-row");
 
     // All three top nav actions remain accessible and wrap cleanly on small devices
     const loginLink = screen.getByRole("link", { name: "লগইন" });

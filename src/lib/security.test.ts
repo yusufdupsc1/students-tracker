@@ -436,6 +436,14 @@ describe("Staff Security Engineer Regression Suite", () => {
 
       const link3 = buildWhatsAppLink("8801912345678", "স্বাগতম");
       expect(link3).toContain("https://wa.me/8801912345678?text=");
+
+      // Bengali numerals (০-৯) must normalize cleanly to ASCII digits
+      const linkBn = buildWhatsAppLink("০১৭১২-৩৪৫৬৭৮", "বার্তা");
+      expect(linkBn).toBe(
+        `https://wa.me/8801712345678?text=${encodeURIComponent("বার্তা")}`,
+      );
+      const linkBnCountry = buildWhatsAppLink("+৮৮০১৮১২৩৪৫৬৭৮", "বার্তা");
+      expect(linkBnCountry).toContain("https://wa.me/8801812345678?text=");
     });
 
     it("rejects invalid Bangladeshi numbers with an error", () => {

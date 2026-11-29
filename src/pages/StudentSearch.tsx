@@ -32,7 +32,8 @@ const SKILLS: { key: SkillKey; label: string }[] = [
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60",
   Fail: "bg-red-50 dark:bg-rose-950/50 text-red-700 dark:text-rose-300 border-red-200 dark:border-rose-800/60",
-  Incomplete: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
+  Incomplete:
+    "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
 };
 const RESULT_LABEL: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "উত্তীর্ণ",
@@ -94,30 +95,40 @@ export default function StudentSearch() {
     }
   });
 
-  const students = useLiveQuery(() =>
-    schoolId
-      ? db.students.where("schoolId").equals(schoolId).toArray()
-      : db.students.toArray(),
+  const students = useLiveQuery(
+    () =>
+      schoolId
+        ? db.students.where("schoolId").equals(schoolId).toArray()
+        : db.students.toArray(),
+    [schoolId],
   );
-  const classes = useLiveQuery(() =>
-    schoolId
-      ? db.classes.where("schoolId").equals(schoolId).toArray()
-      : db.classes.toArray(),
+  const classes = useLiveQuery(
+    () =>
+      schoolId
+        ? db.classes.where("schoolId").equals(schoolId).toArray()
+        : db.classes.toArray(),
+    [schoolId],
   );
-  const scale = useLiveQuery(() =>
-    schoolId
-      ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
-      : db.gradingScale.toArray(),
+  const scale = useLiveQuery(
+    () =>
+      schoolId
+        ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
+        : db.gradingScale.toArray(),
+    [schoolId],
   );
-  const mtrAll = useLiveQuery(() =>
-    schoolId
-      ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
-      : db.mtrRecords.toArray(),
+  const mtrAll = useLiveQuery(
+    () =>
+      schoolId
+        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
+        : db.mtrRecords.toArray(),
+    [schoolId],
   );
-  const attendanceAll = useLiveQuery(() =>
-    schoolId
-      ? db.attendance.where("schoolId").equals(schoolId).toArray()
-      : db.attendance.toArray(),
+  const attendanceAll = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : db.attendance.toArray(),
+    [schoolId],
   );
 
   const attendanceByStudent = useMemo(() => {
@@ -277,7 +288,9 @@ export default function StudentSearch() {
         </div>
 
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 mr-0.5">ফিল্টার:</span>
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 mr-0.5">
+            ফিল্টার:
+          </span>
           <button
             type="button"
             onClick={() => setFilterClass("all")}
@@ -340,14 +353,18 @@ export default function StudentSearch() {
           <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 flex items-center justify-center mx-auto mb-3 text-gray-400 dark:text-slate-500">
             <SearchIcon size={22} />
           </div>
-          <p className="font-medium text-gray-900 dark:text-slate-100">এখনও কোনো শিক্ষার্থী নেই</p>
+          <p className="font-medium text-gray-900 dark:text-slate-100">
+            এখনও কোনো শিক্ষার্থী নেই
+          </p>
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
             Roster থেকে যোগ করুন বা Import থেকে ফাইল আনুন
           </p>
         </div>
       ) : sortedMatches.length === 0 ? (
         <div className="rounded-[1.5rem] border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center shadow-sm">
-          <p className="text-gray-900 dark:text-slate-100 font-medium">কোনো ফলাফল নেই</p>
+          <p className="text-gray-900 dark:text-slate-100 font-medium">
+            কোনো ফলাফল নেই
+          </p>
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
             “{query}” এর সাথে মিলে যাওয়া শিক্ষার্থী পাওয়া যায়নি
           </p>
@@ -403,23 +420,33 @@ export default function StudentSearch() {
 
                 <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2 text-center">
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
-                    <div className="text-xs text-gray-500 dark:text-slate-400">মোট</div>
-                    <div className="font-bold text-gray-900 dark:text-slate-100">{total}</div>
+                    <div className="text-xs text-gray-500 dark:text-slate-400">
+                      মোট
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-slate-100">
+                      {total}
+                    </div>
                   </div>
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
-                    <div className="text-xs text-gray-500 dark:text-slate-400">গড়</div>
+                    <div className="text-xs text-gray-500 dark:text-slate-400">
+                      গড়
+                    </div>
                     <div className="font-bold text-gray-900 dark:text-slate-100">
                       {avg.toFixed(1)}%
                     </div>
                   </div>
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
-                    <div className="text-xs text-gray-500 dark:text-slate-400">GPA</div>
+                    <div className="text-xs text-gray-500 dark:text-slate-400">
+                      GPA
+                    </div>
                     <div className="font-bold text-gray-900 dark:text-slate-100">
                       {gpa.toFixed(2)}
                     </div>
                   </div>
                   <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/40 p-3">
-                    <div className="text-xs text-emerald-700 dark:text-emerald-300">মেধা</div>
+                    <div className="text-xs text-emerald-700 dark:text-emerald-300">
+                      মেধা
+                    </div>
                     <div className="font-bold text-emerald-700 dark:text-emerald-300">
                       {rank ?? "—"}
                     </div>

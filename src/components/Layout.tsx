@@ -275,7 +275,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-full flex flex-col xl:flex-row relative font-body bg-surface text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
+    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-surface text-gray-900 dark:bg-gray-900 dark:text-gray-100 dm-surface dm-text-primary">
       {/* Accessible skip link: first focusable element for keyboard and screen reader users */}
       <a
         id="skip-to-content"
@@ -294,7 +294,7 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar — refined, professional */}
-      <aside className="app-sidebar hidden xl:flex xl:flex-col xl:w-[280px] xl:shrink-0 z-20 bg-emerald-950 text-white relative overflow-hidden dark:bg-emerald-950 dark:text-white">
+      <aside className="app-sidebar hidden md:flex md:flex-col md:w-[240px] lg:w-[280px] md:shrink-0 z-20 bg-emerald-950 text-white relative overflow-hidden dark:bg-emerald-950 dark:text-white">
         {/* Subtle mesh */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-600 rounded-full blur-[80px]" />
@@ -357,7 +357,12 @@ export default function Layout() {
               ],
             },
           ].map((group, groupIdx) => (
-            <div key={group.id} className={groupIdx > 0 ? "mt-2.5 pt-2.5 border-t border-white/10" : ""}>
+            <div
+              key={group.id}
+              className={
+                groupIdx > 0 ? "mt-2.5 pt-2.5 border-t border-white/10" : ""
+              }
+            >
               <p className="px-3 pb-1.5 text-overline font-bold uppercase tracking-wider text-emerald-200/80">
                 {group.title}
               </p>
@@ -393,7 +398,10 @@ export default function Layout() {
         </nav>
 
         {/* User footer — professional */}
-        <div className="relative p-3 border-t border-white/10" ref={desktopUserMenuRef}>
+        <div
+          className="relative p-3 border-t border-white/10"
+          ref={desktopUserMenuRef}
+        >
           <div className="relative">
             <button
               type="button"
@@ -472,7 +480,7 @@ export default function Layout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-surface dark:bg-gray-900">
         {/* Mobile top bar — enhanced */}
-        <header className="app-topbar xl:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
+        <header className="app-topbar md:hidden sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-gray-200 px-4 py-2.5 flex items-center justify-between no-print dark:bg-gray-900/90 dark:border-gray-700">
           <div className="flex items-center gap-2.5 min-w-0">
             <AppLogoMark size={32} />
             <div className="min-w-0">
@@ -521,7 +529,7 @@ export default function Layout() {
         {/* Mobile user menu */}
         {userMenuOpen && (
           <div
-            className="xl:hidden fixed inset-0 z-20"
+            className="md:hidden fixed inset-0 z-20"
             onClick={() => setUserMenuOpen(false)}
           >
             <div
@@ -547,9 +555,11 @@ export default function Layout() {
           </div>
         )}
 
-        <div className="hidden xl:flex items-center justify-between gap-3 px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
+        <div className="hidden md:flex items-center justify-between gap-3 px-6 lg:px-8 py-3.5 border-b border-gray-200 bg-white/80 backdrop-blur-md no-print dark:border-gray-700 dark:bg-gray-800/80">
           <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <span className="text-slate-600 dark:text-slate-400 font-medium">অ্যাপ</span>
+            <span className="text-slate-600 dark:text-slate-400 font-medium">
+              অ্যাপ
+            </span>
             <span className="text-slate-400">/</span>
             <span className="font-heading font-semibold text-gray-900 dark:text-gray-100">
               {pageTitle}
@@ -568,7 +578,7 @@ export default function Layout() {
         <main
           id="app-main"
           tabIndex={-1}
-          className="app-main flex-1 w-full mx-auto p-4 xl:p-8 max-w-6xl pb-24 xl:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
+          className="app-main flex-1 w-full mx-auto p-4 md:p-6 lg:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none dark:bg-gray-900 dm-surface"
         >
           {backupFreshness.needsBackup && !bannerDismissed && (
             <div
@@ -609,7 +619,7 @@ export default function Layout() {
         </main>
 
         {/* Footer — subtle, professional */}
-        <footer className="hidden xl:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
+        <footer className="hidden md:block border-t border-gray-200 dark:border-gray-800 bg-transparent text-slate-700 dark:text-slate-300 py-4 no-print">
           <div className="max-w-6xl mx-auto px-8 flex items-center justify-between text-xs font-medium">
             <span>© {new Date().getFullYear()} bdgps • নিরাপদ ও অফলাইন</span>
             <span className="flex items-center gap-2">
@@ -633,7 +643,7 @@ export default function Layout() {
       {sheetOpen && (
         <>
           <div
-            className="fixed inset-0 z-30 bg-gray-900/30 backdrop-blur-sm xl:hidden"
+            className="fixed inset-0 z-30 bg-gray-900/30 backdrop-blur-sm md:hidden"
             onClick={() => setSheetOpen(false)}
             aria-hidden="true"
           />
@@ -643,7 +653,7 @@ export default function Layout() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-more-sheet-title"
-            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl xl:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-800"
+            className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-t border-gray-200 dark:border-gray-800"
           >
             <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-gray-300 dark:bg-gray-700" />
             <div className="flex items-center justify-between mb-4">
@@ -700,10 +710,7 @@ export default function Layout() {
                 {
                   id: "mobile-students",
                   title: "শিক্ষার্থী ও আইডি",
-                  items: [
-                    STUDENT_GROUP.items[1],
-                    STUDENT_GROUP.items[2],
-                  ],
+                  items: [STUDENT_GROUP.items[1], STUDENT_GROUP.items[2]],
                 },
                 FLN_ANALYTICS_GROUP,
                 {

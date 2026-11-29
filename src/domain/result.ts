@@ -36,7 +36,8 @@ export type DomainErrorCode =
   | "INVALID_MTR_RECORD"
   | "INVALID_SCHOOL"
   | "INVALID_USER"
-  | "INVALID_SNAPSHOT";
+  | "INVALID_SNAPSHOT"
+  | "INVALID_VERSION";
 
 export interface DomainError {
   readonly code: DomainErrorCode;
@@ -134,4 +135,37 @@ export function unwrapResult<T>(
     result.error.code,
     result.error.details,
   );
+}
+
+/**
+ * Thrown when optimistic concurrency version check detects that a mutable record
+ * was modified concurrently since the caller read it.
+ */
+export class ConflictError extends Error {
+  readonly code = "VERSION_CONFLICT" as const;
+  readonly resourceType: string;
+  readonly resourceId: string;
+  readonly expectedVersion: number;
+  readonly actualVersion: number;
+  readonly currentRecord?: unknown;
+
+  constructor(params: {
+    resourceType: string;
+    resourceId: string;
+    expectedVersion: number;
+    actualVersion: number;
+    currentRecord?: unknown;
+    message?: string;
+  }) {
+    super(
+      params.message ??
+        `সংস্করণ দ্বন্দ্ব: ${params.resourceType} (${params.resourceId}) ইতিমধ্যেই হালনাগাদ হয়েছে (প্রত্যাশিত v${params.expectedVersion}, বর্তমান v${params.actualVersion})। অনুগ্রহ করে রিফ্রেশ করে আবার চেষ্টা করুন।`,
+    );
+    this.name = "ConflictError";
+    this.resourceType = params.resourceType;
+    this.resourceId = params.resourceId;
+    this.expectedVersion = params.expectedVersion;
+    this.actualVersion = params.actualVersion;
+    this.currentRecord = params.currentRecord;
+  }
 }

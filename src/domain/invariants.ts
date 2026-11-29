@@ -91,6 +91,26 @@ export function hasAtMostTwoDecimals(n: number): boolean {
   return Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 }
 
+export function validateOptionalVersion(
+  rawVersion: unknown,
+): Result<number | undefined, DomainError> {
+  if (rawVersion === undefined) return ok(undefined);
+  if (
+    typeof rawVersion !== "number" ||
+    !Number.isInteger(rawVersion) ||
+    rawVersion < 1
+  ) {
+    return domainErr(
+      "INVALID_VERSION",
+      "সংস্করণ নম্বর অবশ্যই ১ বা ততোধিক পূর্ণসংখ্যা হতে হবে",
+      `version must be a positive integer >= 1 (received ${String(rawVersion)})`,
+      "version",
+      { received: rawVersion },
+    );
+  }
+  return ok(rawVersion);
+}
+
 function normalizeZero(n: number): number {
   return n === 0 ? 0 : n;
 }
@@ -464,12 +484,17 @@ export function validateClassConfig(
     sections = raw.sections.map((s) => s.trim());
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     schoolId: schoolRes.value,
     id: classRes.value,
     name: nameRes.value,
     subjects: subjectsRes.value,
     sections,
+    version: verRes.value,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
   });
 }
 
@@ -621,6 +646,9 @@ export function validateStudentRecord(
     dob = dobRes.value;
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     schoolId: schoolRes.value,
     id: idRes.value,
@@ -632,6 +660,8 @@ export function validateStudentRecord(
     termMarks,
     gender,
     dob,
+    version: verRes.value,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
   });
 }
 
@@ -701,6 +731,9 @@ export function validateAttendanceRecord(
     );
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     id: expectedId,
     schoolId: schoolRes.value,
@@ -709,6 +742,7 @@ export function validateAttendanceRecord(
     date: dateRes.value,
     status: raw.status as AttendanceStatus,
     updatedAt: raw.updatedAt,
+    version: verRes.value,
   });
 }
 
@@ -806,12 +840,17 @@ export function validateGradingScaleRow(
     );
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     schoolId: schoolRes.value,
     minPercent: normalizeZero(raw.minPercent),
     gpa: normalizeZero(raw.gpa),
     grade: raw.grade.trim(),
     remark: raw.remark.trim(),
+    version: verRes.value,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
   });
 }
 
@@ -1043,6 +1082,9 @@ export function validateFlnPhaseRecord(
   const scoresRes = validateFlnScores(raw.subject, raw.scores);
   if (!scoresRes.ok) return scoresRes;
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     id: String(raw.id),
     schoolId: schoolRes.value,
@@ -1053,6 +1095,7 @@ export function validateFlnPhaseRecord(
     subject: raw.subject as FLNSubject,
     scores: scoresRes.value,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
+    version: verRes.value,
   });
 }
 
@@ -1119,6 +1162,9 @@ export function validateMtrRecord(
     phase = raw.phase as FLNPhase;
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     schoolId: schoolRes.value,
     id: raw.id.trim(),
@@ -1129,6 +1175,8 @@ export function validateMtrRecord(
     mathFourRules: raw.mathFourRules as MTRSkillStatus,
     englishReading: raw.englishReading as MTRSkillStatus,
     phase,
+    version: verRes.value,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
   });
 }
 
@@ -1248,6 +1296,9 @@ export function validateSchoolRecord(
     logoUrl = raw.logoUrl;
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     id: idRes.value,
     name: nameRes.value,
@@ -1259,6 +1310,8 @@ export function validateSchoolRecord(
     atRiskCutoff,
     onTrackCutoff,
     logoUrl,
+    version: verRes.value,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
   });
 }
 
@@ -1366,6 +1419,9 @@ export function validateUserRecord(
     );
   }
 
+  const verRes = validateOptionalVersion(raw.version);
+  if (!verRes.ok) return verRes;
+
   return ok({
     id: idRes.value,
     email: raw.email.trim(),
@@ -1381,6 +1437,7 @@ export function validateUserRecord(
       typeof raw.passwordChangedAt === "string"
         ? raw.passwordChangedAt
         : undefined,
+    version: verRes.value,
   });
 }
 
@@ -1519,5 +1576,121 @@ export function validateAuditLogRecord(
     beforeHash: raw.beforeHash.trim(),
     afterHash: raw.afterHash.trim(),
     timestamp: raw.timestamp,
+  });
+}
+
+export interface ValidatedImportJob {
+  readonly id: string;
+  readonly schoolId: SchoolId;
+  readonly actorId: string;
+  readonly status: "in_progress" | "completed" | "failed";
+  readonly totalItems: number;
+  readonly processedCount: number;
+  readonly chunkSize: number;
+  readonly nextChunkIndex: number;
+  readonly payloadHash: string;
+  readonly errorMessage?: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+const VALID_IMPORT_JOB_STATUSES = new Set([
+  "in_progress",
+  "completed",
+  "failed",
+]);
+
+export function validateImportJobRecord(
+  raw: unknown,
+): Result<ValidatedImportJob, DomainError> {
+  if (!isPlainRecord(raw) || hasForbiddenOwnKeys(raw)) {
+    return domainErr(
+      "INVALID_ID",
+      "ইমপোর্ট কাজের রেকর্ড সঠিক নয়",
+      "ImportJob must be a plain object",
+    );
+  }
+  const schoolRes = parseSchoolId(raw.schoolId);
+  if (!schoolRes.ok) return schoolRes;
+  const actorRes = parseUserId(raw.actorId);
+  if (!actorRes.ok) return actorRes;
+  if (typeof raw.id !== "string" || raw.id.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "ইমপোর্ট কাজের আইডি আবশ্যক",
+      "ImportJob.id must be non-empty",
+      "id",
+    );
+  }
+  if (
+    typeof raw.status !== "string" ||
+    !VALID_IMPORT_JOB_STATUSES.has(raw.status)
+  ) {
+    return domainErr(
+      "INVALID_ID",
+      "ইমপোর্ট কাজের অবস্থা সঠিক নয়",
+      `Invalid ImportJob status "${String(raw.status)}"`,
+      "status",
+    );
+  }
+  for (const field of [
+    "totalItems",
+    "processedCount",
+    "chunkSize",
+    "nextChunkIndex",
+  ] as const) {
+    const val = raw[field];
+    if (typeof val !== "number" || !Number.isInteger(val) || val < 0) {
+      return domainErr(
+        "INVALID_ID",
+        `ইমপোর্ট কাজের ${field} সঠিক নয়`,
+        `ImportJob.${field} must be a non-negative integer`,
+        field,
+      );
+    }
+  }
+  if ((raw.chunkSize as number) < 1) {
+    return domainErr(
+      "INVALID_ID",
+      "chunkSize কমপক্ষে ১ হতে হবে",
+      "ImportJob.chunkSize must be >= 1",
+      "chunkSize",
+    );
+  }
+  if (typeof raw.payloadHash !== "string" || raw.payloadHash.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "payloadHash আবশ্যক",
+      "ImportJob.payloadHash must be non-empty",
+      "payloadHash",
+    );
+  }
+  if (
+    typeof raw.createdAt !== "string" ||
+    raw.createdAt.trim() === "" ||
+    typeof raw.updatedAt !== "string" ||
+    raw.updatedAt.trim() === ""
+  ) {
+    return domainErr(
+      "INVALID_ID",
+      "createdAt ও updatedAt আবশ্যক",
+      "ImportJob timestamps are required",
+      "updatedAt",
+    );
+  }
+  return ok({
+    id: raw.id.trim(),
+    schoolId: schoolRes.value,
+    actorId: actorRes.value,
+    status: raw.status as ValidatedImportJob["status"],
+    totalItems: raw.totalItems as number,
+    processedCount: raw.processedCount as number,
+    chunkSize: raw.chunkSize as number,
+    nextChunkIndex: raw.nextChunkIndex as number,
+    payloadHash: raw.payloadHash.trim(),
+    errorMessage:
+      typeof raw.errorMessage === "string" ? raw.errorMessage : undefined,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
   });
 }

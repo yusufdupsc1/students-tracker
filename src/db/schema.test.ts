@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(14);
+    expect(db.verno).toBe(15);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -483,7 +483,7 @@ describe("AppDB & openDatabaseSafely", () => {
     await Dexie.delete(v12Name);
   });
 
-  it("upgrades AppDB cleanly to v14 from EVERY prior version (v1..v13), creating auditLogs and normalizing users", async () => {
+  it("upgrades AppDB cleanly to v15 from EVERY prior version (v1..v14), creating auditLogs + importJobs and backfilling version + updatedAt", async () => {
     const versionStores: Array<{
       v: number;
       stores: Record<string, string | null>;
@@ -687,10 +687,29 @@ describe("AppDB & openDatabaseSafely", () => {
           meta: "key",
         },
       },
+      {
+        v: 14,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        },
+      },
     ];
 
     for (const spec of versionStores) {
-      const dbName = `upgrade-v${spec.v}-to-v14-${Date.now()}-${Math.random()}`;
+      const dbName = `upgrade-v${spec.v}-to-v15-${Date.now()}-${Math.random()}`;
       const oldDb = new Dexie(dbName);
       oldDb.version(spec.v).stores(spec.stores);
       await oldDb.open();
@@ -718,6 +737,9 @@ describe("AppDB & openDatabaseSafely", () => {
             fullName: "Admin",
             passwordHash: "h",
             role: "admin",
+            ...(spec.v >= 14
+              ? { approved: true, assignedClassIds: "all" }
+              : {}),
             schoolId: "school",
             createdAt: "2026-01-01",
             updatedAt: "2026-01-01",
@@ -729,6 +751,7 @@ describe("AppDB & openDatabaseSafely", () => {
             passwordHash: "h",
             role: "teacher",
             approved: false,
+            ...(spec.v >= 14 ? { assignedClassIds: [] } : {}),
             schoolId: "school",
             createdAt: "2026-01-01",
             updatedAt: "2026-01-01",
@@ -739,21 +762,26 @@ describe("AppDB & openDatabaseSafely", () => {
 
       const upgraded = new AppDB(dbName);
       await upgraded.open();
-      expect(upgraded.verno).toBe(14);
+      expect(upgraded.verno).toBe(15);
       expect(upgraded.tables.map((t) => t.name)).toContain("auditLogs");
-      expect((await upgraded.school.get("school"))?.name).toBe(
-        `School v${spec.v}`,
-      );
-      expect((await upgraded.students.get("1_1"))?.name).toBe(
-        `Student v${spec.v}`,
-      );
+      expect(upgraded.tables.map((t) => t.name)).toContain("importJobs");
+      const migratedSchool = await upgraded.school.get("school");
+      expect(migratedSchool?.name).toBe(`School v${spec.v}`);
+      expect(migratedSchool?.version).toBe(1);
+      expect(typeof migratedSchool?.updatedAt).toBe("string");
+      const migratedStudent = await upgraded.students.get("1_1");
+      expect(migratedStudent?.name).toBe(`Student v${spec.v}`);
+      expect(migratedStudent?.version).toBe(1);
+      expect(typeof migratedStudent?.updatedAt).toBe("string");
       if (spec.hasUsers) {
         const adm = await upgraded.users.get("u-admin");
         const tch = await upgraded.users.get("u-teacher");
         expect(adm?.approved).toBe(true);
         expect(adm?.assignedClassIds).toBe("all");
+        expect(adm?.version).toBe(1);
         expect(tch?.approved).toBe(false);
         expect(tch?.assignedClassIds).toEqual([]);
+        expect(tch?.version).toBe(1);
       }
       upgraded.close();
       await Dexie.delete(dbName);

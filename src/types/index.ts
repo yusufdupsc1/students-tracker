@@ -35,6 +35,8 @@ export interface GradingScaleRow {
   grade: string;
   /** Banding remark for the grade (e.g. A+ -> "অসাধারণ"). Part of the scale = single source. */
   remark: string;
+  version?: number;
+  updatedAt?: string;
 }
 
 export interface SubjectSlot {
@@ -54,6 +56,8 @@ export interface ClassConfig {
   subjects: SubjectSlot[];
   /** Optional section/group info */
   sections?: string[]; // e.g. ["ক", "খ", "গ"]
+  version?: number;
+  updatedAt?: string;
   // group?: string // Science/Arts/Commerce — removed (primary school 1-5 only)
 }
 
@@ -84,6 +88,8 @@ export interface School {
   headTeacherName?: string; // প্রধান শিক্ষকের নাম (for print signature)
   headTeacher?: string; // alias for form parity
   established?: string; // alias for form parity
+  version?: number;
+  updatedAt?: string;
 }
 
 export type TermKey = "term1" | "term2" | "term3";
@@ -121,6 +127,8 @@ export interface Student {
   address?: string;
   admissionDate?: string;
   previousSchool?: string;
+  version?: number;
+  updatedAt?: string;
 }
 
 export type MTRSkillStatus = "yes" | "no" | "unassessed";
@@ -139,6 +147,8 @@ export interface MTRRecord {
   /** English সাবলীল পঠন */
   englishReading: MTRSkillStatus;
   phase?: "baseline" | "midline" | "endline";
+  version?: number;
+  updatedAt?: string;
 }
 
 export type FLNPhase = "baseline" | "midline" | "endline";
@@ -153,6 +163,7 @@ export interface FLNPhaseRecord {
   phase: FLNPhase;
   subject: "bangla" | "english" | "math";
   scores: Record<string, number | null>;
+  version?: number;
   updatedAt?: string;
 }
 
@@ -166,5 +177,23 @@ export interface AttendanceRecord {
   classId: number;
   date: string; // YYYY-MM-DD
   status: AttendanceStatus;
+  version?: number;
+  updatedAt: string;
+}
+
+export type ImportJobStatus = "in_progress" | "completed" | "failed";
+
+export interface ImportJobRecord {
+  id: string;
+  schoolId: string;
+  actorId: string;
+  status: ImportJobStatus;
+  totalItems: number;
+  processedCount: number;
+  chunkSize: number;
+  nextChunkIndex: number;
+  payloadHash: string;
+  errorMessage?: string;
+  createdAt: string;
   updatedAt: string;
 }

@@ -7,6 +7,7 @@ import {
   validateClassConfig,
   validateFlnPhaseRecord,
   validateGradingScaleRow,
+  validateImportJobRecord,
   validateMtrRecord,
   validateSchoolRecord,
   validateSnapshotRecord,
@@ -24,6 +25,7 @@ import type {
   FLNPhaseRecord,
   LocalProfile,
   AttendanceRecord,
+  ImportJobRecord,
   Role,
 } from "../types";
 
@@ -70,6 +72,7 @@ export interface LocalUser {
   createdAt: string;
   updatedAt: string;
   passwordChangedAt?: string; // set on password change to invalidate sessions
+  version?: number;
 }
 
 export interface LocalSession {
@@ -92,6 +95,7 @@ export class AppDB extends Dexie {
   attendance!: Table<AttendanceRecord, string>;
   meta!: Table<DbMetaRow, string>;
   auditLogs!: Table<AuditLogRow, number>;
+  importJobs!: Table<ImportJobRecord, string>;
 
   private legacyMigrationChecked = false;
 
@@ -406,6 +410,73 @@ export class AppDB extends Dexie {
         }
       });
 
+    // v15: Add durable resumable importJobs store and backfill OCC version + updatedAt on mutable stores.
+    this.version(15)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        importJobs: "id, schoolId, status, updatedAt",
+      })
+      .upgrade(async (tx) => {
+        const nowIso = new Date().toISOString();
+        const mutableStores = [
+          "school",
+          "gradingScale",
+          "classes",
+          "students",
+          "mtrRecords",
+          "flnPhases",
+          "attendance",
+          "users",
+        ] as const;
+        for (const storeName of mutableStores) {
+          if (!tx.idbtrans.db.objectStoreNames.contains(storeName)) continue;
+          const store = tx.idbtrans.objectStore(storeName);
+          const rows = await new Promise<Array<Record<string, unknown>>>(
+            (resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () =>
+                resolve((req.result as Array<Record<string, unknown>>) ?? []);
+              req.onerror = () =>
+                reject(req.error ?? new Error(`Failed reading ${storeName}`));
+            },
+          );
+          for (const row of rows) {
+            const hasValidVersion =
+              typeof row.version === "number" &&
+              Number.isInteger(row.version) &&
+              row.version >= 1;
+            const hasUpdatedAt =
+              typeof row.updatedAt === "string" && row.updatedAt.trim() !== "";
+            if (!hasValidVersion || !hasUpdatedAt) {
+              await new Promise<void>((resolve, reject) => {
+                const putReq = store.put({
+                  ...row,
+                  version: hasValidVersion ? row.version : 1,
+                  updatedAt: hasUpdatedAt ? row.updatedAt : nowIso,
+                });
+                putReq.onsuccess = () => resolve();
+                putReq.onerror = () =>
+                  reject(
+                    putReq.error ?? new Error(`Failed upgrading ${storeName}`),
+                  );
+              });
+            }
+          }
+        }
+      });
+
     // Runtime persistence boundary: every Dexie creating/updating write validates
     // row-level domain invariants synchronously so no code path can bypass them.
     this.installDomainHooks();
@@ -427,22 +498,39 @@ export class AppDB extends Dexie {
   }
 
   private installDomainHooks(): void {
-    attachRowValidation(this.school, "school", validateSchoolRecord);
+    attachRowValidation(this.school, "school", validateSchoolRecord, {
+      ensureOcc: true,
+    });
     attachRowValidation(
       this.gradingScale,
       "gradingScale",
       validateGradingScaleRow,
+      { ensureOcc: true },
     );
-    attachRowValidation(this.classes, "classes", validateClassConfig);
-    attachRowValidation(this.students, "students", validateStudentRecord);
-    attachRowValidation(this.mtrRecords, "mtrRecords", validateMtrRecord);
-    attachRowValidation(this.flnPhases, "flnPhases", validateFlnPhaseRecord);
-    attachRowValidation(this.attendance, "attendance", (row) =>
-      validateAttendanceRecord(row),
+    attachRowValidation(this.classes, "classes", validateClassConfig, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.students, "students", validateStudentRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.mtrRecords, "mtrRecords", validateMtrRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.flnPhases, "flnPhases", validateFlnPhaseRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(
+      this.attendance,
+      "attendance",
+      (row) => validateAttendanceRecord(row),
+      { ensureOcc: true },
     );
-    attachRowValidation(this.users, "users", validateUserRecord);
+    attachRowValidation(this.users, "users", validateUserRecord, {
+      ensureOcc: true,
+    });
     attachRowValidation(this.snapshots, "snapshots", validateSnapshotRecord);
     attachRowValidation(this.auditLogs, "auditLogs", validateAuditLogRecord);
+    attachRowValidation(this.importJobs, "importJobs", validateImportJobRecord);
   }
 
   override open(): PromiseExtended<Dexie> {
@@ -506,8 +594,18 @@ function attachRowValidation<T extends object, TKey, TValidated>(
   table: Table<T, TKey>,
   tableName: string,
   validator: (raw: unknown) => Result<TValidated, DomainError>,
+  opts?: { ensureOcc?: boolean },
 ): void {
   table.hook("creating", (_primKey, obj) => {
+    if (opts?.ensureOcc) {
+      const rec = obj as Record<string, unknown>;
+      if (rec.version === undefined) {
+        rec.version = 1;
+      }
+      if (typeof rec.updatedAt !== "string" || rec.updatedAt.trim() === "") {
+        rec.updatedAt = new Date().toISOString();
+      }
+    }
     unwrapResult(validator(obj), `db.${tableName}.creating`);
   });
 

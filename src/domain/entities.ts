@@ -57,6 +57,8 @@ export interface ValidatedSchool {
   readonly atRiskCutoff?: number;
   readonly onTrackCutoff?: number;
   readonly logoUrl?: string;
+  readonly version?: number;
+  readonly updatedAt?: string;
 }
 
 export type MarkValue = number | null;
@@ -77,6 +79,8 @@ export interface ValidatedStudent {
   };
   readonly gender?: "male" | "female" | "other";
   readonly dob?: IsoDateString;
+  readonly version?: number;
+  readonly updatedAt?: string;
 }
 
 export interface ValidatedAttendanceRecord {
@@ -87,6 +91,7 @@ export interface ValidatedAttendanceRecord {
   readonly date: IsoDateString;
   readonly status: AttendanceStatus;
   readonly updatedAt: string;
+  readonly version?: number;
 }
 
 export interface ValidatedFLNPhaseRecord {
@@ -99,6 +104,7 @@ export interface ValidatedFLNPhaseRecord {
   readonly subject: FLNSubject;
   readonly scores: MarkMap;
   readonly updatedAt?: string;
+  readonly version?: number;
 }
 
 export interface ValidatedMTRRecord {
@@ -111,6 +117,8 @@ export interface ValidatedMTRRecord {
   readonly mathFourRules: MTRSkillStatus;
   readonly englishReading: MTRSkillStatus;
   readonly phase?: FLNPhase;
+  readonly version?: number;
+  readonly updatedAt?: string;
 }
 
 export interface ValidatedUser {
@@ -125,6 +133,7 @@ export interface ValidatedUser {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly passwordChangedAt?: string;
+  readonly version?: number;
 }
 
 export interface ValidatedSnapshot {

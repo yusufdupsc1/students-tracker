@@ -30,7 +30,7 @@ This project follows a standard open-source code of conduct:
 ### Reporting Bugs
 
 Before creating a bug report:
-1. Check existing [Issues](https://github.com/yourusername/students-tracker/issues) to avoid duplicates
+1. Check existing [Issues](https://github.com/yusufdupsc1/students-tracker/issues) to avoid duplicates
 2. Collect relevant information (browser, OS, steps to reproduce)
 3. Create a minimal reproduction if possible
 
@@ -78,15 +78,23 @@ Feature requests are welcome! Please:
 
 ```bash
 # Clone your fork
-git clone https://github.com/yourusername/students-tracker.git
+git clone https://github.com/yusufdupsc1/students-tracker.git
 cd students-tracker
 
-# Install dependencies
+# Install dependencies (configures .githooks pre-commit via prepare)
 npm ci
 
 # Start dev server
 npm run dev
 ```
+
+To reset generated seed state during local development:
+
+```bash
+npm run seed:reset
+```
+
+Git pre-commit hooks run ESLint (`--max-warnings=0`) and Prettier checks on staged files via `npm run lint:staged`.
 
 ### Project Structure
 
@@ -198,9 +206,10 @@ Common scopes in this project:
 
 ### Styling
 
-- Use Tailwind CSS utility classes
-- Follow the existing glassmorphism design system
-- Ensure mobile-first responsive design (test at 375px)
+- Use Tailwind CSS utility classes with standard responsive breakpoints (`sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`, `2xl: 1536px`)
+- Use design tokens from `src/styles/tokens.css` (do not reintroduce hardcoded CSS overrides in `src/index.css`)
+- Verify responsive layouts across `360px`, `412px`, `768px`, and `1280px` viewports
+- Never mutate a shipped Dexie `version(N)` block in `src/db/schema.ts` — always add `version(N + 1)` with an `.upgrade()` handler
 - Use `font-heading` for headings, `font-body` for body text
 - All Bengali text must use the `Hind Siliguri` font stack
 

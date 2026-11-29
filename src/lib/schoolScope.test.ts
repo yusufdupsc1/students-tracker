@@ -42,16 +42,44 @@ describe("schoolScope", () => {
 
   describe("normalizeSchoolId", () => {
     it("heals missing schoolId on grading scale, classes, students, and mtrRecords", async () => {
-      await db.gradingScale.bulkPut([
-        { minPercent: 0, gpa: 0, grade: "F", remark: "x" },
-        { minPercent: 33, gpa: 1, grade: "D", remark: "y", schoolId: "school" },
-      ]);
-      await db.classes.bulkPut([{ id: 1, name: "প্রথম", subjects: [] }]);
-      await db.students.bulkPut([
-        { id: "1_1", classId: 1, roll: 1, name: "S1", marks: {} },
-      ]);
-      await db.mtrRecords.bulkPut([
-        {
+      // Seed raw legacy un-stamped rows directly into IndexedDB object stores
+      // (simulating pre-hook persisted rows from earlier schema versions).
+      await db.open();
+      const rawDb = db.backendDB();
+      await new Promise<void>((resolve, reject) => {
+        const tx = rawDb.transaction(
+          [
+            "gradingScale",
+            "classes",
+            "students",
+            "mtrRecords",
+            "flnPhases",
+            "attendance",
+          ],
+          "readwrite",
+        );
+        tx.objectStore("gradingScale").put({
+          minPercent: 0,
+          gpa: 0,
+          grade: "F",
+          remark: "x",
+        });
+        tx.objectStore("gradingScale").put({
+          minPercent: 33,
+          gpa: 1,
+          grade: "D",
+          remark: "y",
+          schoolId: "school",
+        });
+        tx.objectStore("classes").put({ id: 1, name: "প্রথম", subjects: [] });
+        tx.objectStore("students").put({
+          id: "1_1",
+          classId: 1,
+          roll: 1,
+          name: "S1",
+          marks: {},
+        });
+        tx.objectStore("mtrRecords").put({
           id: "m1",
           studentId: "1_1",
           classId: 1,
@@ -59,10 +87,8 @@ describe("schoolScope", () => {
           banglaReading: "yes",
           mathFourRules: "no",
           englishReading: "unassessed",
-        },
-      ]);
-      await db.flnPhases.bulkPut([
-        {
+        });
+        tx.objectStore("flnPhases").put({
           id: "1_1_baseline_bangla",
           studentId: "1_1",
           classId: 1,
@@ -70,18 +96,18 @@ describe("schoolScope", () => {
           phase: "baseline",
           subject: "bangla",
           scores: { bn_1: 8 },
-        },
-      ]);
-      await db.attendance.bulkPut([
-        {
+        });
+        tx.objectStore("attendance").put({
           id: "1_1_2026-03-10",
           studentId: "1_1",
           classId: 1,
           date: "2026-03-10",
           status: "present",
           updatedAt: "2026-03-10T08:00:00.000Z",
-        },
-      ]);
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
 
       const fixed = await normalizeSchoolId();
       expect(fixed).toBe(6); // 1 scale + 1 class + 1 student + 1 mtr + 1 flnPhase + 1 attendance

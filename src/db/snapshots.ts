@@ -1,5 +1,6 @@
 import { db } from "./schema";
 import { buildBackup, applyBackup } from "../lib/backup";
+import { SCHOOL_ID } from "../lib/schoolScope";
 
 const MAX_SNAPSHOTS = 5;
 
@@ -16,7 +17,7 @@ export async function captureSnapshot(reason: string): Promise<void> {
   }
   await db.transaction("rw", db.snapshots, async () => {
     await db.snapshots.add({
-      schoolId: backup.school?.id,
+      schoolId: backup.school?.id || SCHOOL_ID,
       createdAt: new Date().toISOString(),
       reason,
       json,

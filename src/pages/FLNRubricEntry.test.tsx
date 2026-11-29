@@ -84,8 +84,8 @@ async function seedTestData() {
       phase: "baseline",
       subject: "bangla",
       scores: {
-        oral_reading: 4,
-        comprehension: 3,
+        bn_4: 4,
+        bn_5: 3,
       },
       updatedAt: new Date().toISOString(),
     },

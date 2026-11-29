@@ -154,7 +154,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
       roll: 1,
       phase: "baseline",
       subject: "bangla",
-      scores: { bn_1: 20, bn_2: 15 },
+      scores: { bn_1: 20, bn_2: 8 },
       updatedAt: "2026-11-29T00:00:00.000Z",
     };
     await db.flnPhases.put(existing);
@@ -193,7 +193,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
     await waitFor(async () => {
       const saved = await db.flnPhases.get("1_1_baseline_bangla");
       expect(saved?.scores?.bn_1).toBeNull();
-      expect(saved?.scores?.bn_2).toBe(15);
+      expect(saved?.scores?.bn_2).toBe(8);
     });
 
     const unloadCleanEvent = new Event("beforeunload", { cancelable: true });

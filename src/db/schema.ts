@@ -1,5 +1,19 @@
 import Dexie, { type PromiseExtended, type Table } from "dexie";
 import { normalizeClassSubjects } from "../lib/classes";
+import {
+  unwrapResult,
+  validateAttendanceRecord,
+  validateClassConfig,
+  validateFlnPhaseRecord,
+  validateGradingScaleRow,
+  validateMtrRecord,
+  validateSchoolRecord,
+  validateSnapshotRecord,
+  validateStudentRecord,
+  validateUserRecord,
+  type DomainError,
+  type Result,
+} from "../domain";
 import type {
   School,
   GradingScaleRow,
@@ -330,6 +344,10 @@ export class AppDB extends Dexie {
         ]);
       });
 
+    // Runtime persistence boundary: every Dexie creating/updating write validates
+    // row-level domain invariants synchronously so no code path can bypass them.
+    this.installDomainHooks();
+
     // Safe multi-tab upgrade coordination: cleanly close this connection when
     // another tab requests a version upgrade (or deletion) so upgrades never deadlock.
     this.on("versionchange", (event) => {
@@ -346,6 +364,24 @@ export class AppDB extends Dexie {
     });
   }
 
+  private installDomainHooks(): void {
+    attachRowValidation(this.school, "school", validateSchoolRecord);
+    attachRowValidation(
+      this.gradingScale,
+      "gradingScale",
+      validateGradingScaleRow,
+    );
+    attachRowValidation(this.classes, "classes", validateClassConfig);
+    attachRowValidation(this.students, "students", validateStudentRecord);
+    attachRowValidation(this.mtrRecords, "mtrRecords", validateMtrRecord);
+    attachRowValidation(this.flnPhases, "flnPhases", validateFlnPhaseRecord);
+    attachRowValidation(this.attendance, "attendance", (row) =>
+      validateAttendanceRecord(row),
+    );
+    attachRowValidation(this.users, "users", validateUserRecord);
+    attachRowValidation(this.snapshots, "snapshots", validateSnapshotRecord);
+  }
+
   override open(): PromiseExtended<Dexie> {
     if (this.legacyMigrationChecked || this.isOpen()) {
       return super.open();
@@ -357,6 +393,68 @@ export class AppDB extends Dexie {
         return super.open();
       });
   }
+}
+
+function clonePlain(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(clonePlain);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    out[k] = clonePlain(v);
+  }
+  return out;
+}
+
+function applyModifications<T extends object>(
+  base: T,
+  mods: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = clonePlain(base) as Record<string, unknown>;
+  for (const [keyPath, rawVal] of Object.entries(mods)) {
+    const parts = keyPath.split(".");
+    if (parts.length === 1) {
+      if (rawVal === undefined) {
+        delete merged[keyPath];
+      } else {
+        merged[keyPath] = clonePlain(rawVal);
+      }
+      continue;
+    }
+    let cursor = merged;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
+      const next = cursor[part];
+      if (next === null || typeof next !== "object" || Array.isArray(next)) {
+        cursor[part] = {};
+      }
+      cursor = cursor[part] as Record<string, unknown>;
+    }
+    const leaf = parts[parts.length - 1];
+    if (rawVal === undefined) {
+      delete cursor[leaf];
+    } else {
+      cursor[leaf] = clonePlain(rawVal);
+    }
+  }
+  return merged;
+}
+
+function attachRowValidation<T extends object, TKey, TValidated>(
+  table: Table<T, TKey>,
+  tableName: string,
+  validator: (raw: unknown) => Result<TValidated, DomainError>,
+): void {
+  table.hook("creating", (_primKey, obj) => {
+    unwrapResult(validator(obj), `db.${tableName}.creating`);
+  });
+
+  table.hook("updating", (modifications, _primKey, obj) => {
+    const candidate = applyModifications(
+      obj,
+      modifications as Record<string, unknown>,
+    );
+    unwrapResult(validator(candidate), `db.${tableName}.updating`);
+  });
 }
 
 const LEGACY_V5_PK_STORES = [

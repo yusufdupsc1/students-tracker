@@ -112,7 +112,7 @@ describe("backup", () => {
       roll: 1,
       phase: "baseline",
       subject: "bangla",
-      scores: { odd: 3, even: null },
+      scores: { bn_1: 3, bn_2: null },
     });
     await db.mtrRecords.put({
       id: "m1",
@@ -135,7 +135,7 @@ describe("backup", () => {
     const mtrs = await db.mtrRecords.toArray();
     expect(phases.length).toBe(1);
     expect(phases[0].subject).toBe("bangla");
-    expect(phases[0].scores).toEqual({ odd: 3, even: null });
+    expect(phases[0].scores).toEqual({ bn_1: 3, bn_2: null });
     expect(mtrs.length).toBe(1);
     expect(mtrs[0].banglaReading).toBe("yes");
   });
@@ -149,7 +149,7 @@ describe("backup", () => {
       roll: 2,
       phase: "midline",
       subject: "math",
-      scores: { level1: 4, level2: 5 },
+      scores: { math_1: 4, math_2: 5 },
     });
     await db.mtrRecords.put({
       id: "m2",
@@ -175,7 +175,7 @@ describe("backup", () => {
     expect(phases.length).toBe(1);
     expect(phases[0].id).toBe("1_2_midline_math");
     expect(phases[0].subject).toBe("math");
-    expect(phases[0].scores).toEqual({ level1: 4, level2: 5 });
+    expect(phases[0].scores).toEqual({ math_1: 4, math_2: 5 });
     expect(mtrs.length).toBe(1);
     expect(mtrs[0].mathFourRules).toBe("yes");
   });

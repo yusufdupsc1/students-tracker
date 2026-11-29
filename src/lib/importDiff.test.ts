@@ -14,6 +14,7 @@ const baseSchool = {
 };
 
 const baseStudent = (overrides: Partial<Student> = {}): Student => ({
+  schoolId: "school",
   id: "1_1",
   classId: 1,
   roll: 1,
@@ -25,7 +26,7 @@ const baseStudent = (overrides: Partial<Student> = {}): Student => ({
 const baseResult = (overrides: Partial<ImportResult> = {}): ImportResult => ({
   school: baseSchool,
   gradingScale: [],
-  classes: [{ id: 1, name: "প্রথম", subjects: [] }],
+  classes: [{ schoolId: "school", id: 1, name: "প্রথম", subjects: [] }],
   students: [],
   issues: [],
   ...overrides,

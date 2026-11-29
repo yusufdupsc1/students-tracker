@@ -62,7 +62,7 @@ describe("dbHelper", () => {
       roll: 4,
       phase: "midline",
       subject: "math",
-      scores: { s1: 3 },
+      scores: { math_1: 3 },
     });
     const mtr = makeMtrRecord({
       classId: 3,
@@ -81,7 +81,7 @@ describe("dbHelper", () => {
     expect((await db.classes.get(3))?.subjects[0]).toEqual(subj);
     expect((await db.students.get("3_4"))?.marks["বিজ্ঞান"]).toBe(55);
     expect((await db.attendance.get("3_4_2026-04-01"))?.status).toBe("absent");
-    expect((await db.flnPhases.get("3_4_midline_math"))?.scores.s1).toBe(3);
+    expect((await db.flnPhases.get("3_4_midline_math"))?.scores.math_1).toBe(3);
     expect((await db.mtrRecords.get("3_4"))?.banglaReading).toBe("yes");
   });
 });

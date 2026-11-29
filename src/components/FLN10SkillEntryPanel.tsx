@@ -251,13 +251,6 @@ export function FLN10SkillEntryPanel({
     cellEditsRef.current = cellEdits;
   }, [cellEdits]);
   const lastScopeRef = useRef<string | null>(null);
-  const scopeRef = useRef({
-    classId,
-    subject,
-    phase,
-    classStudents: [] as Student[],
-    schoolId: effectiveSchoolId,
-  });
 
   const allSkills = useMemo(() => getFLSkills(subject), [subject]);
 
@@ -274,21 +267,22 @@ export function FLN10SkillEntryPanel({
       .sort((a, b) => (a.roll || 0) - (b.roll || 0));
   }, [students, classId]);
 
-  scopeRef.current = {
+  const scopeRef = useRef({
     classId,
     subject,
     phase,
     classStudents,
     schoolId: effectiveSchoolId,
-  };
+  });
 
-  // Clear local draft edits when switching context (flushing happens before state transition)
-  useEffect(() => {
-    if (classId == null) {
-      lastScopeRef.current = null;
-      return;
-    }
-    const scopeKey = `${classId}:${subject}:${phase}`;
+  // Flush pending dirty edits before switching scope (even on external prop changes),
+  // then advance scopeRef and clear local drafts for the newly active scope.
+  useLayoutEffect(() => {
+    const scopeKey = classId == null ? null : `${classId}:${subject}:${phase}`;
+    scopeRef.current.classId = classId;
+    scopeRef.current.subject = subject;
+    scopeRef.current.phase = phase;
+
     if (lastScopeRef.current !== null && lastScopeRef.current !== scopeKey) {
       cellEditsRef.current = {};
       setCellEdits({});
@@ -296,7 +290,17 @@ export function FLN10SkillEntryPanel({
       setSaveError(null);
     }
     lastScopeRef.current = scopeKey;
+
+    return () => {
+      debouncedSaveRef.current.flush();
+    };
   }, [classId, subject, phase]);
+
+  // Keep student list and schoolId synced in scopeRef without flushing on unrelated updates.
+  useLayoutEffect(() => {
+    scopeRef.current.classStudents = classStudents;
+    scopeRef.current.schoolId = effectiveSchoolId;
+  }, [classStudents, effectiveSchoolId]);
 
   // Hydrate cellEdits from live flnRecords, keeping only active dirty cells
   useEffect(() => {

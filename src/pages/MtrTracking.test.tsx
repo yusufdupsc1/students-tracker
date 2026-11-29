@@ -146,4 +146,54 @@ describe("MtrTracking autosave lifecycle", () => {
       expect(rec?.banglaReading).toBe("no");
     });
   });
+
+  it("clears an MTR skill back to unassessed, warns on beforeunload while dirty, and persists cleanly", async () => {
+    await seedMtrData();
+    await db.mtrRecords.put({
+      id: "1_1_baseline",
+      schoolId: "school",
+      studentId: "1_1",
+      classId: 1,
+      roll: 1,
+      phase: "baseline",
+      banglaReading: "yes",
+      mathFourRules: "no",
+      englishReading: "unassessed",
+    });
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <MTRTracking />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/ছাত্র এক/)).toBeInTheDocument();
+
+    const clearButtons = screen.getAllByRole("button", { name: "—" });
+    fireEvent.click(clearButtons[0]);
+
+    const dirtyEvent = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(dirtyEvent);
+    expect(dirtyEvent.defaultPrevented).toBe(true);
+    expect(screen.getByText(/অপেক্ষমান/)).toBeInTheDocument();
+
+    await waitFor(
+      async () => {
+        const rec = await db.mtrRecords.get("1_1_baseline");
+        expect(rec?.banglaReading).toBe("unassessed");
+        expect(rec?.mathFourRules).toBe("no");
+      },
+      { timeout: 2500 },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("সংরক্ষিত")).toBeInTheDocument();
+    });
+
+    const cleanEvent = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(cleanEvent);
+    expect(cleanEvent.defaultPrevented).toBe(false);
+  });
 });

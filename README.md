@@ -29,23 +29,23 @@ npm run dev
 
 ### Common Scripts
 
-| Script | Purpose |
-|---|---|
-| `npm run dev` | Run Vite dev server (runs `predev` seed check) |
-| `npm run build` | Strict `tsc --noEmit` + Vite production + PWA build |
-| `npm run typecheck` | TypeScript strict type checking |
-| `npm run test` | Run Vitest unit & component tests (with v8 coverage on `src/lib/**`) |
-| `npm run lint` | Token linter, contrast checker, ESLint (`--max-warnings=0`), and `tsc --noEmit` |
-| `npm run lint:prettier` | Check formatting across `src/**/*.{ts,tsx,js,jsx,json,md}` |
-| `npm run lint:staged` | Run ESLint & Prettier on git staged files (invoked by `.githooks/pre-commit`) |
-| `npm run seed` | Run workbook seed generator (preserves synthetic `src/data/seed.json` unless `ALLOW_REAL_SEED=1`) |
-| `npm run seed:reset` | Restore clean tracked `src/data/seed.json` and remove stale `dist/` |
-| `npm run verify` | Run `typecheck` + `test` + `build` |
-| `npm run verify:overflow` | Static mobile horizontal-overflow & layout guard |
-| `npm run verify:text-overlap` | Static Bengali typography overlap guard |
-| `npm run verify:budget` | Production bundle & font size budget check |
-| `npm run verify:no-dev-routes` | Verify dev routes (`/tokens`, `/typography-lab`, `/dev/*`) are absent in `dist/` |
-| `npm run verify:no-pii` | Scan `dist/` for PII markers |
+| Script                         | Purpose                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `npm run dev`                  | Run Vite dev server (runs `predev` seed check)                                                    |
+| `npm run build`                | Strict `tsc --noEmit` + Vite production + PWA build                                               |
+| `npm run typecheck`            | TypeScript strict type checking                                                                   |
+| `npm run test`                 | Run Vitest unit & component tests (with v8 coverage on `src/lib/**`)                              |
+| `npm run lint`                 | Token linter, contrast checker, ESLint (`--max-warnings=0`), and `tsc --noEmit`                   |
+| `npm run lint:prettier`        | Check formatting across `src/**/*.{ts,tsx,js,jsx,json,md}`                                        |
+| `npm run lint:staged`          | Run ESLint & Prettier on git staged files (invoked by `.githooks/pre-commit`)                     |
+| `npm run seed`                 | Run workbook seed generator (preserves synthetic `src/data/seed.json` unless `ALLOW_REAL_SEED=1`) |
+| `npm run seed:reset`           | Restore clean tracked `src/data/seed.json` and remove stale `dist/`                               |
+| `npm run verify`               | Run `typecheck` + `test` + `build`                                                                |
+| `npm run verify:overflow`      | Static mobile horizontal-overflow & layout guard                                                  |
+| `npm run verify:text-overlap`  | Static Bengali typography overlap guard                                                           |
+| `npm run verify:budget`        | Production bundle & font size budget check                                                        |
+| `npm run verify:no-dev-routes` | Verify dev routes (`/tokens`, `/typography-lab`, `/dev/*`) are absent in `dist/`                  |
+| `npm run verify:no-pii`        | Scan `dist/` for PII markers                                                                      |
 
 ### Pre-Commit Hook
 
@@ -66,7 +66,7 @@ Browser Runtime (100% Client-Side)
  └── Rollup Vendor Chunks: `vendor`, `dexie`, `recharts`, `xlsx`, `qrcode`
 ```
 
-- **Auth & Roles (`src/lib/localAuth.ts`)**: First-run setup creates the initial `admin` user. Subsequent signups default to `teacher` pending admin approval. Passwords use WebCrypto PBKDF2-HMAC-SHA256 (`100,000` iterations, per-user random salt, versioned `pbkdf2$v2$...`), failing closed if `crypto.subtle` is absent.
+- **Auth & Roles (`src/lib/localAuth.ts`)**: First-run setup creates the initial `admin` user. Subsequent signups default to `teacher` pending admin approval. Passwords use WebCrypto PBKDF2-HMAC-SHA256 (`210,000` iterations, per-user random salt, versioned `pbkdf2$v2$...`), failing closed if `crypto.subtle` is absent.
 - **Calculations (`src/lib/calculations.ts`)**: Single source of truth for term/annual GPAs, Policy A pass/fail rules, per-subject annual averages, merit ranks, and grading scale thresholds (`passThreshold`).
 - **Attendance (`src/lib/attendance.ts`, `src/lib/attendanceAnalytics.ts`)**: `computeStudentAttendanceRate` derives student percentages from `db.attendance` with fallback to manual `student.attendance`, returning `null` (`"—"` in UI) when unrecorded.
 - **FLN & MTR (`src/lib/flnAnalytics.ts`, `src/pages/FLNCommandCenter.tsx`, `src/pages/MtrTracking.tsx`)**: 10-skill baseline/midline/endline rubric grids and skill-gap heatmap with debounced transactional read-modify-write persistence.
@@ -75,19 +75,19 @@ Browser Runtime (100% Client-Side)
 
 ## IndexedDB Data Model (`src/db/schema.ts`, Schema v13)
 
-| Store | Primary Key & Indexes | Purpose |
-|---|---|---|
-| `school` | `id` | School profile, head/class teacher names, `academicYear`, `termWeights`, `logoUrl` (DataURL) |
-| `gradingScale` | `minPercent`, `schoolId` | Configured GPA/grade boundaries & remarks |
-| `classes` | `id`, `schoolId` | Per-class subject definitions (`fullMarks`, `sections`) |
-| `students` | `id`, `schoolId`, `classId`, `roll`, `&[classId+roll]` | Student roster, term marks (`termMarks`), guardian contact, manual attendance fallback |
-| `attendance` | `id`, `schoolId`, `classId`, `studentId`, `date`, `[classId+date]`, `&[studentId+date]` | Daily present/absent/leave logs |
-| `flnPhases` | `id`, `schoolId`, `classId`, `studentId`, `phase`, `subject` | 10-skill FLN assessment scores (baseline/midline/endline) |
-| `mtrRecords` | `id`, `schoolId`, `classId`, `studentId` | Government MTR tri-state competency records |
-| `snapshots` | `++id`, `schoolId`, `createdAt` | Pre-mutation rollback snapshots (up to 5 retained) |
-| `users` | `id`, `&email`, `schoolId` | Local authentication accounts (`admin`/`teacher`/`viewer`) |
-| `localProfiles` | `id`, `&email`, `schoolId` | Local user profile records |
-| `meta` | `key` | Internal DB flags (`initialSeedDone`, etc.) |
+| Store           | Primary Key & Indexes                                                                   | Purpose                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `school`        | `id`                                                                                    | School profile, head/class teacher names, `academicYear`, `termWeights`, `logoUrl` (DataURL) |
+| `gradingScale`  | `minPercent`, `schoolId`                                                                | Configured GPA/grade boundaries & remarks                                                    |
+| `classes`       | `id`, `schoolId`                                                                        | Per-class subject definitions (`fullMarks`, `sections`)                                      |
+| `students`      | `id`, `schoolId`, `classId`, `roll`, `&[classId+roll]`                                  | Student roster, term marks (`termMarks`), guardian contact, manual attendance fallback       |
+| `attendance`    | `id`, `schoolId`, `classId`, `studentId`, `date`, `[classId+date]`, `&[studentId+date]` | Daily present/absent/leave logs                                                              |
+| `flnPhases`     | `id`, `schoolId`, `classId`, `studentId`, `phase`, `subject`                            | 10-skill FLN assessment scores (baseline/midline/endline)                                    |
+| `mtrRecords`    | `id`, `schoolId`, `classId`, `studentId`                                                | Government MTR tri-state competency records                                                  |
+| `snapshots`     | `++id`, `schoolId`, `createdAt`                                                         | Pre-mutation rollback snapshots (up to 5 retained)                                           |
+| `users`         | `id`, `&email`, `schoolId`                                                              | Local authentication accounts (`admin`/`teacher`/`viewer`)                                   |
+| `localProfiles` | `id`, `&email`, `schoolId`                                                              | Local user profile records                                                                   |
+| `meta`          | `key`                                                                                   | Internal DB flags (`initialSeedDone`, etc.)                                                  |
 
 ---
 

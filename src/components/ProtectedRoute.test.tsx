@@ -3,6 +3,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./ProtectedRoute";
 import * as AuthContextModule from "../contexts/AuthContext";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import type { LocalProfile } from "../types";
 
 const BASE_PROFILE: LocalProfile = {
@@ -53,6 +54,7 @@ describe("ProtectedRoute", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: null,
       profile: null,
+      actor: null,
       loading: true,
       dbInitError: null,
       signIn: vi.fn(),
@@ -75,6 +77,7 @@ describe("ProtectedRoute", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: null,
       profile: null,
+      actor: null,
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),
@@ -106,6 +109,7 @@ describe("ProtectedRoute", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: "teacher@school.edu.bd" },
       profile: { ...BASE_PROFILE, role: "teacher" },
+      actor: deriveActorFromVerifiedUser({ ...BASE_PROFILE, role: "teacher" }),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),
@@ -138,6 +142,7 @@ describe("ProtectedRoute", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: "teacher@school.edu.bd" },
       profile: null,
+      actor: null,
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),
@@ -159,6 +164,7 @@ describe("ProtectedRoute", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: "admin@school.edu.bd" },
       profile: { ...BASE_PROFILE, role: "admin" },
+      actor: deriveActorFromVerifiedUser({ ...BASE_PROFILE, role: "admin" }),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),

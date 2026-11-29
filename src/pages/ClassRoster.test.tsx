@@ -13,10 +13,13 @@ import ClassRoster from "./ClassRoster";
 import { db } from "../db/schema";
 import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } from "../db/seed";
 import { AuthProvider } from "../contexts/AuthContext";
+import { ProtectedRoute } from "../components/ProtectedRoute";
+import { setStoredSession } from "../lib/localAuth";
 import { ToastProvider } from "../components/Toast";
 
 describe("ClassRoster responsive tabs and toolbar", () => {
   beforeEach(async () => {
+    localStorage.clear();
     await db.classes.clear();
     await db.gradingScale.clear();
     await db.students.clear();
@@ -24,8 +27,26 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     await db.flnPhases.clear();
     await db.attendance.clear();
     await db.snapshots.clear();
+    await db.users.clear();
     await db.classes.bulkPut(DEFAULT_CLASSES);
     await db.gradingScale.bulkPut(DEFAULT_GRADING_SCALE);
+    await db.users.put({
+      id: "head-1",
+      email: "head@school.local",
+      fullName: "প্রধান শিক্ষক",
+      passwordHash: "pbkdf2$v2$210000$00$00",
+      role: "head_teacher",
+      approved: true,
+      assignedClassIds: "all",
+      schoolId: "school",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+    setStoredSession({
+      id: "head-1",
+      email: "head@school.local",
+      lastAuth: new Date().toISOString(),
+    });
   });
 
   afterEach(() => {
@@ -37,7 +58,9 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       <MemoryRouter>
         <AuthProvider>
           <ToastProvider>
-            <ClassRoster />
+            <ProtectedRoute>
+              <ClassRoster />
+            </ProtectedRoute>
           </ToastProvider>
         </AuthProvider>
       </MemoryRouter>,
@@ -132,7 +155,9 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       <MemoryRouter>
         <AuthProvider>
           <ToastProvider>
-            <ClassRoster />
+            <ProtectedRoute>
+              <ClassRoster />
+            </ProtectedRoute>
           </ToastProvider>
         </AuthProvider>
       </MemoryRouter>,
@@ -179,7 +204,9 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       <MemoryRouter>
         <AuthProvider>
           <ToastProvider>
-            <ClassRoster />
+            <ProtectedRoute>
+              <ClassRoster />
+            </ProtectedRoute>
           </ToastProvider>
         </AuthProvider>
       </MemoryRouter>,

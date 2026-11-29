@@ -11,13 +11,14 @@ import {
   type FLNPhase,
   type FLNSubject,
 } from "../lib/flnSkills";
+import { type Actor } from "../auth/policy";
+import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
 import {
-  saveFlnRubricScores,
-  saveStudentTermMarks,
-  validateMarkInput,
-} from "../lib/marksEntry";
+  saveFlnRubricAuthorized,
+  saveStudentTermMarksAuthorized,
+} from "../services";
+import { validateMarkInput } from "../lib/marksEntry";
 import { toBn } from "../lib/numerals";
-import { SCHOOL_ID } from "../lib/schoolScope";
 import { useToast } from "./Toast";
 import { CheckIcon, CloseIcon, DataEntryIcon, ReportCardIcon } from "./Icons";
 import type { ClassConfig, Student, TermKey } from "../types";
@@ -38,6 +39,7 @@ export interface FLNMarkEntryModalProps {
   classes: ClassConfig[];
   schoolId?: string;
   onClose: () => void;
+  actor?: Actor | null;
 }
 
 export function FLNMarkEntryModal({
@@ -45,14 +47,17 @@ export function FLNMarkEntryModal({
   initialClassId,
   students,
   classes,
-  schoolId,
+  schoolId: _schoolId,
   onClose,
+  actor,
 }: FLNMarkEntryModalProps) {
   const { show } = useToast();
+  const verifiedActor = useOptionalVerifiedActor(actor);
   const navigate = useNavigate();
   const modalRef = useRef<HTMLDivElement>(null);
 
-  const [selectedClassId, setSelectedClassId] = useState<number>(initialClassId);
+  const [selectedClassId, setSelectedClassId] =
+    useState<number>(initialClassId);
   const classStudents = useMemo(
     () =>
       students
@@ -181,9 +186,13 @@ export function FLNMarkEntryModal({
     e.preventDefault();
     setError("");
     if (!student || !classConfig) return;
+    if (!verifiedActor) {
+      setError("নম্বর সংরক্ষণের জন্য লগইন প্রয়োজন");
+      return;
+    }
     setSaving(true);
     try {
-      await saveStudentTermMarks({
+      await saveStudentTermMarksAuthorized(verifiedActor, {
         studentId: student.id,
         classConfig,
         term,
@@ -203,13 +212,16 @@ export function FLNMarkEntryModal({
     e.preventDefault();
     setError("");
     if (!student) return;
+    if (!verifiedActor) {
+      setError("রুব্রিক সংরক্ষণের জন্য লগইন প্রয়োজন");
+      return;
+    }
     setSaving(true);
     try {
-      await saveFlnRubricScores({
+      await saveFlnRubricAuthorized(verifiedActor, {
         student,
         phase: flnPhase,
         subject: flnSubject,
-        schoolId: schoolId || student.schoolId || SCHOOL_ID,
         rawScores: rawRubric,
         requireAtLeastOne: true,
       });
@@ -250,7 +262,9 @@ export function FLNMarkEntryModal({
               </h2>
               <p className="text-caption text-text-secondary font-medium truncate">
                 {CLASS_NAMES[selectedClassId] ?? `শ্রেণি ${selectedClassId}`}
-                {student ? ` • রোল ${toBn(student.roll)} — ${student.name}` : ""}
+                {student
+                  ? ` • রোল ${toBn(student.roll)} — ${student.name}`
+                  : ""}
               </p>
             </div>
           </div>

@@ -44,6 +44,7 @@ const PROFILE: LocalProfile = {
   email: "teacher@school.edu.bd",
   full_name: "শিক্ষক",
   role: "admin",
+  approved: true,
   school_id: "school",
   school: {
     id: "school",
@@ -101,9 +102,10 @@ async function seedBasic() {
 
 function signInMock() {
   loadProfileMock.mockResolvedValue(PROFILE);
-  getStoredSessionMock.mockResolvedValue({
+  getStoredSessionMock.mockReturnValue({
     id: "u1",
     email: "teacher@school.edu.bd",
+    lastAuth: new Date().toISOString(),
   });
 }
 

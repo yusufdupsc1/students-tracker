@@ -33,6 +33,7 @@ const PROFILE: LocalProfile = {
   email: "teacher@school.edu.bd",
   full_name: "শিক্ষক",
   role: "admin",
+  approved: true,
   school_id: "school",
   school: {
     id: "school",
@@ -123,9 +124,10 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     vi.clearAllMocks();
     localStorage.clear();
     loadProfileMock.mockResolvedValue(PROFILE);
-    getStoredSessionMock.mockResolvedValue({
+    getStoredSessionMock.mockReturnValue({
       id: "u1",
       email: "teacher@school.edu.bd",
+      lastAuth: new Date().toISOString(),
     });
     await db.school.clear();
     await db.gradingScale.clear();

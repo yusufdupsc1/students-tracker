@@ -26,11 +26,9 @@ import {
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
-import {
-  saveStudentTermMarks,
-  validateMarkInput,
-  type MarkValidation,
-} from "../lib/marksEntry";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveStudentTermMarksAuthorized } from "../services";
+import { validateMarkInput, type MarkValidation } from "../lib/marksEntry";
 import {
   DataEntryIcon,
   FilterIcon,
@@ -83,9 +81,11 @@ interface RowSaveStatus {
 export default function DataEntryConsole({
   embedded = false,
 }: { embedded?: boolean } = {}) {
-  const { profile } = useAuth();
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
   const { show, showUndo } = useToast();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const schoolId =
+    verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
   const [classId, setClassId] = useState<number | null>(null);
   const [term, setTerm] = useState<TermKey>("term1");
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
@@ -242,7 +242,10 @@ export default function DataEntryConsole({
       }
 
       try {
-        await saveStudentTermMarks({
+        if (!verifiedActor) {
+          throw new Error("নম্বর সংরক্ষণের জন্য লগইন প্রয়োজন");
+        }
+        await saveStudentTermMarksAuthorized(verifiedActor, {
           studentId,
           classConfig: snapshotConfig,
           term: snapshotTerm,
@@ -297,7 +300,7 @@ export default function DataEntryConsole({
         }));
       }
     },
-    [],
+    [verifiedActor],
   );
 
   const saveDirtyRows = useCallback(async () => {

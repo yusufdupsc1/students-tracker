@@ -9,6 +9,12 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  can,
+  deriveActorFromVerifiedUser,
+  type Action,
+  type ResourceType,
+} from "../auth/policy";
 import { storageStatus } from "../lib/persistence";
 import { getBackupFreshness, downloadBackup } from "../lib/backup";
 import { APP_VERSION } from "../lib/factoryReset";
@@ -44,6 +50,7 @@ type NavItem = {
   subtitle?: string;
   icon: React.ComponentType<{ className?: string }>;
   end?: boolean;
+  policy?: { resource: ResourceType; action: Action };
 };
 
 type NavGroup = {
@@ -57,6 +64,7 @@ const ATTENDANCE_NAV_ITEM: NavItem = {
   label: "দৈনিক উপস্থিতি",
   subtitle: "সব শ্রেণির দৈনিক হাজিরা দ্রুত গ্রহণ করুন",
   icon: CalendarIcon,
+  policy: { resource: "attendance", action: "read" },
 };
 
 const DAILY_GROUP: NavGroup = {
@@ -65,8 +73,18 @@ const DAILY_GROUP: NavGroup = {
   items: [
     { to: "/app", label: "ড্যাশবোর্ড", icon: DashboardIcon, end: true },
     ATTENDANCE_NAV_ITEM,
-    { to: "/app/data-entry", label: "নম্বর এন্ট্রি", icon: DataEntryIcon },
-    { to: "/app/report-card", label: "ফলাফল কার্ড", icon: ReportCardIcon },
+    {
+      to: "/app/data-entry",
+      label: "নম্বর এন্ট্রি",
+      icon: DataEntryIcon,
+      policy: { resource: "marks", action: "update" },
+    },
+    {
+      to: "/app/report-card",
+      label: "ফলাফল কার্ড",
+      icon: ReportCardIcon,
+      policy: { resource: "report_card", action: "read" },
+    },
   ],
 };
 
@@ -74,9 +92,24 @@ const STUDENT_GROUP: NavGroup = {
   id: "students",
   title: "শিক্ষার্থী ব্যবস্থাপনা",
   items: [
-    { to: "/app/roster", label: "শ্রেণি তালিকা", icon: RosterIcon },
-    { to: "/app/search", label: "শিক্ষার্থী অনুসন্ধান", icon: SearchIcon },
-    { to: "/app/qr-ids", label: "QR আইডি", icon: QrIcon },
+    {
+      to: "/app/roster",
+      label: "শ্রেণি তালিকা",
+      icon: RosterIcon,
+      policy: { resource: "student", action: "read" },
+    },
+    {
+      to: "/app/search",
+      label: "শিক্ষার্থী অনুসন্ধান",
+      icon: SearchIcon,
+      policy: { resource: "student", action: "read" },
+    },
+    {
+      to: "/app/qr-ids",
+      label: "QR আইডি",
+      icon: QrIcon,
+      policy: { resource: "qr_ids", action: "read" },
+    },
   ],
 };
 
@@ -84,22 +117,53 @@ const FLN_ANALYTICS_GROUP: NavGroup = {
   id: "analytics",
   title: "FLN ও বিশ্লেষণ",
   items: [
-    { to: "/app/fln", label: "FLN ককপিট", icon: SparklesIcon },
-    { to: "/app/fln-entry", label: "FLN রুব্রিক এন্ট্রি", icon: EditIcon },
-    { to: "/app/skill-gap", label: "স্কিল-গ্যাপ হিটম্যাপ", icon: SkillGapIcon },
-    { to: "/app/mtr", label: "Progress ট্র্যাকিং", icon: ProgressIcon },
+    {
+      to: "/app/fln",
+      label: "FLN ককপিট",
+      icon: SparklesIcon,
+      policy: { resource: "fln", action: "read" },
+    },
+    {
+      to: "/app/fln-entry",
+      label: "FLN রুব্রিক এন্ট্রি",
+      icon: EditIcon,
+      policy: { resource: "fln", action: "update" },
+    },
+    {
+      to: "/app/skill-gap",
+      label: "স্কিল-গ্যাপ হিটম্যাপ",
+      icon: SkillGapIcon,
+      policy: { resource: "fln", action: "read" },
+    },
+    {
+      to: "/app/mtr",
+      label: "Progress ট্র্যাকিং",
+      icon: ProgressIcon,
+      policy: { resource: "mtr", action: "read" },
+    },
   ],
 };
 
 const BASE_SYSTEM_ITEMS: NavItem[] = [
-  { to: "/app/import", label: "ইমপোর্ট ও ব্যাকআপ", icon: ImportIcon },
-  { to: "/app/settings", label: "সেটিংস", icon: SettingsIcon },
+  {
+    to: "/app/import",
+    label: "ইমপোর্ট ও ব্যাকআপ",
+    icon: ImportIcon,
+    policy: { resource: "import", action: "import" },
+  },
+  {
+    to: "/app/settings",
+    label: "সেটিংস",
+    icon: SettingsIcon,
+    policy: { resource: "settings", action: "update" },
+  },
 ];
 
 const ADMIN_SYSTEM_ITEM: NavItem = {
   to: "/app/admin",
   label: "অ্যাডমিন ড্যাশবোর্ড",
   icon: ShieldCheckIcon,
+  policy: { resource: "users", action: "manage" },
 };
 
 function linkClass({ isActive }: { isActive: boolean }) {
@@ -114,7 +178,17 @@ export default function Layout() {
   const desktopUserMenuRef = useRef<HTMLDivElement>(null);
   const mobileSheetRef = useRef<HTMLDivElement>(null);
   const school = useLiveQuery(() => db.school.get("school"));
-  const { profile, signOut } = useAuth();
+  const { profile, actor, signOut } = useAuth();
+  const verifiedActor = actor ?? deriveActorFromVerifiedUser(profile);
+  const filterNavItems = (items: NavItem[]) =>
+    items.filter(
+      (item) =>
+        !item.policy ||
+        can(verifiedActor, item.policy.action, {
+          type: item.policy.resource,
+          schoolId: verifiedActor?.scope.schoolId,
+        }).allow,
+    );
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -351,50 +425,50 @@ export default function Layout() {
             {
               id: "system",
               title: "সিস্টেম ও ব্যাকআপ",
-              items: [
-                ...BASE_SYSTEM_ITEMS,
-                ...(profile?.role === "admin" ? [ADMIN_SYSTEM_ITEM] : []),
-              ],
+              items: [...BASE_SYSTEM_ITEMS, ADMIN_SYSTEM_ITEM],
             },
-          ].map((group, groupIdx) => (
-            <div
-              key={group.id}
-              className={
-                groupIdx > 0 ? "mt-2.5 pt-2.5 border-t border-white/10" : ""
-              }
-            >
-              <p className="px-3 pb-1.5 text-overline font-bold uppercase tracking-wider text-emerald-200/80">
-                {group.title}
-              </p>
-              <div className="space-y-0.5">
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <span
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                            isActive
-                              ? "bg-emerald-900/15 text-emerald-950 dark:bg-white/15 dark:text-white"
-                              : "bg-white/10 text-emerald-100"
-                          }`}
-                        >
-                          <item.icon className="w-4 h-4" />
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </>
-                    )}
-                  </NavLink>
-                ))}
+          ]
+            .map((group) => ({ ...group, items: filterNavItems(group.items) }))
+            .filter((group) => group.items.length > 0)
+            .map((group, groupIdx) => (
+              <div
+                key={group.id}
+                className={
+                  groupIdx > 0 ? "mt-2.5 pt-2.5 border-t border-white/10" : ""
+                }
+              >
+                <p className="px-3 pb-1.5 text-overline font-bold uppercase tracking-wider text-emerald-200/80">
+                  {group.title}
+                </p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                              isActive
+                                ? "bg-emerald-900/15 text-emerald-950 dark:bg-white/15 dark:text-white"
+                                : "bg-white/10 text-emerald-100"
+                            }`}
+                          >
+                            <item.icon className="w-4 h-4" />
+                          </span>
+                          <span className="truncate">{item.label}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
         </nav>
 
         {/* User footer — professional */}
@@ -716,51 +790,54 @@ export default function Layout() {
                 {
                   id: "mobile-system",
                   title: "সিস্টেম ও ব্যাকআপ",
-                  items: [
-                    ...BASE_SYSTEM_ITEMS,
-                    ...(profile?.role === "admin" ? [ADMIN_SYSTEM_ITEM] : []),
-                  ],
+                  items: [...BASE_SYSTEM_ITEMS, ADMIN_SYSTEM_ITEM],
                 },
-              ].map((group) => (
-                <div key={group.id}>
-                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 px-1">
-                    {group.title}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {group.items.map((item) => (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setSheetOpen(false)}
-                        className={({ isActive }) =>
-                          `p-3.5 rounded-2xl border text-left transition-all flex items-center gap-2.5 min-h-[56px] ${
-                            isActive
-                              ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
-                              : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
-                          }`
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            <div
-                              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                isActive
-                                  ? "bg-white/15 text-white"
-                                  : "bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400"
-                              }`}
-                            >
-                              <item.icon className="w-4 h-4" />
-                            </div>
-                            <span className="text-xs sm:text-sm font-semibold leading-tight">
-                              {item.label}
-                            </span>
-                          </>
-                        )}
-                      </NavLink>
-                    ))}
+              ]
+                .map((group) => ({
+                  ...group,
+                  items: filterNavItems(group.items),
+                }))
+                .filter((group) => group.items.length > 0)
+                .map((group) => (
+                  <div key={group.id}>
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 px-1">
+                      {group.title}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {group.items.map((item) => (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setSheetOpen(false)}
+                          className={({ isActive }) =>
+                            `p-3.5 rounded-2xl border text-left transition-all flex items-center gap-2.5 min-h-[56px] ${
+                              isActive
+                                ? "bg-bd-green-900 text-white border-bd-green-900 font-semibold shadow-md"
+                                : "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-gray-700"
+                            }`
+                          }
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <div
+                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                  isActive
+                                    ? "bg-white/15 text-white"
+                                    : "bg-bd-green-50 dark:bg-bd-green-900/30 text-bd-green-900 dark:text-bd-green-400"
+                                }`}
+                              >
+                                <item.icon className="w-4 h-4" />
+                              </div>
+                              <span className="text-xs sm:text-sm font-semibold leading-tight">
+                                {item.label}
+                              </span>
+                            </>
+                          )}
+                        </NavLink>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
             <button
               type="button"

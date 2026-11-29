@@ -9,7 +9,6 @@ import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
 import {
   downloadBackup,
-  applyBackup,
   buildBackup,
   recordLastBackupTime,
 } from "../lib/backup";
@@ -26,6 +25,12 @@ import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { useVerifiedActor } from "../hooks/useVerifiedActor";
+import {
+  applyBackupAuthorized,
+  applyImportAuthorized,
+  saveStudentAuthorized,
+} from "../services";
 import { useToast } from "../components/Toast";
 import { getActiveSubjects } from "../lib/calculations";
 import {
@@ -77,6 +82,7 @@ export default function Import() {
   const [backupDone, setBackupDone] = useState(false);
 
   const { show } = useToast();
+  const verifiedActor = useVerifiedActor();
   const [storage, setStorage] = useState<{
     usage: number;
     quota: number;
@@ -232,7 +238,8 @@ export default function Import() {
     }
     setBusy(true);
     try {
-      await applyImport(result);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      await applyImportAuthorized(verifiedActor, result);
       setDone(true);
       setResult(null);
       setDiff(null);
@@ -317,9 +324,10 @@ export default function Import() {
       } catch {
         throw new Error("ফাইলটি সঠিক JSON নয়।");
       }
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const decrypted = await decryptBackup(encrypted, encImportPassword);
       await captureSnapshot("এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackup(decrypted);
+      await applyBackupAuthorized(verifiedActor, decrypted);
       setEncSuccess("এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓");
       setEncFile(null);
       setEncImportPassword("");
@@ -436,25 +444,9 @@ export default function Import() {
       address: addModal.address.trim() || undefined,
     };
     try {
-      await db.transaction("rw", db.students, db.mtrRecords, async () => {
-        if (addModal.id && addModal.id !== id) {
-          await db.students.delete(addModal.id);
-          const oldMtr = await db.mtrRecords
-            .where("studentId")
-            .equals(addModal.id)
-            .first();
-          if (oldMtr) {
-            await db.mtrRecords.delete(oldMtr.id);
-            await db.mtrRecords.put({
-              ...oldMtr,
-              id,
-              studentId: id,
-              classId: targetClassId,
-              roll: rollNum,
-            });
-          }
-        }
-        await db.students.put(student);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      await saveStudentAuthorized(verifiedActor, student, {
+        previousId: addModal.id ?? undefined,
       });
       setAddModal(null);
       setAddError("");
@@ -478,9 +470,10 @@ export default function Import() {
     setBackupBusy(true);
     setBackupError("");
     try {
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const text = await backupFile.text();
       await captureSnapshot("ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackup(text);
+      await applyBackupAuthorized(verifiedActor, text);
       setBackupDone(true);
       setBackupFile(null);
       show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");

@@ -222,24 +222,108 @@ export default function App({
             {import.meta.env.DEV && FontTest && (
               <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
             )}
-            <Route path="roster" element={lazyPage(<ClassRoster />)} />
-            <Route path="attendance" element={lazyPage(<DailyAttendance />)} />
-            <Route path="report-card" element={lazyPage(<ReportCard />)} />
-            <Route path="mtr" element={lazyPage(<MtrTracking />)} />
-            <Route path="data-entry" element={lazyPage(<DataEntryConsole />)} />
-            <Route path="skill-gap" element={lazyPage(<SkillGapHeatmap />)} />
-            <Route path="search" element={lazyPage(<StudentSearch />)} />
-            <Route path="import" element={lazyPage(<Import />)} />
-            <Route path="settings" element={lazyPage(<Settings />)} />
-            <Route path="qr-ids" element={lazyPage(<QrIds />)} />
-            <Route path="fln" element={lazyPage(<FLNCommandCenter />)} />
-            <Route path="fln-entry" element={lazyPage(<FLNRubricEntry />)} />
+            <Route
+              path="roster"
+              element={
+                <ProtectedRoute resource="student" action="read">
+                  {lazyPage(<ClassRoster />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="attendance"
+              element={
+                <ProtectedRoute resource="attendance" action="read">
+                  {lazyPage(<DailyAttendance />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="report-card"
+              element={
+                <ProtectedRoute resource="report_card" action="read">
+                  {lazyPage(<ReportCard />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="mtr"
+              element={
+                <ProtectedRoute resource="mtr" action="read">
+                  {lazyPage(<MtrTracking />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="data-entry"
+              element={
+                <ProtectedRoute resource="marks" action="update">
+                  {lazyPage(<DataEntryConsole />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="skill-gap"
+              element={
+                <ProtectedRoute resource="fln" action="read">
+                  {lazyPage(<SkillGapHeatmap />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="search"
+              element={
+                <ProtectedRoute resource="student" action="read">
+                  {lazyPage(<StudentSearch />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="import"
+              element={
+                <ProtectedRoute resource="import" action="import">
+                  {lazyPage(<Import />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <ProtectedRoute resource="settings" action="update">
+                  {lazyPage(<Settings />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="qr-ids"
+              element={
+                <ProtectedRoute resource="qr_ids" action="read">
+                  {lazyPage(<QrIds />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="fln"
+              element={
+                <ProtectedRoute resource="fln" action="read">
+                  {lazyPage(<FLNCommandCenter />)}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="fln-entry"
+              element={
+                <ProtectedRoute resource="fln" action="update">
+                  {lazyPage(<FLNRubricEntry />)}
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={lazyPage(<NotFound />)} />
           </Route>
           <Route
             path="app/admin"
             element={
-              <ProtectedRoute requireAdmin>
+              <ProtectedRoute resource="users" action="manage">
                 <Layout />
               </ProtectedRoute>
             }

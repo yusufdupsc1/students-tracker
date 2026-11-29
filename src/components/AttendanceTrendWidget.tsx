@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
+import { type Actor } from "../auth/policy";
+import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
+import { updateStudentAttendancePctAuthorized } from "../services";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
-import { validateMarkValue } from "../domain";
 import { toBn } from "../lib/numerals";
 import type { AttendanceRecord, ClassConfig, Student } from "../types";
 import {
@@ -20,6 +22,7 @@ export interface AttendanceTrendWidgetProps {
   classes: ClassConfig[];
   attendanceRecords?: AttendanceRecord[];
   allowQuickUpdate?: boolean;
+  actor?: Actor | null;
 }
 
 export function AttendanceTrendWidget({
@@ -27,7 +30,9 @@ export function AttendanceTrendWidget({
   classes,
   attendanceRecords: attendanceProp,
   allowQuickUpdate = true,
+  actor,
 }: AttendanceTrendWidgetProps) {
+  const verifiedActor = useOptionalVerifiedActor(actor);
   const liveAttendance = useLiveQuery(
     () =>
       attendanceProp
@@ -78,18 +83,22 @@ export function AttendanceTrendWidget({
   async function handleSaveAttendance(e: React.FormEvent) {
     e.preventDefault();
     if (!activeEditStudent) return;
+    if (!verifiedActor) {
+      setSaveNotice("উপস্থিতি হালনাগাদের জন্য লগইন প্রয়োজন");
+      return;
+    }
     const raw = editPct.trim();
     const num = Number(raw);
-    const rounded = Math.round(num * 10) / 10;
-    const pctCheck = raw ? validateMarkValue(rounded, 100, "উপস্থিতি %") : null;
-    if (!raw || !pctCheck?.ok || pctCheck.value === null) {
+    if (!raw || !Number.isFinite(num)) {
       setSaveNotice("০ থেকে ১০০ এর মধ্যে সঠিক উপস্থিতি % দিন");
       return;
     }
     try {
-      await db.students.update(activeEditStudent.id, {
-        attendance: pctCheck.value,
-      });
+      await updateStudentAttendancePctAuthorized(
+        verifiedActor,
+        activeEditStudent.id,
+        num,
+      );
       setSaveNotice(
         `${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`,
       );

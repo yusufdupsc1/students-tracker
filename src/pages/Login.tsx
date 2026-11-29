@@ -17,7 +17,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
-  const isAdminRoute = searchParams.get("role") === "admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -46,10 +45,7 @@ export default function Login() {
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;
-  const destination = sanitizeReturnUrl(
-    rawReturn || statePath || (isAdminRoute ? "/app/admin" : ""),
-    "/app",
-  );
+  const destination = sanitizeReturnUrl(rawReturn || statePath || "", "/app");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

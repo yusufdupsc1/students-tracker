@@ -10,6 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 import SkillGapHeatmap from "./SkillGapHeatmap";
 import { db } from "../db/schema";
 import * as AuthContextModule from "../contexts/AuthContext";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import type { LocalProfile } from "../types";
 
 const PROFILE: LocalProfile = {
@@ -18,6 +19,7 @@ const PROFILE: LocalProfile = {
   full_name: "শিক্ষক",
   role: "teacher",
   approved: true,
+  assignedClassIds: [1],
   school_id: "school",
   school: {
     id: "school",
@@ -42,6 +44,7 @@ describe("SkillGapHeatmap page", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: PROFILE.email },
       profile: PROFILE,
+      actor: deriveActorFromVerifiedUser(PROFILE),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),

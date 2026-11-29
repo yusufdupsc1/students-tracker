@@ -8,9 +8,18 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { FLN10SkillEntryPanel } from "./FLN10SkillEntryPanel";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import { db } from "../db/schema";
 import { getFLSkills } from "../lib/flnSkills";
 import type { ClassConfig, FLNPhaseRecord, Student } from "../types";
+
+const TEST_TEACHER_ACTOR = deriveActorFromVerifiedUser({
+  id: "teacher-1",
+  role: "teacher",
+  approved: true,
+  schoolId: "school",
+  assignedClassIds: [1, 2],
+});
 
 const CLASSES: ClassConfig[] = [
   { id: 1, schoolId: "school", name: "প্রথম", subjects: [] },
@@ -56,6 +65,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
           classes={CLASSES}
           students={students}
           flnRecords={flnRecords}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );
@@ -112,6 +122,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
           classes={classes}
           students={students}
           flnRecords={[]}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );
@@ -133,6 +144,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
           classes={classes}
           students={students}
           flnRecords={[]}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );
@@ -173,6 +185,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
           classes={CLASSES}
           students={students}
           flnRecords={[existing]}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );
@@ -219,6 +232,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
           classes={CLASSES}
           students={students}
           flnRecords={[]}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );

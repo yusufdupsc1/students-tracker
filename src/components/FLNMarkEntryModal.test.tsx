@@ -8,9 +8,18 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { FLNMarkEntryModal } from "./FLNMarkEntryModal";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import { ToastProvider } from "./Toast";
 import { db } from "../db/schema";
 import type { ClassConfig, Student } from "../types";
+
+const TEST_TEACHER_ACTOR = deriveActorFromVerifiedUser({
+  id: "teacher-1",
+  role: "teacher",
+  approved: true,
+  schoolId: "school",
+  assignedClassIds: [1],
+});
 
 const CLASSES: ClassConfig[] = [
   {
@@ -55,6 +64,7 @@ describe("FLNMarkEntryModal", () => {
             classes={CLASSES}
             students={STUDENTS}
             onClose={onClose}
+            actor={TEST_TEACHER_ACTOR}
           />
         </ToastProvider>
       </MemoryRouter>,
@@ -83,6 +93,7 @@ describe("FLNMarkEntryModal", () => {
             classes={CLASSES}
             students={STUDENTS}
             onClose={onClose}
+            actor={TEST_TEACHER_ACTOR}
           />
         </ToastProvider>
       </MemoryRouter>,

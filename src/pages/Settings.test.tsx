@@ -36,6 +36,11 @@ describe("Settings page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "a@b.c",
+      lastAuth: new Date().toISOString(),
+    });
   });
 
   afterEach(() => {
@@ -49,6 +54,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -71,6 +77,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -95,6 +102,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -126,6 +134,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -172,6 +181,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",

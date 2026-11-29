@@ -4,9 +4,11 @@ import { db } from "../db/schema";
 import {
   computeStudentAttendanceRate,
   getTodayIsoDate,
-  saveClassAttendance,
   summarizeAttendance,
 } from "../lib/attendance";
+import { can, type Actor } from "../auth/policy";
+import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveClassAttendanceAuthorized } from "../services";
 import { toBn } from "../lib/numerals";
 import { useToast } from "./Toast";
 import { CalendarIcon, CheckIcon, ChevronDownIcon } from "./Icons";
@@ -44,15 +46,18 @@ export interface AttendanceWidgetProps {
   students: Student[];
   schoolId?: string;
   fullHeight?: boolean;
+  actor?: Actor | null;
 }
 
 export function AttendanceWidget({
   classes,
   students,
-  schoolId,
+  schoolId: _schoolId,
   fullHeight = false,
+  actor,
 }: AttendanceWidgetProps) {
   const { show } = useToast();
+  const verifiedActor = useOptionalVerifiedActor(actor);
   const [classId, setClassId] = useState<number>(() => classes[0]?.id ?? 1);
   const [date, setDate] = useState<string>(() => getTodayIsoDate());
   const [draftStatuses, setDraftStatuses] = useState<
@@ -76,7 +81,8 @@ export function AttendanceWidget({
   );
 
   const savedRecords = useLiveQuery(
-    () => db.attendance.where("[classId+date]").equals([classId, date]).toArray(),
+    () =>
+      db.attendance.where("[classId+date]").equals([classId, date]).toArray(),
     [classId, date],
   );
   const classAllRecords = useLiveQuery(
@@ -122,15 +128,26 @@ export function AttendanceWidget({
     setDraftStatuses(next);
   }
 
+  const canSaveAttendance = verifiedActor
+    ? can(verifiedActor, "create", {
+        type: "attendance",
+        schoolId: verifiedActor.scope.schoolId,
+        classId,
+      }).allow
+    : false;
+
   async function handleSave() {
     setError("");
+    if (!verifiedActor) {
+      setError("উপস্থিতি সংরক্ষণের জন্য লগইন প্রয়োজন");
+      return;
+    }
     setSaving(true);
     try {
-      await saveClassAttendance({
+      await saveClassAttendanceAuthorized(verifiedActor, {
         classId,
         date,
         statuses: draftStatuses,
-        schoolId,
       });
       show("দৈনিক উপস্থিতি সংরক্ষিত হয়েছে ✓", "success");
     } catch (err) {
@@ -153,10 +170,7 @@ export function AttendanceWidget({
           </span>
           দৈনিক উপস্থিতি
         </h3>
-        <div
-          aria-live="polite"
-          className="flex flex-wrap items-center gap-2"
-        >
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200 text-xs font-bold">
             আজ উপস্থিত {toBn(summary.present)} / মোট {toBn(summary.total)}
           </span>
@@ -246,7 +260,7 @@ export function AttendanceWidget({
         <button
           type="button"
           onClick={() => void handleSave()}
-          disabled={saving || classStudents.length === 0}
+          disabled={!canSaveAttendance || saving || classStudents.length === 0}
           className="rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white py-2.5 px-4 text-sm font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
         >
           <CheckIcon size={16} className="text-white" />

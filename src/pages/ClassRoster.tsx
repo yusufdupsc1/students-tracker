@@ -28,6 +28,8 @@ import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { deleteStudentAuthorized, saveStudentAuthorized } from "../services";
 import { validateStudentRecord } from "../domain";
 import { useToast } from "../components/Toast";
 import {
@@ -109,7 +111,8 @@ interface RowSaveStatus {
 }
 
 export default function ClassRoster() {
-  const { profile } = useAuth();
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
   const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
@@ -398,59 +401,13 @@ export default function ClassRoster() {
     };
 
     try {
-      await db.transaction(
-        "rw",
-        [db.students, db.mtrRecords, db.flnPhases, db.attendance],
-        async () => {
-          if (modal.id && modal.id !== id) {
-            await db.students.delete(modal.id);
-            const oldMtrs = await db.mtrRecords
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldMtr of oldMtrs) {
-              await db.mtrRecords.delete(oldMtr.id);
-              await db.mtrRecords.put({
-                ...oldMtr,
-                id,
-                studentId: id,
-                classId: targetClassId,
-                roll: rollNum,
-              });
-            }
-            const oldFlns = await db.flnPhases
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldFln of oldFlns) {
-              const newFlnId = `${targetClassId}_${rollNum}_${oldFln.phase}_${oldFln.subject}`;
-              await db.flnPhases.delete(oldFln.id);
-              await db.flnPhases.put({
-                ...oldFln,
-                id: newFlnId,
-                studentId: id,
-                classId: targetClassId,
-                roll: rollNum,
-              });
-            }
-            const oldAtts = await db.attendance
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldAtt of oldAtts) {
-              const newAttId = `${id}_${oldAtt.date}`;
-              await db.attendance.delete(oldAtt.id);
-              await db.attendance.put({
-                ...oldAtt,
-                id: newAttId,
-                studentId: id,
-                classId: targetClassId,
-              });
-            }
-          }
-          await db.students.put(student);
-        },
-      );
+      if (!verifiedActor) {
+        setError("সংরক্ষণের জন্য লগইন প্রয়োজন");
+        return;
+      }
+      await saveStudentAuthorized(verifiedActor, student, {
+        previousId: modal.id ?? undefined,
+      });
       setModal(null);
       setError("");
       show(
@@ -472,21 +429,13 @@ export default function ClassRoster() {
   }
 
   async function handleDelete(s: Student) {
+    if (!verifiedActor) return;
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
     await captureSnapshot(`শিক্ষার্থী মুছে ফেলার আগে: ${s.name} (রোল ${s.roll})`);
     const snap = await db.snapshots.orderBy("createdAt").last();
     const snapId = snap?.id;
     if (snapId) setLastSnapshotId(snapId);
-    await db.transaction(
-      "rw",
-      [db.students, db.mtrRecords, db.flnPhases, db.attendance],
-      async () => {
-        await db.students.delete(s.id);
-        await db.mtrRecords.where("studentId").equals(s.id).delete();
-        await db.flnPhases.where("studentId").equals(s.id).delete();
-        await db.attendance.where("studentId").equals(s.id).delete();
-      },
-    );
+    await deleteStudentAuthorized(verifiedActor, s.id);
     if (snapId) {
       showUndo("শিক্ষার্থী মুছে ফেলা হয়েছে", async () => {
         await restoreSnapshot(snapId);
@@ -599,7 +548,10 @@ export default function ClassRoster() {
     }
 
     try {
-      await db.students.put(updatedStudent);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      await saveStudentAuthorized(verifiedActor, updatedStudent, {
+        previousId: updatedStudent.id,
+      });
       setRowSaveStatus((prev) => ({
         ...prev,
         [studentId]: { state: "saved", lastSavedAt: new Date() },

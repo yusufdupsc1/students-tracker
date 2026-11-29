@@ -96,6 +96,11 @@ describe("FLNRubricEntry page", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     localStorage.clear();
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      lastAuth: new Date().toISOString(),
+    });
     await db.school.clear();
     await db.classes.clear();
     await db.students.clear();
@@ -113,6 +118,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -141,6 +147,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -174,6 +181,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -207,6 +215,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -243,6 +252,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -271,6 +281,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -298,6 +309,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -330,6 +342,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -354,6 +367,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -378,6 +392,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",

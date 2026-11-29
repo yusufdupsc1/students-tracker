@@ -17,7 +17,10 @@ import {
   type FLNSubject,
 } from "../lib/flnSkills";
 import { findFLNRecord } from "../lib/flnAnalytics";
-import { saveFlnPhaseBatch, type FlnStudentPatch } from "../lib/marksEntry";
+import { type FlnStudentPatch } from "../lib/marksEntry";
+import { type Actor } from "../auth/policy";
+import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveFlnPhaseBatchAuthorized } from "../services";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { toBn } from "../lib/numerals";
 import {
@@ -65,6 +68,7 @@ export interface FLN10SkillEntryPanelProps {
   students: Student[];
   flnRecords: FLNPhaseRecord[];
   schoolId?: string;
+  actor?: Actor | null;
 }
 
 const SUBJECT_TABS: { id: FLNSubject; label: string }[] = [
@@ -227,8 +231,11 @@ export function FLN10SkillEntryPanel({
   students,
   flnRecords,
   schoolId,
+  actor,
 }: FLN10SkillEntryPanelProps) {
-  const effectiveSchoolId = schoolId || SCHOOL_ID;
+  const verifiedActor = useOptionalVerifiedActor(actor);
+  const effectiveSchoolId =
+    verifiedActor?.scope.schoolId || schoolId || SCHOOL_ID;
   const [studentQuery, setStudentQuery] = useState("");
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [cellEdits, setCellEdits] = useState<
@@ -382,7 +389,6 @@ export function FLN10SkillEntryPanel({
       subject: snapshotSubject,
       phase: snapshotPhase,
       classStudents: snapshotStudents,
-      schoolId: snapshotSchoolId,
     } = scopeRef.current;
     if (snapshotClassId == null) return;
 
@@ -430,11 +436,13 @@ export function FLN10SkillEntryPanel({
     }
 
     try {
-      const savedStudentIds = await saveFlnPhaseBatch({
+      if (!verifiedActor) {
+        throw new Error("FLN স্কোর সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      const savedStudentIds = await saveFlnPhaseBatchAuthorized(verifiedActor, {
         classId: snapshotClassId,
         phase: snapshotPhase,
         subject: snapshotSubject,
-        schoolId: snapshotSchoolId,
         patches,
       });
 
@@ -494,7 +502,7 @@ export function FLN10SkillEntryPanel({
     } finally {
       if (isMounted.current) setSaving(false);
     }
-  }, []);
+  }, [verifiedActor]);
 
   const debouncedSave = useDebouncedCallback(() => {
     void persistDirtyCells();

@@ -13,7 +13,9 @@ import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useAuth } from "../contexts/AuthContext";
-import { saveFlnPhaseBatch, type FlnStudentPatch } from "../lib/marksEntry";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveFlnPhaseBatchAuthorized } from "../services";
+import { type FlnStudentPatch } from "../lib/marksEntry";
 import { useToast } from "../components/Toast";
 import {
   DataEntryIcon,
@@ -71,9 +73,14 @@ interface RowSaveStatus {
 }
 
 export default function FLNRubricEntry() {
-  const { profile } = useAuth();
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
   const { show, showUndo } = useToast();
-  const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
+  const schoolId =
+    verifiedActor?.scope.schoolId ||
+    profile?.school?.id ||
+    profile?.school_id ||
+    SCHOOL_ID;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlClassId = searchParams.get("classId");
@@ -321,11 +328,13 @@ export default function FLNRubricEntry() {
     }
 
     try {
-      const savedIds = await saveFlnPhaseBatch({
+      if (!verifiedActor) {
+        throw new Error("FLN স্কোর সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      const savedIds = await saveFlnPhaseBatchAuthorized(verifiedActor, {
         classId: snapshotClassId,
         phase: snapshotPhase,
         subject: snapshotSubject,
-        schoolId: snapshotSchoolId,
         patches,
       });
 
@@ -385,7 +394,7 @@ export default function FLNRubricEntry() {
     } finally {
       if (isMounted.current) setSaving(false);
     }
-  }, []);
+  }, [verifiedActor]);
 
   const debouncedSave = useDebouncedCallback(() => {
     void autosave();

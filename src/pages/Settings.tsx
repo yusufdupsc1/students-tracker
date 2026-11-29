@@ -11,11 +11,16 @@ import type {
 } from "../types";
 import { DarkModeToggle } from "../components/DarkModeToggle";
 import { ChangePasswordCard } from "../components/ChangePasswordCard";
-import { stampSchoolId } from "../lib/schoolScope";
+import { can } from "../auth/policy";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import {
-  clearBrowserCachePreservingData,
-  manualFactoryReset,
-} from "../lib/factoryReset";
+  runFactoryResetAuthorized,
+  saveClassesAuthorized,
+  saveGradingScaleAuthorized,
+  saveSchoolProfileAuthorized,
+} from "../services";
+import { stampSchoolId } from "../lib/schoolScope";
+import { clearBrowserCachePreservingData } from "../lib/factoryReset";
 import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
@@ -56,8 +61,16 @@ function Field({
 }
 
 export default function Settings() {
-  const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
+  const schoolId =
+    verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
+  const canResetSchool =
+    verifiedActor !== null &&
+    can(verifiedActor, "reset", {
+      type: "settings",
+      schoolId: verifiedActor.scope.schoolId,
+    }).allow;
   const [savedAt, setSavedAt] = useState(0);
   const [storage, setStorage] = useState<{
     usage: number;
@@ -79,13 +92,10 @@ export default function Settings() {
   }, [schoolLive, school]);
 
   const saveSchool = useDebouncedCallback((s: School) => {
-    void db.school.put(s);
-    setSavedAt(Date.now());
-    // Also keep per-user school copy in sync (for multi-school local)
-    if (schoolId && s.id !== schoolId) {
-      // If user has separate schoolId, keep that one too
-      void db.school.put({ ...s, id: schoolId }).catch(() => {});
-    }
+    if (!verifiedActor) return;
+    void saveSchoolProfileAuthorized(verifiedActor, s).then(() => {
+      setSavedAt(Date.now());
+    });
   }, 600);
   const onSchool = (patch: Partial<School>) => {
     if (!school) return;
@@ -112,12 +122,11 @@ export default function Settings() {
   }, [scaleLive]);
 
   const saveScale = useDebouncedCallback((rows: ScaleRowLocal[]) => {
+    if (!verifiedActor) return;
     const clean = rows.map(({ _uid, ...r }) => r);
-    void db.transaction("rw", db.gradingScale, async () => {
-      await db.gradingScale.clear();
-      await db.gradingScale.bulkPut(stampSchoolId(clean));
+    void saveGradingScaleAuthorized(verifiedActor, clean).then(() => {
+      setSavedAt(Date.now());
     });
-    setSavedAt(Date.now());
   }, 600);
 
   const scaleDuplicate = (() => {
@@ -183,11 +192,13 @@ export default function Settings() {
   }, [classesLive, classes.length]);
 
   const saveClasses = useDebouncedCallback((all: ClassConfig[]) => {
+    if (!verifiedActor) return;
     const stamped = stampSchoolId(all);
     const allValid = stamped.every((cls) => validateClassConfig(cls).ok);
     if (!allValid) return;
-    void db.classes.bulkPut(stamped);
-    setSavedAt(Date.now());
+    void saveClassesAuthorized(verifiedActor, all).then(() => {
+      setSavedAt(Date.now());
+    });
   }, 600);
 
   const updateClass = (classId: number, subjects: SubjectSlot[]) => {
@@ -907,29 +918,32 @@ export default function Settings() {
           >
             ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
           </button>
-          <button
-            onClick={async () => {
-              const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
-              if (!first) return;
-              const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
-              if (second !== "RESET") {
-                alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
-                return;
-              }
-              try {
-                await manualFactoryReset();
-              } catch (e) {
-                console.error(e);
-                alert(
-                  "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
-                );
-              }
-            }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
-          >
-            <TrashIcon size={16} />
-            <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
-          </button>
+          {canResetSchool && (
+            <button
+              onClick={async () => {
+                if (!verifiedActor) return;
+                const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
+                if (!first) return;
+                const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
+                if (second !== "RESET") {
+                  alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
+                  return;
+                }
+                try {
+                  await runFactoryResetAuthorized(verifiedActor);
+                } catch (e) {
+                  console.error(e);
+                  alert(
+                    "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
+                  );
+                }
+              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
+            >
+              <TrashIcon size={16} />
+              <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
+            </button>
+          )}
         </div>
         <p className="mt-3 text-xs text-slate-700 font-medium">
           টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক

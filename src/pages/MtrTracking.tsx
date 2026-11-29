@@ -6,6 +6,8 @@ import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useAuth } from "../contexts/AuthContext";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveMtrBatchAuthorized } from "../services";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { setupBeforeUnloadWarning } from "../lib/spreadsheet";
 import type {
@@ -124,8 +126,10 @@ function TriState({
 }
 
 export default function MTRTracking() {
-  const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
+  const schoolId =
+    verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
   const [tab, setTab] = useState<"entry" | "summary" | "official">("entry");
   const [classId, setClassId] = useState(1);
   const [phase, setPhase] = useState<"baseline" | "midline" | "endline">(
@@ -226,19 +230,22 @@ export default function MTRTracking() {
     }
 
     try {
-      await db.transaction("rw", db.mtrRecords, async () => {
-        for (const [recId, { student, phase: recPhase, patch }] of entries) {
-          const existing = await db.mtrRecords.get(recId);
-          const base = existing ?? defaultRecord(student, recPhase);
-          await db.mtrRecords.put({
-            ...base,
-            ...patch,
-            id: recId,
-            phase: recPhase,
-            schoolId: existing?.schoolId ?? SCHOOL_ID,
-          });
-        }
-      });
+      if (!verifiedActor) {
+        throw new Error("সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      const updates: MTRRecord[] = [];
+      for (const [recId, { student, phase: recPhase, patch }] of entries) {
+        const existing = await db.mtrRecords.get(recId);
+        const base = existing ?? defaultRecord(student, recPhase);
+        updates.push({
+          ...base,
+          ...patch,
+          id: recId,
+          phase: recPhase,
+          schoolId: existing?.schoolId ?? verifiedActor.scope.schoolId,
+        });
+      }
+      await saveMtrBatchAuthorized(verifiedActor, classId, updates);
 
       if (isMounted.current) {
         setSaveState("saved");
@@ -264,7 +271,7 @@ export default function MTRTracking() {
         setSaveError(err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি");
       }
     }
-  }, []);
+  }, [classId, verifiedActor]);
 
   const saveRecords = useDebouncedCallback(() => {
     void flushPendingMtr();

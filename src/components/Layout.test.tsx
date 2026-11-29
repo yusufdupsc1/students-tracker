@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import Layout from "./Layout";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -40,6 +46,7 @@ const PROFILE: LocalProfile = {
   email: "teacher@school.edu.bd",
   full_name: "শিক্ষক",
   role: "admin",
+  approved: true,
   school_id: "school",
   school: {
     id: "school",
@@ -59,7 +66,11 @@ describe("Layout - Smart Backup SLA Banner", () => {
     sessionStorage.clear();
     localStorage.clear();
     loadProfileMock.mockResolvedValue(PROFILE);
-    getStoredSessionMock.mockResolvedValue({ id: "u1", email: PROFILE.email });
+    getStoredSessionMock.mockReturnValue({
+      id: "u1",
+      email: PROFILE.email,
+      lastAuth: new Date().toISOString(),
+    });
     await db.school.put({
       id: "school",
       name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
@@ -130,11 +141,15 @@ describe("Layout - Smart Backup SLA Banner", () => {
       expect(screen.getByText(/শেষ ব্যাকআপ 8 দিন আগের/)).toBeInTheDocument();
     });
 
-    const closeBtn = screen.getByRole("button", { name: "ব্যাকআপ বার্তা বন্ধ করুন" });
+    const closeBtn = screen.getByRole("button", {
+      name: "ব্যাকআপ বার্তা বন্ধ করুন",
+    });
     fireEvent.click(closeBtn);
 
     await waitFor(() => {
-      expect(screen.queryByText(/শেষ ব্যাকআপ 8 দিন আগের/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/শেষ ব্যাকআপ 8 দিন আগের/),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -154,11 +169,13 @@ describe("Layout - Smart Backup SLA Banner", () => {
     const sidebar = screen.getByRole("navigation", {
       name: "প্রধান সাইডবার নেভিগেশন",
     });
-    expect(sidebar).toHaveTextContent("দৈনন্দিন কার্যক্রম");
-    expect(sidebar).toHaveTextContent("শিক্ষার্থী ব্যবস্থাপনা");
-    expect(sidebar).toHaveTextContent("FLN ও বিশ্লেষণ");
-    expect(sidebar).toHaveTextContent("সিস্টেম ও ব্যাকআপ");
-    expect(sidebar).toHaveTextContent("FLN ককপিট");
+    await waitFor(() => {
+      expect(sidebar).toHaveTextContent("দৈনন্দিন কার্যক্রম");
+      expect(sidebar).toHaveTextContent("শিক্ষার্থী ব্যবস্থাপনা");
+      expect(sidebar).toHaveTextContent("FLN ও বিশ্লেষণ");
+      expect(sidebar).toHaveTextContent("সিস্টেম ও ব্যাকআপ");
+      expect(sidebar).toHaveTextContent("FLN ককপিট");
+    });
 
     const sidebarAttendanceLink = await screen.findByRole("link", {
       name: "দৈনিক উপস্থিতি",

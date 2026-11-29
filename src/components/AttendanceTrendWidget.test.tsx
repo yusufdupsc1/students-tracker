@@ -8,8 +8,17 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AttendanceTrendWidget } from "./AttendanceTrendWidget";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import { db } from "../db/schema";
 import type { AttendanceRecord, ClassConfig, Student } from "../types";
+
+const TEST_TEACHER_ACTOR = deriveActorFromVerifiedUser({
+  id: "teacher-1",
+  role: "teacher",
+  approved: true,
+  schoolId: "school",
+  assignedClassIds: [1],
+});
 
 const CLASSES: ClassConfig[] = [
   { id: 1, schoolId: "school", name: "প্রথম", subjects: [] },
@@ -90,6 +99,7 @@ describe("AttendanceTrendWidget", () => {
           students={[STUDENTS[0]]}
           classes={CLASSES}
           attendanceRecords={[]}
+          actor={TEST_TEACHER_ACTOR}
         />
       </MemoryRouter>,
     );

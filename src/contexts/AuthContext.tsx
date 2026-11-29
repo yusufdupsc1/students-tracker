@@ -2,10 +2,12 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
+import { deriveActorFromVerifiedUser, type Actor } from "../auth/policy";
 import {
   getStoredSession,
   setStoredSession,
@@ -24,6 +26,7 @@ import {
 interface AuthContextType {
   user: LocalAuthUser | null;
   profile: LocalProfile | null;
+  actor: Actor | null;
   loading: boolean;
   dbInitError: string | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -148,27 +151,12 @@ export function AuthProvider({
         ]);
         if (prof === TIMED_OUT) {
           console.warn(
-            "[LocalAuth] Profile load timed out — keeping cached session",
+            "[LocalAuth] Profile load timed out — failing closed without fallback role",
           );
           if (!cancelled) {
-            setUser(session);
-            setProfile({
-              id: session.id,
-              email: session.email,
-              full_name: session.email,
-              role: "teacher",
-              school_id: "school",
-              school: {
-                id: "school",
-                name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
-                village: "",
-                postOffice: "",
-                upazila: "",
-                district: "",
-              },
-              created_at: session.lastAuth ?? "",
-              updated_at: session.lastAuth ?? "",
-            });
+            setUser(null);
+            setProfile(null);
+            setDbInitError("ব্যবহারকারীর প্রোফাইল লোড হতে অতিরিক্ত সময় নিচ্ছে");
           }
         } else if (!prof) {
           // Session stale (user deleted or password changed) → clear
@@ -283,11 +271,14 @@ export function AuthProvider({
     setProfile(null);
   }
 
+  const actor = useMemo(() => deriveActorFromVerifiedUser(profile), [profile]);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
+        actor,
         loading,
         dbInitError,
         signIn,
@@ -305,6 +296,10 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
+}
+
+export function useOptionalAuth(): AuthContextType | undefined {
+  return useContext(AuthContext);
 }
 
 // Re-export types for convenience

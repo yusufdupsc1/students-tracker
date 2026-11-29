@@ -20,6 +20,7 @@ import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { normalizeClassSubjects } from "../lib/classes";
+import { validateClassConfig, validateGradingScale } from "../domain";
 import {
   MAX_LOGO_DATA_URL_LENGTH,
   validateLogoDataUrl,
@@ -133,22 +134,8 @@ export default function Settings() {
   // closure that either blocks saving a just-fixed scale or saves a
   // just-broken one.
   function rowsValid(rows: ScaleRowLocal[]): boolean {
-    if (rows.length === 0) return false;
-    const seen = new Set<number>();
-    for (const r of rows) {
-      if (seen.has(r.minPercent)) return false;
-      seen.add(r.minPercent);
-      if (
-        r.minPercent < 0 ||
-        r.minPercent > 100 ||
-        Number.isNaN(r.minPercent) ||
-        Number.isNaN(r.gpa) ||
-        r.grade.trim() === ""
-      ) {
-        return false;
-      }
-    }
-    return true;
+    const clean = rows.map(({ _uid, ...r }) => r);
+    return validateGradingScale(stampSchoolId(clean)).ok;
   }
   const scaleValid = rowsValid(scale);
 
@@ -196,7 +183,10 @@ export default function Settings() {
   }, [classesLive, classes.length]);
 
   const saveClasses = useDebouncedCallback((all: ClassConfig[]) => {
-    void db.classes.bulkPut(stampSchoolId(all));
+    const stamped = stampSchoolId(all);
+    const allValid = stamped.every((cls) => validateClassConfig(cls).ok);
+    if (!allValid) return;
+    void db.classes.bulkPut(stamped);
     setSavedAt(Date.now());
   }, 600);
 

@@ -3,6 +3,7 @@ import { getActiveSubjects } from "./calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
+import { validateFlnScores, validateMarkValue } from "../domain";
 import { validateCellValue } from "./spreadsheet";
 import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
 
@@ -22,10 +23,28 @@ export function validateMarkInput(
     max: fullMarks,
     allowEmpty,
   });
-  const isError = v.severity === "error" || v.severity === "warning";
+  if (v.severity === "error" || v.severity === "warning") {
+    return {
+      isValid: false,
+      isError: true,
+      message: v.message,
+    };
+  }
+  const trimmed = rawValue.trim();
+  if (trimmed !== "") {
+    const parsed = parseLocalizedNumber(trimmed);
+    const domainCheck = validateMarkValue(parsed, fullMarks);
+    if (!domainCheck.ok) {
+      return {
+        isValid: false,
+        isError: true,
+        message: domainCheck.error.messageBn,
+      };
+    }
+  }
   return {
-    isValid: !isError,
-    isError,
+    isValid: true,
+    isError: false,
     message: v.message,
   };
 }
@@ -212,6 +231,12 @@ export async function saveFlnPhaseBatch({
   patches: FlnStudentPatch[];
 }): Promise<string[]> {
   if (patches.length === 0) return [];
+  for (const { scoresPatch } of patches) {
+    const res = validateFlnScores(subject, scoresPatch);
+    if (!res.ok) {
+      throw new Error(res.error.messageBn);
+    }
+  }
   const savedStudentIds: string[] = [];
 
   await db.transaction("rw", db.flnPhases, async () => {

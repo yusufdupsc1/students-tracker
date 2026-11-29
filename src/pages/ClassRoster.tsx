@@ -27,6 +27,8 @@ import type {
 import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { validateStudentRecord } from "../domain";
 import { useToast } from "../components/Toast";
 import {
   StudentFormModal,
@@ -48,7 +50,6 @@ import {
   EditIcon,
   KeyboardIcon,
 } from "../components/Icons";
-import { parseLocalizedNumber } from "../lib/numerals";
 import {
   handleKeyboardNavigation,
   parseCellInput,
@@ -329,81 +330,40 @@ export default function ClassRoster() {
   async function handleSave() {
     if (!modal) return;
     setFieldErrors({});
-    const nextFieldErrors: Record<string, string> = {};
     const targetClassId = modal.classId;
-    const targetConfig = await db.classes.get(targetClassId);
+    const allClasses = await db.classes.toArray();
+    const targetConfig = allClasses.find((c) => c.id === targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : active;
-    const rollNum = parseLocalizedNumber(modal.roll);
-    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
-      nextFieldErrors.roll = "রোল সঠিক নয় (১ বা তার বেশি হতে হবে)";
-      setFieldErrors(nextFieldErrors);
-      setError("রোল সঠিক নয় (১ বা তার বেশি হতে হবে)");
+    const classStudents = await db.students
+      .where("classId")
+      .equals(targetClassId)
+      .toArray();
+
+    const draft = parseAndValidateStudentDraft(
+      {
+        id: modal.id ?? undefined,
+        schoolId: targetConfig?.schoolId ?? SCHOOL_ID,
+        classId: targetClassId,
+        rollRaw: modal.roll,
+        name: modal.name,
+        attendanceRaw: modal.attendance,
+        marksRaw: modal.marks,
+      },
+      {
+        activeSubjects: targetActive,
+        classesInSchool: allClasses,
+        existingStudentsInClass: classStudents,
+      },
+    );
+    if (!draft.ok) {
+      setFieldErrors(draft.fieldErrors);
+      setError(draft.errorMessage);
       return;
-    }
-    if (!modal.name.trim()) {
-      setError("নাম আবশ্যক");
-      return;
-    }
-    const attendanceRaw = modal.attendance.trim();
-    let attendance: number | undefined;
-    if (attendanceRaw !== "") {
-      const parsedAtt = parseLocalizedNumber(attendanceRaw);
-      if (
-        parsedAtt === null ||
-        !Number.isFinite(parsedAtt) ||
-        parsedAtt < 0 ||
-        parsedAtt > 100
-      ) {
-        nextFieldErrors.attendance = "উপস্থিতি ০–১০০ এর মধ্যে হতে হবে";
-        setFieldErrors(nextFieldErrors);
-        setError("উপস্থিতি ০–১০০ এর মধ্যে হতে হবে");
-        return;
-      }
-      attendance = parsedAtt;
     }
 
-    const marks: Record<string, number | null> = {};
-    for (const s of targetActive) {
-      const raw = modal.marks[s.name]?.trim() ?? "";
-      if (raw === "") {
-        marks[s.name] = null;
-      } else {
-        const parsed = parseLocalizedNumber(raw);
-        if (parsed === null || !Number.isFinite(parsed)) {
-          nextFieldErrors[s.name] = "সঠিক সংখ্যা দিন";
-          setFieldErrors(nextFieldErrors);
-          setError(`${s.name}: সঠিক সংখ্যা দিন`);
-          return;
-        }
-        if (parsed < 0) {
-          nextFieldErrors[s.name] = "নম্বর ০-এর কম হতে পারবে না";
-          setFieldErrors(nextFieldErrors);
-          setError(`${s.name}: নম্বর ০-এর কম হতে পারবে না`);
-          return;
-        }
-        if (parsed > s.fullMarks) {
-          nextFieldErrors[s.name] =
-            `নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`;
-          setFieldErrors(nextFieldErrors);
-          setError(
-            `${s.name}: নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`,
-          );
-          return;
-        }
-        marks[s.name] = parsed;
-      }
-    }
-
-    const id = `${targetClassId}_${rollNum}`;
-    const clash = await db.students.get(id);
-    if (clash && clash.id !== modal.id) {
-      setError(
-        `রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId] ?? targetClassId})`,
-      );
-      return;
-    }
+    const { id, roll: rollNum, attendance, marks } = draft.value;
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
     const existing = await db.students.get(modal.id ?? id);
     const existingTermMarks = existing?.termMarks ?? {
@@ -624,9 +584,19 @@ export default function ClassRoster() {
 
     const updatedStudent: Student = {
       ...base,
+      schoolId: base.schoolId ?? SCHOOL_ID,
       marks: currentTerm === "term1" ? currentMarks : base.marks,
       termMarks: updatedTermMarks,
     };
+
+    const rowCheck = validateStudentRecord(updatedStudent);
+    if (!rowCheck.ok) {
+      setRowSaveStatus((prev) => ({
+        ...prev,
+        [studentId]: { state: "error" },
+      }));
+      return;
+    }
 
     try {
       await db.students.put(updatedStudent);

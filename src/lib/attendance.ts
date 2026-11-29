@@ -1,16 +1,19 @@
 import { db } from "../db/schema";
+import {
+  formatIsoDateLocal,
+  makeAttendanceRecordId,
+  parseIsoDate,
+  validateAttendanceRecord,
+} from "../domain";
 import { SCHOOL_ID } from "./schoolScope";
 import type { AttendanceRecord, AttendanceStatus, Student } from "../types";
 
 export function getTodayIsoDate(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return formatIsoDateLocal(now);
 }
 
 export function makeAttendanceId(studentId: string, date: string): string {
-  return `${studentId}_${date}`;
+  return makeAttendanceRecordId(studentId, date);
 }
 
 export interface SaveClassAttendanceParams {
@@ -30,8 +33,13 @@ export async function saveClassAttendance({
   statuses,
   schoolId,
 }: SaveClassAttendanceParams): Promise<AttendanceRecord[]> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error("সঠিক তারিখ (YYYY-MM-DD) দিন");
+  const dateRes = parseIsoDate(date, "date");
+  if (!dateRes.ok) {
+    throw new Error(dateRes.error.messageBn);
+  }
+  const todayIso = formatIsoDateLocal();
+  if (dateRes.value > todayIso) {
+    throw new Error("ভবিষ্যতের তারিখে হাজিরা দেওয়া যাবে না");
   }
 
   const effectiveSchoolId = schoolId || SCHOOL_ID;
@@ -40,7 +48,7 @@ export async function saveClassAttendance({
 
   for (const [studentId, status] of Object.entries(statuses)) {
     if (!status) continue;
-    records.push({
+    const candidate: AttendanceRecord = {
       id: makeAttendanceId(studentId, date),
       schoolId: effectiveSchoolId,
       studentId,
@@ -48,7 +56,12 @@ export async function saveClassAttendance({
       date,
       status,
       updatedAt: nowIso,
-    });
+    };
+    const res = validateAttendanceRecord(candidate, todayIso);
+    if (!res.ok) {
+      throw new Error(res.error.messageBn);
+    }
+    records.push(candidate);
   }
 
   if (records.length === 0) {

@@ -1,0 +1,162 @@
+import { describe, it, expect } from "vitest";
+import { parseAndValidateStudentDraft } from "./studentDraft";
+import type { ClassConfig, Student } from "../types";
+
+const classes: ClassConfig[] = [
+  {
+    schoolId: "school-a",
+    id: 1,
+    name: "প্রথম",
+    subjects: [{ id: "bangla", name: "বাংলা", fullMarks: 50 }],
+  },
+];
+
+const existingStudents: Student[] = [
+  {
+    schoolId: "school-a",
+    id: "1_1",
+    classId: 1,
+    roll: 1,
+    name: "রহিম",
+    marks: {},
+  },
+];
+
+describe("parseAndValidateStudentDraft", () => {
+  it("parses valid Bengali/English numerals, preserves null vs 0, and returns canonical ID", () => {
+    const res = parseAndValidateStudentDraft(
+      {
+        schoolId: "school-a",
+        classId: 1,
+        rollRaw: "২",
+        name: " করিম ",
+        attendanceRaw: "৯৫.৫",
+        marksRaw: { বাংলা: "০" },
+      },
+      {
+        activeSubjects: classes[0].subjects,
+        classesInSchool: classes,
+        existingStudentsInClass: existingStudents,
+      },
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.value.id).toBe("1_2");
+      expect(res.value.roll).toBe(2);
+      expect(res.value.name).toBe("করিম");
+      expect(res.value.attendance).toBe(95.5);
+      expect(res.value.marks["বাংলা"]).toBe(0);
+    }
+
+    const blankMark = parseAndValidateStudentDraft(
+      {
+        schoolId: "school-a",
+        classId: 1,
+        rollRaw: "3",
+        name: "সালমা",
+        attendanceRaw: "",
+        marksRaw: { বাংলা: "" },
+      },
+      {
+        activeSubjects: classes[0].subjects,
+        classesInSchool: classes,
+        existingStudentsInClass: existingStudents,
+      },
+    );
+    expect(blankMark.ok).toBe(true);
+    if (blankMark.ok) {
+      expect(blankMark.value.marks["বাংলা"]).toBeNull();
+      expect(blankMark.value.attendance).toBeUndefined();
+    }
+  });
+
+  it("rejects class outside school, duplicate roll, out-of-range attendance/marks, and invalid roll/name", () => {
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-b",
+          classId: 1,
+          rollRaw: "2",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        { activeSubjects: classes[0].subjects, classesInSchool: classes },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 1,
+          rollRaw: "1",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        {
+          activeSubjects: classes[0].subjects,
+          classesInSchool: classes,
+          existingStudentsInClass: existingStudents,
+        },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 1,
+          rollRaw: "0",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        { activeSubjects: classes[0].subjects },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 1,
+          rollRaw: "5",
+          name: "   ",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        { activeSubjects: classes[0].subjects },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 1,
+          rollRaw: "5",
+          name: "X",
+          attendanceRaw: "105",
+          marksRaw: {},
+        },
+        { activeSubjects: classes[0].subjects },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 1,
+          rollRaw: "5",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: { বাংলা: "55" },
+        },
+        { activeSubjects: classes[0].subjects },
+      ).ok,
+    ).toBe(false);
+  });
+});

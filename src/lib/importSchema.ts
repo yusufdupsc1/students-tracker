@@ -6,7 +6,15 @@ import type {
   SubjectSlot,
   TermKey,
 } from "../types";
+import {
+  MAX_SUBJECT_FULL_MARKS,
+  validateClassSubjects,
+  validateGradingScaleRow,
+  validateMarkValue,
+  validateRoll,
+} from "../domain";
 import { normalizeClassSubjects } from "./classes";
+import { SCHOOL_ID } from "./schoolScope";
 import { parseLocalizedNumber } from "./numerals";
 import {
   containsPrototypePollution,
@@ -66,13 +74,11 @@ function validateMarkMap(
       continue;
     }
     const parsed = parseLocalizedNumber(rawVal as string | number);
-    if (parsed === null || !Number.isFinite(parsed)) {
-      throw new Error(`${label} (${cleanKey}): সঠিক সংখ্যা নয়`);
+    const res = validateMarkValue(parsed, MAX_SUBJECT_FULL_MARKS, cleanKey);
+    if (!res.ok) {
+      throw new Error(`${label} (${cleanKey}): ${res.error.messageBn}`);
     }
-    if (parsed < 0) {
-      throw new Error(`${label} (${cleanKey}): ঋণাত্মক নম্বর গ্রহণযোগ্য নয়`);
-    }
-    cleanMarks[cleanKey] = parsed;
+    cleanMarks[cleanKey] = res.value;
   }
   return cleanMarks;
 }
@@ -117,23 +123,31 @@ function validateGradingScale(raw: unknown): GradingScaleRow[] {
     const gpa = parseLocalizedNumber(
       item.gpa as string | number | null | undefined,
     );
-    if (
-      minPercent === null ||
-      minPercent < 0 ||
-      minPercent > 100 ||
-      gpa === null ||
-      gpa < 0
-    ) {
-      throw new Error(`গ্রেডিং স্কেল সারি ${idx + 1}: মান সঠিক নয়`);
+    const grade = normalizeAndValidateText(item.grade);
+    const remark = normalizeAndValidateText(item.remark);
+    const rowCheck = validateGradingScaleRow({
+      schoolId:
+        item.schoolId && typeof item.schoolId === "string"
+          ? item.schoolId
+          : SCHOOL_ID,
+      minPercent,
+      gpa,
+      grade,
+      remark,
+    });
+    if (!rowCheck.ok) {
+      throw new Error(
+        `গ্রেডিং স্কেল সারি ${idx + 1}: ${rowCheck.error.messageBn}`,
+      );
     }
     return {
       ...(item.schoolId && typeof item.schoolId === "string"
         ? { schoolId: item.schoolId }
         : {}),
-      minPercent,
-      gpa,
-      grade: normalizeAndValidateText(item.grade),
-      remark: normalizeAndValidateText(item.remark),
+      minPercent: rowCheck.value.minPercent,
+      gpa: rowCheck.value.gpa,
+      grade: rowCheck.value.grade,
+      remark: rowCheck.value.remark,
     };
   });
 }
@@ -187,6 +201,10 @@ function validateClasses(raw: unknown): ClassConfig[] {
     });
 
     const { subjects } = normalizeClassSubjects(validatedSubjects);
+    const subjCheck = validateClassSubjects(subjects);
+    if (!subjCheck.ok) {
+      throw new Error(`শ্রেণি ${name}: ${subjCheck.error.messageBn}`);
+    }
     return {
       ...(typeof item.schoolId === "string" ? { schoolId: item.schoolId } : {}),
       id,
@@ -220,14 +238,13 @@ function validateStudents(raw: unknown): Student[] {
     const roll = parseLocalizedNumber(
       clean.roll as string | number | null | undefined,
     );
+    const rollRes = validateRoll(roll);
     const name = normalizeAndValidateText(clean.name);
     if (
       classId === null ||
       !Number.isInteger(classId) ||
       classId < 1 ||
-      roll === null ||
-      !Number.isInteger(roll) ||
-      roll < 1 ||
+      !rollRes.ok ||
       !name
     ) {
       throw new Error(`শিক্ষার্থী সারি ${idx + 1}: শ্রেণি, রোল বা নাম সঠিক নয়`);

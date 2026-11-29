@@ -102,6 +102,7 @@ describe("Settings page", () => {
     } as LocalProfile);
     await db.gradingScale.bulkPut([
       { schoolId: "school", minPercent: 0, gpa: 0, grade: "F", remark: "x" },
+      { schoolId: "school", minPercent: 33, gpa: 1, grade: "D", remark: "y" },
     ]);
     const putSpy = vi.spyOn(db.gradingScale, "bulkPut");
     render(
@@ -110,9 +111,9 @@ describe("Settings page", () => {
       </TestWrapper>,
     );
     await waitFor(() =>
-      expect(screen.getAllByLabelText(/ন্যূনতম %/).length).toBeGreaterThan(0),
+      expect(screen.getByLabelText("ন্যূনতম % (D)")).toBeInTheDocument(),
     );
-    const minPercentInput = screen.getAllByLabelText(/ন্যূনতম %/)[0];
+    const minPercentInput = screen.getByLabelText("ন্যূনতম % (D)");
     fireEvent.change(minPercentInput, { target: { value: "35" } });
     await waitFor(() => expect(putSpy).toHaveBeenCalled());
     expect(await db.gradingScale.count()).toBeGreaterThan(0);

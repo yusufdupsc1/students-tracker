@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { db } from "../db/schema";
 import {
+  saveFlnPhaseBatch,
   saveFlnRubricScores,
   saveStudentTermMarks,
   validateMarkInput,
@@ -197,5 +198,34 @@ describe("marksEntry (T1 & T3)", () => {
     const stored = await db.students.get("1_1");
     expect(stored?.marks["বাংলা"]).toBe(45);
     expect(stored?.marks["English"]).toBeNull();
+  });
+
+  it("saveFlnPhaseBatch rejects out-of-range or unknown FLN rubric scores via domain validator", async () => {
+    const student: Student = {
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "তানহা",
+      marks: {},
+    };
+    await expect(
+      saveFlnPhaseBatch({
+        classId: 1,
+        phase: "baseline",
+        subject: "bangla",
+        patches: [{ student, scoresPatch: { bn_6: 5 } }],
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      saveFlnPhaseBatch({
+        classId: 1,
+        phase: "baseline",
+        subject: "math",
+        patches: [{ student, scoresPatch: { bad_key: 1 } }],
+      }),
+    ).rejects.toThrow();
+    expect(await db.flnPhases.count()).toBe(0);
   });
 });

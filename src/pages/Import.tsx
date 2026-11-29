@@ -7,7 +7,6 @@ import {
 } from "../lib/importXlsx";
 import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
-import { parseLocalizedNumber } from "../lib/numerals";
 import {
   downloadBackup,
   applyBackup,
@@ -26,6 +25,7 @@ import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { useToast } from "../components/Toast";
 import { getActiveSubjects } from "../lib/calculations";
 import {
@@ -385,59 +385,44 @@ export default function Import() {
   async function handleManualSave() {
     if (!addModal) return;
     const targetClassId = addModal.classId;
-    const targetConfig = await db.classes.get(targetClassId);
+    const allClasses = await db.classes.toArray();
+    const targetConfig = allClasses.find((c) => c.id === targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : addActive;
-    const rollNum = parseLocalizedNumber(addModal.roll);
-    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
-      setAddError("রোল সঠিক নয়");
+    const classStudents = await db.students
+      .where("classId")
+      .equals(targetClassId)
+      .toArray();
+
+    const draft = parseAndValidateStudentDraft(
+      {
+        id: addModal.id ?? undefined,
+        schoolId: targetConfig?.schoolId ?? SCHOOL_ID,
+        classId: targetClassId,
+        rollRaw: addModal.roll,
+        name: addModal.name,
+        attendanceRaw: addModal.attendance,
+        marksRaw: addModal.marks,
+      },
+      {
+        activeSubjects: targetActive,
+        classesInSchool: allClasses,
+        existingStudentsInClass: classStudents,
+      },
+    );
+    if (!draft.ok) {
+      setAddError(draft.errorMessage);
       return;
     }
-    if (!addModal.name.trim()) {
-      setAddError("নাম আবশ্যক");
-      return;
-    }
-    const attendanceRaw = addModal.attendance.trim();
-    let attendance: number | undefined;
-    if (attendanceRaw !== "") {
-      const parsedAtt = parseLocalizedNumber(attendanceRaw);
-      if (
-        parsedAtt === null ||
-        !Number.isFinite(parsedAtt) ||
-        parsedAtt < 0 ||
-        parsedAtt > 100
-      ) {
-        setAddError("উপস্থিতি ০–১০০");
-        return;
-      }
-      attendance = parsedAtt;
-    }
-    const marks: Record<string, number | null> = {};
-    for (const s of targetActive) {
-      const raw = addModal.marks[s.name]?.trim() ?? "";
-      if (raw === "") marks[s.name] = null;
-      else {
-        const n = parseLocalizedNumber(raw);
-        if (n === null || !Number.isFinite(n) || n < 0 || n > s.fullMarks) {
-          setAddError(`${s.name}: ০–${s.fullMarks}`);
-          return;
-        }
-        marks[s.name] = n;
-      }
-    }
-    const id = `${targetClassId}_${rollNum}`;
-    const clash = await db.students.get(id);
-    if (clash && clash.id !== addModal.id) {
-      setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
-      return;
-    }
+
+    const { id, roll: rollNum, attendance, marks } = draft.value;
     const student: Student = {
-      schoolId: SCHOOL_ID,
+      schoolId: draft.value.schoolId,
       id,
       classId: targetClassId,
       roll: rollNum,
-      name: addModal.name.trim(),
+      name: draft.value.name,
       guardian: addModal.guardian.trim() || undefined,
       village: addModal.village.trim() || undefined,
       attendance,

@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
+import { validateMarkValue } from "../domain";
 import { toBn } from "../lib/numerals";
 import type { AttendanceRecord, ClassConfig, Student } from "../types";
 import {
@@ -79,13 +80,15 @@ export function AttendanceTrendWidget({
     if (!activeEditStudent) return;
     const raw = editPct.trim();
     const num = Number(raw);
-    if (!raw || !Number.isFinite(num) || num < 0 || num > 100) {
+    const rounded = Math.round(num * 10) / 10;
+    const pctCheck = raw ? validateMarkValue(rounded, 100, "উপস্থিতি %") : null;
+    if (!raw || !pctCheck?.ok || pctCheck.value === null) {
       setSaveNotice("০ থেকে ১০০ এর মধ্যে সঠিক উপস্থিতি % দিন");
       return;
     }
     try {
       await db.students.update(activeEditStudent.id, {
-        attendance: Math.round(num * 10) / 10,
+        attendance: pctCheck.value,
       });
       setSaveNotice(
         `${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`,

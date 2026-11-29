@@ -1,5 +1,6 @@
 import { db } from "../db/schema";
-import { stampSchoolId } from "./schoolScope";
+import { validateClassConfig } from "../domain";
+import { SCHOOL_ID, stampSchoolId } from "./schoolScope";
 import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
 import type {
   School,
@@ -300,16 +301,14 @@ export async function applyBackup(json: string): Promise<void> {
 
   const classes = parsed.classes.filter((c): c is ClassConfig => {
     const row = c as ClassConfig;
-    const ok =
+    const valid =
       isPlainObject(c) &&
-      Number.isInteger(row.id) &&
-      typeof row.name === "string" &&
-      Array.isArray(row.subjects);
-    if (!ok)
+      validateClassConfig({ ...row, schoolId: row.schoolId || SCHOOL_ID }).ok;
+    if (!valid)
       console.warn(
-        "[Backup] Dropping malformed class row: missing id, name or subjects array",
+        "[Backup] Dropping malformed class row: failed domain class validation",
       );
-    return ok;
+    return valid;
   });
   if (classes.length === 0) throw new Error("Backup has no valid classes");
 

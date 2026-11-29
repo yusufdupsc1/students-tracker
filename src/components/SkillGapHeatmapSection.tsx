@@ -72,7 +72,9 @@ export function SkillGapHeatmapSection({
   const [cutoff, setCutoff] = useState(40);
   const liveAttendance = useLiveQuery(
     () =>
-      attendanceProp ? Promise.resolve(attendanceProp) : db.attendance.toArray(),
+      attendanceProp
+        ? Promise.resolve(attendanceProp)
+        : db.attendance.toArray(),
     [attendanceProp],
   );
   const attendanceRecords = attendanceProp ?? liveAttendance;
@@ -127,7 +129,7 @@ export function SkillGapHeatmapSection({
       className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm space-y-4 overflow-hidden"
     >
       {/* Header */}
-      <div className="flex flex-col 2xl:flex-row 2xl:items-start 2xl:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-1.5 max-w-full">
             <SkillGapIcon size={13} className="shrink-0" />
@@ -143,9 +145,9 @@ export function SkillGapHeatmapSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:justify-end">
+        <div className="flex flex-wrap items-stretch gap-2 w-full lg:w-auto lg:justify-end">
           {onSubjectChange && (
-            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[210px] 2xl:flex-initial max-w-full">
+            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[210px] lg:flex-initial max-w-full">
               {(["bangla", "math", "english"] as const).map((s) => (
                 <button
                   key={s}
@@ -164,7 +166,7 @@ export function SkillGapHeatmapSection({
           )}
 
           {onPhaseChange && (
-            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[220px] 2xl:flex-initial max-w-full">
+            <div className="flex flex-wrap items-stretch rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs gap-1 flex-1 basis-[220px] lg:flex-initial max-w-full">
               {(["baseline", "midline", "endline"] as const).map((p) => (
                 <button
                   key={p}
@@ -182,7 +184,7 @@ export function SkillGapHeatmapSection({
             </div>
           )}
 
-          <div className="flex-1 basis-[190px] 2xl:flex-initial max-w-full inline-flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="flex-1 basis-[190px] lg:flex-initial max-w-full inline-flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700">
             <div className="inline-flex items-center gap-1.5 shrink-0">
               <SlidersIcon size={13} className="text-slate-500 shrink-0" />
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
@@ -204,7 +206,7 @@ export function SkillGapHeatmapSection({
           {showFullPageLink && (
             <Link
               to={`/app/skill-gap?subject=${subject}&phase=${phase}`}
-              className="flex-1 basis-[175px] 2xl:flex-initial max-w-full inline-flex items-center justify-center gap-1 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+              className="flex-1 basis-[175px] lg:flex-initial max-w-full inline-flex items-center justify-center gap-1 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
               <span>পূর্ণ হিটম্যাপ ও প্রিন্ট →</span>
             </Link>
@@ -327,7 +329,9 @@ export function SkillGapHeatmapSection({
                     <div
                       className={`py-1.5 px-2 rounded-xl font-bold font-heading text-xs sm:text-sm tabular-nums ${getHeatColor(row.avgRiskPct)}`}
                     >
-                      {row.avgRiskPct != null ? `${toBn(row.avgRiskPct)}%` : "—"}
+                      {row.avgRiskPct != null
+                        ? `${toBn(row.avgRiskPct)}%`
+                        : "—"}
                     </div>
                   </td>
                   <td className="p-1.5 bg-emerald-50/40 dark:bg-emerald-950/20">

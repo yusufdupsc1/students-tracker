@@ -107,24 +107,24 @@ export default function Landing() {
 
         <div className="relative max-w-6xl mx-auto px-4 lg:px-6">
           {/* Top bar */}
-          <nav className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 xl:gap-4 py-4 xl:py-6">
+          <nav className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 py-4 md:py-6">
             <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 to="/login"
-                className="px-3 py-2 xl:px-5 xl:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors whitespace-nowrap"
+                className="px-3 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors whitespace-nowrap"
               >
                 লগইন
               </Link>
               <Link
                 to="/login?role=admin"
-                className="px-3 py-2 xl:px-4 xl:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg whitespace-nowrap"
+                className="px-3 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg whitespace-nowrap"
               >
                 অ্যাডমিন লগইন
               </Link>
               <Link
                 to="/signup"
-                className="px-4 py-2 xl:px-6 xl:py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg whitespace-nowrap"
+                className="px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-semibold hover:bg-white/95 transition-colors shadow-lg whitespace-nowrap"
               >
                 শুরু করুন
               </Link>
@@ -132,7 +132,7 @@ export default function Landing() {
           </nav>
 
           {/* Hero content */}
-          <div className="py-10 sm:py-14 xl:py-24 text-center">
+          <div className="py-10 sm:py-14 lg:py-24 text-center">
             <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white/90 text-xs sm:text-sm mb-6 sm:mb-8">
               <span className="w-2 h-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
               <span>১০০% অফলাইন • কোনো সার্ভার লাগে না • PWA</span>
@@ -146,13 +146,13 @@ export default function Landing() {
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg xl:text-xl text-white/75 mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base sm:text-lg lg:text-xl text-white/75 mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">
               সরকারি প্রাথমিক বিদ্যালয় (১ম - ৫ম শ্রেণি) — হাজিরা, নম্বর, ফলাফল কার্ড,
               MTR — সব এক জায়গায়।
               <span className="text-white font-medium"> ইন্টারনেট ছাড়াই।</span>
             </p>
 
-            <div className="flex flex-col lg:flex-row justify-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Link
                 to="/signup"
                 className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base font-semibold shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/15 hover:-translate-y-0.5 transition-all"
@@ -206,7 +206,7 @@ export default function Landing() {
             <span className="w-2 h-2 shrink-0 bg-emerald-500 rounded-full animate-pulse" />
             অফলাইন PWA
           </span>
-          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden md:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
             <ShieldCheckIcon
               size={16}
@@ -214,7 +214,7 @@ export default function Landing() {
             />
             <span>সব ডেটা আপনার ব্রাউজারে</span>
           </span>
-          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden md:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
             <ZapIcon
               size={16}
@@ -222,7 +222,7 @@ export default function Landing() {
             />
             <span>দ্রুত ও তাৎক্ষণিক লোড</span>
           </span>
-          <span className="hidden lg:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
+          <span className="hidden md:block w-px h-4 bg-gray-200 dark:bg-slate-700" />
           <span className="inline-flex items-center gap-1.5 font-medium">
             <PrinterIcon
               size={16}
@@ -245,15 +245,15 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="grid xl:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map((f, i) => (
               <div
                 key={f.title}
                 className={`group relative overflow-hidden rounded-3xl border p-6 transition-all hover:shadow-xl hover:shadow-gray-900/5 dark:hover:shadow-black/30 hover:-translate-y-1 ${
                   i === 0
-                    ? "xl:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
+                    ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
-                      ? "xl:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
+                      ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
                       : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
                 }`}
               >
@@ -271,7 +271,7 @@ export default function Landing() {
           </div>
 
           {/* Feature highlight bar */}
-          <div className="mt-8 rounded-3xl bg-gray-900 dark:bg-slate-800 text-white p-6 xl:p-8 flex flex-col xl:flex-row items-center justify-between gap-6 text-center xl:text-left">
+          <div className="mt-8 rounded-3xl bg-gray-900 dark:bg-slate-800 text-white p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
             <div>
               <h3 className="font-heading font-semibold text-lg">
                 .xlsx • .csv • .json — সব ফরম্যাট
@@ -299,7 +299,7 @@ export default function Landing() {
       {/* How it works */}
       <section className="py-12 lg:py-16 bg-gray-50 dark:bg-slate-950">
         <div className="max-w-6xl mx-auto px-4 lg:px-6">
-          <div className="grid xl:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-3 gap-8">
             <div className="text-center">
               <div className="w-12 h-12 rounded-2xl bg-bd-green-600 text-white flex items-center justify-center font-bold mx-auto mb-4">
                 ১

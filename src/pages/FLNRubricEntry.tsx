@@ -810,7 +810,7 @@ export default function FLNRubricEntry() {
 
       {/* Controls */}
       <div className="glass-card p-3.5 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-wrap items-stretch gap-3 no-print overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 flex-[2] basis-[310px] max-w-full 2xl:flex-initial min-w-0">
+        <div className="flex flex-wrap items-center gap-2 flex-[2] basis-[310px] max-w-full lg:flex-initial min-w-0">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             বিষয়:
           </span>
@@ -838,7 +838,7 @@ export default function FLNRubricEntry() {
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[250px] max-w-full 2xl:flex-initial min-w-0">
+        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[250px] max-w-full lg:flex-initial min-w-0">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             পর্যায়:
           </span>
@@ -862,7 +862,7 @@ export default function FLNRubricEntry() {
             ))}
           </div>
         </div>
-        <label className="flex items-center justify-between gap-2 flex-1 basis-[175px] max-w-full 2xl:flex-initial min-w-0">
+        <label className="flex items-center justify-between gap-2 flex-1 basis-[175px] max-w-full lg:flex-initial min-w-0">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             শ্রেণি:
           </span>

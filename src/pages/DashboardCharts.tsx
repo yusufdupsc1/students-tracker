@@ -192,7 +192,7 @@ export default function DashboardCharts({
             <div
               role="list"
               aria-label="গ্রেড বণ্টন তালিকা"
-              className="mt-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 2xl:grid-cols-3 gap-2"
+              className="mt-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-2"
             >
               {gradeDist.map((entry, i) => {
                 const meta = getGradeMeta(entry.name, i);

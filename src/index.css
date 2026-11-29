@@ -3,97 +3,13 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================================================
-   Unified Design Tokens — Light/Dark mode aware
-   All components should reference these tokens instead of hardcoded colors.
-   ========================================================================== */
-:root {
-  /* Brand */
-  --bd-green-600: #059669;
-  --bd-green-700: #047857;
-  --bd-green-800: #065f46;
-  --bd-green-900: #064e3b;
-  --bd-green-50: #ecfdf5;
-  --bd-green-100: #d1fae5;
-  --bd-green-200: #a7f3d0;
-
-  /* Surface */
-  --color-bg: #ffffff;
-  --color-bg-secondary: #f8fafc;
-  --color-bg-tertiary: #f1f5f9;
-  --color-surface: #ffffff;
-  --color-surface-hover: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-border-hover: #cbd5e1;
-  --color-text: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  --color-text-inverse: #ffffff;
-  --color-shadow: rgba(0, 0, 0, 0.08);
-  --color-shadow-lg: rgba(0, 0, 0, 0.12);
-  --color-focus-ring: rgba(5, 150, 105, 0.4);
-  --color-input-bg: #ffffff;
-  --color-placeholder: #94a3b8;
-
-  /* Semantic */
-  --color-success: #10b981;
-  --color-success-bg: #ecfdf5;
-  --color-warning: #f59e0b;
-  --color-warning-bg: #fffbeb;
-  --color-error: #ef4444;
-  --color-error-bg: #fef2f2;
-  --color-info: #3b82f6;
-  --color-info-bg: #eff6ff;
-
-  /* Spacing & elevation */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
-  --shadow-sm: 0 1px 2px 0 var(--color-shadow);
-  --shadow-md:
-    0 4px 6px -1px var(--color-shadow), 0 2px 4px -2px var(--color-shadow);
-  --shadow-lg:
-    0 10px 15px -3px var(--color-shadow-lg), 0 4px 6px -4px var(--color-shadow);
-  --shadow-glow: 0 0 20px var(--color-focus-ring);
-
-  /* Touch target minimum (WCAG 2.1 AA: 44x44 CSS px) */
-  --touch-target: 2.75rem;
-}
-
-/* Dark mode overrides */
-.dark {
-  --color-bg: #0a0f0a;
-  --color-bg-secondary: #0f172a;
-  --color-bg-tertiary: #1e293b;
-  --color-surface: #111827;
-  --color-surface-hover: #1f2937;
-  --color-border: #374151;
-  --color-border-hover: #4b5563;
-  --color-text: #f3f4f6;
-  --color-text-secondary: #d1d5db;
-  --color-text-muted: #9ca3af;
-  --color-text-inverse: #0f172a;
-  --color-shadow: rgba(0, 0, 0, 0.4);
-  --color-shadow-lg: rgba(0, 0, 0, 0.6);
-  --color-focus-ring: rgba(16, 185, 129, 0.5);
-  --color-input-bg: #1f2937;
-  --color-placeholder: #6b7280;
-
-  /* Semantic dark */
-  --color-success-bg: #064e3b;
-  --color-warning-bg: #451a03;
-  --color-error-bg: #450a0a;
-  --color-info-bg: #1e3a8a;
-}
-
 /* Apply design tokens to root elements */
 html,
 body,
 #root {
   background-color: var(--color-bg);
-  color: var(--color-text);
-  overflow-x: hidden;
+  color: var(--color-text-primary);
+  overflow-x: clip;
 }
 
 /* Dark mode scrollbar */
@@ -111,20 +27,48 @@ body,
    Dark mode — custom override classes (avoid Tailwind utility name conflicts)
    Add these classes alongside Tailwind utilities in components for dark mode.
    ========================================================================== */
-html.dark .dm-surface { background-color: var(--color-surface) !important; }
-html.dark .dm-bg-secondary { background-color: var(--color-bg-secondary) !important; }
-html.dark .dm-bg-tertiary { background-color: var(--color-bg-tertiary) !important; }
-html.dark .dm-text-primary { color: var(--color-text) !important; }
-html.dark .dm-text-secondary { color: var(--color-text-secondary) !important; }
-html.dark .dm-text-muted { color: var(--color-text-muted) !important; }
-html.dark .dm-border { border-color: var(--color-border) !important; }
-html.dark .dm-input-bg { background-color: var(--color-input-bg) !important; }
-html.dark .dm-success-bg { background-color: var(--color-success-bg) !important; }
-html.dark .dm-warning-bg { background-color: var(--color-warning-bg) !important; }
-html.dark .dm-error-bg { background-color: var(--color-error-bg) !important; }
-html.dark .dm-success-text { color: var(--color-success) !important; }
-html.dark .dm-warning-text { color: var(--color-warning) !important; }
-html.dark .dm-error-text { color: var(--color-error) !important; }
+html.dark .dm-surface {
+  background-color: var(--color-surface) !important;
+}
+html.dark .dm-bg-secondary {
+  background-color: var(--color-bg-secondary) !important;
+}
+html.dark .dm-bg-tertiary {
+  background-color: var(--color-bg-tertiary) !important;
+}
+html.dark .dm-text-primary {
+  color: var(--color-text-primary) !important;
+}
+html.dark .dm-text-secondary {
+  color: var(--color-text-secondary) !important;
+}
+html.dark .dm-text-muted {
+  color: var(--color-text-tertiary) !important;
+}
+html.dark .dm-border {
+  border-color: var(--color-border) !important;
+}
+html.dark .dm-input-bg {
+  background-color: var(--color-surface) !important;
+}
+html.dark .dm-success-bg {
+  background-color: var(--color-success-subtle) !important;
+}
+html.dark .dm-warning-bg {
+  background-color: var(--color-warning-subtle) !important;
+}
+html.dark .dm-error-bg {
+  background-color: var(--color-danger-subtle) !important;
+}
+html.dark .dm-success-text {
+  color: var(--color-success) !important;
+}
+html.dark .dm-warning-text {
+  color: var(--color-warning) !important;
+}
+html.dark .dm-error-text {
+  color: var(--color-danger) !important;
+}
 
 /* ==========================================================================
    Dark Mode High-Contrast Parity (WCAG 2.1 AA)
@@ -388,7 +332,9 @@ html {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  font-family:
+    var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+    "Nirmala UI", "Kohinoor Bangla", sans-serif;
 }
 
 /* Bengali Script Rules: Prevent broken conjuncts, enforce minimum line-height and optical sizing */
@@ -431,7 +377,9 @@ body,
 #root {
   height: 100%;
   -webkit-tap-highlight-color: transparent;
-  font-family: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  font-family:
+    var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+    "Nirmala UI", "Kohinoor Bangla", sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
   line-height: 1.7;
@@ -439,15 +387,28 @@ body,
 
 /* Explicit Script Typography Utilities */
 .font-bangla {
-  font-family: var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  font-family:
+    var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla",
+    sans-serif;
 }
 
 .font-english {
-  font-family: var(--font-latin), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    var(--font-latin),
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
 }
 
 .font-bilingual {
-  font-family: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  font-family:
+    var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+    "Nirmala UI", "Kohinoor Bangla", sans-serif;
 }
 
 /* ==========================================================================
@@ -522,8 +483,7 @@ h6 {
    Responsive Images — fluid, never overflow, crisp on all devices
    ========================================================================== */
 img,
-picture,
-svg {
+picture {
   max-width: 100%;
   height: auto;
   display: block;
@@ -533,8 +493,7 @@ img {
   object-position: center;
 }
 svg {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
 }
 
 /* ==========================================================================
@@ -704,25 +663,25 @@ svg {
 }
 
 .bottom-nav-item:hover {
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .bottom-nav-item:hover:not(.active) .nav-icon {
-  filter: drop-shadow(0 1px 2px var(--color-shadow));
+  filter: drop-shadow(0 1px 2px var(--shadow-sm));
 }
 
 .bottom-nav-item.active {
-  color: var(--bd-green-600);
+  color: var(--color-accent);
   font-weight: 700;
 }
 
 .bottom-nav-item.active .nav-icon {
-  color: var(--bd-green-600);
+  color: var(--color-accent);
   filter: drop-shadow(0 1px 3px rgba(5, 150, 105, 0.35));
 }
 
 .bottom-nav-item.active .nav-label {
-  color: var(--bd-green-600);
+  color: var(--color-accent);
   letter-spacing: 0.01em;
 }
 
@@ -736,7 +695,7 @@ svg {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--bd-green-600);
+  background: var(--color-accent);
   box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
 }
 
@@ -749,7 +708,7 @@ svg {
   height: 1.15rem;
   padding: 0 0.35rem;
   border-radius: 9999px;
-  background: var(--color-error);
+  background: var(--color-danger);
   color: #ffffff;
   font-size: 0.62rem;
   font-weight: 700;
@@ -766,21 +725,21 @@ select,
 textarea {
   font-family: inherit;
   font-size: 14px;
-  background-color: var(--color-input-bg);
-  color: var(--color-text);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: var(--color-input-bg);
-  color: var(--color-text);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
   border-color: var(--color-border);
 }
 .dark input::placeholder,
 .dark select::placeholder,
 .dark textarea::placeholder {
-  color: var(--color-placeholder);
+  color: var(--color-text-tertiary);
 }
 
 /* ==========================================================================
@@ -817,24 +776,26 @@ textarea {
     @apply rounded-2xl shadow-lg shadow-bd-green-900/5;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    backdrop-filter: blur(sm);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .glass-card-subtle {
     @apply rounded-2xl shadow-sm;
     background: var(--color-bg-secondary);
     border: 1px solid var(--color-border);
-    backdrop-filter: blur(sm);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .glass-input {
     @apply w-full rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 focus:border-bd-green-500 focus:shadow-md focus:shadow-bd-green-900/5 focus:outline-none;
-    background: var(--color-input-bg);
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
-    color: var(--color-text);
+    color: var(--color-text-primary);
   }
   .glass-input::placeholder {
-    color: var(--color-placeholder);
+    color: var(--color-text-tertiary);
   }
 }
 
@@ -857,12 +818,12 @@ textarea {
 
   .glass-input {
     @apply w-full rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 focus:border-bd-green-500 focus:shadow-md focus:shadow-bd-green-900/5 focus:outline-none;
-    background: var(--color-input-bg);
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
-    color: var(--color-text);
+    color: var(--color-text-primary);
   }
   .glass-input::placeholder {
-    color: var(--color-placeholder);
+    color: var(--color-text-tertiary);
   }
 }
 
@@ -879,8 +840,8 @@ textarea {
          shadow-md shadow-bd-green-900/10
          transition-all duration-200 ease-out
          active:scale-[0.97];
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
   transform: translateY(0);
   will-change: transform, box-shadow;
 }
@@ -906,8 +867,8 @@ textarea {
          bg-transparent
          transition-all duration-200 ease-out
          active:scale-[0.97];
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
   will-change: transform, box-shadow;
 }
 .btn-secondary:hover {
@@ -943,7 +904,7 @@ textarea {
   @apply bg-gradient-to-r from-bd-green-700 to-bd-green-600 text-white
          shadow-md shadow-bd-green-900/10 border-transparent
          transition-all duration-200 ease-out;
-  min-height: var(--touch-target);
+  min-height: var(--touch-target-min);
 }
 .tab-active:hover {
   @apply shadow-lg shadow-bd-green-900/15 from-bd-green-800 to-bd-green-700;
@@ -953,8 +914,8 @@ textarea {
   @apply bg-white/70 border-bd-green-200 text-gray-600
          hover:bg-bd-green-50 hover:text-bd-green-800 hover:border-bd-green-300
          transition-all duration-200 ease-out;
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
 }
 .tab-inactive:active {
   @apply scale-[0.97];
@@ -1035,13 +996,6 @@ textarea {
 /* ==========================================================================
    Dark mode — respects system
    ========================================================================== */
-.dark {
-  color-scheme: dark;
-}
-.dark body {
-  background-color: #0a0f0a;
-  color: #e5e7eb;
-}
 .dark .glass-card {
   background-color: rgba(255, 255, 255, 0.06) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
@@ -1316,7 +1270,7 @@ textarea {
 /* Print refinement */
 @media print {
   .no-print,
-  .print:hidden {
+  .print\:hidden {
     display: none !important;
   }
   .page-enter {
@@ -1354,12 +1308,14 @@ textarea {
 /* Ensure every media never overflows its container */
 img,
 picture,
-svg,
 video,
 canvas {
   max-width: 100%;
   height: auto;
   display: block;
+}
+svg {
+  max-width: 100%;
 }
 
 /* Responsive containers — every page/main/section stays in viewport */

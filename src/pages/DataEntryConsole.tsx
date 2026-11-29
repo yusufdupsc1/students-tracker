@@ -625,7 +625,7 @@ export default function DataEntryConsole({
       )}
 
       {/* Controls */}
-      <div className="p-3 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs no-print flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-3">
+      <div className="p-3 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex flex-col lg:flex-row lg:items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <label

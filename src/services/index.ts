@@ -1,4 +1,6 @@
 export { ConflictError } from "../domain/result";
+export { generateUuidV7, isUuid } from "../domain/ids";
+export { pruneExpiredProcessedOps } from "../repositories/idempotencyRepo";
 export * from "./studentService";
 export * from "./marksService";
 export * from "./attendanceService";

@@ -15,7 +15,9 @@ import {
 import { AuthzError, type Scope } from "../auth/policy";
 import {
   ConflictError,
+  generateUuidV7,
   InvariantError,
+  isUuid,
   makeAttendanceRecordId,
   makeFlnPhaseRecordId,
   parseSchoolId,
@@ -430,7 +432,10 @@ export function createScopedRepositories(scope: Scope) {
           existing: before,
         });
 
-        const collision = await db.students.get(candidate.id);
+        const collision =
+          candidate.id !== previousId
+            ? await db.students.get(candidate.id)
+            : undefined;
         if (collision) {
           throw new ConflictError({
             resourceType: "student",
@@ -449,16 +454,18 @@ export function createScopedRepositories(scope: Scope) {
           db.attendance.where("studentId").equals(previousId).toArray(),
         ]);
 
-        // Re-key and migrate all child records atomically (delete old keys first to avoid unique index collisions).
+        // Re-key legacy composite child PKs when student PK changed; keep UUID PKs stable.
         if (oldMtrs.length > 0) {
           await db.mtrRecords.bulkDelete(oldMtrs.map((r) => r.id));
           await db.mtrRecords.bulkPut(
             oldMtrs.map((r) => ({
               ...r,
               schoolId,
-              id: r.phase
-                ? `${candidate.classId}_${candidate.roll}_${r.phase}`
-                : `${candidate.classId}_${candidate.roll}`,
+              id: isUuid(r.id)
+                ? r.id
+                : r.phase
+                  ? `${candidate.classId}_${candidate.roll}_${r.phase}`
+                  : `${candidate.classId}_${candidate.roll}`,
               studentId: candidate.id,
               classId: candidate.classId,
               roll: candidate.roll,
@@ -474,12 +481,14 @@ export function createScopedRepositories(scope: Scope) {
             oldFlns.map((r) => ({
               ...r,
               schoolId,
-              id: makeFlnPhaseRecordId(
-                candidate.classId,
-                candidate.roll,
-                r.phase,
-                r.subject,
-              ),
+              id: isUuid(r.id)
+                ? r.id
+                : makeFlnPhaseRecordId(
+                    candidate.classId,
+                    candidate.roll,
+                    r.phase,
+                    r.subject,
+                  ),
               studentId: candidate.id,
               classId: candidate.classId,
               roll: candidate.roll,
@@ -495,7 +504,9 @@ export function createScopedRepositories(scope: Scope) {
             oldAtts.map((r) => ({
               ...r,
               schoolId,
-              id: makeAttendanceRecordId(candidate.id, r.date),
+              id: isUuid(r.id)
+                ? r.id
+                : makeAttendanceRecordId(candidate.id, r.date),
               studentId: candidate.id,
               classId: candidate.classId,
               version: (r.version ?? 1) + 1,
@@ -504,7 +515,9 @@ export function createScopedRepositories(scope: Scope) {
           );
         }
 
-        await db.students.delete(previousId);
+        if (previousId !== candidate.id) {
+          await db.students.delete(previousId);
+        }
         const saved: Student = {
           ...candidate,
           schoolId,
@@ -558,16 +571,23 @@ export function createScopedRepositories(scope: Scope) {
         for (const r of records) {
           assertSchoolMatch(scope, r.schoolId ?? schoolId);
           assertClassInScope(scope, r.classId);
-          const existing = await db.attendance.get(r.id);
+          const existing =
+            (await db.attendance
+              .where("[schoolId+studentId+date]")
+              .equals([schoolId, r.studentId, r.date])
+              .first()) ?? (await db.attendance.get(r.id));
           if (existing) assertSchoolMatch(scope, existing.schoolId);
+          const resolvedId =
+            existing?.id ?? (isUuid(r.id) ? r.id : generateUuidV7());
           const nextVersion = checkExpectedVersion({
             resourceType: "attendance",
-            resourceId: r.id,
+            resourceId: resolvedId,
             expectedVersion: r.version,
             existing,
           });
           prepared.push({
             ...r,
+            id: resolvedId,
             schoolId,
             version: nextVersion,
             updatedAt: nowIso,
@@ -605,20 +625,27 @@ export function createScopedRepositories(scope: Scope) {
         assertSchoolMatch(scope, record.schoolId ?? schoolId);
         assertClassInScope(scope, record.classId);
         assertInsideRwTransaction("flnPhases.putWithOcc");
-        const before = await db.flnPhases.get(record.id);
+        const before =
+          (await db.flnPhases
+            .where("[schoolId+studentId+phase+subject]")
+            .equals([schoolId, record.studentId, record.phase, record.subject])
+            .first()) ?? (await db.flnPhases.get(record.id));
         if (before) {
           assertSchoolMatch(scope, before.schoolId);
           assertClassInScope(scope, before.classId);
         }
+        const resolvedId =
+          before?.id ?? (isUuid(record.id) ? record.id : generateUuidV7());
         const nextVersion = checkExpectedVersion({
           resourceType: "fln",
-          resourceId: record.id,
+          resourceId: resolvedId,
           expectedVersion:
             expectedVersion ?? (before ? record.version : undefined),
           existing: before,
         });
         const saved: FLNPhaseRecord = {
           ...record,
+          id: resolvedId,
           schoolId,
           version: nextVersion,
           updatedAt: new Date().toISOString(),
@@ -655,20 +682,29 @@ export function createScopedRepositories(scope: Scope) {
         assertSchoolMatch(scope, record.schoolId ?? schoolId);
         assertClassInScope(scope, record.classId);
         assertInsideRwTransaction("mtrRecords.putWithOcc");
-        const before = await db.mtrRecords.get(record.id);
+        const resolvedPhase = record.phase ?? "baseline";
+        const before =
+          (await db.mtrRecords
+            .where("[schoolId+studentId+phase]")
+            .equals([schoolId, record.studentId, resolvedPhase])
+            .first()) ?? (await db.mtrRecords.get(record.id));
         if (before) {
           assertSchoolMatch(scope, before.schoolId);
           assertClassInScope(scope, before.classId);
         }
+        const resolvedId =
+          before?.id ?? (isUuid(record.id) ? record.id : generateUuidV7());
         const nextVersion = checkExpectedVersion({
           resourceType: "mtr",
-          resourceId: record.id,
+          resourceId: resolvedId,
           expectedVersion:
             expectedVersion ?? (before ? record.version : undefined),
           existing: before,
         });
         const saved: MTRRecord = {
           ...record,
+          id: resolvedId,
+          phase: resolvedPhase,
           schoolId,
           version: nextVersion,
           updatedAt: new Date().toISOString(),

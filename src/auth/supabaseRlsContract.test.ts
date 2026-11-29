@@ -11,6 +11,14 @@ const PGTAP_PATH = path.resolve(
   __dirname,
   "../../supabase/tests/rbac_rls_test.sql",
 );
+const IDEM_MIGRATION_PATH = path.resolve(
+  __dirname,
+  "../../supabase/migrations/20261129000002_idempotency_op_id.sql",
+);
+const IDEM_PGTAP_PATH = path.resolve(
+  __dirname,
+  "../../supabase/tests/idempotency_test.sql",
+);
 
 const TABLES = [
   "profiles",
@@ -24,9 +32,11 @@ const TABLES = [
   "audit_logs",
 ] as const;
 
-describe("Supabase RLS migration & pgTAP contract test", () => {
+describe("Supabase RLS & Idempotency migration + pgTAP contract tests", () => {
   const sql = fs.readFileSync(MIGRATION_PATH, "utf8");
   const pgTap = fs.readFileSync(PGTAP_PATH, "utf8");
+  const idemSql = fs.readFileSync(IDEM_MIGRATION_PATH, "utf8");
+  const idemPgTap = fs.readFileSync(IDEM_PGTAP_PATH, "utf8");
 
   it("enables and forces deny-by-default RLS on every domain table without USING (true)", () => {
     for (const table of TABLES) {
@@ -68,5 +78,29 @@ describe("Supabase RLS migration & pgTAP contract test", () => {
       "Self-signup cannot set role=admin or approved=true",
     );
     expect(pgTap).toContain("Admin B isolated from school-a students");
+  });
+
+  it("enforces processed_ops UNIQUE(op_id), ON CONFLICT upserts, and natural-key uniqueness in migration 000002", () => {
+    expect(idemSql).toMatch(
+      /CREATE TABLE IF NOT EXISTS public\.processed_ops/i,
+    );
+    expect(idemSql).toMatch(/UNIQUE\s*\(\s*op_id\s*\)/i);
+    expect(idemSql).toMatch(
+      /ALTER TABLE public\.processed_ops ENABLE ROW LEVEL SECURITY/i,
+    );
+    expect(idemSql).toMatch(
+      /ALTER TABLE public\.processed_ops FORCE ROW LEVEL SECURITY/i,
+    );
+    expect(idemSql).toMatch(/ON CONFLICT\s*\(\s*op_id\s*\)\s*DO NOTHING/i);
+    expect(idemSql).toMatch(
+      /ON CONFLICT\s*\(\s*school_id,\s*id\s*\)\s*DO UPDATE/i,
+    );
+    expect(idemSql).toMatch(
+      /ON CONFLICT\s*\(\s*school_id,\s*student_id,\s*date\s*\)\s*DO UPDATE/i,
+    );
+    expect(idemSql).toContain("fln_phases_natural_uniq");
+    expect(idemSql).toContain("mtr_records_natural_uniq");
+    expect(idemPgTap).toContain("SELECT plan(6);");
+    expect(idemPgTap).toContain("upsert_student_idempotent");
   });
 });

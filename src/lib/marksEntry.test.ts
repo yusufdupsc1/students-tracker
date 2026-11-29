@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { isUuid } from "../domain";
 import { db } from "../db/schema";
 import {
   saveFlnPhaseBatch,
@@ -91,18 +92,22 @@ describe("marksEntry (T1 & T3)", () => {
       rawScores: { bn_1: "৮", bn_2: "9" },
       requireAtLeastOne: true,
     });
-    expect(rec.id).toBe("1_1_baseline_bangla");
+    expect(isUuid(rec.id)).toBe(true);
     expect(rec.scores["bn_1"]).toBe(8);
     expect(rec.scores["bn_2"]).toBe(9);
 
-    // Update existing FLN rubric record merges scores
+    // Update existing FLN rubric record merges scores and preserves same UUID
     await saveFlnRubricScores({
       student: STUDENT_1,
       phase: "baseline",
       subject: "bangla",
       rawScores: { bn_1: "10", bn_2: "" },
     });
-    const updatedRec = await db.flnPhases.get("1_1_baseline_bangla");
+    const updatedRec = await db.flnPhases
+      .where("[schoolId+studentId+phase+subject]")
+      .equals(["school", "1_1", "baseline", "bangla"])
+      .first();
+    expect(updatedRec?.id).toBe(rec.id);
     expect(updatedRec?.scores["bn_1"]).toBe(10);
     expect(updatedRec?.scores["bn_2"]).toBeNull();
   });

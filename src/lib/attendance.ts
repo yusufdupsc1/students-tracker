@@ -1,6 +1,7 @@
 import { db } from "../db/schema";
 import {
   formatIsoDateLocal,
+  generateUuidV7,
   makeAttendanceRecordId,
   parseIsoDate,
   validateAttendanceRecord,
@@ -71,9 +72,14 @@ export async function saveClassAttendance({
   await db.transaction("rw", [db.attendance, db.students], async () => {
     const versionedRecords: AttendanceRecord[] = [];
     for (const rec of records) {
-      const existingAtt = await db.attendance.get(rec.id);
+      const existingAtt =
+        (await db.attendance
+          .where("[schoolId+studentId+date]")
+          .equals([effectiveSchoolId, rec.studentId, rec.date])
+          .first()) ?? (await db.attendance.get(rec.id));
       versionedRecords.push({
         ...rec,
+        id: existingAtt?.id ?? generateUuidV7(),
         version: existingAtt ? (existingAtt.version ?? 1) + 1 : 1,
         updatedAt: nowIso,
       });

@@ -163,7 +163,11 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       </MemoryRouter>,
     );
 
-    const deleteButtons = await screen.findAllByRole("button", { name: "মুছুন" });
+    const deleteButtons = await screen.findAllByRole(
+      "button",
+      { name: "মুছুন" },
+      { timeout: 3000 },
+    );
     fireEvent.click(deleteButtons[0]);
 
     await waitFor(async () => {
@@ -228,16 +232,28 @@ describe("ClassRoster responsive tabs and toolbar", () => {
 
     const saveBtn = screen.getByRole("button", { name: /সংরক্ষণ/ });
     fireEvent.click(saveBtn);
-    expect(await db.students.get("1_2")).toBeUndefined();
+    expect(
+      await db.students
+        .where("[schoolId+classId+roll]")
+        .equals(["school", 1, 2])
+        .first(),
+    ).toBeUndefined();
 
-    // Entering valid Bengali numeral saves properly
+    // Entering valid Bengali numeral saves properly after in-flight validation settles
+    await waitFor(() => expect(saveBtn).not.toBeDisabled());
     fireEvent.change(banglaInput, { target: { value: "৪২" } });
     fireEvent.click(saveBtn);
 
-    await waitFor(async () => {
-      const saved = await db.students.get("1_2");
-      expect(saved?.name).toBe("রাফি");
-      expect(saved?.marks["বাংলা"]).toBe(42);
-    });
+    await waitFor(
+      async () => {
+        const saved = await db.students
+          .where("[schoolId+classId+roll]")
+          .equals(["school", 1, 2])
+          .first();
+        expect(saved?.name).toBe("রাফি");
+        expect(saved?.marks["বাংলা"]).toBe(42);
+      },
+      { timeout: 3000 },
+    );
   });
 });

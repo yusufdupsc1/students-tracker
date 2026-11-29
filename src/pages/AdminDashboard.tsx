@@ -5,6 +5,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
 import { can, type Role } from "../auth/policy";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
 import {
   approveUserAuthorized,
   deleteUserAuthorized,
@@ -106,10 +108,12 @@ export default function AdminDashboard() {
     [users],
   );
 
-  const handleApproveUser = async (userId: string) => {
+  const approveAction = useInFlightAction(async (userId: string) => {
     if (!verifiedActor || !isAdmin) return;
     try {
-      await approveUserAuthorized(verifiedActor, userId);
+      await approveUserAuthorized(verifiedActor, userId, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "ব্যবহারকারী অনুমোদিত হয়েছে।" });
     } catch (err) {
       setMessage({
@@ -117,12 +121,14 @@ export default function AdminDashboard() {
         text: err instanceof Error ? err.message : "অনুমোদন করতে সমস্যা হয়েছে।",
       });
     }
-  };
+  });
 
-  const handleRejectUser = async (userId: string) => {
+  const rejectAction = useInFlightAction(async (userId: string) => {
     if (!verifiedActor || !isAdmin) return;
     try {
-      await rejectUserAuthorized(verifiedActor, userId);
+      await rejectUserAuthorized(verifiedActor, userId, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "অপেক্ষমাণ আবেদন বাতিল করা হয়েছে।" });
     } catch (err) {
       setMessage({
@@ -131,10 +137,9 @@ export default function AdminDashboard() {
           err instanceof Error ? err.message : "আবেদন বাতিল করতে সমস্যা হয়েছে।",
       });
     }
-  };
+  });
 
-  const handleSaveRole = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveRoleAction = useInFlightAction(async () => {
     if (!editingUser || !verifiedActor) return;
     if (!isAdmin) {
       setMessage({
@@ -149,6 +154,7 @@ export default function AdminDashboard() {
         editingUser,
         newRole,
         newRole === "teacher" ? newClassIds : "all",
+        { opId: generateUuidV7() },
       );
       setMessage({ type: "success", text: "ভূমিকা পরিবর্তন সফল হয়েছে।" });
       setEditingUser(null);
@@ -159,13 +165,14 @@ export default function AdminDashboard() {
           err instanceof Error ? err.message : "ভূমিকা পরিবর্তন করতে ব্যর্থ হয়েছে।",
       });
     }
-  };
+  });
 
-  const handleDeleteUser = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const deleteUserAction = useInFlightAction(async () => {
     if (!deletingUser || !verifiedActor) return;
     try {
-      await deleteUserAuthorized(verifiedActor, deletingUser);
+      await deleteUserAuthorized(verifiedActor, deletingUser, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "ব্যবহারকারী অপসারণ সফল হয়েছে।" });
       setDeletingUser(null);
     } catch (err) {
@@ -177,6 +184,17 @@ export default function AdminDashboard() {
             : "ব্যবহারকারী অপসারণ করতে ব্যর্থ হয়েছে।",
       });
     }
+  });
+
+  const handleApproveUser = (userId: string) => approveAction.run(userId);
+  const handleRejectUser = (userId: string) => rejectAction.run(userId);
+  const handleSaveRole = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveRoleAction.run();
+  };
+  const handleDeleteUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    void deleteUserAction.run();
   };
 
   const roleOptions: {
@@ -308,15 +326,17 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={approveAction.inFlight || rejectAction.inFlight}
                     onClick={() => void handleApproveUser(pu.id)}
-                    className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-colors disabled:opacity-50"
                   >
                     অনুমোদন করুন
                   </button>
                   <button
                     type="button"
+                    disabled={approveAction.inFlight || rejectAction.inFlight}
                     onClick={() => void handleRejectUser(pu.id)}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors disabled:opacity-50"
                   >
                     বাতিল
                   </button>
@@ -498,7 +518,8 @@ export default function AdminDashboard() {
                           )}
                           <button
                             type="submit"
-                            className="px-2 py-1.5 rounded text-xs font-bold text-white bg-bd-green-800 hover:bg-bd-green-900"
+                            disabled={saveRoleAction.inFlight}
+                            className="px-2 py-1.5 rounded text-xs font-bold text-white bg-bd-green-800 hover:bg-bd-green-900 disabled:opacity-50"
                           >
                             সংরক্ষণ
                           </button>
@@ -569,7 +590,8 @@ export default function AdminDashboard() {
                           </span>
                           <button
                             type="submit"
-                            className="px-2 py-1 rounded text-xs font-bold text-white bg-rose-800 hover:bg-rose-900"
+                            disabled={deleteUserAction.inFlight}
+                            className="px-2 py-1 rounded text-xs font-bold text-white bg-rose-800 hover:bg-rose-900 disabled:opacity-50"
                           >
                             হ্যাঁ, ডিলিট করুন
                           </button>

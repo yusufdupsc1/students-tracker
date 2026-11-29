@@ -202,6 +202,48 @@ export function formatIsoDateLocal(now: Date = new Date()): IsoDateString {
   return `${yyyy}-${mm}-${dd}` as IsoDateString;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value.trim());
+}
+
+/**
+ * Generates an RFC 9562 UUIDv7 using 48-bit millisecond timestamp + CSPRNG random bits.
+ * Zero external dependencies; monotonically sortable for time-ordered IndexedDB PKs.
+ */
+export function generateUuidV7(nowMs = Date.now()): string {
+  const bytes = new Uint8Array(16);
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+
+  const ts = Math.max(0, Math.floor(nowMs));
+  const hi = Math.floor(ts / 0x10000); // upper 32 bits of 48-bit timestamp
+  const lo = ts % 0x10000; // lower 16 bits
+  bytes[0] = (hi >>> 24) & 0xff;
+  bytes[1] = (hi >>> 16) & 0xff;
+  bytes[2] = (hi >>> 8) & 0xff;
+  bytes[3] = hi & 0xff;
+  bytes[4] = (lo >>> 8) & 0xff;
+  bytes[5] = lo & 0xff;
+
+  // Set version 7 (0111) and RFC 9562 variant (10xx)
+  bytes[6] = (bytes[6] & 0x0f) | 0x70;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  let hex = "";
+  for (let i = 0; i < 16; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function makeCanonicalStudentId(
   classId: ClassId,
   roll: number,

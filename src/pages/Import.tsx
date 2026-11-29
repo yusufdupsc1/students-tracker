@@ -20,6 +20,8 @@ import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { useVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
 import {
   authorizeExportAction,
   exportBackup,
@@ -51,8 +53,11 @@ export default function Import() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [alreadyImportedMsg, setAlreadyImportedMsg] = useState("");
   const [fileType, setFileType] = useState<"xlsx" | "csv" | "json" | "">("");
   const [diff, setDiff] = useState<ImportDiff | null>(null);
+  const commitOpIdRef = useRef<string | null>(null);
+  const manualAddOpIdRef = useRef<string | null>(null);
 
   // Encrypted Backup States (Primary & Default)
   const [encExportPassword, setEncExportPassword] = useState("");
@@ -157,6 +162,8 @@ export default function Import() {
   async function onPickFile(file: File) {
     setError("");
     setDone(false);
+    setAlreadyImportedMsg("");
+    commitOpIdRef.current = generateUuidV7();
     setFileName(file.name);
     setResult(null);
 
@@ -212,7 +219,15 @@ export default function Import() {
       if (verifiedActor) {
         void importRoster(verifiedActor, parsed, { dryRun: true }).then(
           (preview) => {
-            if (diffRunRef.current === run) setDiff(preview.diff);
+            if (diffRunRef.current === run) {
+              setDiff(preview.diff);
+              if (preview.alreadyImported) {
+                setAlreadyImportedMsg(
+                  preview.message ??
+                    "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।",
+                );
+              }
+            }
           },
         );
       }
@@ -223,7 +238,7 @@ export default function Import() {
     }
   }
 
-  async function onCommit() {
+  const commitAction = useInFlightAction(async () => {
     if (!result) return;
     const typeLabel =
       fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট";
@@ -241,19 +256,33 @@ export default function Import() {
     setBusy(true);
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      await importRoster(verifiedActor, result);
-      setDone(true);
+      const outcome = await importRoster(verifiedActor, result, {
+        opId: commitOpIdRef.current ?? undefined,
+      });
+      commitOpIdRef.current = null;
       setResult(null);
       setDiff(null);
       setFileName("");
       setFileType("");
-      show("ইমপোর্ট সফল হয়েছে ✓", "success");
+      if (outcome.alreadyImported) {
+        const msg =
+          outcome.message ??
+          "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।";
+        setDone(false);
+        setAlreadyImportedMsg(msg);
+        show(msg, "info");
+      } else {
+        setAlreadyImportedMsg("");
+        setDone(true);
+        show("ইমপোর্ট সফল হয়েছে ✓", "success");
+      }
     } catch {
       setError("ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।");
     } finally {
       setBusy(false);
     }
-  }
+  });
+  const onCommit = () => void commitAction.run();
 
   const diffRunRef = useRef(0);
   async function onEncryptedExport() {
@@ -306,7 +335,7 @@ export default function Import() {
   }
 
   // Encrypted Backup Restore
-  async function onEncryptedImport() {
+  const encImportAction = useInFlightAction(async () => {
     if (!encFile) {
       setEncError("দয়া করে একটি এনক্রিপ্টেড .enc.json ব্যাকআপ ফাইল নির্বাচন করুন।");
       return;
@@ -330,6 +359,7 @@ export default function Import() {
       const decrypted = await decryptBackup(encrypted, encImportPassword);
       await restoreBackup(verifiedActor, decrypted, {
         captureUndoSnapshot: true,
+        opId: generateUuidV7(),
       });
       setEncSuccess("এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓");
       setEncFile(null);
@@ -344,7 +374,8 @@ export default function Import() {
     } finally {
       setEncBusy(false);
     }
-  }
+  });
+  const onEncryptedImport = () => void encImportAction.run();
 
   // Plaintext Export Triggers with Explicit Warning Modal
   function requestPlainExport(type: "csv" | "json" | "backup") {
@@ -396,11 +427,12 @@ export default function Import() {
 
   // Manual Add Student handlers
   function openAdd() {
+    manualAddOpIdRef.current = generateUuidV7();
     setAddError("");
     setAddModal(emptyForm(addClassId, addActive));
   }
 
-  async function handleManualSave() {
+  const manualAddAction = useInFlightAction(async () => {
     if (!addModal) return;
     const targetClassId = addModal.classId;
     const allClasses = await db.classes.toArray();
@@ -455,9 +487,13 @@ export default function Import() {
     };
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      const opId = manualAddOpIdRef.current ?? generateUuidV7();
+      manualAddOpIdRef.current = opId;
       await saveStudent(verifiedActor, student, {
-        previousId: addModal.id ?? undefined,
+        previousId: addModal?.id ?? undefined,
+        opId,
       });
+      manualAddOpIdRef.current = null;
       setAddModal(null);
       setAddError("");
       show("নতুন শিক্ষার্থী যোগ হয়েছে ✓", "success");
@@ -466,9 +502,10 @@ export default function Import() {
         setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
       else setAddError("সংরক্ষণে সমস্যা");
     }
-  }
+  });
+  const handleManualSave = () => void manualAddAction.run();
 
-  async function onCommitBackup() {
+  const backupAction = useInFlightAction(async () => {
     if (!backupFile) return;
     if (
       !window.confirm(
@@ -482,7 +519,10 @@ export default function Import() {
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const text = await backupFile.text();
-      await restoreBackup(verifiedActor, text, { captureUndoSnapshot: true });
+      await restoreBackup(verifiedActor, text, {
+        captureUndoSnapshot: true,
+        opId: generateUuidV7(),
+      });
       setBackupDone(true);
       setBackupFile(null);
       show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
@@ -493,7 +533,44 @@ export default function Import() {
     } finally {
       setBackupBusy(false);
     }
-  }
+  });
+  const onCommitBackup = () => void backupAction.run();
+
+  const demoAction = useInFlightAction(async () => {
+    if (!verifiedActor) return;
+    if (
+      studentCount > 0 &&
+      !window.confirm(
+        "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
+      )
+    ) {
+      return;
+    }
+    const ok = await loadDemoData(verifiedActor, {
+      replace: studentCount > 0,
+      opId: generateUuidV7(),
+    });
+    if (ok) {
+      show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
+    }
+  });
+
+  const restoreSnapshotAction = useInFlightAction(async (snapId: number) => {
+    if (
+      !window.confirm("এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?")
+    ) {
+      return;
+    }
+    try {
+      if (!verifiedActor) return;
+      await restoreSnapshotById(verifiedActor, snapId, {
+        opId: generateUuidV7(),
+      });
+      show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
+    } catch {
+      show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
+    }
+  });
 
   return (
     <section className="space-y-6">
@@ -659,7 +736,12 @@ export default function Import() {
             </div>
             <button
               onClick={onEncryptedImport}
-              disabled={encBusy || !encFile || !encImportPassword.trim()}
+              disabled={
+                encBusy ||
+                encImportAction.inFlight ||
+                !encFile ||
+                !encImportPassword.trim()
+              }
               className="btn-primary w-full text-sm font-semibold"
             >
               {encBusy ? "ডিক্রিপ্ট হচ্ছে…" : "⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন"}
@@ -857,10 +939,10 @@ export default function Import() {
 
             <button
               onClick={onCommit}
-              disabled={busy}
+              disabled={busy || commitAction.inFlight}
               className="btn-primary mt-4 w-full"
             >
-              {busy
+              {busy || commitAction.inFlight
                 ? "সংরক্ষণ হচ্ছে…"
                 : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
@@ -868,6 +950,12 @@ export default function Import() {
               ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা
               যাবে।
             </p>
+          </div>
+        )}
+
+        {alreadyImportedMsg && (
+          <div className="mt-4 rounded-xl bg-sky-50 border border-sky-300 text-sky-900 text-sm px-4 py-2.5 font-medium">
+            {alreadyImportedMsg}
           </div>
         )}
 
@@ -889,26 +977,11 @@ export default function Import() {
           </div>
           <button
             type="button"
-            onClick={async () => {
-              if (!verifiedActor) return;
-              if (
-                studentCount > 0 &&
-                !window.confirm(
-                  "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
-                )
-              ) {
-                return;
-              }
-              const ok = await loadDemoData(verifiedActor, {
-                replace: studentCount > 0,
-              });
-              if (ok) {
-                show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
-              }
-            }}
-            className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors"
+            disabled={demoAction.inFlight}
+            onClick={() => void demoAction.run()}
+            className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
           >
-            নমুনা (Demo) ডেটা লোড করুন
+            {demoAction.inFlight ? "লোড হচ্ছে…" : "নমুনা (Demo) ডেটা লোড করুন"}
           </button>
         </div>
       </div>
@@ -987,7 +1060,7 @@ export default function Import() {
             </span>
             <button
               onClick={onCommitBackup}
-              disabled={backupBusy}
+              disabled={backupBusy || backupAction.inFlight}
               className="btn-primary text-xs sm:text-sm py-2 px-4"
             >
               {backupBusy ? "পুনরুদ্ধার…" : "পুনরুদ্ধার নিশ্চিত করুন"}
@@ -1110,22 +1183,10 @@ export default function Import() {
                     </div>
                   </div>
                   <button
-                    onClick={async () => {
-                      if (
-                        window.confirm(
-                          "এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?",
-                        )
-                      ) {
-                        try {
-                          if (!verifiedActor) return;
-                          await restoreSnapshotById(verifiedActor, s.id!);
-                          show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
-                        } catch {
-                          show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
-                        }
-                      }
-                    }}
-                    className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all"
+                    type="button"
+                    disabled={restoreSnapshotAction.inFlight}
+                    onClick={() => void restoreSnapshotAction.run(s.id!)}
+                    className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all disabled:opacity-50"
                   >
                     পুনরুদ্ধার
                   </button>
@@ -1218,10 +1279,12 @@ export default function Import() {
           setForm={setAddModal}
           active={addActive}
           onClose={() => {
+            manualAddOpIdRef.current = null;
             setAddModal(null);
             setAddError("");
           }}
           onSave={handleManualSave}
+          saving={manualAddAction.inFlight}
           error={addError}
           classNames={CLASS_NAMES}
         />

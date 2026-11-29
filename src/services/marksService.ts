@@ -15,6 +15,7 @@ import { getActiveSubjects } from "../lib/calculations";
 import { parseLocalizedNumber } from "../lib/numerals";
 import { validateMarkInput } from "../lib/marksEntry";
 import { appendAuditEntry } from "../repositories/auditRepo";
+import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type {
   ClassConfig,
@@ -26,7 +27,7 @@ import type {
 
 export async function saveMarks(
   actor: Actor,
-  params: SaveStudentTermMarksParams,
+  params: SaveStudentTermMarksParams & { opId?: string },
 ): Promise<Student> {
   assertCan(actor, "update", {
     type: "marks",
@@ -38,22 +39,45 @@ export async function saveMarks(
   const repo = createScopedRepositories(actor.scope);
   let saved!: Student;
 
-  await db.transaction("rw", [db.students, db.auditLogs], async () => {
-    const before = await repo.students.get(params.studentId);
-    saved = await saveStudentTermMarks(params);
+  await db.transaction(
+    "rw",
+    [db.students, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "saveMarks",
+        payload: {
+          studentId: params.studentId,
+          classId: params.classConfig.id,
+          term: params.term,
+          rawMarks: params.rawMarks,
+          expectedVersion: params.expectedVersion ?? null,
+        },
+        fn: async () => {
+          const before = await repo.students.get(params.studentId);
+          const nextStudent = await saveStudentTermMarks(params);
 
-    await appendAuditEntry({
-      actor,
-      action: "update",
-      resourceType: "marks",
-      resourceId: saved.id,
-      classId: saved.classId,
-      before: before
-        ? { marks: before.marks, termMarks: before.termMarks }
-        : null,
-      after: { marks: saved.marks, termMarks: saved.termMarks },
-    });
-  });
+          await appendAuditEntry({
+            actor,
+            action: "update",
+            resourceType: "marks",
+            resourceId: nextStudent.id,
+            classId: nextStudent.classId,
+            before: before
+              ? { marks: before.marks, termMarks: before.termMarks }
+              : null,
+            after: {
+              marks: nextStudent.marks,
+              termMarks: nextStudent.termMarks,
+            },
+          });
+          return nextStudent;
+        },
+      });
+      saved = result;
+    },
+  );
 
   return saved;
 }
@@ -76,6 +100,7 @@ export async function saveClassMarksBatch(
     classConfig: ClassConfig;
     term: TermKey;
     rows: ClassMarksBatchRow[];
+    opId?: string;
   },
 ): Promise<Student[]> {
   assertCan(actor, "update", {
@@ -90,7 +115,6 @@ export async function saveClassMarksBatch(
   const subjectByName = new Map(active.map((s) => [s.name, s]));
   const repo = createScopedRepositories(actor.scope);
 
-  // Pre-parse & validate all inputs before mutating DB.
   const parsedRows = params.rows.map((row) => {
     const parsedEntries: Record<string, number | null> = {};
     for (const [subName, raw] of Object.entries(row.rawMarks)) {
@@ -118,50 +142,70 @@ export async function saveClassMarksBatch(
     };
   });
 
-  const savedStudents: Student[] = [];
-  await db.transaction("rw", [db.students, db.auditLogs], async () => {
-    for (const row of parsedRows) {
-      const existing = await repo.students.get(row.studentId);
-      if (!existing) {
-        throw new Error("শিক্ষার্থী পাওয়া যায়নি");
-      }
-      const existingTermMarks = existing.termMarks ?? {
-        term1: existing.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const currentMarks = { ...(existingTermMarks[params.term] ?? {}) };
-      for (const [subName, val] of Object.entries(row.parsedEntries)) {
-        currentMarks[subName] = val;
-      }
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [params.term]: currentMarks,
-      };
-      const candidate: Student = {
-        ...existing,
-        marks: params.term === "term1" ? currentMarks : (existing.marks ?? {}),
-        termMarks: updatedTermMarks,
-      };
-      const { saved, before } = await repo.students.putWithOcc(
-        candidate,
-        row.expectedVersion,
-      );
-      savedStudents.push(saved);
-
-      await appendAuditEntry({
+  let savedStudents: Student[] = [];
+  await db.transaction(
+    "rw",
+    [db.students, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
         actor,
-        action: "update",
-        resourceType: "marks",
-        resourceId: saved.id,
-        classId: saved.classId,
-        before: before
-          ? { marks: before.marks, termMarks: before.termMarks }
-          : null,
-        after: { marks: saved.marks, termMarks: saved.termMarks },
+        operation: "saveClassMarksBatch",
+        payload: {
+          classId: params.classConfig.id,
+          term: params.term,
+          rows: params.rows,
+        },
+        fn: async () => {
+          const out: Student[] = [];
+          for (const row of parsedRows) {
+            const existing = await repo.students.get(row.studentId);
+            if (!existing) {
+              throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+            }
+            const existingTermMarks = existing.termMarks ?? {
+              term1: existing.marks ?? {},
+              term2: {},
+              term3: {},
+            };
+            const currentMarks = { ...(existingTermMarks[params.term] ?? {}) };
+            for (const [subName, val] of Object.entries(row.parsedEntries)) {
+              currentMarks[subName] = val;
+            }
+            const updatedTermMarks = {
+              ...existingTermMarks,
+              [params.term]: currentMarks,
+            };
+            const candidate: Student = {
+              ...existing,
+              marks:
+                params.term === "term1" ? currentMarks : (existing.marks ?? {}),
+              termMarks: updatedTermMarks,
+            };
+            const { saved, before } = await repo.students.putWithOcc(
+              candidate,
+              row.expectedVersion,
+            );
+            out.push(saved);
+
+            await appendAuditEntry({
+              actor,
+              action: "update",
+              resourceType: "marks",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before
+                ? { marks: before.marks, termMarks: before.termMarks }
+                : null,
+              after: { marks: saved.marks, termMarks: saved.termMarks },
+            });
+          }
+          return out;
+        },
       });
-    }
-  });
+      savedStudents = result;
+    },
+  );
 
   return savedStudents;
 }
@@ -177,6 +221,7 @@ export async function copyTermMarks(
     toTerm: TermKey;
     studentIds: string[];
     captureUndoSnapshot?: boolean;
+    opId?: string;
   },
 ): Promise<{ updatedCount: number; snapshotId?: number }> {
   assertCan(actor, "update", {
@@ -187,8 +232,9 @@ export async function copyTermMarks(
 
   const active = getActiveSubjects(params.classConfig);
   const repo = createScopedRepositories(actor.scope);
-  let snapshotId: number | undefined;
-  let updatedCount = 0;
+  let outcome: { updatedCount: number; snapshotId?: number } = {
+    updatedCount: 0,
+  };
 
   await db.transaction(
     "rw",
@@ -202,60 +248,85 @@ export async function copyTermMarks(
       db.attendance,
       db.snapshots,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (params.captureUndoSnapshot && params.studentIds.length > 0) {
-        snapshotId = await captureSnapshotInTx(
-          `${params.fromTerm} থেকে ${params.toTerm}-এ নম্বর কপি`,
-          actor.scope.schoolId,
-        );
-      }
-
-      for (const studentId of params.studentIds) {
-        const existing = await repo.students.get(studentId);
-        if (!existing) continue;
-        const existingTermMarks = existing.termMarks ?? {
-          term1: existing.marks ?? {},
-          term2: {},
-          term3: {},
-        };
-        const prevMarks =
-          existingTermMarks[params.fromTerm] ??
-          (params.fromTerm === "term1" ? existing.marks : undefined);
-        if (!prevMarks) continue;
-
-        const currentMarks = { ...(existingTermMarks[params.toTerm] ?? {}) };
-        for (const sub of active) {
-          if (prevMarks[sub.name] != null) {
-            currentMarks[sub.name] = prevMarks[sub.name];
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "copyTermMarks",
+        payload: {
+          classId: params.classConfig.id,
+          fromTerm: params.fromTerm,
+          toTerm: params.toTerm,
+          studentIds: params.studentIds,
+        },
+        fn: async () => {
+          let snapshotId: number | undefined;
+          let updatedCount = 0;
+          if (params.captureUndoSnapshot && params.studentIds.length > 0) {
+            snapshotId = await captureSnapshotInTx(
+              `${params.fromTerm} থেকে ${params.toTerm}-এ নম্বর কপি`,
+              actor.scope.schoolId,
+            );
           }
-        }
-        const updatedTermMarks = {
-          ...existingTermMarks,
-          [params.toTerm]: currentMarks,
-        };
-        const { saved, before } = await repo.students.putWithOcc({
-          ...existing,
-          marks:
-            params.toTerm === "term1" ? currentMarks : (existing.marks ?? {}),
-          termMarks: updatedTermMarks,
-        });
-        updatedCount += 1;
 
-        await appendAuditEntry({
-          actor,
-          action: "update",
-          resourceType: "marks",
-          resourceId: saved.id,
-          classId: saved.classId,
-          before: before ? { termMarks: before.termMarks } : null,
-          after: { termMarks: saved.termMarks, copiedFrom: params.fromTerm },
-        });
-      }
+          for (const studentId of params.studentIds) {
+            const existing = await repo.students.get(studentId);
+            if (!existing) continue;
+            const existingTermMarks = existing.termMarks ?? {
+              term1: existing.marks ?? {},
+              term2: {},
+              term3: {},
+            };
+            const prevMarks =
+              existingTermMarks[params.fromTerm] ??
+              (params.fromTerm === "term1" ? existing.marks : undefined);
+            if (!prevMarks) continue;
+
+            const currentMarks = {
+              ...(existingTermMarks[params.toTerm] ?? {}),
+            };
+            for (const sub of active) {
+              if (prevMarks[sub.name] != null) {
+                currentMarks[sub.name] = prevMarks[sub.name];
+              }
+            }
+            const updatedTermMarks = {
+              ...existingTermMarks,
+              [params.toTerm]: currentMarks,
+            };
+            const { saved, before } = await repo.students.putWithOcc({
+              ...existing,
+              marks:
+                params.toTerm === "term1"
+                  ? currentMarks
+                  : (existing.marks ?? {}),
+              termMarks: updatedTermMarks,
+            });
+            updatedCount += 1;
+
+            await appendAuditEntry({
+              actor,
+              action: "update",
+              resourceType: "marks",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before ? { termMarks: before.termMarks } : null,
+              after: {
+                termMarks: saved.termMarks,
+                copiedFrom: params.fromTerm,
+              },
+            });
+          }
+          return { updatedCount, snapshotId };
+        },
+      });
+      outcome = result;
     },
   );
 
-  return { updatedCount, snapshotId };
+  return outcome;
 }
 
 /**
@@ -269,6 +340,7 @@ export async function fillAbsentMarksAsBlank(
     term: TermKey;
     studentIds: string[];
     captureUndoSnapshot?: boolean;
+    opId?: string;
   },
 ): Promise<{ updatedCount: number; snapshotId?: number }> {
   assertCan(actor, "update", {
@@ -279,8 +351,9 @@ export async function fillAbsentMarksAsBlank(
 
   const active = getActiveSubjects(params.classConfig);
   const repo = createScopedRepositories(actor.scope);
-  let snapshotId: number | undefined;
-  let updatedCount = 0;
+  let outcome: { updatedCount: number; snapshotId?: number } = {
+    updatedCount: 0,
+  };
 
   await db.transaction(
     "rw",
@@ -294,90 +367,138 @@ export async function fillAbsentMarksAsBlank(
       db.attendance,
       db.snapshots,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (params.captureUndoSnapshot && params.studentIds.length > 0) {
-        snapshotId = await captureSnapshotInTx(
-          `${params.term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`,
-          actor.scope.schoolId,
-        );
-      }
-
-      for (const studentId of params.studentIds) {
-        const existing = await repo.students.get(studentId);
-        if (!existing) continue;
-        const existingTermMarks = existing.termMarks ?? {
-          term1: existing.marks ?? {},
-          term2: {},
-          term3: {},
-        };
-        const currentMarks = { ...(existingTermMarks[params.term] ?? {}) };
-        for (const sub of active) {
-          if (currentMarks[sub.name] == null) {
-            currentMarks[sub.name] = null;
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "fillAbsentMarksAsBlank",
+        payload: {
+          classId: params.classConfig.id,
+          term: params.term,
+          studentIds: params.studentIds,
+        },
+        fn: async () => {
+          let snapshotId: number | undefined;
+          let updatedCount = 0;
+          if (params.captureUndoSnapshot && params.studentIds.length > 0) {
+            snapshotId = await captureSnapshotInTx(
+              `${params.term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`,
+              actor.scope.schoolId,
+            );
           }
-        }
-        const updatedTermMarks = {
-          ...existingTermMarks,
-          [params.term]: currentMarks,
-        };
-        const { saved, before } = await repo.students.putWithOcc({
-          ...existing,
-          marks:
-            params.term === "term1" ? currentMarks : (existing.marks ?? {}),
-          termMarks: updatedTermMarks,
-        });
-        updatedCount += 1;
 
-        await appendAuditEntry({
-          actor,
-          action: "update",
-          resourceType: "marks",
-          resourceId: saved.id,
-          classId: saved.classId,
-          before: before ? { termMarks: before.termMarks } : null,
-          after: { termMarks: saved.termMarks, filledBlank: params.term },
-        });
-      }
+          for (const studentId of params.studentIds) {
+            const existing = await repo.students.get(studentId);
+            if (!existing) continue;
+            const existingTermMarks = existing.termMarks ?? {
+              term1: existing.marks ?? {},
+              term2: {},
+              term3: {},
+            };
+            const currentMarks = { ...(existingTermMarks[params.term] ?? {}) };
+            for (const sub of active) {
+              if (currentMarks[sub.name] == null) {
+                currentMarks[sub.name] = null;
+              }
+            }
+            const updatedTermMarks = {
+              ...existingTermMarks,
+              [params.term]: currentMarks,
+            };
+            const { saved, before } = await repo.students.putWithOcc({
+              ...existing,
+              marks:
+                params.term === "term1" ? currentMarks : (existing.marks ?? {}),
+              termMarks: updatedTermMarks,
+            });
+            updatedCount += 1;
+
+            await appendAuditEntry({
+              actor,
+              action: "update",
+              resourceType: "marks",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before ? { termMarks: before.termMarks } : null,
+              after: { termMarks: saved.termMarks, filledBlank: params.term },
+            });
+          }
+          return { updatedCount, snapshotId };
+        },
+      });
+      outcome = result;
     },
   );
 
-  return { updatedCount, snapshotId };
+  return outcome;
 }
 
 export async function saveFlnRubric(
   actor: Actor,
-  params: SaveFlnRubricScoresParams,
+  params: SaveFlnRubricScoresParams & { opId?: string },
 ): Promise<FLNPhaseRecord> {
   assertCan(actor, "update", {
     type: "fln",
     schoolId:
       params.schoolId ?? params.student.schoolId ?? actor.scope.schoolId,
     classId: params.student.classId,
-    resourceId: `${params.student.classId}_${params.student.roll}_${params.phase}_${params.subject}`,
+    resourceId: `${params.student.id}_${params.phase}_${params.subject}`,
   });
 
   const repo = createScopedRepositories(actor.scope);
-  const id = `${params.student.classId}_${params.student.roll}_${params.phase}_${params.subject}`;
   let saved!: FLNPhaseRecord;
 
-  await db.transaction("rw", [db.flnPhases, db.auditLogs], async () => {
-    const before = await repo.flnPhases.get(id);
-    saved = await saveFlnRubricScores({
-      ...params,
-      schoolId: actor.scope.schoolId,
-    });
+  await db.transaction(
+    "rw",
+    [db.flnPhases, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "saveFlnRubric",
+        payload: {
+          studentId: params.student.id,
+          phase: params.phase,
+          subject: params.subject,
+          rawScores: params.rawScores,
+          expectedVersion: params.expectedVersion ?? null,
+        },
+        fn: async () => {
+          const before =
+            (await db.flnPhases
+              .where("[schoolId+studentId+phase+subject]")
+              .equals([
+                actor.scope.schoolId,
+                params.student.id,
+                params.phase,
+                params.subject,
+              ])
+              .first()) ??
+            (await repo.flnPhases.get(
+              `${params.student.classId}_${params.student.roll}_${params.phase}_${params.subject}`,
+            ));
+          const nextRec = await saveFlnRubricScores({
+            ...params,
+            schoolId: actor.scope.schoolId,
+          });
 
-    await appendAuditEntry({
-      actor,
-      action: before ? "update" : "create",
-      resourceType: "fln",
-      resourceId: saved.id,
-      classId: saved.classId,
-      before: before ?? null,
-      after: saved,
-    });
-  });
+          await appendAuditEntry({
+            actor,
+            action: before ? "update" : "create",
+            resourceType: "fln",
+            resourceId: nextRec.id,
+            classId: nextRec.classId,
+            before: before ?? null,
+            after: nextRec,
+          });
+          return nextRec;
+        },
+      });
+      saved = result;
+    },
+  );
 
   return saved;
 }
@@ -391,6 +512,7 @@ export async function saveFlnPhaseBatch(
     phase: FLNPhase;
     subject: FLNSubject;
     patches: FlnStudentPatch[];
+    opId?: string;
   },
 ): Promise<string[]> {
   assertCan(actor, "update", {
@@ -400,29 +522,52 @@ export async function saveFlnPhaseBatch(
   });
 
   let savedIds: string[] = [];
-  await db.transaction("rw", [db.flnPhases, db.auditLogs], async () => {
-    savedIds = await saveFlnPhaseBatchLib({
-      ...params,
-      schoolId: actor.scope.schoolId,
-    });
-
-    if (savedIds.length > 0) {
-      await appendAuditEntry({
+  await db.transaction(
+    "rw",
+    [db.flnPhases, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
         actor,
-        action: "update",
-        resourceType: "fln",
-        resourceId: `${params.classId}_${params.phase}_${params.subject}`,
-        classId: params.classId,
-        before: null,
-        after: {
-          count: savedIds.length,
-          studentIds: savedIds,
+        operation: "saveFlnPhaseBatch",
+        payload: {
+          classId: params.classId,
           phase: params.phase,
           subject: params.subject,
+          patches: params.patches.map((p) => ({
+            studentId: p.student.id,
+            scoresPatch: p.scoresPatch,
+            expectedVersion: p.expectedVersion ?? null,
+          })),
+        },
+        fn: async () => {
+          const ids = await saveFlnPhaseBatchLib({
+            ...params,
+            schoolId: actor.scope.schoolId,
+          });
+
+          if (ids.length > 0) {
+            await appendAuditEntry({
+              actor,
+              action: "update",
+              resourceType: "fln",
+              resourceId: `${params.classId}_${params.phase}_${params.subject}`,
+              classId: params.classId,
+              before: null,
+              after: {
+                count: ids.length,
+                studentIds: ids,
+                phase: params.phase,
+                subject: params.subject,
+              },
+            });
+          }
+          return ids;
         },
       });
-    }
-  });
+      savedIds = result;
+    },
+  );
 
   return savedIds;
 }
@@ -433,6 +578,7 @@ export async function saveMtrBatch(
   actor: Actor,
   classId: number,
   updates: Array<MTRRecord & { expectedVersion?: number }>,
+  opts?: { opId?: string },
 ): Promise<void> {
   assertCan(actor, "update", {
     type: "mtr",
@@ -453,23 +599,36 @@ export async function saveMtrBatch(
     return { stamped, expectedVersion };
   });
 
-  await db.transaction("rw", [db.mtrRecords, db.auditLogs], async () => {
-    for (const { stamped, expectedVersion } of prepared) {
-      const { saved, before } = await repo.mtrRecords.putWithOcc(
-        stamped,
-        expectedVersion,
-      );
-      await appendAuditEntry({
+  await db.transaction(
+    "rw",
+    [db.mtrRecords, db.auditLogs, db.processedOps],
+    async () => {
+      await runIdempotentInTx({
+        opId: opts?.opId,
         actor,
-        action: before ? "update" : "create",
-        resourceType: "mtr",
-        resourceId: saved.id,
-        classId: saved.classId,
-        before: before ?? null,
-        after: saved,
+        operation: "saveMtrBatch",
+        payload: { classId, updates },
+        fn: async () => {
+          for (const { stamped, expectedVersion } of prepared) {
+            const { saved, before } = await repo.mtrRecords.putWithOcc(
+              stamped,
+              expectedVersion,
+            );
+            await appendAuditEntry({
+              actor,
+              action: before ? "update" : "create",
+              resourceType: "mtr",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before ?? null,
+              after: saved,
+            });
+          }
+          return { count: prepared.length };
+        },
       });
-    }
-  });
+    },
+  );
 }
 
 export const saveMtrBatchAuthorized = saveMtrBatch;
@@ -486,6 +645,7 @@ export async function copyFlnPhaseScores(
     subject: FLNSubject;
     students: Student[];
     captureUndoSnapshot?: boolean;
+    opId?: string;
   },
 ): Promise<{ updatedCount: number; snapshotId?: number }> {
   assertCan(actor, "update", {
@@ -495,8 +655,9 @@ export async function copyFlnPhaseScores(
   });
 
   const repo = createScopedRepositories(actor.scope);
-  let snapshotId: number | undefined;
-  let updatedCount = 0;
+  let outcome: { updatedCount: number; snapshotId?: number } = {
+    updatedCount: 0,
+  };
 
   await db.transaction(
     "rw",
@@ -510,52 +671,93 @@ export async function copyFlnPhaseScores(
       db.attendance,
       db.snapshots,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (params.captureUndoSnapshot && params.students.length > 0) {
-        snapshotId = await captureSnapshotInTx(
-          `FLN ${params.toPhase} এর আগে ${params.fromPhase} থেকে কপি`,
-          actor.scope.schoolId,
-        );
-      }
-
-      for (const s of params.students) {
-        const prevId = `${params.classId}_${s.roll}_${params.fromPhase}_${params.subject}`;
-        const prevRec = await repo.flnPhases.get(prevId);
-        if (!prevRec?.scores) continue;
-
-        const targetId = `${params.classId}_${s.roll}_${params.toPhase}_${params.subject}`;
-        const existing = await repo.flnPhases.get(targetId);
-        const scores: Record<string, number | null> = {
-          ...(existing?.scores ?? {}),
-          ...prevRec.scores,
-        };
-        const { saved, before } = await repo.flnPhases.putWithOcc({
-          id: targetId,
-          schoolId: actor.scope.schoolId,
-          studentId: s.id,
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "copyFlnPhaseScores",
+        payload: {
           classId: params.classId,
-          roll: s.roll,
-          phase: params.toPhase,
+          fromPhase: params.fromPhase,
+          toPhase: params.toPhase,
           subject: params.subject,
-          scores,
-        });
-        updatedCount += 1;
+          studentIds: params.students.map((s) => s.id),
+        },
+        fn: async () => {
+          let snapshotId: number | undefined;
+          let updatedCount = 0;
+          if (params.captureUndoSnapshot && params.students.length > 0) {
+            snapshotId = await captureSnapshotInTx(
+              `FLN ${params.toPhase} এর আগে ${params.fromPhase} থেকে কপি`,
+              actor.scope.schoolId,
+            );
+          }
 
-        await appendAuditEntry({
-          actor,
-          action: before ? "update" : "create",
-          resourceType: "fln",
-          resourceId: saved.id,
-          classId: saved.classId,
-          before: before ?? null,
-          after: saved,
-        });
-      }
+          for (const s of params.students) {
+            const prevRec =
+              (await db.flnPhases
+                .where("[schoolId+studentId+phase+subject]")
+                .equals([
+                  actor.scope.schoolId,
+                  s.id,
+                  params.fromPhase,
+                  params.subject,
+                ])
+                .first()) ??
+              (await repo.flnPhases.get(
+                `${params.classId}_${s.roll}_${params.fromPhase}_${params.subject}`,
+              ));
+            if (!prevRec?.scores) continue;
+
+            const existing =
+              (await db.flnPhases
+                .where("[schoolId+studentId+phase+subject]")
+                .equals([
+                  actor.scope.schoolId,
+                  s.id,
+                  params.toPhase,
+                  params.subject,
+                ])
+                .first()) ??
+              (await repo.flnPhases.get(
+                `${params.classId}_${s.roll}_${params.toPhase}_${params.subject}`,
+              ));
+            const scores: Record<string, number | null> = {
+              ...(existing?.scores ?? {}),
+              ...prevRec.scores,
+            };
+            const { saved, before } = await repo.flnPhases.putWithOcc({
+              id: existing?.id ?? "",
+              schoolId: actor.scope.schoolId,
+              studentId: s.id,
+              classId: params.classId,
+              roll: s.roll,
+              phase: params.toPhase,
+              subject: params.subject,
+              scores,
+            });
+            updatedCount += 1;
+
+            await appendAuditEntry({
+              actor,
+              action: before ? "update" : "create",
+              resourceType: "fln",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before ?? null,
+              after: saved,
+            });
+          }
+          return { updatedCount, snapshotId };
+        },
+      });
+      outcome = result;
     },
   );
 
-  return { updatedCount, snapshotId };
+  return outcome;
 }
 
 /**
@@ -570,6 +772,7 @@ export async function fillAbsentFlnAsBlank(
     students: Student[];
     subtaskKeys: string[];
     captureUndoSnapshot?: boolean;
+    opId?: string;
   },
 ): Promise<{ updatedCount: number; snapshotId?: number }> {
   assertCan(actor, "update", {
@@ -579,8 +782,9 @@ export async function fillAbsentFlnAsBlank(
   });
 
   const repo = createScopedRepositories(actor.scope);
-  let snapshotId: number | undefined;
-  let updatedCount = 0;
+  let outcome: { updatedCount: number; snapshotId?: number } = {
+    updatedCount: 0,
+  };
 
   await db.transaction(
     "rw",
@@ -594,50 +798,80 @@ export async function fillAbsentFlnAsBlank(
       db.attendance,
       db.snapshots,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (params.captureUndoSnapshot && params.students.length > 0) {
-        snapshotId = await captureSnapshotInTx(
-          "FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত",
-          actor.scope.schoolId,
-        );
-      }
-
-      for (const s of params.students) {
-        const targetId = `${params.classId}_${s.roll}_${params.phase}_${params.subject}`;
-        const existing = await repo.flnPhases.get(targetId);
-        const scores: Record<string, number | null> = {
-          ...(existing?.scores ?? {}),
-        };
-        for (const key of params.subtaskKeys) {
-          if (scores[key] == null) {
-            scores[key] = null;
-          }
-        }
-        const { saved, before } = await repo.flnPhases.putWithOcc({
-          id: targetId,
-          schoolId: actor.scope.schoolId,
-          studentId: s.id,
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
+        actor,
+        operation: "fillAbsentFlnAsBlank",
+        payload: {
           classId: params.classId,
-          roll: s.roll,
           phase: params.phase,
           subject: params.subject,
-          scores,
-        });
-        updatedCount += 1;
+          studentIds: params.students.map((s) => s.id),
+          subtaskKeys: params.subtaskKeys,
+        },
+        fn: async () => {
+          let snapshotId: number | undefined;
+          let updatedCount = 0;
+          if (params.captureUndoSnapshot && params.students.length > 0) {
+            snapshotId = await captureSnapshotInTx(
+              "FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত",
+              actor.scope.schoolId,
+            );
+          }
 
-        await appendAuditEntry({
-          actor,
-          action: before ? "update" : "create",
-          resourceType: "fln",
-          resourceId: saved.id,
-          classId: saved.classId,
-          before: before ?? null,
-          after: saved,
-        });
-      }
+          for (const s of params.students) {
+            const existing =
+              (await db.flnPhases
+                .where("[schoolId+studentId+phase+subject]")
+                .equals([
+                  actor.scope.schoolId,
+                  s.id,
+                  params.phase,
+                  params.subject,
+                ])
+                .first()) ??
+              (await repo.flnPhases.get(
+                `${params.classId}_${s.roll}_${params.phase}_${params.subject}`,
+              ));
+            const scores: Record<string, number | null> = {
+              ...(existing?.scores ?? {}),
+            };
+            for (const key of params.subtaskKeys) {
+              if (scores[key] == null) {
+                scores[key] = null;
+              }
+            }
+            const { saved, before } = await repo.flnPhases.putWithOcc({
+              id: existing?.id ?? "",
+              schoolId: actor.scope.schoolId,
+              studentId: s.id,
+              classId: params.classId,
+              roll: s.roll,
+              phase: params.phase,
+              subject: params.subject,
+              scores,
+            });
+            updatedCount += 1;
+
+            await appendAuditEntry({
+              actor,
+              action: before ? "update" : "create",
+              resourceType: "fln",
+              resourceId: saved.id,
+              classId: saved.classId,
+              before: before ?? null,
+              after: saved,
+            });
+          }
+          return { updatedCount, snapshotId };
+        },
+      });
+      outcome = result;
     },
   );
 
-  return { updatedCount, snapshotId };
+  return outcome;
 }

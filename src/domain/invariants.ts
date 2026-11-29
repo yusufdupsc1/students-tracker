@@ -36,6 +36,7 @@ import {
 } from "./flnRubrics";
 import {
   formatIsoDateLocal,
+  isUuid,
   makeAttendanceRecordId,
   makeFlnPhaseRecordId,
   parseClassId,
@@ -712,11 +713,11 @@ export function validateAttendanceRecord(
   }
 
   const expectedId = makeAttendanceRecordId(studentRes.value, dateRes.value);
-  if (raw.id !== expectedId) {
+  if (raw.id !== expectedId && !isUuid(raw.id)) {
     return domainErr(
       "DUPLICATE_ATTENDANCE",
       "প্রতি শিক্ষার্থী ও তারিখের জন্য কেবল একটি হাজিরা রেকর্ড থাকতে পারবে",
-      `Attendance id must be deterministic "${expectedId}" to enforce one record per (student, date)`,
+      `Attendance id must be a UUID or deterministic "${expectedId}"`,
       "id",
       { expectedId, receivedId: raw.id },
     );
@@ -735,7 +736,7 @@ export function validateAttendanceRecord(
   if (!verRes.ok) return verRes;
 
   return ok({
-    id: expectedId,
+    id: String(raw.id),
     schoolId: schoolRes.value,
     studentId: studentRes.value,
     classId: classRes.value,
@@ -1069,11 +1070,15 @@ export function validateFlnPhaseRecord(
     raw.subject,
   );
   const expectedByStudent = `${studentRes.value}_${raw.phase}_${raw.subject}`;
-  if (raw.id !== expectedCanonical && raw.id !== expectedByStudent) {
+  if (
+    raw.id !== expectedCanonical &&
+    raw.id !== expectedByStudent &&
+    !isUuid(raw.id)
+  ) {
     return domainErr(
       "INVALID_ID",
       "FLN রেকর্ডের আইডি সঠিক ফরম্যাটে নেই",
-      `FLN id must be "${expectedCanonical}" (got "${String(raw.id)}")`,
+      `FLN id must be a UUID or "${expectedCanonical}" (got "${String(raw.id)}")`,
       "id",
       { expectedCanonical, receivedId: raw.id },
     );
@@ -1692,5 +1697,94 @@ export function validateImportJobRecord(
       typeof raw.errorMessage === "string" ? raw.errorMessage : undefined,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
+  });
+}
+
+export interface ValidatedProcessedOp {
+  readonly opId: string;
+  readonly schoolId: SchoolId;
+  readonly actorId: string;
+  readonly operation: string;
+  readonly payloadHash: string;
+  readonly resultJson: string;
+  readonly createdAt: string;
+  readonly expiresAt: number;
+}
+
+export function validateProcessedOpRecord(
+  raw: unknown,
+): Result<ValidatedProcessedOp, DomainError> {
+  if (!isPlainRecord(raw) || hasForbiddenOwnKeys(raw)) {
+    return domainErr(
+      "INVALID_ID",
+      "ProcessedOp রেকর্ড সঠিক নয়",
+      "ProcessedOp must be a plain object",
+    );
+  }
+  if (typeof raw.opId !== "string" || raw.opId.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "opId আবশ্যক",
+      "ProcessedOp.opId is required",
+      "opId",
+    );
+  }
+  const schoolRes = parseSchoolId(raw.schoolId);
+  if (!schoolRes.ok) return schoolRes;
+  const actorRes = parseUserId(raw.actorId);
+  if (!actorRes.ok) return actorRes;
+  if (typeof raw.operation !== "string" || raw.operation.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "operation আবশ্যক",
+      "ProcessedOp.operation is required",
+      "operation",
+    );
+  }
+  if (typeof raw.payloadHash !== "string" || raw.payloadHash.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "payloadHash আবশ্যক",
+      "ProcessedOp.payloadHash is required",
+      "payloadHash",
+    );
+  }
+  if (typeof raw.resultJson !== "string") {
+    return domainErr(
+      "INVALID_ID",
+      "resultJson অবশ্যই স্ট্রিং হতে হবে",
+      "ProcessedOp.resultJson must be a string",
+      "resultJson",
+    );
+  }
+  if (typeof raw.createdAt !== "string" || raw.createdAt.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "createdAt আবশ্যক",
+      "ProcessedOp.createdAt is required",
+      "createdAt",
+    );
+  }
+  if (
+    typeof raw.expiresAt !== "number" ||
+    !Number.isFinite(raw.expiresAt) ||
+    raw.expiresAt <= 0
+  ) {
+    return domainErr(
+      "INVALID_ID",
+      "expiresAt সঠিক সময় হতে হবে",
+      "ProcessedOp.expiresAt must be a positive timestamp",
+      "expiresAt",
+    );
+  }
+  return ok({
+    opId: raw.opId.trim(),
+    schoolId: schoolRes.value,
+    actorId: actorRes.value,
+    operation: raw.operation.trim(),
+    payloadHash: raw.payloadHash.trim(),
+    resultJson: raw.resultJson,
+    createdAt: raw.createdAt,
+    expiresAt: raw.expiresAt,
   });
 }

@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { useInFlightAction } from "../hooks/useInFlightAction";
 import type {
   School,
   ClassConfig,
@@ -71,6 +72,24 @@ export default function Settings() {
       type: "settings",
       schoolId: verifiedActor.scope.schoolId,
     }).allow;
+  const resetAction = useInFlightAction(async () => {
+    if (!verifiedActor) return;
+    const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
+    if (!first) return;
+    const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
+    if (second !== "RESET") {
+      alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
+      return;
+    }
+    try {
+      await runFactoryResetAuthorized(verifiedActor);
+    } catch (e) {
+      console.error(e);
+      alert(
+        "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
+      );
+    }
+  });
   const [savedAt, setSavedAt] = useState(0);
   const [storage, setStorage] = useState<{
     usage: number;
@@ -927,25 +946,10 @@ export default function Settings() {
           </button>
           {canResetSchool && (
             <button
-              onClick={async () => {
-                if (!verifiedActor) return;
-                const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
-                if (!first) return;
-                const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
-                if (second !== "RESET") {
-                  alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
-                  return;
-                }
-                try {
-                  await runFactoryResetAuthorized(verifiedActor);
-                } catch (e) {
-                  console.error(e);
-                  alert(
-                    "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
-                  );
-                }
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
+              type="button"
+              disabled={resetAction.inFlight}
+              onClick={() => void resetAction.run()}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm disabled:opacity-50"
             >
               <TrashIcon size={16} />
               <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>

@@ -139,12 +139,14 @@ export async function seedDatabase(): Promise<boolean> {
     return false;
   }
 
-  const existingSchool = await db.school.get("school");
-
+  let seeded = false;
   await db.transaction(
     "rw",
     [db.school, db.gradingScale, db.classes, db.meta],
     async () => {
+      const innerFlag = await db.meta.get("initialSeedDone");
+      if (innerFlag?.value === true) return;
+      const existingSchool = await db.school.get("school");
       if (existingSchool) {
         await db.school.put(existingSchool);
       } else {
@@ -158,7 +160,8 @@ export async function seedDatabase(): Promise<boolean> {
         value: true,
         updatedAt: new Date().toISOString(),
       });
+      seeded = true;
     },
   );
-  return true;
+  return seeded;
 }

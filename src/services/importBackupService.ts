@@ -3,15 +3,68 @@ import { applyValidatedDemoSeed, loadValidatedDemoSeed } from "../db/seedReal";
 import { captureSnapshotInTx } from "../db/snapshots";
 import { assertCan, type Actor } from "../auth/policy";
 import { applyBackup, buildBackup, type Backup } from "../lib/backup";
-import { validateImportResult } from "../lib/importSchema";
+import { validateImportResult, type ImportResult } from "../lib/importSchema";
 import {
   applyImport,
   type ApplyImportResult,
   type ValidatedImport,
 } from "../lib/importXlsx";
 import { appendAuditEntry, hashAuditState } from "../repositories/auditRepo";
+import {
+  getIdempotentReplayIfExists,
+  runIdempotentInTx,
+} from "../repositories/idempotencyRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { ImportJobRecord } from "../types";
+
+export interface IdempotentImportResult extends ApplyImportResult {
+  alreadyImported?: boolean;
+  message?: string;
+  contentHash?: string;
+}
+
+/**
+ * Canonical content hash over an import payload, ignoring volatile client-generated
+ * UUIDs so re-importing the exact same Excel/CSV/JSON file is deterministically detected.
+ */
+export function computeImportContentHash(
+  result: ImportResult | ValidatedImport,
+): string {
+  return hashAuditState({
+    school: {
+      id: result.school.id,
+      name: result.school.name,
+      village: result.school.village,
+      postOffice: result.school.postOffice,
+      upazila: result.school.upazila,
+      district: result.school.district,
+    },
+    gradingScale: [...result.gradingScale].sort(
+      (a, b) => a.minPercent - b.minPercent,
+    ),
+    classes: [...result.classes].sort((a, b) => a.id - b.id),
+    students: [...result.students]
+      .map((s) => ({
+        classId: s.classId,
+        roll: s.roll,
+        name: s.name,
+        guardian: s.guardian ?? null,
+        village: s.village ?? null,
+        attendance: s.attendance ?? null,
+        marks: s.marks,
+        termMarks: s.termMarks ?? null,
+      }))
+      .sort((a, b) => a.classId - b.classId || a.roll - b.roll),
+  });
+}
+
+export function hashRawFileBytes(bytes: Uint8Array): string {
+  let acc = "";
+  for (let i = 0; i < bytes.length; i++) {
+    acc += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hashAuditState({ hexBytes: acc, length: bytes.length });
+}
 
 export async function exportBackup(actor: Actor): Promise<Backup> {
   assertCan(actor, "export", {
@@ -42,7 +95,7 @@ export const exportBackupAuthorized = exportBackup;
 export async function restoreBackup(
   actor: Actor,
   json: string,
-  opts?: { captureUndoSnapshot?: boolean },
+  opts?: { captureUndoSnapshot?: boolean; opId?: string },
 ): Promise<number | undefined> {
   assertCan(actor, "restore", {
     type: "backup",
@@ -62,24 +115,41 @@ export async function restoreBackup(
       db.flnPhases,
       db.attendance,
       db.snapshots,
+      db.meta,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (opts?.captureUndoSnapshot) {
-        snapshotId = await captureSnapshotInTx(
-          "ব্যাকআপ পুনরুদ্ধারের পূর্বে",
-          actor.scope.schoolId,
-        );
-      }
-      await applyBackup(json);
-      await appendAuditEntry({
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
         actor,
-        action: "restore",
-        resourceType: "backup",
-        resourceId: "restore",
-        before: null,
-        after: { restoredBytes: json.length },
+        operation: "restoreBackup",
+        payload: {
+          backupHash: hashAuditState(json),
+          captureUndoSnapshot: Boolean(opts?.captureUndoSnapshot),
+        },
+        fn: async () => {
+          let snap: number | undefined;
+          if (opts?.captureUndoSnapshot) {
+            snap = await captureSnapshotInTx(
+              "ব্যাকআপ পুনরুদ্ধারের পূর্বে",
+              actor.scope.schoolId,
+            );
+          }
+          await applyBackup(json);
+          await db.meta.delete(`lastImportHash:${actor.scope.schoolId}`);
+          await appendAuditEntry({
+            actor,
+            action: "restore",
+            resourceType: "backup",
+            resourceId: "restore",
+            before: null,
+            after: { restoredBytes: json.length },
+          });
+          return snap ?? null;
+        },
       });
+      snapshotId = result ?? undefined;
     },
   );
   return snapshotId;
@@ -90,19 +160,40 @@ export const applyBackupAuthorized = restoreBackup;
 export async function importRoster(
   actor: Actor,
   result: ValidatedImport,
-  options?: { dryRun?: boolean },
-): Promise<ApplyImportResult> {
+  options?: { dryRun?: boolean; opId?: string; contentHash?: string },
+): Promise<IdempotentImportResult> {
   assertCan(actor, "import", {
     type: "import",
     schoolId: actor.scope.schoolId,
     resourceId: "import",
   });
 
+  const schoolId = actor.scope.schoolId;
+  const contentHash = options?.contentHash ?? computeImportContentHash(result);
+  const metaKey = `lastImportHash:${schoolId}`;
+
   if (options?.dryRun) {
-    return applyImport(result, { dryRun: true });
+    const dryOutcome = await applyImport(result, { dryRun: true });
+    const [lastHashRow, existingCount] = await Promise.all([
+      db.meta.get(metaKey),
+      db.students.where("schoolId").equals(schoolId).count(),
+    ]);
+    const alreadyImported =
+      lastHashRow?.value === contentHash && existingCount > 0;
+    return {
+      ...dryOutcome,
+      contentHash,
+      alreadyImported,
+      ...(alreadyImported
+        ? {
+            message:
+              "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।",
+          }
+        : {}),
+    };
   }
 
-  let outcome!: ApplyImportResult;
+  let outcome!: IdempotentImportResult;
   await db.transaction(
     "rw",
     [
@@ -114,18 +205,56 @@ export async function importRoster(
       db.flnPhases,
       db.attendance,
       db.snapshots,
+      db.meta,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      outcome = await applyImport(result, options);
-      await appendAuditEntry({
+      const { result: txOutcome } = await runIdempotentInTx({
+        opId: options?.opId,
         actor,
-        action: "import",
-        resourceType: "import",
-        resourceId: "spreadsheet-import",
-        before: null,
-        after: outcome.counts,
+        operation: "importRoster",
+        payload: { contentHash },
+        fn: async () => {
+          const [lastHashRow, existingCount] = await Promise.all([
+            db.meta.get(metaKey),
+            db.students.where("schoolId").equals(schoolId).count(),
+          ]);
+          if (lastHashRow?.value === contentHash && existingCount > 0) {
+            const dryOutcome = await applyImport(result, { dryRun: true });
+            return {
+              ...dryOutcome,
+              dryRun: false,
+              committed: false,
+              alreadyImported: true,
+              contentHash,
+              message:
+                "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।",
+            };
+          }
+
+          const applied = await applyImport(result, options);
+          await db.meta.put({
+            key: metaKey,
+            value: contentHash,
+            updatedAt: new Date().toISOString(),
+          });
+          await appendAuditEntry({
+            actor,
+            action: "import",
+            resourceType: "import",
+            resourceId: "spreadsheet-import",
+            before: null,
+            after: { ...applied.counts, contentHash },
+          });
+          return {
+            ...applied,
+            contentHash,
+            alreadyImported: false,
+          };
+        },
       });
+      outcome = txOutcome;
     },
   );
 
@@ -137,6 +266,8 @@ export const applyImportAuthorized = importRoster;
 export interface ChunkedImportOptions {
   jobId?: string;
   chunkSize?: number;
+  contentHash?: string;
+  opId?: string;
   onProgress?: (job: ImportJobRecord) => void;
 }
 
@@ -144,6 +275,8 @@ export interface ChunkedImportResult {
   job: ImportJobRecord;
   resumed: boolean;
   committed: boolean;
+  alreadyImported?: boolean;
+  message?: string;
 }
 
 export async function listImportJobs(actor: Actor): Promise<ImportJobRecord[]> {
@@ -183,15 +316,22 @@ export async function importRosterChunked(
   const schoolId = actor.scope.schoolId;
   const repo = createScopedRepositories(actor.scope);
   const chunkSize = Math.max(1, Math.floor(opts?.chunkSize ?? 25));
-  const payloadHash = hashAuditState({
-    school,
-    gradingScale,
-    classes,
-    students,
-  });
+  const payloadHash = opts?.contentHash ?? computeImportContentHash(validated);
   const jobId =
     opts?.jobId?.trim() ||
     `import_${schoolId}_${payloadHash.slice(7, 19)}_${students.length}`;
+
+  if (opts?.opId) {
+    const replayed = await getIdempotentReplayIfExists<ChunkedImportResult>({
+      opId: opts.opId,
+      actor,
+      operation: "importRosterChunked",
+      payload: { jobId, payloadHash, chunkSize },
+    });
+    if (replayed) {
+      return replayed;
+    }
+  }
 
   let job = await repo.importJobs.get(jobId);
   let resumed = false;
@@ -203,13 +343,17 @@ export async function importRosterChunked(
       );
     }
     if (job.status === "completed") {
-      return { job, resumed: true, committed: true };
+      return {
+        job,
+        resumed: true,
+        committed: true,
+        alreadyImported: true,
+        message: "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।",
+      };
     }
     resumed = job.nextChunkIndex > 0;
   }
 
-  // Stage 0: When starting fresh (chunk 0 not committed yet), atomically snapshot,
-  // replace config + clear school students, and persist the initial durable job.
   if (!job || job.nextChunkIndex === 0) {
     const nowIso = new Date().toISOString();
     const initialJob: ImportJobRecord = {
@@ -287,7 +431,7 @@ export async function importRosterChunked(
     try {
       await db.transaction(
         "rw",
-        [db.students, db.importJobs, db.auditLogs],
+        [db.students, db.importJobs, db.meta, db.auditLogs, db.processedOps],
         async () => {
           const stampedSlice = slice.map((s) => ({
             ...s,
@@ -299,6 +443,11 @@ export async function importRosterChunked(
           await repo.importJobs.putInTx(nextJobState);
 
           if (isFinal) {
+            await db.meta.put({
+              key: `lastImportHash:${schoolId}`,
+              value: payloadHash,
+              updatedAt: nowIso,
+            });
             await appendAuditEntry({
               actor,
               action: "import",
@@ -311,8 +460,22 @@ export async function importRosterChunked(
                 students: students.length,
                 classes: classes.length,
                 gradingScale: gradingScale.length,
+                contentHash: payloadHash,
               },
             });
+            if (opts?.opId) {
+              await runIdempotentInTx({
+                opId: opts.opId,
+                actor,
+                operation: "importRosterChunked",
+                payload: { jobId, payloadHash, chunkSize },
+                fn: async () => ({
+                  job: nextJobState,
+                  resumed,
+                  committed: true,
+                }),
+              });
+            }
           }
         },
       );
@@ -342,7 +505,7 @@ export async function importRosterChunked(
 
 export async function loadDemoData(
   actor: Actor,
-  opts?: { replace?: boolean },
+  opts?: { replace?: boolean; opId?: string },
 ): Promise<boolean> {
   assertCan(actor, "import", {
     type: "import",
@@ -366,22 +529,38 @@ export async function loadDemoData(
       db.attendance,
       db.snapshots,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      if (opts?.replace) {
-        await captureSnapshotInTx("নমুনা ডেটা লোডের পূর্বে", actor.scope.schoolId);
-      }
-      loaded = await applyValidatedDemoSeed(seed, { replace: opts?.replace });
-      if (loaded) {
-        await appendAuditEntry({
-          actor,
-          action: "import",
-          resourceType: "import",
-          resourceId: "demo-seed",
-          before: null,
-          after: { demoSeed: true, replace: Boolean(opts?.replace) },
-        });
-      }
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "loadDemoData",
+        payload: { replace: Boolean(opts?.replace) },
+        fn: async () => {
+          if (opts?.replace) {
+            await captureSnapshotInTx(
+              "নমুনা ডেটা লোডের পূর্বে",
+              actor.scope.schoolId,
+            );
+          }
+          const didLoad = await applyValidatedDemoSeed(seed, {
+            replace: opts?.replace,
+          });
+          if (didLoad) {
+            await appendAuditEntry({
+              actor,
+              action: "import",
+              resourceType: "import",
+              resourceId: "demo-seed",
+              before: null,
+              after: { demoSeed: true, replace: Boolean(opts?.replace) },
+            });
+          }
+          return didLoad;
+        },
+      });
+      loaded = result;
     },
   );
   return loaded;
@@ -390,6 +569,7 @@ export async function loadDemoData(
 export async function restoreSnapshotById(
   actor: Actor,
   snapshotId: number,
+  opts?: { opId?: string },
 ): Promise<void> {
   assertCan(actor, "restore", {
     type: "backup",
@@ -409,20 +589,35 @@ export async function restoreSnapshotById(
       db.flnPhases,
       db.attendance,
       db.snapshots,
+      db.meta,
       db.auditLogs,
+      db.processedOps,
     ],
     async () => {
-      const snap = await repo.snapshots.get(snapshotId);
-      if (!snap) throw new Error("স্ন্যাপশট খুঁজে পাওয়া যায়নি");
-      await captureSnapshotInTx("স্ন্যাপশট পুনরুদ্ধারের পূর্বে", actor.scope.schoolId);
-      await applyBackup(snap.json);
-      await appendAuditEntry({
+      await runIdempotentInTx({
+        opId: opts?.opId,
         actor,
-        action: "restore",
-        resourceType: "backup",
-        resourceId: `snapshot:${snapshotId}`,
-        before: null,
-        after: { snapshotId, reason: snap.reason },
+        operation: "restoreSnapshotById",
+        payload: { snapshotId },
+        fn: async () => {
+          const snap = await repo.snapshots.get(snapshotId);
+          if (!snap) throw new Error("স্ন্যাপশট খুঁজে পাওয়া যায়নি");
+          await captureSnapshotInTx(
+            "স্ন্যাপশট পুনরুদ্ধারের পূর্বে",
+            actor.scope.schoolId,
+          );
+          await applyBackup(snap.json);
+          await db.meta.delete(`lastImportHash:${actor.scope.schoolId}`);
+          await appendAuditEntry({
+            actor,
+            action: "restore",
+            resourceType: "backup",
+            resourceId: `snapshot:${snapshotId}`,
+            before: null,
+            after: { snapshotId, reason: snap.reason },
+          });
+          return { snapshotId };
+        },
       });
     },
   );

@@ -1,5 +1,6 @@
 import { db } from "../db/schema";
 import type { ImportResult } from "./importSchema";
+import { SCHOOL_ID } from "./schoolScope";
 import type { Student } from "../types";
 
 export interface ImportDiff {
@@ -18,6 +19,12 @@ export async function computeImportDiff(
 ): Promise<ImportDiff> {
   const existing = await db.students.toArray();
   const existingById = new Map(existing.map((s) => [s.id, s]));
+  const existingByNaturalKey = new Map(
+    existing.map((s) => [
+      `${s.schoolId ?? SCHOOL_ID}_${s.classId}_${s.roll}`,
+      s,
+    ]),
+  );
   const classesAffected = Array.from(
     new Set(result.students.map((s) => s.classId)),
   ).sort((a, b) => a - b);
@@ -30,7 +37,8 @@ export async function computeImportDiff(
   const skipped = result.issues.filter((issue) => issue.includes("বাদ")).length;
 
   for (const s of result.students) {
-    const prev = existingById.get(s.id);
+    const naturalKey = `${s.schoolId ?? result.school.id ?? SCHOOL_ID}_${s.classId}_${s.roll}`;
+    const prev = existingById.get(s.id) ?? existingByNaturalKey.get(naturalKey);
     if (!prev) {
       added.push(s);
       continue;

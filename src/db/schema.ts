@@ -9,6 +9,7 @@ import {
   validateGradingScaleRow,
   validateImportJobRecord,
   validateMtrRecord,
+  validateProcessedOpRecord,
   validateSchoolRecord,
   validateSnapshotRecord,
   validateStudentRecord,
@@ -26,6 +27,7 @@ import type {
   LocalProfile,
   AttendanceRecord,
   ImportJobRecord,
+  ProcessedOpRecord,
   Role,
 } from "../types";
 
@@ -96,6 +98,7 @@ export class AppDB extends Dexie {
   meta!: Table<DbMetaRow, string>;
   auditLogs!: Table<AuditLogRow, number>;
   importJobs!: Table<ImportJobRecord, string>;
+  processedOps!: Table<ProcessedOpRecord, string>;
 
   private legacyMigrationChecked = false;
 
@@ -477,6 +480,73 @@ export class AppDB extends Dexie {
         }
       });
 
+    // v16: Add TTL-bounded processedOps store and upgrade composite natural keys to
+    // school-scoped unique indexes (&[schoolId+...]) so UUIDv7 PKs are multi-tenant safe.
+    this.version(16)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students:
+          "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+        mtrRecords:
+          "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases:
+          "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        importJobs: "id, schoolId, status, updatedAt",
+        processedOps:
+          "opId, schoolId, actorId, operation, expiresAt, createdAt",
+      })
+      .upgrade(async (tx) => {
+        const scopedTables = [
+          "students",
+          "mtrRecords",
+          "flnPhases",
+          "attendance",
+        ] as const;
+        for (const storeName of scopedTables) {
+          if (!tx.idbtrans.db.objectStoreNames.contains(storeName)) continue;
+          const store = tx.idbtrans.objectStore(storeName);
+          const rows = await new Promise<Array<Record<string, unknown>>>(
+            (resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () =>
+                resolve((req.result as Array<Record<string, unknown>>) ?? []);
+              req.onerror = () =>
+                reject(req.error ?? new Error(`Failed reading ${storeName}`));
+            },
+          );
+          for (const row of rows) {
+            const needsSchool =
+              typeof row.schoolId !== "string" || row.schoolId.trim() === "";
+            const needsMtrPhase =
+              storeName === "mtrRecords" &&
+              (typeof row.phase !== "string" || row.phase.trim() === "");
+            if (needsSchool || needsMtrPhase) {
+              await new Promise<void>((resolve, reject) => {
+                const putReq = store.put({
+                  ...row,
+                  ...(needsSchool ? { schoolId: "school" } : {}),
+                  ...(needsMtrPhase ? { phase: "baseline" } : {}),
+                });
+                putReq.onsuccess = () => resolve();
+                putReq.onerror = () =>
+                  reject(
+                    putReq.error ?? new Error(`Failed upgrading ${storeName}`),
+                  );
+              });
+            }
+          }
+        }
+      });
+
     // Runtime persistence boundary: every Dexie creating/updating write validates
     // row-level domain invariants synchronously so no code path can bypass them.
     this.installDomainHooks();
@@ -531,6 +601,11 @@ export class AppDB extends Dexie {
     attachRowValidation(this.snapshots, "snapshots", validateSnapshotRecord);
     attachRowValidation(this.auditLogs, "auditLogs", validateAuditLogRecord);
     attachRowValidation(this.importJobs, "importJobs", validateImportJobRecord);
+    attachRowValidation(
+      this.processedOps,
+      "processedOps",
+      validateProcessedOpRecord,
+    );
   }
 
   override open(): PromiseExtended<Dexie> {

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import { usePrintAction } from "../hooks/useInFlightAction";
 import {
   ArrowLeftIcon,
   PrinterIcon,
@@ -55,6 +56,7 @@ function getHeatColor(pct: number | null) {
 
 export default function SkillGapHeatmap() {
   const { profile } = useAuth();
+  const printAction = usePrintAction();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [searchParams] = useSearchParams();
   const [activeSubject, setActiveSubject] = useState<FLNSubject>(() => {
@@ -172,8 +174,10 @@ export default function SkillGapHeatmap() {
             <span>FLN ককপিটে যান</span>
           </Link>
           <button
-            onClick={() => window.print()}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap"
+            type="button"
+            disabled={printAction.inFlight}
+            onClick={() => void printAction.run()}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap disabled:opacity-50"
           >
             <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>হিটম্যাপ প্রিন্ট করুন</span>

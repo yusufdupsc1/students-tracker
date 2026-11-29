@@ -1,5 +1,10 @@
 import { db } from "../db/schema";
-import { ConflictError, validateFlnScores, validateMarkValue } from "../domain";
+import {
+  ConflictError,
+  generateUuidV7,
+  validateFlnScores,
+  validateMarkValue,
+} from "../domain";
 import { getActiveSubjects } from "./calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
@@ -196,17 +201,24 @@ export async function saveFlnRubricScores({
     parsedScores[sk.key] = parsed;
   }
 
-  const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
   const effectiveSchoolId = schoolId || student.schoolId || SCHOOL_ID;
   let savedRecord!: FLNPhaseRecord;
 
   await db.transaction("rw", db.flnPhases, async () => {
-    const existing = await db.flnPhases.get(id);
+    const existing =
+      (await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals([effectiveSchoolId, student.id, phase, subject])
+        .first()) ??
+      (await db.flnPhases.get(
+        `${student.classId}_${student.roll}_${phase}_${subject}`,
+      ));
+    const recordId = existing?.id ?? generateUuidV7();
     const currentVersion = existing ? (existing.version ?? 1) : 0;
     if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
       throw new ConflictError({
         resourceType: "fln",
-        resourceId: id,
+        resourceId: recordId,
         expectedVersion,
         actualVersion: currentVersion,
         currentRecord: existing,
@@ -217,7 +229,7 @@ export async function saveFlnRubricScores({
       ...parsedScores,
     };
     savedRecord = {
-      id,
+      id: recordId,
       schoolId: effectiveSchoolId,
       studentId: student.id,
       classId: student.classId,
@@ -270,13 +282,21 @@ export async function saveFlnPhaseBatch({
   await db.transaction("rw", db.flnPhases, async () => {
     const nowIso = new Date().toISOString();
     for (const { student, scoresPatch, expectedVersion } of patches) {
-      const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
-      const existing = await db.flnPhases.get(id);
+      const effectiveSchoolId = schoolId || student.schoolId || SCHOOL_ID;
+      const existing =
+        (await db.flnPhases
+          .where("[schoolId+studentId+phase+subject]")
+          .equals([effectiveSchoolId, student.id, phase, subject])
+          .first()) ??
+        (await db.flnPhases.get(
+          `${student.classId}_${student.roll}_${phase}_${subject}`,
+        ));
+      const recordId = existing?.id ?? generateUuidV7();
       const currentVersion = existing ? (existing.version ?? 1) : 0;
       if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
         throw new ConflictError({
           resourceType: "fln",
-          resourceId: id,
+          resourceId: recordId,
           expectedVersion,
           actualVersion: currentVersion,
           currentRecord: existing,
@@ -287,9 +307,8 @@ export async function saveFlnPhaseBatch({
         ...scoresPatch,
       };
       await db.flnPhases.put({
-        id,
-        schoolId:
-          existing?.schoolId || schoolId || student.schoolId || SCHOOL_ID,
+        id: recordId,
+        schoolId: existing?.schoolId || effectiveSchoolId,
         studentId: student.id,
         classId: student.classId ?? classId,
         roll: student.roll,

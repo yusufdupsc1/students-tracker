@@ -8,13 +8,14 @@ import {
 } from "../domain";
 import { manualFactoryReset } from "../lib/factoryReset";
 import { appendAuditEntry } from "../repositories/auditRepo";
+import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { ClassConfig, GradingScaleRow, School } from "../types";
 
 export async function saveSchoolProfile(
   actor: Actor,
   school: School,
-  opts?: { expectedVersion?: number },
+  opts?: { expectedVersion?: number; opId?: string },
 ): Promise<School> {
   assertCan(actor, "update", {
     type: "settings",
@@ -27,21 +28,34 @@ export async function saveSchoolProfile(
   const repo = createScopedRepositories(actor.scope);
   let savedSchool!: School;
 
-  await db.transaction("rw", [db.school, db.auditLogs], async () => {
-    const { saved, before } = await repo.school.putWithOcc(
-      effective,
-      opts?.expectedVersion,
-    );
-    savedSchool = saved;
-    await appendAuditEntry({
-      actor,
-      action: "update",
-      resourceType: "settings",
-      resourceId: `school:${saved.id}`,
-      before: before ?? null,
-      after: saved,
-    });
-  });
+  await db.transaction(
+    "rw",
+    [db.school, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "saveSchoolProfile",
+        payload: { effective, expectedVersion: opts?.expectedVersion ?? null },
+        fn: async () => {
+          const { saved, before } = await repo.school.putWithOcc(
+            effective,
+            opts?.expectedVersion,
+          );
+          await appendAuditEntry({
+            actor,
+            action: "update",
+            resourceType: "settings",
+            resourceId: `school:${saved.id}`,
+            before: before ?? null,
+            after: saved,
+          });
+          return saved;
+        },
+      });
+      savedSchool = result;
+    },
+  );
 
   return savedSchool;
 }
@@ -51,6 +65,7 @@ export const saveSchoolProfileAuthorized = saveSchoolProfile;
 export async function saveGradingScale(
   actor: Actor,
   rows: GradingScaleRow[],
+  opts?: { opId?: string },
 ): Promise<GradingScaleRow[]> {
   assertCan(actor, "update", {
     type: "settings",
@@ -72,18 +87,32 @@ export async function saveGradingScale(
   const repo = createScopedRepositories(actor.scope);
   let savedRows!: GradingScaleRow[];
 
-  await db.transaction("rw", [db.gradingScale, db.auditLogs], async () => {
-    const { saved, before } = await repo.gradingScale.replaceAllInTx(stamped);
-    savedRows = saved;
-    await appendAuditEntry({
-      actor,
-      action: "update",
-      resourceType: "settings",
-      resourceId: "gradingScale",
-      before,
-      after: saved,
-    });
-  });
+  await db.transaction(
+    "rw",
+    [db.gradingScale, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "saveGradingScale",
+        payload: stamped,
+        fn: async () => {
+          const { saved, before } =
+            await repo.gradingScale.replaceAllInTx(stamped);
+          await appendAuditEntry({
+            actor,
+            action: "update",
+            resourceType: "settings",
+            resourceId: "gradingScale",
+            before,
+            after: saved,
+          });
+          return saved;
+        },
+      });
+      savedRows = result;
+    },
+  );
 
   return savedRows;
 }
@@ -93,6 +122,7 @@ export const saveGradingScaleAuthorized = saveGradingScale;
 export async function saveClasses(
   actor: Actor,
   classes: ClassConfig[],
+  opts?: { opId?: string },
 ): Promise<ClassConfig[]> {
   assertCan(actor, "update", {
     type: "settings",
@@ -119,18 +149,31 @@ export async function saveClasses(
   const repo = createScopedRepositories(actor.scope);
   let savedClasses!: ClassConfig[];
 
-  await db.transaction("rw", [db.classes, db.auditLogs], async () => {
-    const { saved, before } = await repo.classes.putAllInTx(stamped);
-    savedClasses = saved;
-    await appendAuditEntry({
-      actor,
-      action: "update",
-      resourceType: "settings",
-      resourceId: "classes",
-      before,
-      after: saved,
-    });
-  });
+  await db.transaction(
+    "rw",
+    [db.classes, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "saveClasses",
+        payload: stamped,
+        fn: async () => {
+          const { saved, before } = await repo.classes.putAllInTx(stamped);
+          await appendAuditEntry({
+            actor,
+            action: "update",
+            resourceType: "settings",
+            resourceId: "classes",
+            before,
+            after: saved,
+          });
+          return saved;
+        },
+      });
+      savedClasses = result;
+    },
+  );
 
   return savedClasses;
 }

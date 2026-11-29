@@ -8,6 +8,7 @@ import {
   DEFAULT_SCHOOL,
 } from "../db/seed";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
+import { usePrintAction } from "../hooks/useInFlightAction";
 import {
   calculateTotal,
   calculateAverage,
@@ -1406,6 +1407,8 @@ export default function ReportCard() {
     [batch, sorted, selected],
   );
 
+  const printAction = usePrintAction();
+
   const handlePrint = () => {
     if (!classConfig || !school || !students || !scale) return;
     const incomplete = incompleteStudents(
@@ -1418,7 +1421,7 @@ export default function ReportCard() {
       setPreflightIncomplete(incomplete);
       return;
     }
-    window.print();
+    void printAction.run();
   };
 
   if (!classConfig || !scale || scale.length === 0 || !school || !students) {
@@ -1559,8 +1562,9 @@ export default function ReportCard() {
               </div>
               <button
                 type="button"
-                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-micro sm:text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-micro sm:text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                 onClick={handlePrint}
+                disabled={printAction.inFlight}
                 aria-label="প্রিন্ট করুন"
               >
                 <PrinterIcon size={14} className="shrink-0" />
@@ -1829,11 +1833,13 @@ export default function ReportCard() {
                 বাতিল
               </button>
               <button
+                type="button"
+                disabled={printAction.inFlight}
                 onClick={() => {
                   setPreflightIncomplete(null);
-                  window.print();
+                  void printAction.run();
                 }}
-                className="btn-primary text-sm font-medium"
+                className="btn-primary text-sm font-medium disabled:opacity-50"
               >
                 নতুবাও প্রিন্ট করুন
               </button>

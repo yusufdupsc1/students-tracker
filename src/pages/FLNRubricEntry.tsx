@@ -12,6 +12,7 @@ import { db } from "../db/schema";
 import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { usePrintAction } from "../hooks/useInFlightAction";
 import { useAuth } from "../contexts/AuthContext";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import {
@@ -116,6 +117,7 @@ export default function FLNRubricEntry() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
+  const printAction = usePrintAction();
 
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
@@ -630,8 +632,10 @@ export default function FLNRubricEntry() {
         </div>
         <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto xl:shrink-0">
           <button
-            onClick={() => window.print()}
-            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden"
+            type="button"
+            disabled={printAction.inFlight}
+            onClick={() => void printAction.run()}
+            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden disabled:opacity-50"
           >
             <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>প্রিন্ট করুন</span>

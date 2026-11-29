@@ -29,6 +29,8 @@ import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
 import {
   ConflictError,
   copyTermMarks,
@@ -149,6 +151,7 @@ export default function ClassRoster() {
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
   const programmaticUrl = useRef(false);
+  const modalOpIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     programmaticUrl.current = true;
@@ -324,18 +327,20 @@ export default function ClassRoster() {
   }, [anyDirty]);
 
   function openAdd() {
+    modalOpIdRef.current = generateUuidV7();
     setError("");
     setFieldErrors({});
     setModal(emptyForm(classId, active));
   }
 
   function openEdit(s: Student) {
+    modalOpIdRef.current = generateUuidV7();
     setError("");
     setFieldErrors({});
     setModal(studentToForm(s, active, term === "annual" ? "term1" : term));
   }
 
-  async function handleSave() {
+  const saveStudentAction = useInFlightAction(async () => {
     if (!modal) return;
     setFieldErrors({});
     const targetClassId = modal.classId;
@@ -413,7 +418,9 @@ export default function ClassRoster() {
       await saveStudent(verifiedActor, student, {
         previousId: modal.id ?? undefined,
         expectedVersion: modal.version,
+        opId: modalOpIdRef.current ?? undefined,
       });
+      modalOpIdRef.current = null;
       setModal(null);
       setError("");
       show(
@@ -434,14 +441,15 @@ export default function ClassRoster() {
         setError("সংরক্ষণে সমস্যা হয়েছে");
       }
     }
-  }
+  });
 
-  async function handleDelete(s: Student) {
+  const deleteStudentAction = useInFlightAction(async (s: Student) => {
     if (!verifiedActor) return;
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
     const outcome = await deleteStudent(verifiedActor, s.id, {
       expectedVersion: s.version,
       captureUndoSnapshot: true,
+      opId: generateUuidV7(),
     });
     const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
@@ -453,7 +461,10 @@ export default function ClassRoster() {
     } else {
       show("শিক্ষার্থী মুছে ফেলা হয়েছে", "info");
     }
-  }
+  });
+
+  const handleSave = () => saveStudentAction.run();
+  const handleDelete = (s: Student) => deleteStudentAction.run(s);
 
   function subjectCell(
     s: { name: string; fullMarks: number },
@@ -1210,8 +1221,10 @@ export default function ClassRoster() {
                           সম্পাদনা
                         </button>
                         <button
-                          onClick={() => handleDelete(s)}
-                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200"
+                          type="button"
+                          onClick={() => void handleDelete(s)}
+                          disabled={deleteStudentAction.inFlight}
+                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
                         >
                           মুছুন
                         </button>
@@ -1345,8 +1358,10 @@ export default function ClassRoster() {
                       সম্পাদনা
                     </button>
                     <button
-                      onClick={() => handleDelete(s)}
-                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200"
+                      type="button"
+                      onClick={() => void handleDelete(s)}
+                      disabled={deleteStudentAction.inFlight}
+                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200 disabled:opacity-50"
                     >
                       মুছুন
                     </button>
@@ -1375,11 +1390,13 @@ export default function ClassRoster() {
           setForm={setModal}
           active={active}
           onClose={() => {
+            modalOpIdRef.current = null;
             setModal(null);
             setError("");
             setFieldErrors({});
           }}
           onSave={handleSave}
+          saving={saveStudentAction.inFlight}
           error={error}
           fieldErrors={fieldErrors}
           classNames={CLASS_NAMES}

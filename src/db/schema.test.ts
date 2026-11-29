@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(15);
+    expect(db.verno).toBe(16);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -483,7 +483,7 @@ describe("AppDB & openDatabaseSafely", () => {
     await Dexie.delete(v12Name);
   });
 
-  it("upgrades AppDB cleanly to v15 from EVERY prior version (v1..v14), creating auditLogs + importJobs and backfilling version + updatedAt", async () => {
+  it("upgrades AppDB cleanly to v16 from EVERY prior version (v1..v15), creating processedOps and school-scoped natural unique keys", async () => {
     const versionStores: Array<{
       v: number;
       stores: Record<string, string | null>;
@@ -706,10 +706,30 @@ describe("AppDB & openDatabaseSafely", () => {
           auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
         },
       },
+      {
+        v: 15,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+          importJobs: "id, schoolId, status, updatedAt",
+        },
+      },
     ];
 
     for (const spec of versionStores) {
-      const dbName = `upgrade-v${spec.v}-to-v15-${Date.now()}-${Math.random()}`;
+      const dbName = `upgrade-v${spec.v}-to-v16-${Date.now()}-${Math.random()}`;
       const oldDb = new Dexie(dbName);
       oldDb.version(spec.v).stores(spec.stores);
       await oldDb.open();
@@ -720,6 +740,9 @@ describe("AppDB & openDatabaseSafely", () => {
         postOffice: "",
         upazila: "",
         district: "",
+        ...(spec.v >= 15
+          ? { version: 1, updatedAt: "2026-01-01T00:00:00.000Z" }
+          : {}),
       });
       await oldDb.table("students").put({
         id: "1_1",
@@ -728,6 +751,9 @@ describe("AppDB & openDatabaseSafely", () => {
         roll: 1,
         name: `Student v${spec.v}`,
         marks: { বাংলা: 40 },
+        ...(spec.v >= 15
+          ? { version: 1, updatedAt: "2026-01-01T00:00:00.000Z" }
+          : {}),
       });
       if (spec.hasUsers) {
         await oldDb.table("users").bulkPut([
@@ -740,6 +766,7 @@ describe("AppDB & openDatabaseSafely", () => {
             ...(spec.v >= 14
               ? { approved: true, assignedClassIds: "all" }
               : {}),
+            ...(spec.v >= 15 ? { version: 1 } : {}),
             schoolId: "school",
             createdAt: "2026-01-01",
             updatedAt: "2026-01-01",
@@ -752,6 +779,7 @@ describe("AppDB & openDatabaseSafely", () => {
             role: "teacher",
             approved: false,
             ...(spec.v >= 14 ? { assignedClassIds: [] } : {}),
+            ...(spec.v >= 15 ? { version: 1 } : {}),
             schoolId: "school",
             createdAt: "2026-01-01",
             updatedAt: "2026-01-01",
@@ -762,9 +790,10 @@ describe("AppDB & openDatabaseSafely", () => {
 
       const upgraded = new AppDB(dbName);
       await upgraded.open();
-      expect(upgraded.verno).toBe(15);
+      expect(upgraded.verno).toBe(16);
       expect(upgraded.tables.map((t) => t.name)).toContain("auditLogs");
       expect(upgraded.tables.map((t) => t.name)).toContain("importJobs");
+      expect(upgraded.tables.map((t) => t.name)).toContain("processedOps");
       const migratedSchool = await upgraded.school.get("school");
       expect(migratedSchool?.name).toBe(`School v${spec.v}`);
       expect(migratedSchool?.version).toBe(1);

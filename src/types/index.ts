@@ -197,3 +197,14 @@ export interface ImportJobRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface ProcessedOpRecord {
+  opId: string;
+  schoolId: string;
+  actorId: string;
+  operation: string;
+  payloadHash: string;
+  resultJson: string;
+  createdAt: string;
+  expiresAt: number;
+}

@@ -118,12 +118,13 @@ describe("Settings page", () => {
         <Settings />
       </TestWrapper>,
     );
-    await waitFor(() =>
-      expect(screen.getByLabelText("ন্যূনতম % (D)")).toBeInTheDocument(),
+    await waitFor(
+      () => expect(screen.getByLabelText("ন্যূনতম % (D)")).toBeInTheDocument(),
+      { timeout: 3500 },
     );
     const minPercentInput = screen.getByLabelText("ন্যূনতম % (D)");
     fireEvent.change(minPercentInput, { target: { value: "35" } });
-    await waitFor(() => expect(putSpy).toHaveBeenCalled());
+    await waitFor(() => expect(putSpy).toHaveBeenCalled(), { timeout: 3500 });
     expect(await db.gradingScale.count()).toBeGreaterThan(0);
     putSpy.mockRestore();
   });

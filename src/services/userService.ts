@@ -2,6 +2,7 @@ import { db, type AuditLogRow, type LocalUser } from "../db/schema";
 import { assertCan, type Actor, type Role } from "../auth/policy";
 import { unwrapResult, validateUserRecord } from "../domain";
 import { appendAuditEntry } from "../repositories/auditRepo";
+import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 
 function sanitizeClassAssignments(
@@ -44,6 +45,7 @@ export async function approveUser(
     role?: Role;
     assignedClassIds?: readonly number[] | "all";
     expectedVersion?: number;
+    opId?: string;
   },
 ): Promise<LocalUser> {
   assertCan(actor, "manage", {
@@ -55,39 +57,57 @@ export async function approveUser(
   const repo = createScopedRepositories(actor.scope);
   let savedUser!: LocalUser;
 
-  await db.transaction("rw", [db.users, db.auditLogs], async () => {
-    const existing = await repo.users.get(userId);
-    if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+  await db.transaction(
+    "rw",
+    [db.users, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: options?.opId,
+        actor,
+        operation: "approveUser",
+        payload: {
+          userId,
+          role: options?.role ?? null,
+          assignedClassIds: options?.assignedClassIds ?? null,
+          expectedVersion: options?.expectedVersion ?? null,
+        },
+        fn: async () => {
+          const existing = await repo.users.get(userId);
+          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
 
-    const nextRole: Role = options?.role ?? existing.role;
-    const nextClasses = sanitizeClassAssignments(
-      nextRole,
-      options?.assignedClassIds ?? existing.assignedClassIds,
-    );
-    const candidate: LocalUser = {
-      ...existing,
-      role: nextRole,
-      approved: true,
-      assignedClassIds: nextClasses,
-      updatedAt: new Date().toISOString(),
-    };
-    unwrapResult(validateUserRecord(candidate), "userService.approve");
+          const nextRole: Role = options?.role ?? existing.role;
+          const nextClasses = sanitizeClassAssignments(
+            nextRole,
+            options?.assignedClassIds ?? existing.assignedClassIds,
+          );
+          const candidate: LocalUser = {
+            ...existing,
+            role: nextRole,
+            approved: true,
+            assignedClassIds: nextClasses,
+            updatedAt: new Date().toISOString(),
+          };
+          unwrapResult(validateUserRecord(candidate), "userService.approve");
 
-    const { saved, before } = await repo.users.putWithOcc(
-      candidate,
-      options?.expectedVersion,
-    );
-    savedUser = saved;
+          const { saved, before } = await repo.users.putWithOcc(
+            candidate,
+            options?.expectedVersion,
+          );
 
-    await appendAuditEntry({
-      actor,
-      action: "manage",
-      resourceType: "users",
-      resourceId: userId,
-      before: before ?? existing,
-      after: saved,
-    });
-  });
+          await appendAuditEntry({
+            actor,
+            action: "manage",
+            resourceType: "users",
+            resourceId: userId,
+            before: before ?? existing,
+            after: saved,
+          });
+          return saved;
+        },
+      });
+      savedUser = result;
+    },
+  );
 
   return savedUser;
 }
@@ -97,7 +117,7 @@ export const approveUserAuthorized = approveUser;
 export async function rejectUser(
   actor: Actor,
   userId: string,
-  opts?: { expectedVersion?: number },
+  opts?: { expectedVersion?: number; opId?: string },
 ): Promise<void> {
   assertCan(actor, "manage", {
     type: "users",
@@ -109,31 +129,44 @@ export async function rejectUser(
   }
 
   const repo = createScopedRepositories(actor.scope);
-  await db.transaction("rw", [db.users, db.auditLogs], async () => {
-    const existing = await repo.users.get(userId);
-    if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
-    const allUsers = await repo.users.list();
-    if (
-      existing.role === "admin" &&
-      existing.approved !== false &&
-      countApprovedAdmins(allUsers) <= 1
-    ) {
-      throw new Error("সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না");
-    }
+  await db.transaction(
+    "rw",
+    [db.users, db.auditLogs, db.processedOps],
+    async () => {
+      await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "rejectUser",
+        payload: { userId, expectedVersion: opts?.expectedVersion ?? null },
+        fn: async () => {
+          const existing = await repo.users.get(userId);
+          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+          const allUsers = await repo.users.list();
+          if (
+            existing.role === "admin" &&
+            existing.approved !== false &&
+            countApprovedAdmins(allUsers) <= 1
+          ) {
+            throw new Error("সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না");
+          }
 
-    const deleted = await repo.users.deleteWithOcc(
-      userId,
-      opts?.expectedVersion,
-    );
-    await appendAuditEntry({
-      actor,
-      action: "manage",
-      resourceType: "users",
-      resourceId: userId,
-      before: deleted,
-      after: null,
-    });
-  });
+          const deleted = await repo.users.deleteWithOcc(
+            userId,
+            opts?.expectedVersion,
+          );
+          await appendAuditEntry({
+            actor,
+            action: "manage",
+            resourceType: "users",
+            resourceId: userId,
+            before: deleted,
+            after: null,
+          });
+          return { deletedUserId: userId };
+        },
+      });
+    },
+  );
 }
 
 export const rejectUserAuthorized = rejectUser;
@@ -143,7 +176,7 @@ export async function updateUserRoleAndScope(
   userId: string,
   nextRole: Role,
   nextClassIds?: readonly number[] | "all",
-  opts?: { expectedVersion?: number },
+  opts?: { expectedVersion?: number; opId?: string },
 ): Promise<LocalUser> {
   assertCan(actor, "manage", {
     type: "users",
@@ -154,49 +187,67 @@ export async function updateUserRoleAndScope(
   const repo = createScopedRepositories(actor.scope);
   let savedUser!: LocalUser;
 
-  await db.transaction("rw", [db.users, db.auditLogs], async () => {
-    const allUsers = await repo.users.list();
-    const existing = allUsers.find((u) => u.id === userId);
-    if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+  await db.transaction(
+    "rw",
+    [db.users, db.auditLogs, db.processedOps],
+    async () => {
+      const { result } = await runIdempotentInTx({
+        opId: opts?.opId,
+        actor,
+        operation: "updateUserRoleAndScope",
+        payload: {
+          userId,
+          nextRole,
+          nextClassIds: nextClassIds ?? null,
+          expectedVersion: opts?.expectedVersion ?? null,
+        },
+        fn: async () => {
+          const allUsers = await repo.users.list();
+          const existing = allUsers.find((u) => u.id === userId);
+          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
 
-    if (
-      existing.role === "admin" &&
-      existing.approved !== false &&
-      nextRole !== "admin" &&
-      countApprovedAdmins(allUsers) <= 1
-    ) {
-      throw new Error("সর্বশেষ অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না");
-    }
+          if (
+            existing.role === "admin" &&
+            existing.approved !== false &&
+            nextRole !== "admin" &&
+            countApprovedAdmins(allUsers) <= 1
+          ) {
+            throw new Error("সর্বশেষ অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না");
+          }
 
-    const candidate: LocalUser = {
-      ...existing,
-      role: nextRole,
-      assignedClassIds: sanitizeClassAssignments(
-        nextRole,
-        nextClassIds ?? existing.assignedClassIds,
-      ),
-      updatedAt: new Date().toISOString(),
-    };
-    unwrapResult(
-      validateUserRecord(candidate),
-      "userService.updateRoleAndScope",
-    );
+          const candidate: LocalUser = {
+            ...existing,
+            role: nextRole,
+            assignedClassIds: sanitizeClassAssignments(
+              nextRole,
+              nextClassIds ?? existing.assignedClassIds,
+            ),
+            updatedAt: new Date().toISOString(),
+          };
+          unwrapResult(
+            validateUserRecord(candidate),
+            "userService.updateRoleAndScope",
+          );
 
-    const { saved, before } = await repo.users.putWithOcc(
-      candidate,
-      opts?.expectedVersion,
-    );
-    savedUser = saved;
+          const { saved, before } = await repo.users.putWithOcc(
+            candidate,
+            opts?.expectedVersion,
+          );
 
-    await appendAuditEntry({
-      actor,
-      action: "manage",
-      resourceType: "users",
-      resourceId: userId,
-      before: before ?? existing,
-      after: saved,
-    });
-  });
+          await appendAuditEntry({
+            actor,
+            action: "manage",
+            resourceType: "users",
+            resourceId: userId,
+            before: before ?? existing,
+            after: saved,
+          });
+          return saved;
+        },
+      });
+      savedUser = result;
+    },
+  );
 
   return savedUser;
 }
@@ -206,7 +257,7 @@ export const updateUserRoleAndScopeAuthorized = updateUserRoleAndScope;
 export async function deleteUser(
   actor: Actor,
   userId: string,
-  opts?: { expectedVersion?: number },
+  opts?: { expectedVersion?: number; opId?: string },
 ): Promise<void> {
   return rejectUser(actor, userId, opts);
 }

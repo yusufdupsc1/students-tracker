@@ -96,6 +96,7 @@ export function StudentFormModal({
   active,
   onClose,
   onSave,
+  saving = false,
   error,
   fieldErrors,
   classNames,
@@ -104,7 +105,8 @@ export function StudentFormModal({
   setForm: (f: FormState) => void;
   active: { name: string; fullMarks: number }[];
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => void | Promise<unknown>;
+  saving?: boolean;
   error: string;
   fieldErrors?: Record<string, string>;
   classNames?: Record<number, string>;
@@ -608,17 +610,19 @@ export function StudentFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shadow-xs"
+            disabled={saving}
+            className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shadow-xs disabled:opacity-50"
           >
             বাতিল
           </button>
           <button
             type="button"
-            onClick={onSave}
-            className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold rounded-xl"
+            onClick={() => void onSave()}
+            disabled={saving}
+            className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold rounded-xl disabled:opacity-50"
           >
             <CheckIcon size={16} className="text-white" />
-            <span>সংরক্ষণ করুন</span>
+            <span>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}</span>
           </button>
         </div>
       </div>

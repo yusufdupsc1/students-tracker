@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { isUuid } from "../domain";
 import { parseAndValidateStudentDraft } from "./studentDraft";
 import type { ClassConfig, Student } from "../types";
 
@@ -41,7 +42,7 @@ describe("parseAndValidateStudentDraft", () => {
     );
     expect(res.ok).toBe(true);
     if (res.ok) {
-      expect(res.value.id).toBe("1_2");
+      expect(isUuid(res.value.id)).toBe(true);
       expect(res.value.roll).toBe(2);
       expect(res.value.name).toBe("করিম");
       expect(res.value.attendance).toBe(95.5);

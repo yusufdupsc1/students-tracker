@@ -13,6 +13,8 @@ import {
 } from "../lib/flnSkills";
 import { type Actor } from "../auth/policy";
 import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
 import {
   saveFlnRubricAuthorized,
   saveStudentTermMarksAuthorized,
@@ -76,7 +78,7 @@ export function FLNMarkEntryModal({
   const [rawMarks, setRawMarks] = useState<Record<string, string>>({});
   const [rawRubric, setRawRubric] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const submitOpIdRef = useRef<string | null>(null);
 
   const classConfig = useMemo(
     () => classes.find((c) => c.id === selectedClassId),
@@ -182,16 +184,16 @@ export function FLNMarkEntryModal({
 
   const skills = useMemo(() => getFLSkills(flnSubject), [flnSubject]);
 
-  async function handleSaveMarks(e: React.FormEvent) {
-    e.preventDefault();
+  const saveMarksAction = useInFlightAction(async () => {
     setError("");
     if (!student || !classConfig) return;
     if (!verifiedActor) {
       setError("নম্বর সংরক্ষণের জন্য লগইন প্রয়োজন");
       return;
     }
-    setSaving(true);
     try {
+      const opId = submitOpIdRef.current ?? generateUuidV7();
+      submitOpIdRef.current = opId;
       await saveStudentTermMarksAuthorized(verifiedActor, {
         studentId: student.id,
         classConfig,
@@ -199,40 +201,52 @@ export function FLNMarkEntryModal({
         rawMarks,
         requireAtLeastOne: true,
         expectedVersion: student.version,
+        opId,
       });
+      submitOpIdRef.current = null;
       show(`${student.name} — নম্বর সংরক্ষিত হয়েছে ✓`, "success");
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
-    } finally {
-      setSaving(false);
     }
-  }
+  });
 
-  async function handleSaveRubric(e: React.FormEvent) {
-    e.preventDefault();
+  const saveRubricAction = useInFlightAction(async () => {
     setError("");
     if (!student) return;
     if (!verifiedActor) {
       setError("রুব্রিক সংরক্ষণের জন্য লগইন প্রয়োজন");
       return;
     }
-    setSaving(true);
     try {
+      const opId = submitOpIdRef.current ?? generateUuidV7();
+      submitOpIdRef.current = opId;
       await saveFlnRubricAuthorized(verifiedActor, {
         student,
         phase: flnPhase,
         subject: flnSubject,
         rawScores: rawRubric,
         requireAtLeastOne: true,
+        opId,
       });
+      submitOpIdRef.current = null;
       show(`${student.name} — FLN রুব্রিক সংরক্ষিত হয়েছে ✓`, "success");
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
-    } finally {
-      setSaving(false);
     }
+  });
+
+  const saving = saveMarksAction.inFlight || saveRubricAction.inFlight;
+
+  function handleSaveMarks(e: React.FormEvent) {
+    e.preventDefault();
+    void saveMarksAction.run();
+  }
+
+  function handleSaveRubric(e: React.FormEvent) {
+    e.preventDefault();
+    void saveRubricAction.run();
   }
 
   return (

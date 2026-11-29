@@ -85,7 +85,10 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
 
     fireEvent.blur(targetInput);
     await waitFor(async () => {
-      const saved = await db.flnPhases.get("1_1_baseline_bangla");
+      const saved = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals(["school", "1_1", "baseline", "bangla"])
+        .first();
       expect(saved?.scores?.bn_1).toBe(20);
     });
   });
@@ -150,7 +153,10 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
     );
 
     await waitFor(async () => {
-      const saved = await db.flnPhases.get("1_1_baseline_bangla");
+      const saved = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals(["school", "1_1", "baseline", "bangla"])
+        .first();
       expect(saved?.scores?.bn_1).toBe(18);
     });
   });
@@ -242,7 +248,10 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
     unmount();
 
     await waitFor(async () => {
-      const saved = await db.flnPhases.get("1_1_baseline_bangla");
+      const saved = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals(["school", "1_1", "baseline", "bangla"])
+        .first();
       expect(saved?.scores?.bn_1).toBe(17);
     });
   });

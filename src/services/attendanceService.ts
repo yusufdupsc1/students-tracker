@@ -5,6 +5,7 @@ import {
   type SaveClassAttendanceParams,
 } from "../lib/attendance";
 import { appendAuditEntry } from "../repositories/auditRepo";
+import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { AttendanceRecord } from "../types";
 
@@ -27,7 +28,7 @@ export const listAttendanceAuthorized = listAttendance;
 
 export async function takeAttendance(
   actor: Actor,
-  params: Omit<SaveClassAttendanceParams, "schoolId">,
+  params: Omit<SaveClassAttendanceParams, "schoolId"> & { opId?: string },
 ): Promise<AttendanceRecord[]> {
   assertCan(actor, "create", {
     type: "attendance",
@@ -39,26 +40,42 @@ export async function takeAttendance(
   let saved!: AttendanceRecord[];
   await db.transaction(
     "rw",
-    [db.attendance, db.students, db.auditLogs],
+    [db.attendance, db.students, db.auditLogs, db.processedOps],
     async () => {
-      saved = await saveClassAttendance({
-        ...params,
-        schoolId: actor.scope.schoolId,
-      });
-
-      await appendAuditEntry({
+      const { result } = await runIdempotentInTx({
+        opId: params.opId,
         actor,
-        action: "create",
-        resourceType: "attendance",
-        resourceId: `${params.classId}_${params.date}`,
-        classId: params.classId,
-        before: null,
-        after: {
+        operation: "takeAttendance",
+        payload: {
+          classId: params.classId,
           date: params.date,
-          count: saved.length,
-          statuses: saved.map((r) => ({ id: r.id, status: r.status })),
+          statuses: params.statuses,
+        },
+        fn: async () => {
+          const out = await saveClassAttendance({
+            classId: params.classId,
+            date: params.date,
+            statuses: params.statuses,
+            schoolId: actor.scope.schoolId,
+          });
+
+          await appendAuditEntry({
+            actor,
+            action: "create",
+            resourceType: "attendance",
+            resourceId: `${params.classId}_${params.date}`,
+            classId: params.classId,
+            before: null,
+            after: {
+              date: params.date,
+              count: out.length,
+              statuses: out.map((r) => ({ id: r.id, status: r.status })),
+            },
+          });
+          return out;
         },
       });
+      saved = result;
     },
   );
 

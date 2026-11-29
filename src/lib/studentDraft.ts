@@ -1,5 +1,5 @@
 import {
-  makeCanonicalStudentId,
+  generateUuidV7,
   parseClassId,
   parseSchoolId,
   validateMarkValue,
@@ -129,6 +129,13 @@ export function parseAndValidateStudentDraft(
       continue;
     }
     const parsedMark = parseLocalizedNumber(raw);
+    if (parsedMark === null) {
+      return {
+        ok: false,
+        errorMessage: `${subj.name}: সঠিক সংখ্যা দিন`,
+        fieldErrors: { [subj.name]: "সঠিক সংখ্যা দিন" },
+      };
+    }
     const markRes = validateMarkValue(parsedMark, subj.fullMarks, subj.name);
     if (!markRes.ok) {
       return {
@@ -140,11 +147,14 @@ export function parseAndValidateStudentDraft(
     marks[subj.name] = markRes.value;
   }
 
-  const canonicalId = makeCanonicalStudentId(classRes.value, rollRes.value);
+  const stableId =
+    typeof input.id === "string" && input.id.trim() !== ""
+      ? input.id.trim()
+      : generateUuidV7();
   if (opts.existingStudentsInClass) {
     const uniqueRes = validateRollUniqueInClass(
       {
-        id: input.id,
+        id: stableId,
         schoolId: schoolRes.value,
         classId: classRes.value,
         roll: rollRes.value,
@@ -163,7 +173,7 @@ export function parseAndValidateStudentDraft(
   return {
     ok: true,
     value: {
-      id: canonicalId,
+      id: stableId,
       schoolId: schoolRes.value,
       classId: classRes.value,
       roll: rollRes.value,

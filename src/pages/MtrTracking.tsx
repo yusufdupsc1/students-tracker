@@ -615,8 +615,12 @@ export default function MTRTracking() {
         <div className="mt-5">
           <div className="no-print mb-4">
             <button
-              className="btn-primary inline-flex items-center gap-1.5"
-              onClick={() => setPrinting(true)}
+              type="button"
+              disabled={printing}
+              className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"
+              onClick={() => {
+                if (!printing) setPrinting(true);
+              }}
             >
               <PrinterIcon size={15} />
               <span>প্রিন্ট করুন (সরকারি ফর্ম)</span>

@@ -112,7 +112,10 @@ describe("MtrTracking autosave lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "দ্বিতীয়" }));
 
     await waitFor(async () => {
-      const rec = await db.mtrRecords.get("1_1_baseline");
+      const rec = await db.mtrRecords
+        .where("[schoolId+studentId+phase]")
+        .equals(["school", "1_1", "baseline"])
+        .first();
       expect(rec?.banglaReading).toBe("yes");
     });
 
@@ -122,7 +125,10 @@ describe("MtrTracking autosave lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: /Endline/ }));
 
     await waitFor(async () => {
-      const rec2 = await db.mtrRecords.get("2_1_baseline");
+      const rec2 = await db.mtrRecords
+        .where("[schoolId+studentId+phase]")
+        .equals(["school", "2_1", "baseline"])
+        .first();
       expect(rec2?.banglaReading).toBe("yes");
     });
   });
@@ -143,7 +149,10 @@ describe("MtrTracking autosave lifecycle", () => {
     unmount();
 
     await waitFor(async () => {
-      const rec = await db.mtrRecords.get("1_1_baseline");
+      const rec = await db.mtrRecords
+        .where("[schoolId+studentId+phase]")
+        .equals(["school", "1_1", "baseline"])
+        .first();
       expect(rec?.banglaReading).toBe("no");
     });
   });

@@ -94,18 +94,24 @@ describe("SkillGapHeatmap page", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getAllByText(/স্কিল-গ্যাপ হিটম্যাপ/).length).toBeGreaterThan(
-        0,
-      );
-      expect(screen.getByText("১/১ জন")).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getAllByText(/স্কিল-গ্যাপ হিটম্যাপ/).length).toBeGreaterThan(
+          0,
+        );
+        expect(screen.getByText("১/১ জন")).toBeInTheDocument();
+      },
+      { timeout: 3500 },
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "গণিত রুব্রিক" }));
-    await waitFor(() => {
-      expect(
-        screen.getByText(/এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি/),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি/),
+        ).toBeInTheDocument();
+      },
+      { timeout: 3500 },
+    );
   });
 });

@@ -108,7 +108,10 @@ describe("FLNMarkEntryModal", () => {
     fireEvent.submit(form);
 
     await waitFor(async () => {
-      const rec = await db.flnPhases.get("1_1_baseline_bangla");
+      const rec = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals(["school", "1_1", "baseline", "bangla"])
+        .first();
       expect(rec).toBeDefined();
     });
   });

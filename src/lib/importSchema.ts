@@ -7,6 +7,7 @@ import type {
   TermKey,
 } from "../types";
 import {
+  generateUuidV7,
   MAX_SUBJECT_FULL_MARKS,
   validateClassSubjects,
   validateGradingScaleRow,
@@ -254,7 +255,7 @@ function validateStudents(raw: unknown): Student[] {
     const id =
       typeof clean.id === "string" && clean.id.trim() !== ""
         ? clean.id.trim()
-        : classRollKey;
+        : generateUuidV7();
     if (seenIds.has(id) || seenClassRoll.has(classRollKey)) {
       throw new Error(`ডুপ্লিকেট শিক্ষার্থী (শ্রেণি ${classId}, রোল ${roll})`);
     }

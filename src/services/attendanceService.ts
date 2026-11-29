@@ -1,3 +1,4 @@
+import { db } from "../db/schema";
 import { assertCan, type Actor } from "../auth/policy";
 import {
   saveClassAttendance,
@@ -7,7 +8,7 @@ import { appendAuditEntry } from "../repositories/auditRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { AttendanceRecord } from "../types";
 
-export async function listAttendanceAuthorized(
+export async function listAttendance(
   actor: Actor,
   classId?: number,
 ): Promise<AttendanceRecord[]> {
@@ -22,7 +23,9 @@ export async function listAttendanceAuthorized(
     : repo.attendance.list();
 }
 
-export async function saveClassAttendanceAuthorized(
+export const listAttendanceAuthorized = listAttendance;
+
+export async function takeAttendance(
   actor: Actor,
   params: Omit<SaveClassAttendanceParams, "schoolId">,
 ): Promise<AttendanceRecord[]> {
@@ -33,24 +36,33 @@ export async function saveClassAttendanceAuthorized(
     resourceId: `${params.classId}_${params.date}`,
   });
 
-  const saved = await saveClassAttendance({
-    ...params,
-    schoolId: actor.scope.schoolId,
-  });
+  let saved!: AttendanceRecord[];
+  await db.transaction(
+    "rw",
+    [db.attendance, db.students, db.auditLogs],
+    async () => {
+      saved = await saveClassAttendance({
+        ...params,
+        schoolId: actor.scope.schoolId,
+      });
 
-  await appendAuditEntry({
-    actor,
-    action: "create",
-    resourceType: "attendance",
-    resourceId: `${params.classId}_${params.date}`,
-    classId: params.classId,
-    before: null,
-    after: {
-      date: params.date,
-      count: saved.length,
-      statuses: saved.map((r) => ({ id: r.id, status: r.status })),
+      await appendAuditEntry({
+        actor,
+        action: "create",
+        resourceType: "attendance",
+        resourceId: `${params.classId}_${params.date}`,
+        classId: params.classId,
+        before: null,
+        after: {
+          date: params.date,
+          count: saved.length,
+          statuses: saved.map((r) => ({ id: r.id, status: r.status })),
+        },
+      });
     },
-  });
+  );
 
   return saved;
 }
+
+export const saveClassAttendanceAuthorized = takeAttendance;

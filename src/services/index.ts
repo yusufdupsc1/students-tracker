@@ -1,3 +1,4 @@
+export { ConflictError } from "../domain/result";
 export * from "./studentService";
 export * from "./marksService";
 export * from "./attendanceService";

@@ -11,9 +11,10 @@ import { appendAuditEntry } from "../repositories/auditRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { ClassConfig, GradingScaleRow, School } from "../types";
 
-export async function saveSchoolProfileAuthorized(
+export async function saveSchoolProfile(
   actor: Actor,
   school: School,
+  opts?: { expectedVersion?: number },
 ): Promise<School> {
   assertCan(actor, "update", {
     type: "settings",
@@ -24,24 +25,30 @@ export async function saveSchoolProfileAuthorized(
   unwrapResult(validateSchoolRecord(effective), "settingsService.saveSchool");
 
   const repo = createScopedRepositories(actor.scope);
-  const before = await repo.school.get();
+  let savedSchool!: School;
 
   await db.transaction("rw", [db.school, db.auditLogs], async () => {
-    await repo.school.put(effective);
+    const { saved, before } = await repo.school.putWithOcc(
+      effective,
+      opts?.expectedVersion,
+    );
+    savedSchool = saved;
     await appendAuditEntry({
       actor,
       action: "update",
       resourceType: "settings",
-      resourceId: `school:${effective.id}`,
+      resourceId: `school:${saved.id}`,
       before: before ?? null,
-      after: effective,
+      after: saved,
     });
   });
 
-  return effective;
+  return savedSchool;
 }
 
-export async function saveGradingScaleAuthorized(
+export const saveSchoolProfileAuthorized = saveSchoolProfile;
+
+export async function saveGradingScale(
   actor: Actor,
   rows: GradingScaleRow[],
 ): Promise<GradingScaleRow[]> {
@@ -63,24 +70,27 @@ export async function saveGradingScaleAuthorized(
   unwrapResult(validateGradingScale(stamped), "settingsService.saveScale");
 
   const repo = createScopedRepositories(actor.scope);
-  const before = await repo.gradingScale.list();
+  let savedRows!: GradingScaleRow[];
 
   await db.transaction("rw", [db.gradingScale, db.auditLogs], async () => {
-    await repo.gradingScale.replaceAll(stamped);
+    const { saved, before } = await repo.gradingScale.replaceAllInTx(stamped);
+    savedRows = saved;
     await appendAuditEntry({
       actor,
       action: "update",
       resourceType: "settings",
       resourceId: "gradingScale",
       before,
-      after: stamped,
+      after: saved,
     });
   });
 
-  return stamped;
+  return savedRows;
 }
 
-export async function saveClassesAuthorized(
+export const saveGradingScaleAuthorized = saveGradingScale;
+
+export async function saveClasses(
   actor: Actor,
   classes: ClassConfig[],
 ): Promise<ClassConfig[]> {
@@ -107,38 +117,45 @@ export async function saveClassesAuthorized(
   }
 
   const repo = createScopedRepositories(actor.scope);
-  const before = await repo.classes.list();
+  let savedClasses!: ClassConfig[];
 
   await db.transaction("rw", [db.classes, db.auditLogs], async () => {
-    await repo.classes.putAll(stamped);
+    const { saved, before } = await repo.classes.putAllInTx(stamped);
+    savedClasses = saved;
     await appendAuditEntry({
       actor,
       action: "update",
       resourceType: "settings",
       resourceId: "classes",
       before,
-      after: stamped,
+      after: saved,
     });
   });
 
-  return stamped;
+  return savedClasses;
 }
 
-export async function runFactoryResetAuthorized(actor: Actor): Promise<void> {
+export const saveClassesAuthorized = saveClasses;
+
+export async function factoryReset(actor: Actor): Promise<void> {
   assertCan(actor, "reset", {
     type: "settings",
     schoolId: actor.scope.schoolId,
     resourceId: "factoryReset",
   });
 
-  await appendAuditEntry({
-    actor,
-    action: "reset",
-    resourceType: "settings",
-    resourceId: "factoryReset",
-    before: { schoolId: actor.scope.schoolId },
-    after: { reset: true },
+  await db.transaction("rw", [db.auditLogs], async () => {
+    await appendAuditEntry({
+      actor,
+      action: "reset",
+      resourceType: "settings",
+      resourceId: "factoryReset",
+      before: { schoolId: actor.scope.schoolId },
+      after: { reset: true },
+    });
   });
 
   await manualFactoryReset();
 }
+
+export const runFactoryResetAuthorized = factoryReset;

@@ -1,10 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import {
-  importXlsxFile,
-  applyImport,
-  type ValidatedImport,
-} from "../lib/importXlsx";
+import { importXlsxFile, type ValidatedImport } from "../lib/importXlsx";
 import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
 import {
@@ -19,17 +15,19 @@ import {
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
-import { seedDemoData } from "../db/seedReal";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { useVerifiedActor } from "../hooks/useVerifiedActor";
 import {
-  applyBackupAuthorized,
-  applyImportAuthorized,
-  saveStudentAuthorized,
+  authorizeExportAction,
+  exportBackup,
+  importRoster,
+  loadDemoData,
+  restoreBackup,
+  restoreSnapshotById,
+  saveStudent,
 } from "../services";
 import { useToast } from "../components/Toast";
 import { getActiveSubjects } from "../lib/calculations";
@@ -211,9 +209,13 @@ export default function Import() {
       }
       setResult(parsed);
       const run = ++diffRunRef.current;
-      void applyImport(parsed, { dryRun: true }).then((preview) => {
-        if (diffRunRef.current === run) setDiff(preview.diff);
-      });
+      if (verifiedActor) {
+        void importRoster(verifiedActor, parsed, { dryRun: true }).then(
+          (preview) => {
+            if (diffRunRef.current === run) setDiff(preview.diff);
+          },
+        );
+      }
     } catch (e) {
       setDiff(null);
       const msg = e instanceof Error ? e.message : "ফাইল পড়া যায়নি";
@@ -239,7 +241,7 @@ export default function Import() {
     setBusy(true);
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      await applyImportAuthorized(verifiedActor, result);
+      await importRoster(verifiedActor, result);
       setDone(true);
       setResult(null);
       setDiff(null);
@@ -326,8 +328,9 @@ export default function Import() {
       }
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const decrypted = await decryptBackup(encrypted, encImportPassword);
-      await captureSnapshot("এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackupAuthorized(verifiedActor, decrypted);
+      await restoreBackup(verifiedActor, decrypted, {
+        captureUndoSnapshot: true,
+      });
       setEncSuccess("এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓");
       setEncFile(null);
       setEncImportPassword("");
@@ -357,6 +360,9 @@ export default function Import() {
 
     if (type === "csv") {
       try {
+        await authorizeExportAction(verifiedActor, "student", {
+          metadata: { format: "csv" },
+        });
         const csv = await exportCsv();
         downloadCsv(csv);
         show("CSV এক্সপোর্ট সম্পন্ন হয়েছে", "success");
@@ -365,7 +371,10 @@ export default function Import() {
       }
     } else if (type === "json") {
       try {
-        const data = await buildBackup();
+        await authorizeExportAction(verifiedActor, "student", {
+          metadata: { format: "json" },
+        });
+        const data = await buildBackup(verifiedActor?.scope.schoolId);
         exportJsonFile(
           data,
           `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`,
@@ -376,6 +385,7 @@ export default function Import() {
       }
     } else if (type === "backup") {
       try {
+        if (verifiedActor) await exportBackup(verifiedActor);
         await downloadBackup();
         show("আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে", "success");
       } catch {
@@ -445,7 +455,7 @@ export default function Import() {
     };
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      await saveStudentAuthorized(verifiedActor, student, {
+      await saveStudent(verifiedActor, student, {
         previousId: addModal.id ?? undefined,
       });
       setAddModal(null);
@@ -472,8 +482,7 @@ export default function Import() {
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const text = await backupFile.text();
-      await captureSnapshot("ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackupAuthorized(verifiedActor, text);
+      await restoreBackup(verifiedActor, text, { captureUndoSnapshot: true });
       setBackupDone(true);
       setBackupFile(null);
       show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
@@ -881,6 +890,7 @@ export default function Import() {
           <button
             type="button"
             onClick={async () => {
+              if (!verifiedActor) return;
               if (
                 studentCount > 0 &&
                 !window.confirm(
@@ -889,10 +899,9 @@ export default function Import() {
               ) {
                 return;
               }
-              if (studentCount > 0) {
-                await captureSnapshot("নমুনা ডেটা লোডের পূর্বে");
-              }
-              const ok = await seedDemoData({ replace: studentCount > 0 });
+              const ok = await loadDemoData(verifiedActor, {
+                replace: studentCount > 0,
+              });
               if (ok) {
                 show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
               }
@@ -1108,7 +1117,8 @@ export default function Import() {
                         )
                       ) {
                         try {
-                          await restoreSnapshot(s.id!);
+                          if (!verifiedActor) return;
+                          await restoreSnapshotById(verifiedActor, s.id!);
                           show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
                         } catch {
                           show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");

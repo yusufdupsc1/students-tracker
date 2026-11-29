@@ -12,7 +12,6 @@ import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../components/Toast";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import {
   calculateResult,
   getActiveSubjects,
@@ -27,7 +26,13 @@ import {
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
-import { saveStudentTermMarksAuthorized } from "../services";
+import {
+  copyTermMarks,
+  fillAbsentMarksAsBlank,
+  restoreSnapshotById,
+  saveClassMarksBatch,
+  saveMarks,
+} from "../services";
 import { validateMarkInput, type MarkValidation } from "../lib/marksEntry";
 import {
   DataEntryIcon,
@@ -245,12 +250,16 @@ export default function DataEntryConsole({
         if (!verifiedActor) {
           throw new Error("নম্বর সংরক্ষণের জন্য লগইন প্রয়োজন");
         }
-        await saveStudentTermMarksAuthorized(verifiedActor, {
+        const loadedVersion = scopeRef.current.clsStudents.find(
+          (st) => st.id === studentId,
+        )?.version;
+        await saveMarks(verifiedActor, {
           studentId,
           classConfig: snapshotConfig,
           term: snapshotTerm,
           rawMarks,
           requireAtLeastOne: false,
+          expectedVersion: loadedVersion,
         });
         if (!sameScope()) return;
 
@@ -313,7 +322,11 @@ export default function DataEntryConsole({
     if (!snapshotConfig) return;
 
     const currentEdits = cellEditsRef.current;
-    const jobs: Array<Promise<void>> = [];
+    const rows: Array<{
+      studentId: string;
+      rawMarks: Record<string, string>;
+      expectedVersion?: number;
+    }> = [];
     for (const s of snapshotStudents) {
       const rowEdits = currentEdits[s.id];
       if (!rowEdits) continue;
@@ -324,18 +337,93 @@ export default function DataEntryConsole({
         }
       }
       if (Object.keys(rawMarks).length === 0) continue;
-      jobs.push(
-        saveRowForSnapshot(
-          s.id,
-          snapshotTerm,
-          snapshotClassId,
-          snapshotConfig,
-          rawMarks,
-        ),
-      );
+      rows.push({
+        studentId: s.id,
+        rawMarks,
+        expectedVersion: s.version,
+      });
     }
-    await Promise.all(jobs);
-  }, [saveRowForSnapshot]);
+    if (rows.length === 0) return;
+
+    const sameScope = () =>
+      isMounted.current &&
+      activeTermRef.current === snapshotTerm &&
+      activeClassIdRef.current === snapshotClassId;
+
+    if (sameScope()) {
+      setGlobalSaveState("saving");
+      setGlobalSaveError(null);
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        for (const r of rows) next[r.studentId] = { state: "saving" };
+        return next;
+      });
+    }
+
+    try {
+      if (!verifiedActor) {
+        throw new Error("নম্বর সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      await saveClassMarksBatch(verifiedActor, {
+        classConfig: snapshotConfig,
+        term: snapshotTerm,
+        rows,
+      });
+      if (!sameScope()) return;
+
+      setCellEdits((prev) => {
+        const next = { ...prev };
+        for (const r of rows) {
+          const row = next[r.studentId];
+          if (!row) continue;
+          const remaining: Record<string, CellEdit> = {};
+          for (const [k, v] of Object.entries(row)) {
+            if (
+              v.validation.isError ||
+              (k in r.rawMarks && v.value !== r.rawMarks[k])
+            ) {
+              remaining[k] = v;
+            }
+          }
+          if (Object.keys(remaining).length === 0) delete next[r.studentId];
+          else next[r.studentId] = remaining;
+        }
+        return next;
+      });
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        const now = new Date();
+        for (const r of rows) {
+          next[r.studentId] = { state: "saved", lastSavedAt: now };
+        }
+        return next;
+      });
+      setGlobalSaveState("saved");
+      if (globalSavedTimerRef.current !== undefined) {
+        clearTimeout(globalSavedTimerRef.current);
+      }
+      globalSavedTimerRef.current = setTimeout(() => {
+        if (isMounted.current) setGlobalSaveState("idle");
+      }, 1800);
+    } catch (err) {
+      if (!sameScope()) return;
+      const msg = err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি";
+      setGlobalSaveState("error");
+      setGlobalSaveError(msg);
+      setRowSaveStatus((prev) => {
+        const next = { ...prev };
+        const now = new Date();
+        for (const r of rows) {
+          next[r.studentId] = {
+            state: "error",
+            errorMessage: msg,
+            lastSavedAt: now,
+          };
+        }
+        return next;
+      });
+    }
+  }, [verifiedActor]);
 
   const debouncedSave = useDebouncedCallback(() => {
     void saveDirtyRows();
@@ -391,59 +479,40 @@ export default function DataEntryConsole({
   }, [anyDirty]);
 
   async function copyFromPreviousTerm() {
-    if (term === "term1" || !classConfig || !filteredStudents.length) return;
+    if (
+      !verifiedActor ||
+      term === "term1" ||
+      !classConfig ||
+      !filteredStudents.length
+    )
+      return;
     debouncedSave.flush();
     const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
-    await captureSnapshot(`${prevTerm} থেকে ${term}-এ নম্বর কপি`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await copyTermMarks(verifiedActor, {
+      classConfig,
+      fromTerm: prevTerm,
+      toTerm: term,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const prevMarks = existingTermMarks[prevTerm] ?? {};
-      const currentMarks = { ...(existingTermMarks[term] ?? {}) };
-
-      for (const sub of active) {
-        if (prevMarks[sub.name] != null) {
-          currentMarks[sub.name] = prevMarks[sub.name];
-        }
+    cellEditsRef.current = {};
+    setCellEdits({});
+    const now = new Date();
+    setRowSaveStatus((prev) => {
+      const next = { ...prev };
+      for (const s of filteredStudents) {
+        next[s.id] = { state: "saved", lastSavedAt: now };
       }
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: currentMarks,
-      };
-
-      await db.students.put({
-        ...base,
-        marks: base.marks,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prevEdits) => {
-        const next = { ...prevEdits };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [s.id]: { state: "saved", lastSavedAt: new Date() },
-      }));
-    }
+      return next;
+    });
 
     if (snapId) {
       showUndo(
         `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
         async () => {
-          await restoreSnapshot(snapId);
+          await restoreSnapshotById(verifiedActor, snapId);
           cellEditsRef.current = {};
           setCellEdits({});
           setRowSaveStatus({});
@@ -459,56 +528,23 @@ export default function DataEntryConsole({
   }
 
   async function fillAbsentAsBlank() {
-    if (!classConfig || !filteredStudents.length) return;
+    if (!verifiedActor || !classConfig || !filteredStudents.length) return;
     debouncedSave.flush();
-    await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await fillAbsentMarksAsBlank(verifiedActor, {
+      classConfig,
+      term,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const currentMarks = { ...(existingTermMarks[term] ?? {}) };
-
-      for (const sub of active) {
-        if (currentMarks[sub.name] == null) {
-          currentMarks[sub.name] = null;
-        }
-      }
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: currentMarks,
-      };
-
-      await db.students.put({
-        ...base,
-        marks: term === "term1" ? currentMarks : base.marks,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-    }
+    cellEditsRef.current = {};
+    setCellEdits({});
+    setRowSaveStatus({});
 
     if (snapId) {
       showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         cellEditsRef.current = {};
         setCellEdits({});
         setRowSaveStatus({});
@@ -769,7 +805,8 @@ export default function DataEntryConsole({
             <button
               type="button"
               onClick={async () => {
-                await restoreSnapshot(lastSnapshotId);
+                if (!verifiedActor) return;
+                await restoreSnapshotById(verifiedActor, lastSnapshotId);
                 cellEditsRef.current = {};
                 setCellEdits({});
                 setRowSaveStatus({});

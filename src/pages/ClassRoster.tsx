@@ -29,8 +29,15 @@ import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
-import { deleteStudentAuthorized, saveStudentAuthorized } from "../services";
-import { validateStudentRecord } from "../domain";
+import {
+  ConflictError,
+  copyTermMarks,
+  deleteStudent,
+  fillAbsentMarksAsBlank,
+  restoreSnapshotById,
+  saveMarks,
+  saveStudent,
+} from "../services";
 import { useToast } from "../components/Toast";
 import {
   StudentFormModal,
@@ -54,14 +61,12 @@ import {
 } from "../components/Icons";
 import {
   handleKeyboardNavigation,
-  parseCellInput,
   validateCellValue,
   CellCoordinate,
   SpreadsheetDimensions,
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-300 border-bd-green-300 dark:border-emerald-800",
@@ -405,8 +410,9 @@ export default function ClassRoster() {
         setError("সংরক্ষণের জন্য লগইন প্রয়োজন");
         return;
       }
-      await saveStudentAuthorized(verifiedActor, student, {
+      await saveStudent(verifiedActor, student, {
         previousId: modal.id ?? undefined,
+        expectedVersion: modal.version,
       });
       setModal(null);
       setError("");
@@ -418,7 +424,9 @@ export default function ClassRoster() {
       );
       if (targetClassId !== classId) setClassId(targetClassId);
     } catch (e) {
-      if (e instanceof Error && e.name === "ConstraintError") {
+      if (e instanceof ConflictError) {
+        setError(e.message);
+      } else if (e instanceof Error && e.name === "ConstraintError") {
         setError(
           `রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId]})`,
         );
@@ -431,14 +439,15 @@ export default function ClassRoster() {
   async function handleDelete(s: Student) {
     if (!verifiedActor) return;
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
-    await captureSnapshot(`শিক্ষার্থী মুছে ফেলার আগে: ${s.name} (রোল ${s.roll})`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await deleteStudent(verifiedActor, s.id, {
+      expectedVersion: s.version,
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-    await deleteStudentAuthorized(verifiedActor, s.id);
     if (snapId) {
       showUndo("শিক্ষার্থী মুছে ফেলা হয়েছে", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         show("মুছে ফেলা শিক্ষার্থী ফিরে আনা হয়েছে", "success");
       });
     } else {
@@ -511,46 +520,19 @@ export default function ClassRoster() {
     }));
 
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
-    const existing = await db.students.get(student.id);
-    const base = existing ?? student;
-    const existingTermMarks = base.termMarks ?? {
-      term1: base.marks ?? {},
-      term2: {},
-      term3: {},
-    };
-    const currentMarks = { ...(existingTermMarks[currentTerm] ?? {}) };
-
+    const rawMarks: Record<string, string> = {};
     for (const [subName, edit] of validEntries) {
-      const parsed =
-        edit.value.trim() === "" ? null : parseCellInput(edit.value);
-      currentMarks[subName] = parsed;
-    }
-
-    const updatedTermMarks = {
-      ...existingTermMarks,
-      [currentTerm]: currentMarks,
-    };
-
-    const updatedStudent: Student = {
-      ...base,
-      schoolId: base.schoolId ?? SCHOOL_ID,
-      marks: currentTerm === "term1" ? currentMarks : base.marks,
-      termMarks: updatedTermMarks,
-    };
-
-    const rowCheck = validateStudentRecord(updatedStudent);
-    if (!rowCheck.ok) {
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [studentId]: { state: "error" },
-      }));
-      return;
+      rawMarks[subName] = edit.value;
     }
 
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      await saveStudentAuthorized(verifiedActor, updatedStudent, {
-        previousId: updatedStudent.id,
+      await saveMarks(verifiedActor, {
+        studentId: student.id,
+        classConfig,
+        term: currentTerm,
+        rawMarks,
+        expectedVersion: student.version,
       });
       setRowSaveStatus((prev) => ({
         ...prev,
@@ -619,6 +601,7 @@ export default function ClassRoster() {
 
   async function copyFromPreviousTerm() {
     if (
+      !verifiedActor ||
       !classConfig ||
       term === "term1" ||
       term === "annual" ||
@@ -626,59 +609,22 @@ export default function ClassRoster() {
     )
       return;
     const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
-    await captureSnapshot(`${term} এর আগে ${prevTerm} থেকে নম্বর কপি`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const prevMarks =
-        existingTermMarks[prevTerm] ??
-        (prevTerm === "term1" ? base.marks : undefined);
-      if (!prevMarks) continue;
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: { ...prevMarks },
-      };
-
-      await db.students.put({
-        ...base,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prevEdits) => {
-        const next = { ...prevEdits };
-        next[s.id] = {};
-        for (const [subName, mark] of Object.entries(prevMarks)) {
-          if (mark != null) {
-            next[s.id]![subName] = {
-              value: String(mark),
-              isDirty: false,
-              validation: { isValid: true, severity: "info" },
-            };
-          }
-        }
-        return next;
-      });
-
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [s.id]: { state: "saved", lastSavedAt: new Date() },
-      }));
-    }
-    const snapId = snap?.id;
+    const outcome = await copyTermMarks(verifiedActor, {
+      classConfig,
+      fromTerm: prevTerm,
+      toTerm: term as TermKey,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
+    if (snapId) setLastSnapshotId(snapId);
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo(
         `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
         async () => {
-          await restoreSnapshot(snapId);
+          await restoreSnapshotById(verifiedActor, snapId);
           setCellEdits({});
           setRowSaveStatus({});
           show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -693,53 +639,26 @@ export default function ClassRoster() {
   }
 
   async function fillAbsentAsBlank() {
-    if (!classConfig || term === "annual" || !filteredStudents.length) return;
-    await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    if (
+      !verifiedActor ||
+      !classConfig ||
+      term === "annual" ||
+      !filteredStudents.length
+    )
+      return;
+    const outcome = await fillAbsentMarksAsBlank(verifiedActor, {
+      classConfig,
+      term: term as TermKey,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const currentMarks = { ...(existingTermMarks[term as TermKey] ?? {}) };
-
-      for (const sub of active) {
-        if (currentMarks[sub.name] != null) continue;
-        currentMarks[sub.name] = null;
-      }
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: currentMarks,
-      };
-
-      await db.students.put({
-        ...base,
-        marks: term === "term1" ? currentMarks : base.marks,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-    }
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo("অনুপস্থিত/খালি নম্বর সংরক্ষিত", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         setCellEdits({});
         setRowSaveStatus({});
         show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -750,9 +669,9 @@ export default function ClassRoster() {
   }
 
   async function handleUndo() {
-    if (!lastSnapshotId) return;
+    if (!lastSnapshotId || !verifiedActor) return;
     try {
-      await restoreSnapshot(lastSnapshotId);
+      await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
     } catch {

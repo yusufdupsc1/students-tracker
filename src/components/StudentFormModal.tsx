@@ -6,6 +6,7 @@ import { CloseIcon, CheckIcon, UserPlusIcon } from "./Icons";
 
 export type FormState = {
   id: string | null;
+  version?: number;
   classId: number;
   roll: string;
   name: string;
@@ -62,6 +63,7 @@ export function studentToForm(
   }
   return {
     id: s.id,
+    version: s.version,
     classId: s.classId,
     roll: String(s.roll),
     name: s.name,

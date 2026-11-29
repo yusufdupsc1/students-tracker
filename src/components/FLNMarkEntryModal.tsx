@@ -198,6 +198,7 @@ export function FLNMarkEntryModal({
         term,
         rawMarks,
         requireAtLeastOne: true,
+        expectedVersion: student.version,
       });
       show(`${student.name} — নম্বর সংরক্ষিত হয়েছে ✓`, "success");
       onClose();

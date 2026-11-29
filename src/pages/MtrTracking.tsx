@@ -233,9 +233,10 @@ export default function MTRTracking() {
       if (!verifiedActor) {
         throw new Error("সংরক্ষণের জন্য লগইন প্রয়োজন");
       }
-      const updates: MTRRecord[] = [];
+      const existingById = new Map((mtrAll ?? []).map((r) => [r.id, r]));
+      const updates: Array<MTRRecord & { expectedVersion?: number }> = [];
       for (const [recId, { student, phase: recPhase, patch }] of entries) {
-        const existing = await db.mtrRecords.get(recId);
+        const existing = existingById.get(recId);
         const base = existing ?? defaultRecord(student, recPhase);
         updates.push({
           ...base,
@@ -243,6 +244,7 @@ export default function MTRTracking() {
           id: recId,
           phase: recPhase,
           schoolId: existing?.schoolId ?? verifiedActor.scope.schoolId,
+          expectedVersion: existing?.version,
         });
       }
       await saveMtrBatchAuthorized(verifiedActor, classId, updates);
@@ -271,7 +273,7 @@ export default function MTRTracking() {
         setSaveError(err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি");
       }
     }
-  }, [classId, verifiedActor]);
+  }, [classId, mtrAll, verifiedActor]);
 
   const saveRecords = useDebouncedCallback(() => {
     void flushPendingMtr();

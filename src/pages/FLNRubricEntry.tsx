@@ -14,7 +14,12 @@ import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useAuth } from "../contexts/AuthContext";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
-import { saveFlnPhaseBatchAuthorized } from "../services";
+import {
+  copyFlnPhaseScores,
+  fillAbsentFlnAsBlank,
+  restoreSnapshotById,
+  saveFlnPhaseBatchAuthorized,
+} from "../services";
 import { type FlnStudentPatch } from "../lib/marksEntry";
 import { useToast } from "../components/Toast";
 import {
@@ -47,7 +52,6 @@ import {
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { SCHOOL_ID } from "../lib/schoolScope";
 
 type SubjectTab = "bangla" | "math" | "english";
@@ -508,59 +512,24 @@ export default function FLNRubricEntry() {
       return;
     }
     const prevPhase = phaseOrder[currentIndex - 1];
-    await captureSnapshot(`FLN ${phase} এর আগে ${prevPhase} থেকে কপি`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
-
-    for (const s of clsStudents) {
-      const prevId = `${classId}_${s.roll}_${prevPhase}_${activeSubject}`;
-      const prevRec = flnRecords?.find((r) => r.id === prevId);
-      if (!prevRec?.scores) continue;
-
-      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-      const existing = flnRecords?.find((r) => r.id === id);
-      const scores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
-        ...prevRec.scores,
-      };
-
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      });
-
-      setCellEdits((prev) => {
-        const row = { ...(prev[s.id] ?? {}) };
-        for (const [k, v] of Object.entries(prevRec.scores)) {
-          if (v != null) {
-            row[k] = {
-              value: String(v),
-              isDirty: false,
-              validation: { isValid: true, severity: "info" },
-            };
-          }
-        }
-        return { ...prev, [s.id]: row };
-      });
-
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [s.id]: { state: "saved", lastSavedAt: new Date() },
-      }));
-    }
-    const snapId = snap?.id;
+    if (!verifiedActor || !classId) return;
+    const outcome = await copyFlnPhaseScores(verifiedActor, {
+      classId,
+      fromPhase: prevPhase,
+      toPhase: phase,
+      subject: activeSubject,
+      students: clsStudents,
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
+    if (snapId) setLastSnapshotId(snapId);
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo(
         `${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`,
         async () => {
-          await restoreSnapshot(snapId);
+          await restoreSnapshotById(verifiedActor, snapId);
           setCellEdits({});
           setRowSaveStatus({});
           show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -572,52 +541,23 @@ export default function FLNRubricEntry() {
   }
 
   async function fillAbsentAsBlank() {
-    if (!classId || !schoolId || !clsStudents.length) return;
+    if (!verifiedActor || !classId || !schoolId || !clsStudents.length) return;
     debouncedSave.flush();
-    await captureSnapshot("FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত");
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await fillAbsentFlnAsBlank(verifiedActor, {
+      classId,
+      phase,
+      subject: activeSubject,
+      students: clsStudents,
+      subtaskKeys: subtasks.map((st) => st.key),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of clsStudents) {
-      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-      const existing = flnRecords?.find((r) => r.id === id);
-      const scores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
-      };
-      for (const st of subtasks) {
-        if (scores[st.key] == null) {
-          scores[st.key] = null;
-        }
-      }
-
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      });
-
-      setCellEdits((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-    }
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         setCellEdits({});
         setRowSaveStatus({});
         show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -628,9 +568,9 @@ export default function FLNRubricEntry() {
   }
 
   async function handleUndo() {
-    if (!lastSnapshotId) return;
+    if (!lastSnapshotId || !verifiedActor) return;
     try {
-      await restoreSnapshot(lastSnapshotId);
+      await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
     } catch {

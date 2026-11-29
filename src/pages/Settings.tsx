@@ -93,7 +93,14 @@ export default function Settings() {
 
   const saveSchool = useDebouncedCallback((s: School) => {
     if (!verifiedActor) return;
-    void saveSchoolProfileAuthorized(verifiedActor, s).then(() => {
+    void saveSchoolProfileAuthorized(verifiedActor, s, {
+      expectedVersion: s.version,
+    }).then((saved) => {
+      setSchool((prev) =>
+        prev
+          ? { ...prev, version: saved.version, updatedAt: saved.updatedAt }
+          : saved,
+      );
       setSavedAt(Date.now());
     });
   }, 600);

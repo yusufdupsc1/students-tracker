@@ -16,6 +16,7 @@ import {
   calculateMeritRank,
   calculateAnnualMeritRank,
   calculateAnnualSummary,
+  calculateSubjectAnnualMark,
   getStudentTermMarks,
   generateAutoRemarks,
   generateWhatsAppMessage,
@@ -112,12 +113,17 @@ function incompleteStudents(
   }[] = [];
   for (const s of students) {
     const missing: string[] = [];
-    const termMarks = getStudentTermMarks(
-      s,
-      term === "annual" ? "term1" : term,
-    );
-    for (const sub of active) {
-      if (termMarks[sub.name] == null) missing.push(sub.name);
+    if (term === "annual") {
+      for (const sub of active) {
+        if (calculateSubjectAnnualMark(s, sub.name) == null) {
+          missing.push(sub.name);
+        }
+      }
+    } else {
+      const termMarks = getStudentTermMarks(s, term);
+      for (const sub of active) {
+        if (termMarks[sub.name] == null) missing.push(sub.name);
+      }
     }
     // Check FLN: each subject should have baseline/midline/endline scores
     for (const subject of ["bangla", "math", "english"] as const) {
@@ -261,13 +267,18 @@ function ReportCardView({
     ? (annualSummary?.result ?? "Pass")
     : calculateResult(student, classConfig, scale, activeTermKey);
 
-  const rows = active.map((s) =>
-    subjectRow(s.name, s.fullMarks, termMarks[s.name] ?? null, scale),
-  );
+  const rows = active.map((s) => {
+    const obtained = isAnnual
+      ? calculateSubjectAnnualMark(student, s.name, school.termWeights)
+      : (termMarks[s.name] ?? null);
+    return subjectRow(s.name, s.fullMarks, obtained, scale);
+  });
 
   const weakestSubject = active.reduce<{ name: string; pct: number } | null>(
     (acc, s) => {
-      const mark = termMarks[s.name];
+      const mark = isAnnual
+        ? calculateSubjectAnnualMark(student, s.name, school.termWeights)
+        : termMarks[s.name];
       if (mark == null) return acc;
       const p = (mark / s.fullMarks) * 100;
       if (!acc || p < acc.pct) return { name: s.name, pct: p };
@@ -840,28 +851,33 @@ function ReportCardView({
             <span>◆</span>
             <span>গ্রেডিং নির্দেশিকা (Official Grade Scale):</span>
           </div>
-          <div className="rc-scale-grid grid grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-1.5 text-center font-semibold print:grid-cols-7">
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">80-100%:</b> A+ (5.00)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">70-79%:</b> A (4.00)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">60-69%:</b> A- (3.50)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">50-59%:</b> B (3.00)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">40-49%:</b> C (2.00)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-green-900">33-39%:</b> D (1.00)
-            </div>
-            <div className="bg-white p-1 rounded border border-gray-200">
-              <b className="text-bd-red-700">0-32%:</b> F (0.00)
-            </div>
+          <div className="rc-scale-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 text-center font-semibold print:grid-cols-7">
+            {[...scale]
+              .sort((a, b) => b.minPercent - a.minPercent)
+              .map((row, i, arr) => {
+                const upper = i === 0 ? 100 : arr[i - 1].minPercent - 1;
+                const rangeLabel =
+                  upper >= row.minPercent
+                    ? `${row.minPercent}-${upper}%:`
+                    : `${row.minPercent}%+:`;
+                return (
+                  <div
+                    key={`${row.grade}-${row.minPercent}`}
+                    className="bg-white p-1 rounded border border-gray-200"
+                  >
+                    <b
+                      className={
+                        row.grade === "F"
+                          ? "text-bd-red-700"
+                          : "text-bd-green-900"
+                      }
+                    >
+                      {rangeLabel}
+                    </b>{" "}
+                    {row.grade} ({row.gpa.toFixed(2)})
+                  </div>
+                );
+              })}
           </div>
         </div>
 
@@ -886,7 +902,9 @@ function ReportCardView({
             প্রধান শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
-              {school.headTeacherName || "________________"}
+              {school.headTeacherName ||
+                school.principalName ||
+                "________________"}
             </span>
           </div>
           <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
@@ -1055,7 +1073,9 @@ function ReportCardView({
             প্রধান শিক্ষক
             <br />
             <span className="text-xs font-medium text-gray-600 mt-0.5 block">
-              {school.headTeacherName || "________________"}
+              {school.headTeacherName ||
+                school.principalName ||
+                "________________"}
             </span>
           </div>
           <div className="border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
@@ -1224,11 +1244,17 @@ export default function ReportCard() {
 
   const batchIncomplete = useMemo(() => {
     if (!batch || !classConfig || !scale || !sorted) return [];
-    const termKey: TermKey = term === "annual" ? "term1" : term;
+    if (term === "annual") {
+      return sorted.filter(
+        (s) =>
+          calculateAnnualSummary(s, classConfig, scale, school?.termWeights)
+            .result === "Incomplete",
+      );
+    }
     return sorted.filter(
-      (s) => calculateResult(s, classConfig, scale, termKey) === "Incomplete",
+      (s) => calculateResult(s, classConfig, scale, term) === "Incomplete",
     );
-  }, [batch, classConfig, scale, sorted, term]);
+  }, [batch, classConfig, scale, sorted, term, school?.termWeights]);
 
   const selected = useMemo(() => {
     if (!sorted || sorted.length === 0) return undefined;
@@ -1325,6 +1351,10 @@ export default function ReportCard() {
           : term === "term3"
             ? "তৃতীয় প্রান্তিক মূল্যায়ন"
             : "বার্ষিক সমন্বিত ফলাফল";
+    const attendancePct = computeStudentAttendanceRate(
+      selected,
+      attendanceRecords ?? [],
+    ).pct;
     if (term === "annual") {
       const summary = calculateAnnualSummary(
         selected,
@@ -1332,15 +1362,23 @@ export default function ReportCard() {
         scale,
         school.termWeights,
       );
+      const totalFull = getActiveSubjects(classConfig).reduce(
+        (sum, s) => sum + s.fullMarks,
+        0,
+      );
+      const annualTotal = Math.round(
+        (summary.weightedAvgPct / 100) * totalFull,
+      );
       return generateWhatsAppMessage({
         student: selected,
         termTitle,
-        total: summary.weightedAvgPct,
+        total: annualTotal,
         avgPct: summary.weightedAvgPct,
         gpa: summary.gpa,
         grade: summary.grade,
         merit: ranks[selected.id],
         schoolName: school.name,
+        attendancePct,
       });
     }
     const total = calculateTotal(selected, classConfig, term);
@@ -1355,17 +1393,23 @@ export default function ReportCard() {
       grade,
       merit: ranks[selected.id],
       schoolName: school.name,
+      attendancePct,
     });
-  }, [selected, classConfig, school, scale, term, ranks]);
+  }, [selected, classConfig, school, scale, term, ranks, attendanceRecords]);
 
   useEffect(() => {
     if (waMessage) setEditableMessage(waMessage);
   }, [waMessage]);
 
+  const visible = useMemo(
+    () => (batch ? sorted : selected ? [selected] : []),
+    [batch, sorted, selected],
+  );
+
   const handlePrint = () => {
     if (!classConfig || !school || !students || !scale) return;
     const incomplete = incompleteStudents(
-      sorted,
+      visible,
       classConfig,
       term,
       flnRecords ?? [],
@@ -1380,8 +1424,6 @@ export default function ReportCard() {
   if (!classConfig || !scale || scale.length === 0 || !school || !students) {
     return <p className="text-gray-500 p-4">লোড হচ্ছে…</p>;
   }
-
-  const visible = batch ? sorted : selected ? [selected] : [];
   const termLabel =
     term === "term1"
       ? "প্রথম প্রান্তিক মূল্যায়ন"

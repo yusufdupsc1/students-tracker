@@ -274,8 +274,13 @@ export default function Settings() {
           />
           <Field
             label="প্রধান শিক্ষক"
-            value={school?.principalName ?? ""}
-            onChange={(v) => onSchool({ principalName: v })}
+            value={school?.headTeacherName ?? school?.principalName ?? ""}
+            onChange={(v) => onSchool({ headTeacherName: v, principalName: v })}
+          />
+          <Field
+            label="শ্রেণি শিক্ষক"
+            value={school?.classTeacherName ?? ""}
+            onChange={(v) => onSchool({ classTeacherName: v })}
           />
           <Field
             label="গ্রাম"

@@ -32,21 +32,37 @@ const PHASE_LABELS: Record<FLNPhase, string> = {
   endline: "এন্ডলাইন",
 };
 
+function LiveClock() {
+  const [time, setTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const timeStr = time.toLocaleTimeString("bn-BD", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+
+  return (
+    <span className="font-mono tabular-nums text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+      {toBn(timeStr)}
+    </span>
+  );
+}
+
 export default function FLNCommandCenter() {
   const { profile } = useAuth();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
-  const [time, setTime] = useState(new Date());
   const [flnClassId, setFlnClassId] = useState<number>(1);
   const [flnSubject, setFlnSubject] = useState<FLNSubject>("bangla");
   const [flnPhase, setFlnPhase] = useState<FLNPhase>("baseline");
   const [selectedSkillKeys, setSelectedSkillKeys] = useState<string[]>(() =>
     getFLSkills("bangla").map((s) => s.key),
   );
-
-  useEffect(() => {
-    const id = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
 
   const students = useLiveQuery(
     () =>
@@ -117,7 +133,8 @@ export default function FLNCommandCenter() {
     const activeSkills = subjectSkills.filter((sk) =>
       selectedSkillKeys.includes(sk.key),
     );
-    const skillsToMeasure = activeSkills.length > 0 ? activeSkills : subjectSkills;
+    const skillsToMeasure =
+      activeSkills.length > 0 ? activeSkills : subjectSkills;
     const recordMap = new Map<string, Record<string, number | null>>();
     for (const r of flnRecords ?? []) {
       if (r.subject === flnSubject && r.phase === flnPhase && r.scores) {
@@ -157,7 +174,14 @@ export default function FLNCommandCenter() {
       remedialCount,
       avgMasteryPct: evaluatedCount > 0 ? totalPctSum / evaluatedCount : null,
     };
-  }, [students, flnRecords, flnSubject, flnPhase, subjectSkills, selectedSkillKeys]);
+  }, [
+    students,
+    flnRecords,
+    flnSubject,
+    flnPhase,
+    subjectSkills,
+    selectedSkillKeys,
+  ]);
 
   // Per-class FLN phase completion tracker for active subject
   const classPhaseProgress = useMemo(() => {
@@ -193,19 +217,11 @@ export default function FLNCommandCenter() {
     });
   }, [activeClasses, studentListByClass, flnRecords, flnSubject]);
 
-  const timeStr = time.toLocaleTimeString("bn-BD", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-  const bnTime = toBn(timeStr);
-
   return (
     <div className="space-y-6 xl:space-y-8">
       {/* FLN Cockpit Hero Header */}
       <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-7 shadow-sm overflow-hidden">
-        <div className="flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2 min-w-0">
               <AppLogoMark size={30} />
@@ -234,18 +250,16 @@ export default function FLNCommandCenter() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-stretch gap-2 w-full 2xl:w-auto 2xl:shrink-0 max-w-full">
-            <div className="flex-1 2xl:flex-initial min-w-fit inline-flex items-center justify-center gap-2 px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
+          <div className="flex flex-wrap items-stretch gap-2 w-full lg:w-auto lg:shrink-0 max-w-full">
+            <div className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-2 px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium shadow-xs max-w-full">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="truncate">FLN রুব্রিক লাইভ</span>
             </div>
-            <div className="flex-1 2xl:flex-initial min-w-fit text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[36px] rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none shadow-xs">
+            <div className="flex-1 lg:flex-initial min-w-fit text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 min-h-[36px] rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none shadow-xs">
               <span className="text-slate-600 dark:text-slate-300 text-xs font-normal">
                 সময়:
               </span>
-              <span className="font-mono tabular-nums text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                {bnTime}
-              </span>
+              <LiveClock />
             </div>
           </div>
         </div>
@@ -278,8 +292,8 @@ export default function FLNCommandCenter() {
               : "—"}
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 font-medium">
-            নির্বাচিত {toBn(selectedSkillKeys.length)}/{toBn(subjectSkills.length)}{" "}
-            দক্ষতা
+            নির্বাচিত {toBn(selectedSkillKeys.length)}/
+            {toBn(subjectSkills.length)} দক্ষতা
           </p>
         </div>
 

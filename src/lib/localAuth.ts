@@ -7,6 +7,7 @@
  */
 
 import { db, type LocalUser } from "../db/schema";
+import { AuthzError } from "../auth/policy";
 import type { LocalProfile, School } from "../types";
 
 const SESSION_KEY = "bejkhonda-session";
@@ -546,11 +547,30 @@ export async function signUpLocal(
   password: string,
   fullName: string,
   schoolName: string,
+  untrustedOverrides?: Readonly<Record<string, unknown>>,
 ): Promise<{
   user: LocalAuthUser;
   profile: LocalProfile;
   pendingApproval?: boolean;
 }> {
+  if (
+    untrustedOverrides &&
+    ("role" in untrustedOverrides ||
+      "approved" in untrustedOverrides ||
+      "assignedClassIds" in untrustedOverrides ||
+      "schoolId" in untrustedOverrides ||
+      "school_id" in untrustedOverrides)
+  ) {
+    throw new AuthzError(
+      {
+        allow: false,
+        reason: "সাইন-আপে নিজে থেকে ভূমিকা, স্কুল বা অনুমোদন নির্ধারণ করা যাবে না",
+        code: "PRIVILEGE_ESCALATION",
+      },
+      "PRIVILEGE_ESCALATION",
+    );
+  }
+
   const trimmedEmail = email.trim().toLowerCase();
   const trimmedName = fullName.trim();
   const trimmedSchool = schoolName.trim();
@@ -584,6 +604,9 @@ export async function signUpLocal(
   const userId = generateId();
   const assignedRole: LocalUser["role"] = firstSetup ? "admin" : "teacher";
   const approved = firstSetup;
+  const assignedClassIds: LocalUser["assignedClassIds"] = firstSetup
+    ? "all"
+    : [];
 
   const school: School = existingSchool
     ? hasNamedSchool || !trimmedSchool
@@ -607,6 +630,7 @@ export async function signUpLocal(
     passwordHash,
     role: assignedRole,
     approved,
+    assignedClassIds,
     schoolId,
     createdAt: nowISO(),
     updatedAt: nowISO(),
@@ -642,6 +666,7 @@ export async function signUpLocal(
     full_name: trimmedName,
     role: assignedRole,
     approved,
+    assignedClassIds,
     school_id: schoolId,
     school,
     created_at: user.createdAt,
@@ -754,7 +779,9 @@ export async function signInLocal(
     email: stored.email,
     full_name: stored.fullName,
     role: stored.role,
-    approved: stored.approved,
+    approved: true,
+    assignedClassIds:
+      stored.assignedClassIds ?? (stored.role === "teacher" ? [] : "all"),
     school_id: stored.schoolId,
     school,
     created_at: stored.createdAt,
@@ -830,7 +857,9 @@ export async function loadProfileLocal(
     email: user.email,
     full_name: user.fullName,
     role: user.role,
-    approved: user.approved,
+    approved: true,
+    assignedClassIds:
+      user.assignedClassIds ?? (user.role === "teacher" ? [] : "all"),
     school_id: user.schoolId,
     school,
     created_at: user.createdAt,

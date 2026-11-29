@@ -16,7 +16,7 @@ import type {
 export type TermKey = "term1" | "term2" | "term3";
 export type AttendanceStatus = "present" | "absent" | "leave";
 export type MTRSkillStatus = "yes" | "no" | "unassessed";
-export type UserRole = "admin" | "teacher" | "viewer";
+export type UserRole = "admin" | "head_teacher" | "teacher" | "viewer";
 
 export interface TermWeights {
   readonly term1: number;
@@ -120,6 +120,7 @@ export interface ValidatedUser {
   readonly passwordHash: string;
   readonly role: UserRole;
   readonly approved?: boolean;
+  readonly assignedClassIds?: readonly ClassId[] | "all";
   readonly schoolId: SchoolId;
   readonly createdAt: string;
   readonly updatedAt: string;

@@ -1,12 +1,15 @@
 // Domain types — Bejkhonda School Management (1-5)
 
+export type Role = "admin" | "head_teacher" | "teacher" | "viewer";
+
 export interface LocalProfile {
   id: string;
   email: string;
   full_name: string;
   fullName?: string;
-  role: "admin" | "teacher" | "viewer";
+  role: Role;
   approved?: boolean;
+  assignedClassIds?: number[] | "all";
   school_id: string;
   schoolId?: string;
   school: School;

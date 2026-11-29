@@ -57,7 +57,12 @@ const VALID_ATTENDANCE_STATUSES = new Set<AttendanceStatus>([
   "leave",
 ]);
 const VALID_MTR_STATUSES = new Set<MTRSkillStatus>(["yes", "no", "unassessed"]);
-const VALID_ROLES = new Set<UserRole>(["admin", "teacher", "viewer"]);
+const VALID_ROLES = new Set<UserRole>([
+  "admin",
+  "head_teacher",
+  "teacher",
+  "viewer",
+]);
 const VALID_GENDERS = new Set(["male", "female", "other"]);
 const VALID_FLN_SUBJECT_SET = new Set<string>(VALID_FLN_SUBJECTS);
 const VALID_FLN_PHASE_SET = new Set<string>(VALID_FLN_PHASES);
@@ -1312,10 +1317,39 @@ export function validateUserRecord(
   if (typeof raw.role !== "string" || !VALID_ROLES.has(raw.role as UserRole)) {
     return domainErr(
       "INVALID_USER",
-      "ভূমিকা অবশ্যই admin, teacher বা viewer হতে হবে",
-      `role must be admin, teacher, or viewer (received ${String(raw.role)})`,
+      "ভূমিকা অবশ্যই admin, head_teacher, teacher বা viewer হতে হবে",
+      `role must be admin, head_teacher, teacher, or viewer (received ${String(raw.role)})`,
       "role",
     );
+  }
+
+  let assignedClassIds: ClassId[] | "all" | undefined;
+  if (raw.assignedClassIds !== undefined) {
+    if (raw.assignedClassIds === "all") {
+      assignedClassIds = "all";
+    } else if (Array.isArray(raw.assignedClassIds)) {
+      const parsedIds: ClassId[] = [];
+      for (const cid of raw.assignedClassIds) {
+        const cRes = parseClassId(cid);
+        if (!cRes.ok) {
+          return domainErr(
+            "INVALID_USER",
+            "বরাদ্দকৃত শ্রেণির আইডি সঠিক নয়",
+            "assignedClassIds contains invalid classId",
+            "assignedClassIds",
+          );
+        }
+        if (!parsedIds.includes(cRes.value)) parsedIds.push(cRes.value);
+      }
+      assignedClassIds = parsedIds;
+    } else {
+      return domainErr(
+        "INVALID_USER",
+        "বরাদ্দকৃত শ্রেণির তালিকা সঠিক নয়",
+        'assignedClassIds must be "all" or an array of classIds',
+        "assignedClassIds",
+      );
+    }
   }
 
   if (
@@ -1339,6 +1373,7 @@ export function validateUserRecord(
     passwordHash: raw.passwordHash,
     role: raw.role as UserRole,
     approved: typeof raw.approved === "boolean" ? raw.approved : undefined,
+    assignedClassIds,
     schoolId: schoolRes.value,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -1392,5 +1427,97 @@ export function validateSnapshotRecord(
     createdAt: raw.createdAt,
     reason: raw.reason.trim(),
     json: raw.json,
+  });
+}
+
+export interface ValidatedAuditLog {
+  readonly id?: number;
+  readonly schoolId: SchoolId;
+  readonly actorId: string;
+  readonly actorRole: UserRole;
+  readonly action: string;
+  readonly resourceType: string;
+  readonly resourceId?: string;
+  readonly classId?: number;
+  readonly beforeHash: string;
+  readonly afterHash: string;
+  readonly timestamp: string;
+}
+
+export function validateAuditLogRecord(
+  raw: unknown,
+): Result<ValidatedAuditLog, DomainError> {
+  if (!isPlainRecord(raw) || hasForbiddenOwnKeys(raw)) {
+    return domainErr(
+      "INVALID_ID",
+      "অডিট লগ রেকর্ড সঠিক নয়",
+      "AuditLog must be a plain object",
+    );
+  }
+  const schoolRes = parseSchoolId(raw.schoolId);
+  if (!schoolRes.ok) return schoolRes;
+  const actorRes = parseUserId(raw.actorId);
+  if (!actorRes.ok) return actorRes;
+  if (
+    typeof raw.actorRole !== "string" ||
+    !VALID_ROLES.has(raw.actorRole as UserRole)
+  ) {
+    return domainErr(
+      "INVALID_USER",
+      "অডিট লগে সঠিক ভূমিকা থাকতে হবে",
+      `Invalid actorRole "${String(raw.actorRole)}"`,
+      "actorRole",
+    );
+  }
+  if (typeof raw.action !== "string" || raw.action.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "অডিট লগে action আবশ্যক",
+      "AuditLog.action must be non-empty",
+      "action",
+    );
+  }
+  if (typeof raw.resourceType !== "string" || raw.resourceType.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "অডিট লগে resourceType আবশ্যক",
+      "AuditLog.resourceType must be non-empty",
+      "resourceType",
+    );
+  }
+  if (
+    typeof raw.beforeHash !== "string" ||
+    raw.beforeHash.trim() === "" ||
+    typeof raw.afterHash !== "string" ||
+    raw.afterHash.trim() === ""
+  ) {
+    return domainErr(
+      "INVALID_ID",
+      "অডিট লগে beforeHash ও afterHash আবশ্যক",
+      "AuditLog beforeHash and afterHash are required",
+      "beforeHash",
+    );
+  }
+  if (typeof raw.timestamp !== "string" || raw.timestamp.trim() === "") {
+    return domainErr(
+      "INVALID_ID",
+      "অডিট লগে সময় আবশ্যক",
+      "AuditLog.timestamp is required",
+      "timestamp",
+    );
+  }
+
+  return ok({
+    id: typeof raw.id === "number" ? raw.id : undefined,
+    schoolId: schoolRes.value,
+    actorId: actorRes.value,
+    actorRole: raw.actorRole as UserRole,
+    action: raw.action.trim(),
+    resourceType: raw.resourceType.trim(),
+    resourceId: typeof raw.resourceId === "string" ? raw.resourceId : undefined,
+    classId: typeof raw.classId === "number" ? raw.classId : undefined,
+    beforeHash: raw.beforeHash.trim(),
+    afterHash: raw.afterHash.trim(),
+    timestamp: raw.timestamp,
   });
 }

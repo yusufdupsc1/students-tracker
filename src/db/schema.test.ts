@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(16);
+    expect(db.verno).toBe(17);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -726,10 +726,35 @@ describe("AppDB & openDatabaseSafely", () => {
           importJobs: "id, schoolId, status, updatedAt",
         },
       },
+      {
+        v: 16,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students:
+            "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+          mtrRecords:
+            "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases:
+            "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+          importJobs: "id, schoolId, status, updatedAt",
+          processedOps:
+            "opId, schoolId, actorId, operation, expiresAt, createdAt",
+        },
+      },
     ];
 
     for (const spec of versionStores) {
-      const dbName = `upgrade-v${spec.v}-to-v16-${Date.now()}-${Math.random()}`;
+      const dbName = `upgrade-v${spec.v}-to-v17-${Date.now()}-${Math.random()}`;
       const oldDb = new Dexie(dbName);
       oldDb.version(spec.v).stores(spec.stores);
       await oldDb.open();
@@ -790,10 +815,12 @@ describe("AppDB & openDatabaseSafely", () => {
 
       const upgraded = new AppDB(dbName);
       await upgraded.open();
-      expect(upgraded.verno).toBe(16);
+      expect(upgraded.verno).toBe(17);
       expect(upgraded.tables.map((t) => t.name)).toContain("auditLogs");
       expect(upgraded.tables.map((t) => t.name)).toContain("importJobs");
       expect(upgraded.tables.map((t) => t.name)).toContain("processedOps");
+      expect(upgraded.tables.map((t) => t.name)).toContain("syncOutbox");
+      expect(upgraded.tables.map((t) => t.name)).toContain("syncConflicts");
       const migratedSchool = await upgraded.school.get("school");
       expect(migratedSchool?.name).toBe(`School v${spec.v}`);
       expect(migratedSchool?.version).toBe(1);

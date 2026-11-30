@@ -4,8 +4,10 @@ import {
   saveClassAttendance,
   type SaveClassAttendanceParams,
 } from "../lib/attendance";
+import { generateUuidV7 } from "../domain";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { AttendanceRecord } from "../types";
 
@@ -40,7 +42,7 @@ export async function takeAttendance(
   let saved!: AttendanceRecord[];
   await db.transaction(
     "rw",
-    [db.attendance, db.students, db.auditLogs, db.processedOps],
+    [db.attendance, db.students, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: params.opId,
@@ -51,7 +53,7 @@ export async function takeAttendance(
           date: params.date,
           statuses: params.statuses,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const out = await saveClassAttendance({
             classId: params.classId,
             date: params.date,
@@ -72,6 +74,20 @@ export async function takeAttendance(
               statuses: out.map((r) => ({ id: r.id, status: r.status })),
             },
           });
+
+          for (let i = 0; i < out.length; i += 1) {
+            const rec = out[i];
+            await enqueueOutboxInTx({
+              opId: i === 0 ? opId : generateUuidV7(),
+              actor,
+              entity: "attendance",
+              entityId: rec.id,
+              classId: params.classId,
+              operation: "upsert",
+              baseVersion: Math.max(0, (rec.version ?? 1) - 1),
+              payload: { ...rec },
+            });
+          }
           return out;
         },
       });

@@ -1,7 +1,7 @@
 import { db } from "../db/schema";
 import { captureSnapshotInTx } from "../db/snapshots";
 import { assertCan, type Actor } from "../auth/policy";
-import { validateMtrRecord, unwrapResult } from "../domain";
+import { generateUuidV7, validateMtrRecord, unwrapResult } from "../domain";
 import {
   saveFlnPhaseBatch as saveFlnPhaseBatchLib,
   saveFlnRubricScores,
@@ -16,6 +16,7 @@ import { parseLocalizedNumber } from "../lib/numerals";
 import { validateMarkInput } from "../lib/marksEntry";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type {
   ClassConfig,
@@ -24,6 +25,55 @@ import type {
   Student,
   TermKey,
 } from "../types";
+
+async function enqueueStudentMarksOutboxInTx(params: {
+  opId: string;
+  actor: Actor;
+  before: Student | undefined;
+  saved: Student;
+}): Promise<void> {
+  await enqueueOutboxInTx({
+    opId: params.opId,
+    actor: params.actor,
+    entity: "marks",
+    entityId: params.saved.id,
+    classId: params.saved.classId,
+    operation: "upsert",
+    baseVersion: params.before?.version,
+    baseSnapshot: params.before
+      ? { marks: params.before.marks, termMarks: params.before.termMarks }
+      : undefined,
+    payload: {
+      id: params.saved.id,
+      classId: params.saved.classId,
+      roll: params.saved.roll,
+      name: params.saved.name,
+      marks: params.saved.marks,
+      termMarks: params.saved.termMarks,
+      version: params.saved.version,
+      updatedAt: params.saved.updatedAt,
+    },
+  });
+}
+
+async function enqueueFlnOutboxInTx(params: {
+  opId: string;
+  actor: Actor;
+  before: FLNPhaseRecord | undefined;
+  saved: FLNPhaseRecord;
+}): Promise<void> {
+  await enqueueOutboxInTx({
+    opId: params.opId,
+    actor: params.actor,
+    entity: "fln",
+    entityId: params.saved.id,
+    classId: params.saved.classId,
+    operation: "upsert",
+    baseVersion: params.before?.version,
+    baseSnapshot: params.before ? { scores: params.before.scores } : undefined,
+    payload: { ...params.saved },
+  });
+}
 
 export async function saveMarks(
   actor: Actor,
@@ -41,7 +91,7 @@ export async function saveMarks(
 
   await db.transaction(
     "rw",
-    [db.students, db.auditLogs, db.processedOps],
+    [db.students, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: params.opId,
@@ -54,7 +104,7 @@ export async function saveMarks(
           rawMarks: params.rawMarks,
           expectedVersion: params.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const before = await repo.students.get(params.studentId);
           const nextStudent = await saveStudentTermMarks(params);
 
@@ -71,6 +121,12 @@ export async function saveMarks(
               marks: nextStudent.marks,
               termMarks: nextStudent.termMarks,
             },
+          });
+          await enqueueStudentMarksOutboxInTx({
+            opId,
+            actor,
+            before,
+            saved: nextStudent,
           });
           return nextStudent;
         },
@@ -145,7 +201,7 @@ export async function saveClassMarksBatch(
   let savedStudents: Student[] = [];
   await db.transaction(
     "rw",
-    [db.students, db.auditLogs, db.processedOps],
+    [db.students, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: params.opId,
@@ -156,8 +212,9 @@ export async function saveClassMarksBatch(
           term: params.term,
           rows: params.rows,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const out: Student[] = [];
+          let isFirst = true;
           for (const row of parsedRows) {
             const existing = await repo.students.get(row.studentId);
             if (!existing) {
@@ -199,6 +256,13 @@ export async function saveClassMarksBatch(
                 : null,
               after: { marks: saved.marks, termMarks: saved.termMarks },
             });
+            await enqueueStudentMarksOutboxInTx({
+              opId: isFirst ? opId : generateUuidV7(),
+              actor,
+              before,
+              saved,
+            });
+            isFirst = false;
           }
           return out;
         },
@@ -249,6 +313,7 @@ export async function copyTermMarks(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -261,9 +326,10 @@ export async function copyTermMarks(
           toTerm: params.toTerm,
           studentIds: params.studentIds,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           let snapshotId: number | undefined;
           let updatedCount = 0;
+          let isFirst = true;
           if (params.captureUndoSnapshot && params.studentIds.length > 0) {
             snapshotId = await captureSnapshotInTx(
               `${params.fromTerm} থেকে ${params.toTerm}-এ নম্বর কপি`,
@@ -318,6 +384,13 @@ export async function copyTermMarks(
                 copiedFrom: params.fromTerm,
               },
             });
+            await enqueueStudentMarksOutboxInTx({
+              opId: isFirst ? opId : generateUuidV7(),
+              actor,
+              before,
+              saved,
+            });
+            isFirst = false;
           }
           return { updatedCount, snapshotId };
         },
@@ -368,6 +441,7 @@ export async function fillAbsentMarksAsBlank(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -379,9 +453,10 @@ export async function fillAbsentMarksAsBlank(
           term: params.term,
           studentIds: params.studentIds,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           let snapshotId: number | undefined;
           let updatedCount = 0;
+          let isFirst = true;
           if (params.captureUndoSnapshot && params.studentIds.length > 0) {
             snapshotId = await captureSnapshotInTx(
               `${params.term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`,
@@ -424,6 +499,13 @@ export async function fillAbsentMarksAsBlank(
               before: before ? { termMarks: before.termMarks } : null,
               after: { termMarks: saved.termMarks, filledBlank: params.term },
             });
+            await enqueueStudentMarksOutboxInTx({
+              opId: isFirst ? opId : generateUuidV7(),
+              actor,
+              before,
+              saved,
+            });
+            isFirst = false;
           }
           return { updatedCount, snapshotId };
         },
@@ -452,7 +534,7 @@ export async function saveFlnRubric(
 
   await db.transaction(
     "rw",
-    [db.flnPhases, db.auditLogs, db.processedOps],
+    [db.flnPhases, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: params.opId,
@@ -465,7 +547,7 @@ export async function saveFlnRubric(
           rawScores: params.rawScores,
           expectedVersion: params.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const before =
             (await db.flnPhases
               .where("[schoolId+studentId+phase+subject]")
@@ -492,6 +574,12 @@ export async function saveFlnRubric(
             classId: nextRec.classId,
             before: before ?? null,
             after: nextRec,
+          });
+          await enqueueFlnOutboxInTx({
+            opId,
+            actor,
+            before,
+            saved: nextRec,
           });
           return nextRec;
         },
@@ -524,7 +612,7 @@ export async function saveFlnPhaseBatch(
   let savedIds: string[] = [];
   await db.transaction(
     "rw",
-    [db.flnPhases, db.auditLogs, db.processedOps],
+    [db.flnPhases, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: params.opId,
@@ -540,7 +628,7 @@ export async function saveFlnPhaseBatch(
             expectedVersion: p.expectedVersion ?? null,
           })),
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const ids = await saveFlnPhaseBatchLib({
             ...params,
             schoolId: actor.scope.schoolId,
@@ -561,6 +649,23 @@ export async function saveFlnPhaseBatch(
                 subject: params.subject,
               },
             });
+            const savedRecs = await db.flnPhases.bulkGet(ids);
+            let isFirst = true;
+            for (const rec of savedRecs) {
+              if (!rec) continue;
+              const recVer = rec.version ?? 1;
+              await enqueueOutboxInTx({
+                opId: isFirst ? opId : generateUuidV7(),
+                actor,
+                entity: "fln",
+                entityId: rec.id,
+                classId: rec.classId,
+                operation: "upsert",
+                baseVersion: recVer > 1 ? recVer - 1 : undefined,
+                payload: { ...rec },
+              });
+              isFirst = false;
+            }
           }
           return ids;
         },
@@ -601,15 +706,16 @@ export async function saveMtrBatch(
 
   await db.transaction(
     "rw",
-    [db.mtrRecords, db.auditLogs, db.processedOps],
+    [db.mtrRecords, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       await runIdempotentInTx({
         opId: opts?.opId,
         actor,
         operation: "saveMtrBatch",
         payload: { classId, updates },
-        fn: async () => {
-          for (const { stamped, expectedVersion } of prepared) {
+        fn: async ({ opId }) => {
+          for (let i = 0; i < prepared.length; i += 1) {
+            const { stamped, expectedVersion } = prepared[i];
             const { saved, before } = await repo.mtrRecords.putWithOcc(
               stamped,
               expectedVersion,
@@ -622,6 +728,17 @@ export async function saveMtrBatch(
               classId: saved.classId,
               before: before ?? null,
               after: saved,
+            });
+            await enqueueOutboxInTx({
+              opId: i === 0 ? opId : generateUuidV7(),
+              actor,
+              entity: "mtr",
+              entityId: saved.id,
+              classId: saved.classId,
+              operation: "upsert",
+              baseVersion: before?.version,
+              baseSnapshot: before ? { ...before } : undefined,
+              payload: { ...saved },
             });
           }
           return { count: prepared.length };
@@ -672,6 +789,7 @@ export async function copyFlnPhaseScores(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -685,9 +803,10 @@ export async function copyFlnPhaseScores(
           subject: params.subject,
           studentIds: params.students.map((s) => s.id),
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           let snapshotId: number | undefined;
           let updatedCount = 0;
+          let isFirst = true;
           if (params.captureUndoSnapshot && params.students.length > 0) {
             snapshotId = await captureSnapshotInTx(
               `FLN ${params.toPhase} এর আগে ${params.fromPhase} থেকে কপি`,
@@ -749,6 +868,13 @@ export async function copyFlnPhaseScores(
               before: before ?? null,
               after: saved,
             });
+            await enqueueFlnOutboxInTx({
+              opId: isFirst ? opId : generateUuidV7(),
+              actor,
+              before,
+              saved,
+            });
+            isFirst = false;
           }
           return { updatedCount, snapshotId };
         },
@@ -799,6 +925,7 @@ export async function fillAbsentFlnAsBlank(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -812,9 +939,10 @@ export async function fillAbsentFlnAsBlank(
           studentIds: params.students.map((s) => s.id),
           subtaskKeys: params.subtaskKeys,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           let snapshotId: number | undefined;
           let updatedCount = 0;
+          let isFirst = true;
           if (params.captureUndoSnapshot && params.students.length > 0) {
             snapshotId = await captureSnapshotInTx(
               "FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত",
@@ -865,6 +993,13 @@ export async function fillAbsentFlnAsBlank(
               before: before ?? null,
               after: saved,
             });
+            await enqueueFlnOutboxInTx({
+              opId: isFirst ? opId : generateUuidV7(),
+              actor,
+              before,
+              saved,
+            });
+            isFirst = false;
           }
           return { updatedCount, snapshotId };
         },

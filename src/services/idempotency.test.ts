@@ -74,6 +74,7 @@ async function snapshotAllTables() {
     snapshots,
     auditLogs,
     processedOps,
+    syncOutbox,
     meta,
     importJobs,
   ] = await Promise.all([
@@ -88,6 +89,7 @@ async function snapshotAllTables() {
     db.snapshots.toArray(),
     db.auditLogs.toArray(),
     db.processedOps.toArray(),
+    db.syncOutbox.toArray(),
     db.meta.toArray(),
     db.importJobs.toArray(),
   ]);
@@ -109,6 +111,7 @@ async function snapshotAllTables() {
     snapshots: snapshots.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
     auditLogs: auditLogs.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
     processedOps: processedOps.sort(byStr((r) => r.opId)),
+    syncOutbox: syncOutbox.sort(byStr((r) => r.opId)),
     meta: meta.sort(byStr((r) => r.key)),
     importJobs: importJobs.sort(byStr((r) => r.id)),
   };

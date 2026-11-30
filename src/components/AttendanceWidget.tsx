@@ -101,13 +101,21 @@ export function AttendanceWidget({
   }, [classAllRecords]);
 
   useEffect(() => {
+    setDraftStatuses({});
+    setError("");
+  }, [classId, date]);
+
+  useEffect(() => {
+    if (savedRecords === undefined) return;
     const next: Record<string, AttendanceStatus | undefined> = {};
-    for (const r of savedRecords ?? []) {
+    for (const r of savedRecords) {
       next[r.studentId] = r.status;
     }
-    setDraftStatuses(next);
+    setDraftStatuses((prev) =>
+      savedRecords.length === 0 && Object.keys(prev).length > 0 ? prev : next,
+    );
     setError("");
-  }, [savedRecords, classId, date]);
+  }, [savedRecords]);
 
   const summary = useMemo(
     () => summarizeAttendance(classStudents, draftStatuses),

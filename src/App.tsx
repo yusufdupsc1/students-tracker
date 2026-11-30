@@ -7,7 +7,43 @@ import { OfflineBanner } from "./components/OfflineBanner";
 import PageLoader from "./components/PageLoader";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ToastProvider } from "./components/Toast";
+import { SyncStatusModal } from "./components/SyncStatusModal";
 import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "./db/schema";
+import { useSyncStatus } from "./hooks/useSyncStatus";
+
+function SyncedOfflineBanner() {
+  const sync = useSyncStatus({ startWorker: true });
+  const [modalOpen, setModalOpen] = useState(false);
+
+  return (
+    <>
+      <OfflineBanner
+        pendingOutboxCount={sync.counts.pending + sync.counts.inflight}
+        failedOutboxCount={sync.counts.failed}
+        deadLetterCount={sync.counts.dead}
+        conflictCount={sync.conflicts.length}
+        errorMessage={sync.runtime.lastSyncError}
+        onRetrySync={() => {
+          void sync.retryNow();
+        }}
+        onInspectDetails={() => setModalOpen(true)}
+      />
+      <SyncStatusModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        status={sync.status}
+        counts={sync.counts}
+        runtime={sync.runtime}
+        deadItems={sync.deadItems}
+        conflicts={sync.conflicts}
+        onRetrySync={sync.retryNow}
+        onReplayDead={sync.replayDead}
+        onExportDeadJson={sync.exportDeadJson}
+        onResolveConflict={sync.resolveConflict}
+      />
+    </>
+  );
+}
 
 function safeLazyImport(
   loader: () => Promise<{ default?: unknown }>,
@@ -157,7 +193,7 @@ export default function App({
 
   return (
     <ToastProvider>
-      <OfflineBanner />
+      <SyncedOfflineBanner />
       {initError && (
         <div
           role="alert"

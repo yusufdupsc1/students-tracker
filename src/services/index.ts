@@ -8,3 +8,4 @@ export * from "./settingsService";
 export * from "./userService";
 export * from "./importBackupService";
 export * from "./exportService";
+export * from "./syncService";

@@ -19,6 +19,14 @@ const IDEM_PGTAP_PATH = path.resolve(
   __dirname,
   "../../supabase/tests/idempotency_test.sql",
 );
+const SYNC_MIGRATION_PATH = path.resolve(
+  __dirname,
+  "../../supabase/migrations/20261129000003_sync_outbox_rpc.sql",
+);
+const SYNC_PGTAP_PATH = path.resolve(
+  __dirname,
+  "../../supabase/tests/outbox_sync_test.sql",
+);
 
 const TABLES = [
   "profiles",
@@ -37,6 +45,8 @@ describe("Supabase RLS & Idempotency migration + pgTAP contract tests", () => {
   const pgTap = fs.readFileSync(PGTAP_PATH, "utf8");
   const idemSql = fs.readFileSync(IDEM_MIGRATION_PATH, "utf8");
   const idemPgTap = fs.readFileSync(IDEM_PGTAP_PATH, "utf8");
+  const syncSql = fs.readFileSync(SYNC_MIGRATION_PATH, "utf8");
+  const syncPgTap = fs.readFileSync(SYNC_PGTAP_PATH, "utf8");
 
   it("enables and forces deny-by-default RLS on every domain table without USING (true)", () => {
     for (const table of TABLES) {
@@ -102,5 +112,17 @@ describe("Supabase RLS & Idempotency migration + pgTAP contract tests", () => {
     expect(idemSql).toContain("mtr_records_natural_uniq");
     expect(idemPgTap).toContain("SELECT plan(6);");
     expect(idemPgTap).toContain("upsert_student_idempotent");
+  });
+
+  it("enforces optimistic version checks, tombstones, and apply_sync_mutation RPC in migration 000003", () => {
+    expect(syncSql).toMatch(
+      /CREATE OR REPLACE FUNCTION public\.apply_sync_mutation/i,
+    );
+    expect(syncSql).toContain("VERSION_CONFLICT");
+    expect(syncSql).toContain("deleted_at");
+    expect(syncSql).toContain("app.is_approved_member");
+    expect(syncSql).toContain("app.has_class_access");
+    expect(syncPgTap).toContain("SELECT plan(3);");
+    expect(syncPgTap).toContain("apply_sync_mutation");
   });
 });

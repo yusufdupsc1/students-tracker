@@ -9,6 +9,7 @@ import {
 import { manualFactoryReset } from "../lib/factoryReset";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { ClassConfig, GradingScaleRow, School } from "../types";
 
@@ -30,14 +31,14 @@ export async function saveSchoolProfile(
 
   await db.transaction(
     "rw",
-    [db.school, db.auditLogs, db.processedOps],
+    [db.school, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: opts?.opId,
         actor,
         operation: "saveSchoolProfile",
         payload: { effective, expectedVersion: opts?.expectedVersion ?? null },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const { saved, before } = await repo.school.putWithOcc(
             effective,
             opts?.expectedVersion,
@@ -49,6 +50,16 @@ export async function saveSchoolProfile(
             resourceId: `school:${saved.id}`,
             before: before ?? null,
             after: saved,
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "school",
+            entityId: saved.id,
+            operation: "upsert",
+            baseVersion: before?.version,
+            baseSnapshot: before ? { ...before } : undefined,
+            payload: { ...saved },
           });
           return saved;
         },
@@ -89,14 +100,14 @@ export async function saveGradingScale(
 
   await db.transaction(
     "rw",
-    [db.gradingScale, db.auditLogs, db.processedOps],
+    [db.gradingScale, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: opts?.opId,
         actor,
         operation: "saveGradingScale",
         payload: stamped,
-        fn: async () => {
+        fn: async ({ opId }) => {
           const { saved, before } =
             await repo.gradingScale.replaceAllInTx(stamped);
           await appendAuditEntry({
@@ -106,6 +117,15 @@ export async function saveGradingScale(
             resourceId: "gradingScale",
             before,
             after: saved,
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "grading_scale",
+            entityId: actor.scope.schoolId,
+            operation: "upsert",
+            baseSnapshot: { rows: before },
+            payload: { rows: saved },
           });
           return saved;
         },
@@ -151,14 +171,14 @@ export async function saveClasses(
 
   await db.transaction(
     "rw",
-    [db.classes, db.auditLogs, db.processedOps],
+    [db.classes, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: opts?.opId,
         actor,
         operation: "saveClasses",
         payload: stamped,
-        fn: async () => {
+        fn: async ({ opId }) => {
           const { saved, before } = await repo.classes.putAllInTx(stamped);
           await appendAuditEntry({
             actor,
@@ -167,6 +187,15 @@ export async function saveClasses(
             resourceId: "classes",
             before,
             after: saved,
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "classes",
+            entityId: actor.scope.schoolId,
+            operation: "upsert",
+            baseSnapshot: { classes: before },
+            payload: { classes: saved },
           });
           return saved;
         },

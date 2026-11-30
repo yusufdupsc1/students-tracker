@@ -37,7 +37,9 @@ export type DomainErrorCode =
   | "INVALID_SCHOOL"
   | "INVALID_USER"
   | "INVALID_SNAPSHOT"
-  | "INVALID_VERSION";
+  | "INVALID_VERSION"
+  | "INVALID_SYNC_OUTBOX"
+  | "INVALID_SYNC_CONFLICT";
 
 export interface DomainError {
   readonly code: DomainErrorCode;

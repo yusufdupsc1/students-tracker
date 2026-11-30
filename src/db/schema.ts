@@ -13,6 +13,8 @@ import {
   validateSchoolRecord,
   validateSnapshotRecord,
   validateStudentRecord,
+  validateSyncConflictRecord,
+  validateSyncOutboxRecord,
   validateUserRecord,
   type DomainError,
   type Result,
@@ -28,6 +30,8 @@ import type {
   AttendanceRecord,
   ImportJobRecord,
   ProcessedOpRecord,
+  SyncOutboxRecord,
+  SyncConflictRecord,
   Role,
 } from "../types";
 
@@ -99,6 +103,8 @@ export class AppDB extends Dexie {
   auditLogs!: Table<AuditLogRow, number>;
   importJobs!: Table<ImportJobRecord, string>;
   processedOps!: Table<ProcessedOpRecord, string>;
+  syncOutbox!: Table<SyncOutboxRecord, string>;
+  syncConflicts!: Table<SyncConflictRecord, string>;
 
   private legacyMigrationChecked = false;
 
@@ -547,6 +553,33 @@ export class AppDB extends Dexie {
         }
       });
 
+    // v17: Add durable transactional syncOutbox & syncConflicts stores for
+    // per-entity ordered Dexie -> Supabase synchronization and ADR-003 conflict resolution.
+    this.version(17).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students:
+        "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+      mtrRecords:
+        "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases:
+        "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+      localProfiles: "id, &email, schoolId",
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+      meta: "key",
+      auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+      importJobs: "id, schoolId, status, updatedAt",
+      processedOps: "opId, schoolId, actorId, operation, expiresAt, createdAt",
+      syncOutbox:
+        "opId, schoolId, [schoolId+entity+entityId], [schoolId+status], status, nextAttemptAt, createdAt",
+      syncConflicts:
+        "id, schoolId, opId, [schoolId+status], entityId, createdAt",
+    });
+
     // Runtime persistence boundary: every Dexie creating/updating write validates
     // row-level domain invariants synchronously so no code path can bypass them.
     this.installDomainHooks();
@@ -605,6 +638,16 @@ export class AppDB extends Dexie {
       this.processedOps,
       "processedOps",
       validateProcessedOpRecord,
+    );
+    attachRowValidation(
+      this.syncOutbox,
+      "syncOutbox",
+      validateSyncOutboxRecord,
+    );
+    attachRowValidation(
+      this.syncConflicts,
+      "syncConflicts",
+      validateSyncConflictRecord,
     );
   }
 

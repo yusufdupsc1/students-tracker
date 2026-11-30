@@ -24,6 +24,9 @@ import { getAppRouteTitle, TERM_LABELS } from "../lib/navigation";
 import { CLASS_NAMES } from "../lib/classes";
 import { BottomNav } from "./BottomNav";
 import { InstallPrompt } from "./InstallPrompt";
+import { SyncStatusModal } from "./SyncStatusModal";
+import { useSyncStatus } from "../hooks/useSyncStatus";
+import { toBn } from "../lib/numerals";
 
 import {
   DashboardIcon,
@@ -204,6 +207,37 @@ export default function Layout() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const pageTitle = getAppRouteTitle(location.pathname);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const sync = useSyncStatus();
+  const pendingTotal =
+    sync.counts.pending + sync.counts.inflight + sync.counts.failed;
+  const issueTotal = sync.counts.dead + sync.conflicts.length;
+  const syncPillLabel =
+    sync.status === "offline"
+      ? pendingTotal > 0
+        ? `অফলাইন (${toBn(pendingTotal)})`
+        : "অফলাইন"
+      : sync.status === "error"
+        ? `সিঙ্ক ত্রুটি (${toBn(issueTotal || sync.counts.failed)})`
+        : sync.status === "pending"
+          ? `অপেক্ষমাণ (${toBn(pendingTotal)})`
+          : "সিঙ্কড";
+  const syncPillStyle =
+    sync.status === "offline"
+      ? "bg-amber-50 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-800"
+      : sync.status === "error"
+        ? "bg-rose-50 dark:bg-rose-950/60 text-rose-950 dark:text-rose-200 border-rose-300 dark:border-rose-800"
+        : sync.status === "pending"
+          ? "bg-sky-50 dark:bg-sky-950/60 text-sky-950 dark:text-sky-200 border-sky-300 dark:border-sky-800"
+          : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800";
+  const syncDotStyle =
+    sync.status === "offline"
+      ? "bg-amber-600"
+      : sync.status === "error"
+        ? "bg-rose-600 animate-pulse"
+        : sync.status === "pending"
+          ? "bg-sky-600 animate-pulse"
+          : "bg-emerald-600";
 
   const contextBadge = useMemo(() => {
     const classIdParam =
@@ -590,6 +624,15 @@ export default function Layout() {
             />
             <button
               type="button"
+              onClick={() => setSyncModalOpen(true)}
+              aria-label={`সিঙ্ক অবস্থা: ${syncPillLabel}`}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border transition-colors ${syncPillStyle}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${syncDotStyle}`} />
+              <span>{syncPillLabel}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               aria-label="ব্যবহারকারী মেনু"
               aria-expanded={userMenuOpen}
@@ -645,6 +688,15 @@ export default function Layout() {
             )}
           </div>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSyncModalOpen(true)}
+              aria-label={`সিঙ্ক অবস্থা: ${syncPillLabel}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${syncPillStyle}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${syncDotStyle}`} />
+              <span>{syncPillLabel}</span>
+            </button>
             <CommandPalette />
             <DarkModeToggle />
           </div>
@@ -853,6 +905,20 @@ export default function Layout() {
           </div>
         </>
       )}
+
+      <SyncStatusModal
+        isOpen={syncModalOpen}
+        onClose={() => setSyncModalOpen(false)}
+        status={sync.status}
+        counts={sync.counts}
+        runtime={sync.runtime}
+        deadItems={sync.deadItems}
+        conflicts={sync.conflicts}
+        onRetrySync={sync.retryNow}
+        onReplayDead={sync.replayDead}
+        onExportDeadJson={sync.exportDeadJson}
+        onResolveConflict={sync.resolveConflict}
+      />
     </div>
   );
 }

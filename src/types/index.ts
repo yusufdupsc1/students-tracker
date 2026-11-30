@@ -208,3 +208,12 @@ export interface ProcessedOpRecord {
   createdAt: string;
   expiresAt: number;
 }
+
+export type {
+  SyncOutboxStatus,
+  SyncEntity,
+  SyncOperation,
+  SyncOutboxRecord,
+  SyncConflictStatus,
+  SyncConflictRecord,
+} from "../domain/sync";

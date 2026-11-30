@@ -3,6 +3,7 @@ import { assertCan, type Actor, type Role } from "../auth/policy";
 import { unwrapResult, validateUserRecord } from "../domain";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 
 function sanitizeClassAssignments(
@@ -59,7 +60,7 @@ export async function approveUser(
 
   await db.transaction(
     "rw",
-    [db.users, db.auditLogs, db.processedOps],
+    [db.users, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: options?.opId,
@@ -71,7 +72,7 @@ export async function approveUser(
           assignedClassIds: options?.assignedClassIds ?? null,
           expectedVersion: options?.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.users.get(userId);
           if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
 
@@ -102,6 +103,16 @@ export async function approveUser(
             before: before ?? existing,
             after: saved,
           });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "user",
+            entityId: saved.id,
+            operation: "upsert",
+            baseVersion: (before ?? existing).version,
+            baseSnapshot: { ...(before ?? existing) },
+            payload: { ...saved },
+          });
           return saved;
         },
       });
@@ -131,14 +142,14 @@ export async function rejectUser(
   const repo = createScopedRepositories(actor.scope);
   await db.transaction(
     "rw",
-    [db.users, db.auditLogs, db.processedOps],
+    [db.users, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       await runIdempotentInTx({
         opId: opts?.opId,
         actor,
         operation: "rejectUser",
         payload: { userId, expectedVersion: opts?.expectedVersion ?? null },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.users.get(userId);
           if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
           const allUsers = await repo.users.list();
@@ -161,6 +172,19 @@ export async function rejectUser(
             resourceId: userId,
             before: deleted,
             after: null,
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "user",
+            entityId: userId,
+            operation: "delete",
+            baseVersion: deleted?.version,
+            baseSnapshot: deleted ? { ...deleted } : undefined,
+            payload: {
+              deletedUserId: userId,
+              deletedAt: new Date().toISOString(),
+            },
           });
           return { deletedUserId: userId };
         },
@@ -189,7 +213,7 @@ export async function updateUserRoleAndScope(
 
   await db.transaction(
     "rw",
-    [db.users, db.auditLogs, db.processedOps],
+    [db.users, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: opts?.opId,
@@ -201,7 +225,7 @@ export async function updateUserRoleAndScope(
           nextClassIds: nextClassIds ?? null,
           expectedVersion: opts?.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const allUsers = await repo.users.list();
           const existing = allUsers.find((u) => u.id === userId);
           if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
@@ -241,6 +265,16 @@ export async function updateUserRoleAndScope(
             resourceId: userId,
             before: before ?? existing,
             after: saved,
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "user",
+            entityId: saved.id,
+            operation: "upsert",
+            baseVersion: (before ?? existing).version,
+            baseSnapshot: { ...(before ?? existing) },
+            payload: { ...saved },
           });
           return saved;
         },

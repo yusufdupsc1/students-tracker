@@ -14,6 +14,7 @@ import {
 } from "../domain";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { Student } from "../types";
 
@@ -44,8 +45,9 @@ async function persistStudentInTx(params: {
   lookupId: string;
   expectedVersion?: number;
   existing: Student | undefined;
+  opId: string;
 }): Promise<Student> {
-  const { actor, repo, candidate, lookupId, expectedVersion, existing } =
+  const { actor, repo, candidate, lookupId, expectedVersion, existing, opId } =
     params;
   const action = existing ? "update" : "create";
   assertCan(actor, action, {
@@ -120,6 +122,18 @@ async function persistStudentInTx(params: {
     after: outStudent,
   });
 
+  await enqueueOutboxInTx({
+    opId,
+    actor,
+    entity: "student",
+    entityId: outStudent.id,
+    classId: outStudent.classId,
+    operation: "upsert",
+    baseVersion: existing?.version,
+    baseSnapshot: existing ? { ...existing } : undefined,
+    payload: { ...outStudent },
+  });
+
   return outStudent;
 }
 
@@ -159,6 +173,7 @@ export async function saveStudent(
       db.attendance,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -170,7 +185,7 @@ export async function saveStudent(
           previousId: opts?.previousId ?? null,
           expectedVersion: opts?.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await db.students.get(lookupId);
           return persistStudentInTx({
             actor,
@@ -179,6 +194,7 @@ export async function saveStudent(
             lookupId,
             expectedVersion: opts?.expectedVersion ?? student.version,
             existing,
+            opId,
           });
         },
       });
@@ -218,6 +234,7 @@ export async function changeStudentRoll(
       db.attendance,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -229,7 +246,7 @@ export async function changeStudentRoll(
           newRoll: params.newRoll,
           expectedVersion: params.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.students.get(params.studentId);
           if (!existing) {
             throw new Error("শিক্ষার্থী পাওয়া যায়নি");
@@ -258,6 +275,7 @@ export async function changeStudentRoll(
             lookupId: existing.id,
             expectedVersion: params.expectedVersion ?? existing.version,
             existing,
+            opId,
           });
         },
       });
@@ -296,6 +314,7 @@ export async function changeStudentClass(
       db.attendance,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -308,7 +327,7 @@ export async function changeStudentClass(
           targetRoll: params.targetRoll ?? null,
           expectedVersion: params.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.students.get(params.studentId);
           if (!existing) {
             throw new Error("শিক্ষার্থী পাওয়া যায়নি");
@@ -338,6 +357,7 @@ export async function changeStudentClass(
             lookupId: existing.id,
             expectedVersion: params.expectedVersion ?? existing.version,
             existing,
+            opId,
           });
         },
       });
@@ -381,6 +401,7 @@ export async function deleteStudent(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -392,7 +413,7 @@ export async function deleteStudent(
           expectedVersion: opts?.expectedVersion ?? null,
           captureUndoSnapshot: Boolean(opts?.captureUndoSnapshot),
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.students.get(studentId);
           if (!existing) {
             if (
@@ -449,6 +470,21 @@ export async function deleteStudent(
             after: null,
           });
 
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "student",
+            entityId: deletedOutcome.deleted.id,
+            classId: deletedOutcome.deleted.classId,
+            operation: "delete",
+            baseVersion: deletedOutcome.deleted.version,
+            baseSnapshot: { ...deletedOutcome.deleted },
+            payload: {
+              deletedStudentId: deletedOutcome.deleted.id,
+              cascades: deletedOutcome.cascades,
+            },
+          });
+
           return {
             deleted: deletedOutcome.deleted,
             snapshotId,
@@ -491,7 +527,7 @@ export async function updateStudentAttendancePct(
 
   await db.transaction(
     "rw",
-    [db.students, db.auditLogs, db.processedOps],
+    [db.students, db.auditLogs, db.processedOps, db.syncOutbox],
     async () => {
       const { result } = await runIdempotentInTx({
         opId: opts?.opId,
@@ -502,7 +538,7 @@ export async function updateStudentAttendancePct(
           pct: attendanceValue,
           expectedVersion: opts?.expectedVersion ?? null,
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const existing = await repo.students.get(studentId);
           if (!existing) {
             throw new Error("শিক্ষার্থী পাওয়া যায়নি");
@@ -528,6 +564,18 @@ export async function updateStudentAttendancePct(
             classId: existing.classId,
             before: before ? { attendance: before.attendance } : null,
             after: { attendance: saved.attendance },
+          });
+
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "student",
+            entityId: saved.id,
+            classId: saved.classId,
+            operation: "upsert",
+            baseVersion: before?.version,
+            baseSnapshot: before ? { ...before } : undefined,
+            payload: { ...saved },
           });
 
           return saved;

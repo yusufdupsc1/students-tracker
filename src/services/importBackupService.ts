@@ -2,6 +2,7 @@ import { db } from "../db/schema";
 import { applyValidatedDemoSeed, loadValidatedDemoSeed } from "../db/seedReal";
 import { captureSnapshotInTx } from "../db/snapshots";
 import { assertCan, type Actor } from "../auth/policy";
+import { generateUuidV7 } from "../domain";
 import { applyBackup, buildBackup, type Backup } from "../lib/backup";
 import { validateImportResult, type ImportResult } from "../lib/importSchema";
 import {
@@ -14,6 +15,7 @@ import {
   getIdempotentReplayIfExists,
   runIdempotentInTx,
 } from "../repositories/idempotencyRepo";
+import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import type { ImportJobRecord } from "../types";
 
@@ -118,6 +120,7 @@ export async function restoreBackup(
       db.meta,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -128,7 +131,7 @@ export async function restoreBackup(
           backupHash: hashAuditState(json),
           captureUndoSnapshot: Boolean(opts?.captureUndoSnapshot),
         },
-        fn: async () => {
+        fn: async ({ opId }) => {
           let snap: number | undefined;
           if (opts?.captureUndoSnapshot) {
             snap = await captureSnapshotInTx(
@@ -145,6 +148,18 @@ export async function restoreBackup(
             resourceId: "restore",
             before: null,
             after: { restoredBytes: json.length },
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "batch_import",
+            entityId: actor.scope.schoolId,
+            operation: "batch_import",
+            payload: {
+              kind: "restoreBackup",
+              backupHash: hashAuditState(json),
+              restoredBytes: json.length,
+            },
           });
           return snap ?? null;
         },
@@ -208,6 +223,7 @@ export async function importRoster(
       db.meta,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result: txOutcome } = await runIdempotentInTx({
@@ -215,7 +231,7 @@ export async function importRoster(
         actor,
         operation: "importRoster",
         payload: { contentHash },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const [lastHashRow, existingCount] = await Promise.all([
             db.meta.get(metaKey),
             db.students.where("schoolId").equals(schoolId).count(),
@@ -246,6 +262,18 @@ export async function importRoster(
             resourceId: "spreadsheet-import",
             before: null,
             after: { ...applied.counts, contentHash },
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "batch_import",
+            entityId: schoolId,
+            operation: "batch_import",
+            payload: {
+              kind: "importRoster",
+              contentHash,
+              counts: applied.counts,
+            },
           });
           return {
             ...applied,
@@ -431,7 +459,14 @@ export async function importRosterChunked(
     try {
       await db.transaction(
         "rw",
-        [db.students, db.importJobs, db.meta, db.auditLogs, db.processedOps],
+        [
+          db.students,
+          db.importJobs,
+          db.meta,
+          db.auditLogs,
+          db.processedOps,
+          db.syncOutbox,
+        ],
         async () => {
           const stampedSlice = slice.map((s) => ({
             ...s,
@@ -469,11 +504,44 @@ export async function importRosterChunked(
                 actor,
                 operation: "importRosterChunked",
                 payload: { jobId, payloadHash, chunkSize },
-                fn: async () => ({
-                  job: nextJobState,
-                  resumed,
-                  committed: true,
-                }),
+                fn: async ({ opId }) => {
+                  await enqueueOutboxInTx({
+                    opId,
+                    actor,
+                    entity: "batch_import",
+                    entityId: schoolId,
+                    operation: "batch_import",
+                    payload: {
+                      kind: "importRosterChunked",
+                      jobId,
+                      contentHash: payloadHash,
+                      students: students.length,
+                      classes: classes.length,
+                      gradingScale: gradingScale.length,
+                    },
+                  });
+                  return {
+                    job: nextJobState,
+                    resumed,
+                    committed: true,
+                  };
+                },
+              });
+            } else {
+              await enqueueOutboxInTx({
+                opId: generateUuidV7(),
+                actor,
+                entity: "batch_import",
+                entityId: schoolId,
+                operation: "batch_import",
+                payload: {
+                  kind: "importRosterChunked",
+                  jobId,
+                  contentHash: payloadHash,
+                  students: students.length,
+                  classes: classes.length,
+                  gradingScale: gradingScale.length,
+                },
               });
             }
           }
@@ -530,6 +598,7 @@ export async function loadDemoData(
       db.snapshots,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       const { result } = await runIdempotentInTx({
@@ -537,7 +606,7 @@ export async function loadDemoData(
         actor,
         operation: "loadDemoData",
         payload: { replace: Boolean(opts?.replace) },
-        fn: async () => {
+        fn: async ({ opId }) => {
           if (opts?.replace) {
             await captureSnapshotInTx(
               "নমুনা ডেটা লোডের পূর্বে",
@@ -555,6 +624,17 @@ export async function loadDemoData(
               resourceId: "demo-seed",
               before: null,
               after: { demoSeed: true, replace: Boolean(opts?.replace) },
+            });
+            await enqueueOutboxInTx({
+              opId,
+              actor,
+              entity: "batch_import",
+              entityId: actor.scope.schoolId,
+              operation: "batch_import",
+              payload: {
+                kind: "loadDemoData",
+                replace: Boolean(opts?.replace),
+              },
             });
           }
           return didLoad;
@@ -592,6 +672,7 @@ export async function restoreSnapshotById(
       db.meta,
       db.auditLogs,
       db.processedOps,
+      db.syncOutbox,
     ],
     async () => {
       await runIdempotentInTx({
@@ -599,7 +680,7 @@ export async function restoreSnapshotById(
         actor,
         operation: "restoreSnapshotById",
         payload: { snapshotId },
-        fn: async () => {
+        fn: async ({ opId }) => {
           const snap = await repo.snapshots.get(snapshotId);
           if (!snap) throw new Error("স্ন্যাপশট খুঁজে পাওয়া যায়নি");
           await captureSnapshotInTx(
@@ -615,6 +696,18 @@ export async function restoreSnapshotById(
             resourceId: `snapshot:${snapshotId}`,
             before: null,
             after: { snapshotId, reason: snap.reason },
+          });
+          await enqueueOutboxInTx({
+            opId,
+            actor,
+            entity: "batch_import",
+            entityId: actor.scope.schoolId,
+            operation: "batch_import",
+            payload: {
+              kind: "restoreSnapshotById",
+              snapshotId,
+              reason: snap.reason,
+            },
           });
           return { snapshotId };
         },

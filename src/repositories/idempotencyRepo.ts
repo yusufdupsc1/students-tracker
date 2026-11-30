@@ -63,7 +63,7 @@ export async function runIdempotentInTx<T>(params: {
   payload: unknown;
   ttlMs?: number;
   nowMs?: number;
-  fn: () => Promise<T>;
+  fn: (ctx: { opId: string }) => Promise<T>;
 }): Promise<{ result: T; replayed: boolean; opId: string }> {
   const {
     actor,
@@ -109,7 +109,7 @@ export async function runIdempotentInTx<T>(params: {
     return { result: parsed, replayed: true, opId: resolvedOpId };
   }
 
-  const result = await fn();
+  const result = await fn({ opId: resolvedOpId });
   const record: ProcessedOpRecord = {
     opId: resolvedOpId,
     schoolId: actor.scope.schoolId,

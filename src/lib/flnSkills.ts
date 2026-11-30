@@ -19,42 +19,42 @@ export interface FLNSkillDef {
 }
 
 export const FLN_SKILLS_BANGLA: FLNSkillDef[] = [
-  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 30 },
+  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 100 },
   { key: "bn_2", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
   { key: "bn_3", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
-  { key: "bn_4", label: "মৌখিক সাবলীলতা (cwpm)", maxScore: 60 },
-  { key: "bn_5", label: "পঠন-বোধগম্যতা", maxScore: 5 },
-  { key: "bn_6", label: "শ্রবণ-বোধগম্যতা (0/1)", maxScore: 1 },
-  { key: "bn_7", label: "শব্দভান্ডার", maxScore: 5 },
+  { key: "bn_4", label: "মৌখিক সাবলীলতা (cwpm)", maxScore: 10 },
+  { key: "bn_5", label: "পঠন-বোধগম্যতা", maxScore: 10 },
+  { key: "bn_6", label: "শ্রবণ-বোধগম্যতা (0/10)", maxScore: 10 },
+  { key: "bn_7", label: "শব্দভান্ডার", maxScore: 10 },
   { key: "bn_8", label: "শ্রুতি লেখন", maxScore: 10 },
-  { key: "bn_9", label: "বাক্য গঠন", maxScore: 5 },
-  { key: "bn_10", label: "বাচনভঙ্গি ও বক্তৃতা", maxScore: 5 },
+  { key: "bn_9", label: "বাক্য গঠন", maxScore: 10 },
+  { key: "bn_10", label: "বাচনভঙ্গি ও বক্তৃতা", maxScore: 20 },
 ];
 
 export const FLN_SKILLS_MATH: FLNSkillDef[] = [
   { key: "math_1", label: "সংখ্যা শনাক্তকরণ", maxScore: 20 },
-  { key: "math_2", label: "সংখ্যার তুলনা", maxScore: 10 },
-  { key: "math_3", label: "অনুপস্থিত সংখ্যা/প্যাটার্ন", maxScore: 5 },
-  { key: "math_4", label: "যোগ দক্ষতা", maxScore: 15 },
-  { key: "math_5", label: "বিয়োগ দক্ষতা", maxScore: 15 },
-  { key: "math_6", label: "স্থানীয় মান", maxScore: 8 },
-  { key: "math_7", label: "শব্দ সমস্যা/সমাধান", maxScore: 5 },
+  { key: "math_2", label: "সংখ্যার তুলনা", maxScore: 20 },
+  { key: "math_3", label: "অনুপস্থিত সংখ্যা/প্যাটার্ন", maxScore: 20 },
+  { key: "math_4", label: "যোগ দক্ষতা", maxScore: 20 },
+  { key: "math_5", label: "বিয়োগ দক্ষতা", maxScore: 20 },
+  { key: "math_6", label: "স্থানীয় মান", maxScore: 10 },
+  { key: "math_7", label: "শব্দ সমস্যা/সমাধান", maxScore: 10 },
   { key: "math_8", label: "গুণন দক্ষতা", maxScore: 10 },
   { key: "math_9", label: "ভাগ দক্ষতা", maxScore: 10 },
-  { key: "math_10", label: "জ্যামিতি আকার শনাক্তকরণ", maxScore: 5 },
+  { key: "math_10", label: "জ্যামিতি আকার শনাক্তকরণ", maxScore: 10 },
 ];
 
 export const FLN_SKILLS_ENGLISH: FLNSkillDef[] = [
   { key: "eng_1", label: "Letter Knowledge", maxScore: 52 },
   { key: "eng_2", label: "Familiar Word Reading", maxScore: 10 },
-  { key: "eng_3", label: "Nonword Reading", maxScore: 10 },
-  { key: "eng_4", label: "Oral Reading Fluency (cwpm)", maxScore: 50 },
-  { key: "eng_5", label: "Reading Comprehension", maxScore: 5 },
-  { key: "eng_6", label: "Listening Comprehension (0/1)", maxScore: 1 },
-  { key: "eng_7", label: "Vocabulary", maxScore: 5 },
+  { key: "eng_3", label: "Nonword Reading", maxScore: 8 },
+  { key: "eng_4", label: "Oral Reading Fluency (cwpm)", maxScore: 10 },
+  { key: "eng_5", label: "Reading Comprehension", maxScore: 10 },
+  { key: "eng_6", label: "Listening Comprehension (0/10)", maxScore: 10 },
+  { key: "eng_7", label: "Vocabulary", maxScore: 10 },
   { key: "eng_8", label: "Letter Sound Knowledge", maxScore: 26 },
   { key: "eng_9", label: "Spelling", maxScore: 10 },
-  { key: "eng_10", label: "Sentence Reading", maxScore: 5 },
+  { key: "eng_10", label: "Sentence Writing", maxScore: 4 },
 ];
 
 export function getFLSkills(subject: FLNSubject): FLNSkillDef[] {

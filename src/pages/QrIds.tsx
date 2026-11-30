@@ -4,18 +4,22 @@ import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 
 import { CLASS_NAMES } from "../lib/classes";
+import { maskPhone } from "../lib/phone";
 import type { ClassConfig } from "../types";
 
 export default function QrIds() {
   const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id || profile?.schoolId;
+  const schoolId =
+    profile?.school?.id || profile?.school_id || profile?.schoolId;
   const [classId, setClassId] = useState(1);
   const allClasses = useLiveQuery(
-    () => db.classes.orderBy("id").toArray(),
-    [],
+    () =>
+      schoolId
+        ? db.classes.where("schoolId").equals(schoolId).sortBy("id")
+        : db.classes.orderBy("id").toArray(),
+    [schoolId],
     [] as ClassConfig[],
   );
-  const school = useLiveQuery(() => db.school.get("school"));
   const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({});
   const [generating, setGenerating] = useState(false);
   const runId = useRef(0);
@@ -47,7 +51,6 @@ export default function QrIds() {
     }
     let cancelled = false;
     setGenerating(true);
-    const schoolName = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
     const origin = window.location.origin;
     (async () => {
       try {
@@ -55,18 +58,10 @@ export default function QrIds() {
         const out: Record<string, string> = {};
         for (const s of sorted) {
           if (cancelled || runId.current !== myRun) return;
-          // Deep link back into the app for this student's report card.
-          const payload = [
-            schoolName,
-            `নাম: ${s.name}`,
-            `ক্লাস: ${CLASS_NAMES[s.classId] ?? s.classId} (${s.classId})`,
-            `রোল: ${s.roll}`,
-            `ID: ${s.id}`,
-            `অভিভাবক ফোন: ${s.phone || s.guardianPhone || "—"}`,
-            `${origin}/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(
-              s.id,
-            )}`,
-          ].join("\n");
+          // Single-line deep link back into the app (no guardian phone PII in QR payload).
+          const payload = `${origin}/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(
+            s.id,
+          )}`;
           try {
             out[s.id] = await QRCode.toDataURL(payload, {
               width: 256,
@@ -90,7 +85,7 @@ export default function QrIds() {
     return () => {
       cancelled = true;
     };
-  }, [sorted, school?.name]);
+  }, [sorted]);
 
   const printAll = () => {
     window.print();
@@ -155,7 +150,10 @@ export default function QrIds() {
                 রোল {s.roll} · {CLASS_NAMES[s.classId]}
               </div>
               <div className="text-xs text-gray-700 text-center">
-                ফোন: {s.phone || s.guardianPhone || "—"}
+                ফোন:{" "}
+                {s.phone || s.guardianPhone
+                  ? maskPhone(s.phone || s.guardianPhone || "")
+                  : "—"}
               </div>
               {qr ? (
                 <img
@@ -200,7 +198,10 @@ export default function QrIds() {
                     </span>
                   </div>
                   <div className="text-xs text-gray-700 text-center mb-2">
-                    ফোন: {s.phone || s.guardianPhone || "—"}
+                    ফোন:{" "}
+                    {s.phone || s.guardianPhone
+                      ? maskPhone(s.phone || s.guardianPhone || "")
+                      : "—"}
                   </div>
                   {qr ? (
                     <img
@@ -214,7 +215,7 @@ export default function QrIds() {
                     </div>
                   )}
                   <div className="text-micro text-gray-400 text-center mt-1">
-                    /app/report-card?studentId={s.id}
+                    /app/report-card?classId={s.classId}&amp;studentId={s.id}
                   </div>
                 </div>
               </div>

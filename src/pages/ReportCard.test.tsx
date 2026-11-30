@@ -259,4 +259,122 @@ describe("ReportCard page", () => {
       expect(screen.getByText("7 (70%)")).toBeInTheDocument();
     });
   });
+
+  it("renders dynamic scale legend, unified head/class teacher names, annual subject marks, and visible-only print preflight", async () => {
+    loadProfileMock.mockResolvedValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      full_name: "শিক্ষক",
+      role: "admin",
+      school_id: "school",
+      school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
+      created_at: "t",
+      updated_at: "t",
+    } as LocalProfile);
+    await seedTestData();
+    await db.school.put({
+      id: "school",
+      name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "",
+      postOffice: "",
+      upazila: "",
+      district: "",
+      principalName: "জনাব প্রধান শিক্ষক",
+      classTeacherName: "মিসেস শ্রেণি শিক্ষক",
+    });
+    // Student 1_1 has full term1 + term2 + FLN so visible preflight passes, while 1_2 has missing marks
+    await db.students.bulkPut([
+      {
+        schoolId: "school",
+        id: "1_1",
+        classId: 1,
+        roll: 1,
+        name: "শিক্ষার্থী এক",
+        marks: { বাংলা: 40, English: 40 },
+        termMarks: {
+          term1: { বাংলা: 40, English: 40 },
+          term2: { বাংলা: 50, English: 50 },
+        },
+        attendance: 90,
+      },
+      {
+        schoolId: "school",
+        id: "1_2",
+        classId: 1,
+        roll: 2,
+        name: "শিক্ষার্থী দুই",
+        marks: {},
+      },
+    ]);
+    await db.flnPhases.bulkPut([
+      {
+        id: "1_1_baseline_bangla",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        roll: 1,
+        phase: "baseline",
+        subject: "bangla",
+        scores: { bn_1: 20 },
+      },
+      {
+        id: "1_1_baseline_math",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        roll: 1,
+        phase: "baseline",
+        subject: "math",
+        scores: { math_1: 15 },
+      },
+      {
+        id: "1_1_baseline_english",
+        schoolId: "school",
+        studentId: "1_1",
+        classId: 1,
+        roll: 1,
+        phase: "baseline",
+        subject: "english",
+        scores: { eng_1: 15 },
+      },
+    ]);
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+
+    render(
+      <TestWrapper>
+        <ReportCard />
+      </TestWrapper>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
+    );
+    await screen.findByText("20 (67%)");
+
+    // Unified signature fallback reads principalName and classTeacherName
+    expect(screen.getAllByText("জনাব প্রধান শিক্ষক").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("মিসেস শ্রেণি শিক্ষক").length).toBeGreaterThan(0);
+
+    // Dynamic grading legend reflects configured 3-row test scale (40-79% C, not hardcoded 7 rows)
+    expect(screen.getByText("40-79%:")).toBeInTheDocument();
+
+    // Single-student print succeeds even though classmate 1_2 is incomplete
+    fireEvent.click(screen.getByRole("button", { name: /প্রিন্ট করুন/ }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    // Annual mode shows weighted per-subject annual value ((40*34 + 50*33)/67 = 44.9) and real total in WhatsApp
+    fireEvent.click(screen.getByRole("button", { name: /বার্ষিক/ }));
+    await waitFor(() => {
+      expect(screen.getAllByText("44.9").length).toBeGreaterThan(0);
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /অভিভাবক বার্তা \(WhatsApp\)/ }),
+    );
+    const waTextarea = await screen.findByLabelText(
+      "সম্পাদনাযোগ্য WhatsApp বার্তা প্রিভিউ",
+    );
+    // Annual weighted total = round(90/100 * 100) = 90 (নব্বই = ৯০), NOT 89.9/weightedAvgPct
+    expect((waTextarea as HTMLTextAreaElement).value).toContain("মোট নম্বর: ৯০");
+  });
 });

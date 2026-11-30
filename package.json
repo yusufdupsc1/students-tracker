@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Offline PWA for student result cards, MTR, and QR IDs (Bejkhonda school) — 100% local IndexedDB, no external DB",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "seed": "node scripts/seed-from-xlsx.mjs",
+    "seed:reset": "node scripts/seed-reset.mjs",
+    "lint:staged": "node scripts/lint-staged.mjs",
     "predev": "node scripts/seed-from-xlsx.mjs",
     "prebuild": "node scripts/seed-from-xlsx.mjs",
     "dev": "vite",

@@ -4,7 +4,10 @@ import { SunIcon, MoonIcon } from "./Icons";
 const THEME_CHANGE_EVENT = "bejkhonda-theme-change";
 
 function readInitialDark(): boolean {
-  if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+  ) {
     return true;
   }
   try {
@@ -24,14 +27,25 @@ export function DarkModeToggle() {
     setIsDark(initial);
     document.documentElement.classList.toggle("dark", initial);
 
-    const onSync = () => {
+    const onLocalSync = () => {
       setIsDark(document.documentElement.classList.contains("dark"));
     };
-    window.addEventListener(THEME_CHANGE_EVENT, onSync);
-    window.addEventListener("storage", onSync);
+    const onStorageSync = (e: StorageEvent) => {
+      if (e.key && e.key !== "theme") return;
+      const next =
+        e.newValue === "dark"
+          ? true
+          : e.newValue === "light"
+            ? false
+            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.classList.toggle("dark", next);
+      setIsDark(next);
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onLocalSync);
+    window.addEventListener("storage", onStorageSync);
     return () => {
-      window.removeEventListener(THEME_CHANGE_EVENT, onSync);
-      window.removeEventListener("storage", onSync);
+      window.removeEventListener(THEME_CHANGE_EVENT, onLocalSync);
+      window.removeEventListener("storage", onStorageSync);
     };
   }, []);
 

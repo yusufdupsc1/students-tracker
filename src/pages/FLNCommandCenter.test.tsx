@@ -265,4 +265,29 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
       expect(recMath?.scores?.math_1).toBe(3);
     });
   }, 10000);
+
+  it("isolates 1-second LiveClock ticks so FLNCommandCenter grid stays stable across seconds", async () => {
+    await seedFLNCockpitData();
+    vi.useFakeTimers();
+    try {
+      render(
+        <Wrapper>
+          <FLNCommandCenter />
+        </Wrapper>,
+      );
+
+      // Flush initial async Dexie useLiveQuery microtasks
+      await vi.advanceTimersByTimeAsync(50);
+
+      const clockLabel = screen.getByText("সময়:").nextElementSibling;
+      expect(clockLabel).not.toBeNull();
+      const firstTick = clockLabel?.textContent;
+
+      await vi.advanceTimersByTimeAsync(2100);
+      const secondTick = clockLabel?.textContent;
+      expect(secondTick).not.toBe(firstTick);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -3,6 +3,8 @@
  * Supports guardian communication validation and privacy masking.
  */
 
+import { bnToEn } from "./numerals";
+
 export interface PhoneValidationResult {
   valid: boolean;
   isValid: boolean; // alias for convenience
@@ -35,8 +37,8 @@ export function validateBdPhone(
     };
   }
 
-  // Strip whitespace, hyphens, parentheses
-  let cleaned = rawPhone.replace(/[\s()-]/g, "");
+  // Normalize Bengali digits and strip whitespace, hyphens, parentheses
+  let cleaned = bnToEn(rawPhone).replace(/[\s()-]/g, "");
 
   // Handle +88 or 88 prefix
   if (cleaned.startsWith("+88")) {
@@ -106,7 +108,7 @@ export function validateBdPhone(
  */
 export function maskPhone(phone: string): string {
   if (!phone || !phone.trim()) return "***";
-  let digits = phone.replace(/\D/g, "");
+  let digits = bnToEn(phone).replace(/\D/g, "");
   if (digits.startsWith("880") && digits.length === 13) {
     digits = digits.slice(2);
   }

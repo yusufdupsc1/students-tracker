@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
+import { computeStudentAttendanceRate } from "../lib/attendance";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
 import { toBn } from "../lib/numerals";
 import type { AttendanceRecord, ClassConfig, Student } from "../types";
@@ -27,7 +28,10 @@ export function AttendanceTrendWidget({
   allowQuickUpdate = true,
 }: AttendanceTrendWidgetProps) {
   const liveAttendance = useLiveQuery(
-    () => (attendanceProp ? Promise.resolve(attendanceProp) : db.attendance.toArray()),
+    () =>
+      attendanceProp
+        ? Promise.resolve(attendanceProp)
+        : db.attendance.toArray(),
     [attendanceProp],
   );
   const attendanceRecords = attendanceProp ?? liveAttendance;
@@ -83,7 +87,9 @@ export function AttendanceTrendWidget({
       await db.students.update(activeEditStudent.id, {
         attendance: Math.round(num * 10) / 10,
       });
-      setSaveNotice(`${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`);
+      setSaveNotice(
+        `${activeEditStudent.name}-এর উপস্থিতি ${toBn(num)}% সংরক্ষিত`,
+      );
       setEditPct("");
       if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
       noticeTimerRef.current = setTimeout(() => setSaveNotice(""), 2500);
@@ -345,12 +351,18 @@ export function AttendanceTrendWidget({
                 onChange={(e) => setEditStudentId(e.target.value)}
                 className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100"
               >
-                {classStudents.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    রোল {toBn(s.roll)} — {s.name} (
-                    {s.attendance != null ? `${toBn(s.attendance)}%` : "—"})
-                  </option>
-                ))}
+                {classStudents.map((s) => {
+                  const sRecords = (attendanceRecords ?? []).filter(
+                    (r) => r.studentId === s.id,
+                  );
+                  const attRate = computeStudentAttendanceRate(s, sRecords);
+                  return (
+                    <option key={s.id} value={s.id}>
+                      রোল {toBn(s.roll)} — {s.name} (
+                      {attRate.pct != null ? `${toBn(attRate.pct)}%` : "—"})
+                    </option>
+                  );
+                })}
               </select>
               <button
                 type="submit"

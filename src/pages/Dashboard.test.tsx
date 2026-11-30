@@ -33,7 +33,8 @@ class MockResizeObserver {
 }
 
 if (typeof globalThis.ResizeObserver === "undefined") {
-  globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver =
+    MockResizeObserver as unknown as typeof ResizeObserver;
 }
 
 const PROFILE: LocalProfile = {
@@ -78,7 +79,13 @@ describe("Dashboard page", () => {
       district: "",
     });
     await db.gradingScale.bulkPut([
-      { schoolId: "school", minPercent: 0, gpa: 0, grade: "F", remark: "চেষ্টা" },
+      {
+        schoolId: "school",
+        minPercent: 0,
+        gpa: 0,
+        grade: "F",
+        remark: "চেষ্টা",
+      },
       {
         schoolId: "school",
         minPercent: 40,
@@ -151,9 +158,7 @@ describe("Dashboard page", () => {
     expect(screen.getByText("মূল্যায়ন বাকি")).toBeInTheDocument();
 
     // Switch to Analytics tab and verify non-overlapping, explanatory Grade Distribution breakdown
-    fireEvent.click(
-      screen.getByRole("button", { name: "গ্রাফ ও অ্যানালিটিক্স" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "গ্রাফ ও অ্যানালিটিক্স" }));
 
     const gradeList = await screen.findByRole(
       "list",
@@ -168,4 +173,63 @@ describe("Dashboard page", () => {
     expect(within(gradeList).getAllByText("১ জন").length).toBe(2);
     expect(within(gradeList).getAllByText("৫০%").length).toBe(2);
   }, 10000);
+
+  it("displays configured school.academicYear and uses dynamic passThreshold from gradingScale", async () => {
+    await db.school.put({
+      id: "school",
+      name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "",
+      postOffice: "",
+      upazila: "",
+      district: "",
+      academicYear: "2028",
+    });
+    // Set strict pass threshold = 50% (no C/D band below 50)
+    await db.gradingScale.clear();
+    await db.gradingScale.bulkPut([
+      {
+        schoolId: "school",
+        minPercent: 0,
+        gpa: 0,
+        grade: "F",
+        remark: "চেষ্টা",
+      },
+      {
+        schoolId: "school",
+        minPercent: 50,
+        gpa: 3,
+        grade: "B",
+        remark: "ভালো",
+      },
+      {
+        schoolId: "school",
+        minPercent: 80,
+        gpa: 5,
+        grade: "A+",
+        remark: "ভালো",
+      },
+    ]);
+    await db.students.put({
+      schoolId: "school",
+      id: "1_1",
+      classId: 1,
+      roll: 1,
+      name: "মেঘনা",
+      // 20/50 = 40% (would have passed at hardcoded 33%, must FAIL at threshold 50%)
+      marks: { বাংলা: 20, English: 45 },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <Dashboard />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("২০২৮")).toBeInTheDocument();
+      expect(screen.getAllByText("0%").length).toBeGreaterThan(0);
+    });
+  });
 });

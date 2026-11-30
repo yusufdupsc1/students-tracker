@@ -4,16 +4,6 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
     extend: {
-      screens: {
-        xs: "320px",
-        sm: "360px",
-        md: "412px",
-        lg: "600px",
-        xl: "768px",
-        "2xl": "1024px",
-        "3xl": "1280px",
-        "4xl": "1536px",
-      },
       fontFamily: {
         sans: [
           "var(--font-latin)",

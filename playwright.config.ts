@@ -76,7 +76,21 @@ export default defineConfig({
       },
     },
 
-    // 2. Mobile iOS 393 (Modern iPhone 14/15/16 viewport with notch/dynamic island safe areas)
+    // 2. Mobile Android 412 (Modern Pixel / Samsung mid-range baseline)
+    {
+      name: 'mobile-android-412-light',
+      use: {
+        viewport: { width: 412, height: 915 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        colorScheme: 'light',
+        locale: 'bn-BD',
+        timezoneId: 'Asia/Dhaka',
+      },
+    },
+
+    // 3. Mobile iOS 393 (Modern iPhone 14/15/16 viewport with notch/dynamic island safe areas)
     {
       name: 'mobile-ios-393-light',
       use: {

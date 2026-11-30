@@ -317,12 +317,12 @@ describe("Staff Security Engineer Regression Suite", () => {
       ).toBe(true);
     });
 
-    it("verifies and upgrades legacy SHA-256 and FNV-1a hashes to PBKDF2 v2 on login", async () => {
+    it("verifies and upgrades legacy SHA-256, v1 PBKDF2, and FNV-1a hashes to PBKDF2 v2 on login", async () => {
       await db.users.clear();
       const email = "legacy-user@bejkhonda.edu.bd";
       const legacyPassword = "myOldPassword";
 
-      // Manually calculate legacy SHA-256 hash
+      // 1. Legacy SHA-256 hash
       const enc = new TextEncoder();
       const digestBuf = await crypto.subtle.digest(
         "SHA-256",
@@ -361,6 +361,70 @@ describe("Staff Security Engineer Regression Suite", () => {
       // Subsequent sign-in uses the upgraded PBKDF2 v2 hash
       const { user: user2 } = await signInLocal(email, legacyPassword);
       expect(user2.email).toBe(email);
+
+      // 2. Legacy FNV-1a hash migrates seamlessly on login
+      const fnvEmail = "fnv-user@bejkhonda.edu.bd";
+      const fnvInput = `${fnvEmail}::${legacyPassword}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < fnvInput.length; i++) {
+        h1 = Math.imul(h1 ^ fnvInput.charCodeAt(i), 0x01000193) >>> 0;
+        h2 = Math.imul(h2 + fnvInput.charCodeAt(i), 0x811c9dc5) >>> 0;
+      }
+      const fnvHash = `fnv1a-${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+      await db.users.put({
+        id: "legacy-fnv-1",
+        email: fnvEmail,
+        fullName: "FNV শিক্ষক",
+        passwordHash: fnvHash,
+        role: "teacher",
+        schoolId: "school",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      await signInLocal(fnvEmail, legacyPassword);
+      const upgradedFnv = await db.users.get("legacy-fnv-1");
+      expect(upgradedFnv?.passwordHash.startsWith("pbkdf2$v2$210000$")).toBe(
+        true,
+      );
+
+      // 3. Legacy v1 deterministic-salt PBKDF2 hash migrates on login
+      const v1Email = "v1-user@bejkhonda.edu.bd";
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(legacyPassword),
+        "PBKDF2",
+        false,
+        ["deriveBits"],
+      );
+      const v1Bits = await crypto.subtle.deriveBits(
+        {
+          name: "PBKDF2",
+          salt: enc.encode(v1Email),
+          iterations: 100000,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        256,
+      );
+      const v1Hex = Array.from(new Uint8Array(v1Bits))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      await db.users.put({
+        id: "legacy-v1-1",
+        email: v1Email,
+        fullName: "V1 শিক্ষক",
+        passwordHash: `pbkdf2$100000$${v1Hex}`,
+        role: "teacher",
+        schoolId: "school",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      await signInLocal(v1Email, legacyPassword);
+      const upgradedV1 = await db.users.get("legacy-v1-1");
+      expect(upgradedV1?.passwordHash.startsWith("pbkdf2$v2$210000$")).toBe(
+        true,
+      );
     });
   });
 
@@ -436,6 +500,14 @@ describe("Staff Security Engineer Regression Suite", () => {
 
       const link3 = buildWhatsAppLink("8801912345678", "স্বাগতম");
       expect(link3).toContain("https://wa.me/8801912345678?text=");
+
+      // Bengali numerals (০-৯) must normalize cleanly to ASCII digits
+      const linkBn = buildWhatsAppLink("০১৭১২-৩৪৫৬৭৮", "বার্তা");
+      expect(linkBn).toBe(
+        `https://wa.me/8801712345678?text=${encodeURIComponent("বার্তা")}`,
+      );
+      const linkBnCountry = buildWhatsAppLink("+৮৮০১৮১২৩৪৫৬৭৮", "বার্তা");
+      expect(linkBnCountry).toContain("https://wa.me/8801812345678?text=");
     });
 
     it("rejects invalid Bangladeshi numbers with an error", () => {

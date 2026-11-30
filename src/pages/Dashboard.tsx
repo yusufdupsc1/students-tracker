@@ -6,6 +6,7 @@ import {
   lookupGpaAndGrade,
   calculateResult,
   getActiveSubjects,
+  passThreshold,
 } from "../lib/calculations";
 import { useAuth } from "../contexts/AuthContext";
 import type { Student, ClassConfig, GradingScaleRow } from "../types";
@@ -68,7 +69,13 @@ export default function Dashboard() {
         : db.attendance.toArray(),
     [schoolId],
   );
-  const school = useLiveQuery(() => db.school.get("school"));
+  const school = useLiveQuery(
+    () =>
+      schoolId
+        ? db.school.get(schoolId).then((r) => r ?? db.school.get("school"))
+        : db.school.get("school"),
+    [schoolId],
+  );
 
   const ready =
     !!classes &&
@@ -117,6 +124,11 @@ export default function Dashboard() {
     }));
   }, [studentEvaluations]);
 
+  const passMarkPct = useMemo(
+    () => (scale && scale.length > 0 ? passThreshold(scale) : 33),
+    [scale],
+  );
+
   const classSummaries = useMemo(() => {
     if (!ready) return [];
     return [...classes]
@@ -130,7 +142,7 @@ export default function Dashboard() {
         const topAvg = a.length ? Math.max(...a) : 0;
         const aPlusCount = d.filter((x) => x.grade === "A+").length;
         const needsCareCount = d.filter(
-          (x) => x.result === "Fail" || x.avg < 33,
+          (x) => x.result === "Fail" || x.avg < passMarkPct,
         ).length;
         const p = d.filter((x) => x.result === "Pass").length;
         const f = d.filter((x) => x.result === "Fail").length;
@@ -161,7 +173,7 @@ export default function Dashboard() {
           status,
         };
       });
-  }, [ready, classes, studentEvalsByClass]);
+  }, [ready, classes, studentEvalsByClass, passMarkPct]);
 
   const topAchievers = useMemo(() => {
     return studentEvaluations
@@ -197,7 +209,10 @@ export default function Dashboard() {
         cur.totalFull += subj.fullMarks;
         cur.totalObtained += mark;
         cur.count += 1;
-        if (subj.fullMarks > 0 && (mark / subj.fullMarks) * 100 >= 33) {
+        if (
+          subj.fullMarks > 0 &&
+          (mark / subj.fullMarks) * 100 >= passMarkPct
+        ) {
           cur.passCount += 1;
         }
         subjectMap.set(subj.name, cur);
@@ -218,7 +233,7 @@ export default function Dashboard() {
         };
       })
       .sort((a, b) => b.avgPct - a.avgPct);
-  }, [ready, classes, students, classMap]);
+  }, [ready, classes, students, classMap, passMarkPct]);
 
   const chartData = useMemo(() => {
     if (!ready) return [];
@@ -263,7 +278,9 @@ export default function Dashboard() {
     const withStudents = (classes ?? []).filter(
       (c) => (studentEvalsByClass.get(c.id)?.length ?? 0) > 0,
     );
-    return withStudents.length > 0 ? withStudents.length : (classes?.length ?? 0);
+    return withStudents.length > 0
+      ? withStudents.length
+      : (classes?.length ?? 0);
   }, [classes, studentEvalsByClass]);
 
   const assessedMetrics = useMemo(() => {
@@ -307,7 +324,10 @@ export default function Dashboard() {
         <div className="h-8 bg-gray-100 dark:bg-slate-800 rounded-xl w-48" />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
+            <div
+              key={i}
+              className="h-28 bg-gray-100 dark:bg-slate-800 rounded-2xl"
+            />
           ))}
         </div>
         <div className="h-64 bg-gray-100 dark:bg-slate-800 rounded-2xl" />
@@ -338,7 +358,11 @@ export default function Dashboard() {
               <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
                 শিক্ষাবর্ষ:{" "}
                 <b className="ml-1 text-slate-900 dark:text-slate-100 tabular-nums">
-                  {toBn(school?.academicYear || "২০২৬")}
+                  {toBn(
+                    school?.academicYear ||
+                      profile?.school?.academicYear ||
+                      new Date().getFullYear(),
+                  )}
                 </b>
               </span>
             </div>

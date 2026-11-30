@@ -120,6 +120,7 @@ export function computeSkillGapMatrix(
   cutoff: number,
   classes?: ClassConfig[],
   selectedSkillKeys?: string[],
+  vulnerableRiskCutoff = 35,
 ): SkillGapMatrixResult {
   const allSkills = getFLSkills(subject);
   const skills =
@@ -207,6 +208,7 @@ export function computeSkillGapMatrix(
           const mark = s.marks?.[subjName];
           if (mark != null && subjMax > 0) {
             evaluatedCount++;
+            evaluatedStudentIds.add(s.id);
             const pct = Math.min(100, Math.max(0, (mark / subjMax) * 100));
             pctSum += pct;
             if (pct < cutoff) atRiskCount++;
@@ -299,7 +301,7 @@ export function computeSkillGapMatrix(
         cell &&
         cell.evaluatedCount > 0 &&
         cell.atRiskPct != null &&
-        cell.atRiskPct >= cutoff
+        cell.atRiskPct >= vulnerableRiskCutoff
       ) {
         vulnerableSkills.push({
           classId: row.classId,

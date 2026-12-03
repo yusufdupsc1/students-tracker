@@ -67,8 +67,9 @@ export function AttendanceWidget({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (classes.length > 0 && !classes.some((c) => c.id === classId)) {
-      setClassId(classes[0].id);
+    const firstClass = classes[0];
+    if (firstClass && !classes.some((c) => c.id === classId)) {
+      setClassId(firstClass.id);
     }
   }, [classes, classId]);
 

@@ -7,6 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { reportError } from "../lib/errorReporter";
 
 export type ToastType = "success" | "error" | "info" | "undo";
 
@@ -14,8 +15,8 @@ export interface ToastItem {
   id: number;
   message: string;
   type: ToastType;
-  actionLabel?: string;
-  onAction?: () => void;
+  actionLabel?: string | undefined;
+  onAction?: (() => void | Promise<unknown>) | undefined;
   durationMs: number;
   createdAt: number;
 }
@@ -24,13 +25,13 @@ export interface ToastContextValue {
   show: (
     message: string,
     type?: "success" | "error" | "info",
-    onClick?: () => void
+    onClick?: () => void | Promise<unknown>,
   ) => void;
   showUndo: (
     message: string,
-    onUndo: () => void,
+    onUndo: () => void | Promise<unknown>,
     durationMs?: number,
-    actionLabel?: string
+    actionLabel?: string,
   ) => void;
 }
 
@@ -40,7 +41,9 @@ let idCounter = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
 
   const removeToast = useCallback((id: number) => {
     const t = timersRef.current.get(id);
@@ -63,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (
       message: string,
       type: "success" | "error" | "info" = "info",
-      onClick?: () => void
+      onClick?: () => void | Promise<unknown>,
     ) => {
       const id = ++idCounter;
       const durationMs = 4000;
@@ -81,15 +84,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const t = setTimeout(() => removeToast(id), durationMs);
       timersRef.current.set(id, t);
     },
-    [removeToast]
+    [removeToast],
   );
 
   const showUndo = useCallback(
     (
       message: string,
-      onUndo: () => void,
+      onUndo: () => void | Promise<unknown>,
       durationMs = 6000,
-      actionLabel = "পূর্বাবস্থায় আনুন"
+      actionLabel = "পূর্বাবস্থায় আনুন",
     ) => {
       const id = ++idCounter;
       setToasts((prev) => [
@@ -100,8 +103,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           type: "undo",
           actionLabel,
           onAction: () => {
-            onUndo();
             removeToast(id);
+            return onUndo();
           },
           durationMs,
           createdAt: Date.now(),
@@ -110,7 +113,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const t = setTimeout(() => removeToast(id), durationMs);
       timersRef.current.set(id, t);
     },
-    [removeToast]
+    [removeToast],
   );
 
   return (
@@ -142,16 +145,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                {isSuccess && <span className="w-2 h-2 rounded-full bg-success shrink-0" />}
-                {isError && <span className="w-2 h-2 rounded-full bg-danger shrink-0" />}
-                {isUndo && <span className="w-2 h-2 rounded-full bg-warning animate-pulse shrink-0" />}
-                <span className="text-body-sm font-semibold truncate font-heading">{t.message}</span>
+                {isSuccess && (
+                  <span className="w-2 h-2 rounded-full bg-success shrink-0" />
+                )}
+                {isError && (
+                  <span className="w-2 h-2 rounded-full bg-danger shrink-0" />
+                )}
+                {isUndo && (
+                  <span className="w-2 h-2 rounded-full bg-warning animate-pulse shrink-0" />
+                )}
+                <span className="text-body-sm font-semibold truncate font-heading">
+                  {t.message}
+                </span>
               </div>
 
               {t.onAction && (
                 <button
                   type="button"
-                  onClick={t.onAction}
+                  onClick={() => {
+                    void Promise.resolve(t.onAction?.()).catch(
+                      (err: unknown) => {
+                        reportError(err, "Toast.onAction");
+                      },
+                    );
+                  }}
                   className="shrink-0 text-caption font-bold px-3 py-1.5 rounded-md bg-accent text-white hover:bg-accent-hover active:scale-95 transition-all min-h-[44px] flex items-center justify-center select-none"
                 >
                   {t.actionLabel || "ঠিক আছে"}

@@ -27,7 +27,7 @@ describe("snapshots", () => {
     }
     const all = await db.snapshots.toArray();
     expect(all.length).toBe(5);
-    expect(all[0].reason).toBe("test 2"); // oldest of last 5
+    expect(all[0]?.reason).toBe("test 2"); // oldest of last 5
   });
 
   it("restores snapshot", async () => {
@@ -42,7 +42,9 @@ describe("snapshots", () => {
       schoolId: "school",
     } as Student);
     const snaps = await db.snapshots.toArray();
-    await restoreSnapshot(snaps[0].id!);
+    const snapId = snaps[0]?.id;
+    if (snapId === undefined) throw new Error("Expected snapshot id");
+    await restoreSnapshot(snapId);
     const after = await buildBackup();
     expect(after.students.length).toBe(before.students.length);
   });
@@ -86,10 +88,12 @@ describe("snapshots", () => {
     expect(await db.attendance.count()).toBe(0);
 
     const snaps = await db.snapshots.orderBy("createdAt").toArray();
-    await restoreSnapshot(snaps[0].id!);
+    const snapId = snaps[0]?.id;
+    if (snapId === undefined) throw new Error("Expected snapshot id");
+    await restoreSnapshot(snapId);
     const restoredAttendance = await db.attendance.toArray();
     expect(restoredAttendance).toHaveLength(1);
-    expect(restoredAttendance[0].id).toBe("1_1_2026-03-10");
+    expect(restoredAttendance[0]?.id).toBe("1_1_2026-03-10");
   });
 
   it("prunes snapshots inside a db transaction even under concurrent captures", async () => {

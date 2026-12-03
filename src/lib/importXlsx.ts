@@ -18,6 +18,7 @@ import {
   type ImportResult,
   type ValidatedImport,
 } from "./importSchema";
+import { reportError } from "./errorReporter";
 import { parseLocalizedNumber } from "./numerals";
 import { normalizeAndValidateText } from "./sanitization";
 
@@ -73,8 +74,8 @@ function scrubWorkbookPrototypePollution(
     if (FORBIDDEN_KEYS.has(key.toLowerCase())) {
       try {
         delete record[key];
-      } catch {
-        // ignore non-configurable built-in descriptor if any
+      } catch (err) {
+        reportError(err, "importXlsx.scrubPrototypePollution", { key });
       }
       continue;
     }
@@ -113,8 +114,9 @@ function getSheetBounds(
       if (Number.isFinite(decoded.e.c) && decoded.e.c >= decoded.s.c) {
         refEndCol = decoded.e.c;
       }
-    } catch {
+    } catch (err) {
       // Fall back to scanning populated cell keys directly if !ref is invalid
+      reportError(err, "importXlsx.decodeRange");
     }
   }
 
@@ -131,16 +133,16 @@ function getSheetBounds(
       ) {
         rowSet.add(cellCoord.r);
       }
-    } catch {
+    } catch (err) {
       // Skip malformed cell address key
+      reportError(err, "importXlsx.decodeCell", { addr });
     }
   }
 
   const rowIndices = Array.from(rowSet).sort((a, b) => a - b);
   return {
     minRow: Math.max(5, refStartRow),
-    maxRow:
-      rowIndices.length > 0 ? rowIndices[rowIndices.length - 1] : refEndRow,
+    maxRow: rowIndices[rowIndices.length - 1] ?? refEndRow,
     maxSubjectCol: Math.min(Math.max(refEndCol, 6), 18),
     rowIndices,
   };
@@ -170,9 +172,9 @@ interface PendingXlsxRow {
   rowIndex: number;
   name: string;
   explicitRoll: number | null;
-  guardian?: string;
-  village?: string;
-  attendance?: number;
+  guardian?: string | undefined;
+  village?: string | undefined;
+  attendance?: number | undefined;
   marks: Record<string, number | null>;
 }
 

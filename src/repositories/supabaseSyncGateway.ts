@@ -3,28 +3,35 @@ import {
   type SyncEntity,
   type SyncOutboxRecord,
 } from "../domain";
+import {
+  parseSupabaseErrorBody,
+  parseSupabasePushResponse,
+  parseSupabaseRemoteRows,
+  validateEnvVars,
+} from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 
 export class SyncTransportError extends Error {
-  readonly status?: number;
-  readonly code?: string;
-  readonly sqlState?: string;
-  readonly retryAfterHeader?: string | null;
-  readonly isTimeout?: boolean;
-  readonly isNetworkError?: boolean;
-  readonly serverRecord?: Record<string, unknown>;
-  readonly serverVersion?: number;
+  readonly status?: number | undefined;
+  readonly code?: string | undefined;
+  readonly sqlState?: string | undefined;
+  readonly retryAfterHeader?: string | null | undefined;
+  readonly isTimeout?: boolean | undefined;
+  readonly isNetworkError?: boolean | undefined;
+  readonly serverRecord?: Record<string, unknown> | undefined;
+  readonly serverVersion?: number | undefined;
 
   constructor(
     message: string,
     meta: {
-      status?: number;
-      code?: string;
-      sqlState?: string;
-      retryAfterHeader?: string | null;
-      isTimeout?: boolean;
-      isNetworkError?: boolean;
-      serverRecord?: Record<string, unknown>;
-      serverVersion?: number;
+      status?: number | undefined;
+      code?: string | undefined;
+      sqlState?: string | undefined;
+      retryAfterHeader?: string | null | undefined;
+      isTimeout?: boolean | undefined;
+      isNetworkError?: boolean | undefined;
+      serverRecord?: Record<string, unknown> | undefined;
+      serverVersion?: number | undefined;
     } = {},
   ) {
     super(message);
@@ -42,14 +49,14 @@ export class SyncTransportError extends Error {
 
 export interface SyncPushResult {
   readonly applied: boolean;
-  readonly serverVersion?: number;
-  readonly serverRecord?: Record<string, unknown>;
+  readonly serverVersion?: number | undefined;
+  readonly serverRecord?: Record<string, unknown> | undefined;
 }
 
 export interface SyncRemoteFetchResult {
   readonly found: boolean;
-  readonly serverVersion?: number;
-  readonly record?: Record<string, unknown>;
+  readonly serverVersion?: number | undefined;
+  readonly record?: Record<string, unknown> | undefined;
 }
 
 export interface SyncTransport {
@@ -93,17 +100,9 @@ export function readSupabaseEnvConfig(): {
 } | null {
   try {
     const env = (import.meta as { env?: Record<string, unknown> }).env ?? {};
-    const url =
-      typeof env.VITE_SUPABASE_URL === "string"
-        ? env.VITE_SUPABASE_URL.trim().replace(/\/+$/, "")
-        : "";
-    const anonKey =
-      typeof env.VITE_SUPABASE_ANON_KEY === "string"
-        ? env.VITE_SUPABASE_ANON_KEY.trim()
-        : "";
-    if (!url || !anonKey) return null;
-    return { baseUrl: url, anonKey };
-  } catch {
+    return validateEnvVars(env).supabase;
+  } catch (err) {
+    reportError(err, "supabaseSyncGateway.readEnv");
     return null;
   }
 }
@@ -166,14 +165,14 @@ async function fetchWithTimeout(params: {
 
 async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
   const retryAfterHeader = res.headers?.get?.("Retry-After") ?? null;
-  let body: Record<string, unknown> = {};
+  let body: ReturnType<typeof parseSupabaseErrorBody> = {};
   try {
     const parsed = (await res.json()) as unknown;
-    if (typeof parsed === "object" && parsed !== null) {
-      body = parsed as Record<string, unknown>;
-    }
-  } catch {
-    // non-JSON body handled via HTTP status
+    body = parseSupabaseErrorBody(parsed);
+  } catch (err) {
+    reportError(err, "supabaseSyncGateway.parseErrorResponse", {
+      status: res.status,
+    });
   }
 
   const message =
@@ -186,10 +185,7 @@ async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
     details === "VERSION_CONFLICT" || message.includes("VERSION_CONFLICT")
       ? "VERSION_CONFLICT"
       : sqlState;
-  const serverRecord =
-    typeof body.serverRecord === "object" && body.serverRecord !== null
-      ? (body.serverRecord as Record<string, unknown>)
-      : undefined;
+  const serverRecord = body.serverRecord;
   const serverVersion =
     typeof body.serverVersion === "number"
       ? body.serverVersion
@@ -261,18 +257,8 @@ export function createSupabaseHttpTransport(
         throw await parseErrorResponse(res);
       }
 
-      const data = (await res.json()) as Record<string, unknown>;
-      return {
-        applied: data.applied !== false,
-        serverVersion:
-          typeof data.serverVersion === "number"
-            ? data.serverVersion
-            : undefined,
-        serverRecord:
-          typeof data.serverRecord === "object" && data.serverRecord !== null
-            ? (data.serverRecord as Record<string, unknown>)
-            : undefined,
-      };
+      const rawData: unknown = await res.json();
+      return parseSupabasePushResponse(rawData);
     },
 
     async fetchEntity(
@@ -314,13 +300,13 @@ export function createSupabaseHttpTransport(
         throw err;
       }
 
-      const rows = (await res.json()) as Array<Record<string, unknown>>;
-      const first = rows?.[0];
+      const rawRows: unknown = await res.json();
+      const rows = parseSupabaseRemoteRows(rawRows);
+      const first = rows[0];
       if (!first) return { found: false };
       return {
         found: true,
-        serverVersion:
-          typeof first.version === "number" ? first.version : undefined,
+        serverVersion: first.version,
         record: first,
       };
     },

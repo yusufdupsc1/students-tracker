@@ -21,6 +21,8 @@ import { APP_VERSION } from "../lib/factoryReset";
 import { CommandPalette } from "./CommandPalette";
 import { DarkModeToggle } from "./DarkModeToggle";
 import { getAppRouteTitle, TERM_LABELS } from "../lib/navigation";
+import { reportError } from "../lib/errorReporter";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
 import { CLASS_NAMES } from "../lib/classes";
 import { BottomNav } from "./BottomNav";
 import { InstallPrompt } from "./InstallPrompt";
@@ -240,15 +242,16 @@ export default function Layout() {
           : "bg-emerald-600";
 
   const contextBadge = useMemo(() => {
-    const classIdParam =
-      searchParams.get("classId") || searchParams.get("class");
-    const termParam = searchParams.get("term");
-    const rollParam = searchParams.get("roll");
+    const parsedParams = parseAppSearchParams(searchParams);
+    const classIdParam = parsedParams.classId;
+    const termParam = parsedParams.term;
+    const rollParam = parsedParams.roll;
     const parts: string[] = [];
     if (classIdParam) {
-      const num = Number(classIdParam);
       parts.push(
-        CLASS_NAMES[num] ? `${CLASS_NAMES[num]} শ্রেণি` : `ক্লাস ${classIdParam}`,
+        CLASS_NAMES[classIdParam]
+          ? `${CLASS_NAMES[classIdParam]} শ্রেণি`
+          : `ক্লাস ${classIdParam}`,
       );
     }
     if (rollParam) {
@@ -315,10 +318,10 @@ export default function Layout() {
       const last = items[items.length - 1];
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        last.focus();
+        last?.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        first.focus();
+        first?.focus();
       }
     };
     window.addEventListener("keydown", handleTab);
@@ -331,10 +334,14 @@ export default function Layout() {
   // Load storage and backup status once (side effect — must be useEffect, not useState initializer)
   useEffect(() => {
     let cancelled = false;
-    storageStatus().then((s) => {
-      if (s && !cancelled)
-        setStorage({ persisted: s.persisted, usagePercent: s.usagePercent });
-    });
+    void storageStatus()
+      .then((s) => {
+        if (s && !cancelled)
+          setStorage({ persisted: s.persisted, usagePercent: s.usagePercent });
+      })
+      .catch((err: unknown) => {
+        reportError(err, "Layout.storageStatus");
+      });
     setBackupFreshness(getBackupFreshness());
     return () => {
       cancelled = true;
@@ -346,7 +353,8 @@ export default function Layout() {
       setBannerDismissed(
         sessionStorage.getItem("backup-banner-dismissed") === "1",
       );
-    } catch {
+    } catch (err) {
+      reportError(err, "Layout.readBackupBannerDismissed");
       setBannerDismissed(false);
     }
   }, []);
@@ -374,10 +382,11 @@ export default function Layout() {
       setBannerDismissed(true);
       try {
         sessionStorage.setItem("backup-banner-dismissed", "1");
-      } catch {
-        // non-fatal
+      } catch (storageErr) {
+        reportError(storageErr, "Layout.persistBackupBannerDismissed");
       }
-    } catch {
+    } catch (err) {
+      reportError(err, "Layout.handleBackupNow");
       // banner stays visible so the user can retry
     }
   };
@@ -479,7 +488,7 @@ export default function Layout() {
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.end}
+                      end={item.end ?? false}
                       className={({ isActive }) =>
                         `flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 ${linkClass({ isActive })}`
                       }
@@ -558,7 +567,7 @@ export default function Layout() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleSignOut}
+                  onClick={() => void handleSignOut()}
                   className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 mt-1 font-medium"
                 >
                   <svg
@@ -663,7 +672,7 @@ export default function Layout() {
               </div>
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut()}
                 className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 mt-1 font-medium"
               >
                 লগআউট
@@ -718,7 +727,7 @@ export default function Layout() {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={handleBackupNow}
+                  onClick={() => void handleBackupNow()}
                   className="btn-primary text-xs sm:text-sm px-3 py-1.5"
                 >
                   এখনই ব্যাকআপ নিন
@@ -729,8 +738,8 @@ export default function Layout() {
                     setBannerDismissed(true);
                     try {
                       sessionStorage.setItem("backup-banner-dismissed", "1");
-                    } catch {
-                      // non-fatal
+                    } catch (storageErr) {
+                      reportError(storageErr, "Layout.dismissBackupBanner");
                     }
                   }}
                   className="text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 p-1 text-base leading-none"
@@ -836,7 +845,10 @@ export default function Layout() {
                 {
                   id: "mobile-students",
                   title: "শিক্ষার্থী ও আইডি",
-                  items: [STUDENT_GROUP.items[1], STUDENT_GROUP.items[2]],
+                  items: [
+                    STUDENT_GROUP.items[1],
+                    STUDENT_GROUP.items[2],
+                  ].filter((item) => item !== undefined),
                 },
                 FLN_ANALYTICS_GROUP,
                 {

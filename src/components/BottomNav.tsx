@@ -107,7 +107,7 @@ export function BottomNav({
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.end}
+              end={item.end ?? false}
               className={({ isActive }) =>
                 `relative flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-md text-text-secondary hover:text-accent active:scale-95 transition-all ${
                   isActive ? "text-accent font-bold" : ""

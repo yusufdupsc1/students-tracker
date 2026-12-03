@@ -168,7 +168,9 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       { name: "মুছুন" },
       { timeout: 3000 },
     );
-    fireEvent.click(deleteButtons[0]);
+    const firstDeleteBtn = deleteButtons[0];
+    if (!firstDeleteBtn) throw new Error("Expected delete button");
+    fireEvent.click(firstDeleteBtn);
 
     await waitFor(async () => {
       expect(await db.students.get("1_1")).toBeUndefined();

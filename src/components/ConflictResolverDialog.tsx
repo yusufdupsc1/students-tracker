@@ -68,10 +68,10 @@ export function ConflictResolverDialog({
         const last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last?.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first?.focus();
         }
       }
     };
@@ -101,18 +101,26 @@ export function ConflictResolverDialog({
             <AlertCircleIcon size={22} />
           </div>
           <div className="min-w-0">
-            <h2 id="conflict-title" className="text-h3 font-heading font-bold text-text-primary">
+            <h2
+              id="conflict-title"
+              className="text-h3 font-heading font-bold text-text-primary"
+            >
               {titleBn}
             </h2>
             <p className="text-body-sm text-text-secondary mt-1">
               <strong className="text-text-primary">{entityNameBn}</strong>-এর{" "}
-              <span className="text-accent font-semibold">{fieldLabelBn}</span> তথ্যে অমিল পাওয়া গেছে।
+              <span className="text-accent font-semibold">{fieldLabelBn}</span>{" "}
+              তথ্যে অমিল পাওয়া গেছে।
             </p>
           </div>
         </div>
 
         {/* Comparison Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="কোন সংস্করণটি রাখতে চান">
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+          role="radiogroup"
+          aria-label="কোন সংস্করণটি রাখতে চান"
+        >
           {/* Local Version */}
           <div
             onClick={() => setSelected("local")}
@@ -123,10 +131,17 @@ export function ConflictResolverDialog({
               if (e.key === " " || e.key === "Enter") {
                 e.preventDefault();
                 setSelected("local");
-              } else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+              } else if (
+                e.key === "ArrowRight" ||
+                e.key === "ArrowDown" ||
+                e.key === "ArrowLeft" ||
+                e.key === "ArrowUp"
+              ) {
                 e.preventDefault();
                 setSelected("remote");
-                (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
+                (
+                  e.currentTarget.nextElementSibling as HTMLElement | null
+                )?.focus();
               }
             }}
             className={`p-4 rounded-lg border cursor-pointer transition-all min-h-[100px] flex flex-col justify-between ${
@@ -137,15 +152,20 @@ export function ConflictResolverDialog({
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-caption font-bold text-accent">আপনার লোকাল কপি</span>
-                {selected === "local" && <CheckIcon size={16} className="text-accent" />}
+                <span className="text-caption font-bold text-accent">
+                  আপনার লোকাল কপি
+                </span>
+                {selected === "local" && (
+                  <CheckIcon size={16} className="text-accent" />
+                )}
               </div>
               <div className="text-h2 font-heading font-extrabold text-text-primary mt-2 tabular-nums">
                 {String(localVersion.value)}
               </div>
             </div>
             <div className="text-overline text-text-secondary mt-2">
-              <span>{localVersion.authorBn}</span> • <span>{localVersion.timestampBn}</span>
+              <span>{localVersion.authorBn}</span> •{" "}
+              <span>{localVersion.timestampBn}</span>
             </div>
           </div>
 
@@ -159,10 +179,17 @@ export function ConflictResolverDialog({
               if (e.key === " " || e.key === "Enter") {
                 e.preventDefault();
                 setSelected("remote");
-              } else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowUp") {
+              } else if (
+                e.key === "ArrowRight" ||
+                e.key === "ArrowDown" ||
+                e.key === "ArrowLeft" ||
+                e.key === "ArrowUp"
+              ) {
                 e.preventDefault();
                 setSelected("local");
-                (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                (
+                  e.currentTarget.previousElementSibling as HTMLElement | null
+                )?.focus();
               }
             }}
             className={`p-4 rounded-lg border cursor-pointer transition-all min-h-[100px] flex flex-col justify-between ${
@@ -173,15 +200,20 @@ export function ConflictResolverDialog({
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-caption font-bold text-text-secondary">সার্ভার / সহকর্মী কপি</span>
-                {selected === "remote" && <CheckIcon size={16} className="text-accent" />}
+                <span className="text-caption font-bold text-text-secondary">
+                  সার্ভার / সহকর্মী কপি
+                </span>
+                {selected === "remote" && (
+                  <CheckIcon size={16} className="text-accent" />
+                )}
               </div>
               <div className="text-h2 font-heading font-extrabold text-text-primary mt-2 tabular-nums">
                 {String(remoteVersion.value)}
               </div>
             </div>
             <div className="text-overline text-text-secondary mt-2">
-              <span>{remoteVersion.authorBn}</span> • <span>{remoteVersion.timestampBn}</span>
+              <span>{remoteVersion.authorBn}</span> •{" "}
+              <span>{remoteVersion.timestampBn}</span>
             </div>
           </div>
         </div>

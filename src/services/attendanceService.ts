@@ -30,7 +30,9 @@ export const listAttendanceAuthorized = listAttendance;
 
 export async function takeAttendance(
   actor: Actor,
-  params: Omit<SaveClassAttendanceParams, "schoolId"> & { opId?: string },
+  params: Omit<SaveClassAttendanceParams, "schoolId"> & {
+    opId?: string | undefined;
+  },
 ): Promise<AttendanceRecord[]> {
   assertCan(actor, "create", {
     type: "attendance",
@@ -77,6 +79,7 @@ export async function takeAttendance(
 
           for (let i = 0; i < out.length; i += 1) {
             const rec = out[i];
+            if (!rec) continue;
             await enqueueOutboxInTx({
               opId: i === 0 ? opId : generateUuidV7(),
               actor,

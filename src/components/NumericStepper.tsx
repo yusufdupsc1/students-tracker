@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useEffect, useState } from "react";
+import { reportError } from "../lib/errorReporter";
 import { parseLocalizedNumber, toBn } from "../lib/numerals";
 
 export interface NumericStepperProps {
@@ -57,8 +58,8 @@ export function NumericStepper({
     ) {
       try {
         navigator.vibrate(10);
-      } catch {
-        // Haptic failure is non-fatal
+      } catch (err) {
+        reportError(err, "NumericStepper.vibrate");
       }
     }
   }, []);

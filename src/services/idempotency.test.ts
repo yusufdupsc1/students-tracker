@@ -496,8 +496,12 @@ describe("Idempotency property suite: apply(op) x N == apply(op) x 1", () => {
   it("property: marks, FLN rubric, FLN batch, MTR batch, copy/fill, and daily attendance", async () => {
     const today = formatIsoDateLocal(new Date());
     const banglaSkills = getFLSkills("bangla");
-    const firstSkillKey = banglaSkills[0].key;
-    const secondSkillKey = banglaSkills[1].key;
+    const [firstSkill, secondSkill] = banglaSkills;
+    if (!firstSkill || !secondSkill) {
+      throw new Error("Expected at least two bangla FLN skills");
+    }
+    const firstSkillKey = firstSkill.key;
+    const secondSkillKey = secondSkill.key;
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ min: 2, max: 4 }),
@@ -911,14 +915,19 @@ describe("Full outbox replay, import file hashing, conflict & TTL", () => {
           statuses: { [student1.id]: "present", [newId]: "leave" },
           opId: "01950000-0000-7000-8000-000000000003",
         }),
-      () =>
-        saveFlnRubric(adminA, {
+      () => {
+        const [firstSkill, secondSkill] = banglaSkills;
+        if (!firstSkill || !secondSkill) {
+          throw new Error("Expected at least two bangla FLN skills");
+        }
+        return saveFlnRubric(adminA, {
           student: student1,
           phase: "baseline",
           subject: "bangla",
-          rawScores: { [banglaSkills[0].key]: "2", [banglaSkills[1].key]: "3" },
+          rawScores: { [firstSkill.key]: "2", [secondSkill.key]: "3" },
           opId: "01950000-0000-7000-8000-000000000004",
-        }),
+        });
+      },
       () =>
         saveMtrBatch(
           adminA,

@@ -10,6 +10,10 @@ import {
   calculateMeritRank,
 } from "../lib/calculations";
 import { computeStudentAttendanceRate } from "../lib/attendance";
+import {
+  RecentSearchesSchema,
+  readValidatedStorageValue,
+} from "../lib/boundarySchemas";
 import { toBn } from "../lib/numerals";
 import { useAuth } from "../contexts/AuthContext";
 import type {
@@ -87,12 +91,16 @@ export default function StudentSearch() {
   const [query, setQuery] = useState("");
   const [filterClass, setFilterClass] = useState<number | "all">("all");
   const [recent, setRecent] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(RECENT_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+    return (
+      readValidatedStorageValue({
+        storage: typeof localStorage !== "undefined" ? localStorage : undefined,
+        key: RECENT_KEY,
+        schema: RecentSearchesSchema,
+        parseAsJson: true,
+        source: "StudentSearch.recentSearches",
+        removeOnInvalid: true,
+      }) ?? []
+    );
   });
 
   const students = useLiveQuery(

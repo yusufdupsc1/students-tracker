@@ -1,3 +1,5 @@
+import { reportError } from "./errorReporter";
+
 /**
  * Navigation Security & Route Context Helpers
  * Ensures safe internal redirection, open-redirect prevention, and route metadata.
@@ -37,7 +39,7 @@ export function sanitizeReturnUrl(
   }
 
   // Disallow URL scheme delimiters anywhere before query/hash
-  const pathPart = trimmed.split("?")[0].split("#")[0];
+  const pathPart = (trimmed.split("?")[0] ?? "").split("#")[0] ?? "";
   if (pathPart.includes(":")) {
     return fallback;
   }
@@ -57,7 +59,8 @@ export function sanitizeReturnUrl(
       if (decodedPath.startsWith("//") || decodedPath.includes("\\")) {
         return fallback;
       }
-    } catch {
+    } catch (err) {
+      reportError(err, "navigation.decodePath", { target: trimmed });
       return fallback;
     }
 
@@ -73,7 +76,8 @@ export function sanitizeReturnUrl(
     }
 
     return parsed.pathname + parsed.search + parsed.hash;
-  } catch {
+  } catch (err) {
+    reportError(err, "navigation.sanitizeReturnUrl", { target: trimmed });
     return fallback;
   }
 }

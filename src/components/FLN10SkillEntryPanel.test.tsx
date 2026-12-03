@@ -131,7 +131,9 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
     );
 
     const inputs = screen.getAllByLabelText(/শিক্ষার্থী 1 — /);
-    fireEvent.change(inputs[0], { target: { value: "18" } });
+    const firstInput = inputs[0];
+    if (!firstInput) throw new Error("Expected skill input");
+    fireEvent.change(firstInput, { target: { value: "18" } });
 
     rerender(
       <MemoryRouter>
@@ -244,7 +246,9 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
     );
 
     const inputs = screen.getAllByLabelText(/শিক্ষার্থী 1 — /);
-    fireEvent.change(inputs[0], { target: { value: "17" } });
+    const firstInput = inputs[0];
+    if (!firstInput) throw new Error("Expected skill input");
+    fireEvent.change(firstInput, { target: { value: "17" } });
     unmount();
 
     await waitFor(async () => {

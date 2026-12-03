@@ -10,18 +10,19 @@ import {
   type SyncOutboxStatus,
 } from "../domain";
 import { assertInsideRwTransaction } from "./scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
 
 export interface EnqueueOutboxParams {
   opId: string;
   actor: Actor;
   entity: SyncEntity;
   entityId: string;
-  classId?: number;
+  classId?: number | undefined;
   operation: SyncOperation;
-  baseVersion?: number;
-  baseSnapshot?: Record<string, unknown>;
+  baseVersion?: number | undefined;
+  baseSnapshot?: Record<string, unknown> | undefined;
   payload: Record<string, unknown>;
-  nowIso?: string;
+  nowIso?: string | undefined;
 }
 
 export interface OutboxCounts {
@@ -229,8 +230,8 @@ export const outboxRepo = {
     attempts: number;
     nextAttemptAt: number;
     lastError: string;
-    lastErrorCode?: string;
-    nowMs?: number;
+    lastErrorCode?: string | undefined;
+    nowMs?: number | undefined;
   }): Promise<SyncOutboxRecord | undefined> {
     const schoolId = assertValidSchoolScope(params.scope);
     const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
@@ -258,8 +259,8 @@ export const outboxRepo = {
     opId: string;
     attempts: number;
     lastError: string;
-    lastErrorCode?: string;
-    nowMs?: number;
+    lastErrorCode?: string | undefined;
+    nowMs?: number | undefined;
   }): Promise<SyncOutboxRecord | undefined> {
     const schoolId = assertValidSchoolScope(params.scope);
     const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
@@ -286,9 +287,9 @@ export const outboxRepo = {
     scope: Scope;
     opId: string;
     payload: Record<string, unknown>;
-    baseVersion?: number;
-    status?: SyncOutboxStatus;
-    nowMs?: number;
+    baseVersion?: number | undefined;
+    status?: SyncOutboxStatus | undefined;
+    nowMs?: number | undefined;
   }): Promise<SyncOutboxRecord | undefined> {
     const schoolId = assertValidSchoolScope(params.scope);
     const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
@@ -328,10 +329,24 @@ export const outboxRepo = {
     await db.transaction("rw", [db.syncOutbox], async () => {
       const existing = await db.syncOutbox.get(opId);
       if (!existing || existing.schoolId !== schoolId) {
-        throw new Error(`আউটবক্স আইটেম পাওয়া যায়নি (${opId})`);
+        throw new NotFoundError({
+          code: "OUTBOX_ITEM_NOT_FOUND",
+          userMessage: {
+            bn: `আউটবক্স আইটেম পাওয়া যায়নি (${opId})`,
+            en: `Outbox item "${opId}" not found`,
+          },
+          context: { opId },
+        });
       }
       if (existing.status !== "dead" && existing.status !== "failed") {
-        throw new Error(`শুধুমাত্র dead বা failed আইটেম রিপ্লে করা যায়`);
+        throw new ValidationError({
+          code: "INVALID_OUTBOX_REPLAY_STATUS",
+          userMessage: {
+            bn: "শুধুমাত্র dead বা failed আইটেম রিপ্লে করা যায়",
+            en: "Only dead or failed outbox items can be replayed",
+          },
+          context: { opId, status: existing.status },
+        });
       }
       updated = {
         ...existing,
@@ -421,11 +436,11 @@ export const outboxRepo = {
       remoteValue: unknown;
     }>;
     remoteRecord: Record<string, unknown>;
-    serverVersion?: number;
-    entityNameBn?: string;
-    remoteAuthorBn?: string;
-    remoteTimestamp?: string;
-    nowMs?: number;
+    serverVersion?: number | undefined;
+    entityNameBn?: string | undefined;
+    remoteAuthorBn?: string | undefined;
+    remoteTimestamp?: string | undefined;
+    nowMs?: number | undefined;
   }): Promise<SyncConflictRecord[]> {
     const schoolId = assertValidSchoolScope(params.scope);
     const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();

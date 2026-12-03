@@ -67,11 +67,11 @@ describe("attendanceAnalytics", () => {
     expect(summary.bestTrendingClass?.isBest).toBe(true);
     expect(summary.bestTrendingClass?.deltaFromSchoolAvg).toBe(6.8);
 
-    expect(summary.topStudents[0].name).toBe("সাদিয়া");
-    expect(summary.topStudents[0].attendance).toBe(98);
+    expect(summary.topStudents[0]?.name).toBe("সাদিয়া");
+    expect(summary.topStudents[0]?.attendance).toBe(98);
 
     expect(summary.needsAttentionStudents).toHaveLength(1);
-    expect(summary.needsAttentionStudents[0].name).toBe("নাবিল");
+    expect(summary.needsAttentionStudents[0]?.name).toBe("নাবিল");
   });
 
   it("handles empty or unrecorded attendance gracefully", () => {

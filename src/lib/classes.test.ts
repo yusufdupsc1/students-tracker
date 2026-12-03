@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { CLASS_LIST, CLASS_NAMES, className } from "./classes";
+import {
+  CLASS_LIST,
+  CLASS_NAMES,
+  className,
+  makeSubjectId,
+  normalizeClassSubjects,
+} from "./classes";
 
 describe("classes module", () => {
   it("defines all 5 primary school classes in order", () => {
@@ -19,5 +25,20 @@ describe("classes module", () => {
     expect(className(3)).toBe("তৃতীয়");
     expect(className(5)).toBe("পঞ্চম");
     expect(className(99)).toBe("ক্লাস 99");
+  });
+
+  it("makeSubjectId and normalizeClassSubjects backfill empty, duplicate, and untrimmed IDs", () => {
+    const used = new Set<string>(["english"]);
+    expect(makeSubjectId("English", 0, used)).toBe("english-2");
+    expect(makeSubjectId("English", 0, used)).toBe("english-3");
+    expect(makeSubjectId("বাংলা", 1)).toBe("subj-2");
+
+    const res = normalizeClassSubjects([
+      { id: " math ", name: "Math", fullMarks: 100 },
+      { id: "", name: "বাংলা", fullMarks: 50 },
+      { id: "math", name: "Math", fullMarks: 50 },
+    ]);
+    expect(res.changed).toBe(true);
+    expect(res.subjects.map((s) => s.id)).toEqual(["math", "subj-2", "math-2"]);
   });
 });

@@ -248,14 +248,16 @@ export function CommandPalette() {
     );
   }
 
-  const activeDescendantId =
-    active < filtered.length
-      ? filtered[active]
-        ? `cmd-option-${filtered[active].id}`
-        : undefined
-      : matchedStudents[active - filtered.length]
-        ? `cmd-student-${matchedStudents[active - filtered.length].id}`
-        : undefined;
+  const activeCmd = active < filtered.length ? filtered[active] : undefined;
+  const activeStudent =
+    active >= filtered.length
+      ? matchedStudents[active - filtered.length]
+      : undefined;
+  const activeDescendantId = activeCmd
+    ? `cmd-option-${activeCmd.id}`
+    : activeStudent
+      ? `cmd-student-${activeStudent.id}`
+      : undefined;
 
   return (
     <div
@@ -275,10 +277,10 @@ export function CommandPalette() {
           const last = focusables[focusables.length - 1];
           if (e.shiftKey && document.activeElement === first) {
             e.preventDefault();
-            last.focus();
+            last?.focus();
           } else if (!e.shiftKey && document.activeElement === last) {
             e.preventDefault();
-            first.focus();
+            first?.focus();
           }
         }
       }}

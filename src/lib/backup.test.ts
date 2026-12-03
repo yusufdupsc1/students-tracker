@@ -134,10 +134,10 @@ describe("backup", () => {
     const phases = await db.flnPhases.toArray();
     const mtrs = await db.mtrRecords.toArray();
     expect(phases.length).toBe(1);
-    expect(phases[0].subject).toBe("bangla");
-    expect(phases[0].scores).toEqual({ bn_1: 3, bn_2: null });
+    expect(phases[0]?.subject).toBe("bangla");
+    expect(phases[0]?.scores).toEqual({ bn_1: 3, bn_2: null });
     expect(mtrs.length).toBe(1);
-    expect(mtrs[0].banglaReading).toBe("yes");
+    expect(mtrs[0]?.banglaReading).toBe("yes");
   });
 
   it("round-trips encrypted backup with flnPhases and mtrRecords identically through decrypt and applyBackup", async () => {
@@ -173,11 +173,11 @@ describe("backup", () => {
     const phases = await db.flnPhases.toArray();
     const mtrs = await db.mtrRecords.toArray();
     expect(phases.length).toBe(1);
-    expect(phases[0].id).toBe("1_2_midline_math");
-    expect(phases[0].subject).toBe("math");
-    expect(phases[0].scores).toEqual({ math_1: 4, math_2: 5 });
+    expect(phases[0]?.id).toBe("1_2_midline_math");
+    expect(phases[0]?.subject).toBe("math");
+    expect(phases[0]?.scores).toEqual({ math_1: 4, math_2: 5 });
     expect(mtrs.length).toBe(1);
-    expect(mtrs[0].mathFourRules).toBe("yes");
+    expect(mtrs[0]?.mathFourRules).toBe("yes");
   });
 
   it("downloads backup file triggering blob download and SLA timestamp", async () => {
@@ -345,7 +345,7 @@ describe("backup", () => {
     );
     const savedClasses = await db.classes.toArray();
     expect(savedClasses).toHaveLength(1);
-    expect(savedClasses[0].id).toBe(1);
+    expect(savedClasses[0]?.id).toBe(1);
 
     // Mid-transaction failure must roll back ALL writes cleanly (nothing changes)
     await db.students.put({

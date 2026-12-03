@@ -23,14 +23,14 @@ describe("schoolScope", () => {
         { id: "b", name: "B", schoolId: "school" },
       ];
       const out = stampSchoolId(rows);
-      expect(out[0].schoolId).toBe(SCHOOL_ID);
-      expect(out[1].schoolId).toBe(SCHOOL_ID);
+      expect(out[0]?.schoolId).toBe(SCHOOL_ID);
+      expect(out[1]?.schoolId).toBe(SCHOOL_ID);
     });
 
     it("leaves already-stamped rows untouched", () => {
       const rows = [{ id: "a", name: "A", schoolId: "custom" }];
       const out = stampSchoolId(rows);
-      expect(out[0].schoolId).toBe("custom");
+      expect(out[0]?.schoolId).toBe("custom");
     });
 
     it("returns empty array for null/undefined input", () => {

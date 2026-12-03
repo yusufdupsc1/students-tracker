@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { AppLogoMark } from "./Icons";
+import { reportError } from "../lib/errorReporter";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -7,7 +8,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -16,7 +18,8 @@ export function InstallPrompt() {
     const checkStandalone = () => {
       const isStandaloneMode =
         window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+        (window.navigator as unknown as { standalone?: boolean }).standalone ===
+          true;
       setIsStandalone(isStandaloneMode);
     };
 
@@ -28,8 +31,8 @@ export function InstallPrompt() {
       if (dismissedUntil && Number(dismissedUntil) > Date.now()) {
         setDismissed(true);
       }
-    } catch {
-      // Non-fatal
+    } catch (err) {
+      reportError(err, "InstallPrompt.readDismissal");
     }
 
     const handler = (e: Event) => {
@@ -46,8 +49,8 @@ export function InstallPrompt() {
     try {
       await deferredPrompt.prompt();
       await deferredPrompt.userChoice;
-    } catch {
-      // Prompt may be dismissed or unavailable
+    } catch (err) {
+      reportError(err, "InstallPrompt.handleInstall");
     } finally {
       setDeferredPrompt(null);
     }
@@ -57,9 +60,12 @@ export function InstallPrompt() {
     setDismissed(true);
     try {
       // Dismiss for 7 days
-      localStorage.setItem("pwa-install-dismissed", String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    } catch {
-      // Non-fatal
+      localStorage.setItem(
+        "pwa-install-dismissed",
+        String(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      );
+    } catch (err) {
+      reportError(err, "InstallPrompt.saveDismissal");
     }
   };
 
@@ -86,7 +92,9 @@ export function InstallPrompt() {
           <div className="flex items-center gap-2 mt-3">
             <button
               type="button"
-              onClick={handleInstall}
+              onClick={() => {
+                void handleInstall();
+              }}
               className="px-3.5 py-2 rounded-md bg-accent text-white text-caption font-bold hover:bg-accent-hover active:scale-95 transition-all shadow-xs min-h-[44px]"
             >
               ইনস্টল করুন

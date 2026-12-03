@@ -30,17 +30,17 @@ export interface SyncOutboxRecord {
   actorId: string;
   entity: SyncEntity;
   entityId: string;
-  classId?: number;
+  classId?: number | undefined;
   operation: SyncOperation;
-  baseVersion?: number;
+  baseVersion?: number | undefined;
   /** Baseline field values observed locally before the edit (for 3-way field merge). */
-  baseSnapshot?: Record<string, unknown>;
+  baseSnapshot?: Record<string, unknown> | undefined;
   payload: Record<string, unknown>;
   status: SyncOutboxStatus;
   attempts: number;
   nextAttemptAt: number;
-  lastError?: string;
-  lastErrorCode?: string;
+  lastError?: string | undefined;
+  lastErrorCode?: string | undefined;
   createdAt: string;
   updatedAt: string;
 }
@@ -54,14 +54,14 @@ export interface SyncConflictRecord {
   opId: string;
   entity: SyncEntity;
   entityId: string;
-  classId?: number;
+  classId?: number | undefined;
   fieldPath: string;
   fieldLabelBn: string;
   entityNameBn: string;
   localValue: unknown;
   remoteValue: unknown;
-  baseVersion?: number;
-  serverVersion?: number;
+  baseVersion?: number | undefined;
+  serverVersion?: number | undefined;
   localAuthorId: string;
   remoteAuthorBn: string;
   localTimestamp: string;
@@ -70,7 +70,7 @@ export interface SyncConflictRecord {
   remoteRecord: Record<string, unknown>;
   status: SyncConflictStatus;
   createdAt: string;
-  resolvedAt?: string;
+  resolvedAt?: string | undefined;
 }
 
 const VALID_ENTITIES: ReadonlySet<string> = new Set([
@@ -316,21 +316,21 @@ export function validateSyncConflictRecord(
 export type SyncErrorCategory = "transient" | "permanent" | "conflict";
 
 export interface SyncErrorInput {
-  readonly status?: number;
-  readonly code?: string;
-  readonly sqlState?: string;
-  readonly message?: string;
-  readonly name?: string;
-  readonly retryAfterHeader?: string | null;
-  readonly isTimeout?: boolean;
-  readonly isNetworkError?: boolean;
+  readonly status?: number | undefined;
+  readonly code?: string | undefined;
+  readonly sqlState?: string | undefined;
+  readonly message?: string | undefined;
+  readonly name?: string | undefined;
+  readonly retryAfterHeader?: string | null | undefined;
+  readonly isTimeout?: boolean | undefined;
+  readonly isNetworkError?: boolean | undefined;
 }
 
 export interface SyncErrorClassification {
   readonly category: SyncErrorCategory;
   readonly code: string;
   readonly message: string;
-  readonly retryAfterMs?: number;
+  readonly retryAfterMs?: number | undefined;
   readonly isAuthError: boolean;
 }
 
@@ -475,9 +475,9 @@ export const DEFAULT_RETRY_POLICY: RetryPolicyConfig = {
  */
 export function computeRetryDelayMs(params: {
   attempts: number;
-  retryAfterMs?: number;
-  config?: Partial<RetryPolicyConfig>;
-  random?: () => number;
+  retryAfterMs?: number | undefined;
+  config?: Partial<RetryPolicyConfig> | undefined;
+  random?: (() => number) | undefined;
 }): number {
   const cfg = { ...DEFAULT_RETRY_POLICY, ...params.config };
   const attemptExp = Math.max(0, Math.min(30, Math.floor(params.attempts)));
@@ -628,13 +628,13 @@ export type ConflictPolicyOutcome =
   | {
       readonly kind: "auto_merged";
       readonly mergedPayload: Record<string, unknown>;
-      readonly serverVersion?: number;
+      readonly serverVersion?: number | undefined;
       readonly mergedFields: readonly string[];
     }
   | {
       readonly kind: "lww_local";
       readonly resolvedPayload: Record<string, unknown>;
-      readonly serverVersion?: number;
+      readonly serverVersion?: number | undefined;
     }
   | {
       readonly kind: "lww_remote";
@@ -643,7 +643,7 @@ export type ConflictPolicyOutcome =
   | {
       readonly kind: "manual";
       readonly conflicts: readonly ConflictFieldEntry[];
-      readonly serverVersion?: number;
+      readonly serverVersion?: number | undefined;
     };
 
 function deepEqual(a: unknown, b: unknown): boolean {
@@ -769,12 +769,12 @@ export function resolveSyncConflictPolicy(params: {
   entity: SyncEntity;
   operation: SyncOperation;
   localPayload: Record<string, unknown>;
-  baseSnapshot?: Record<string, unknown>;
+  baseSnapshot?: Record<string, unknown> | undefined;
   remoteRecord: Record<string, unknown>;
   localTimestamp: string;
-  remoteTimestamp?: string;
-  serverVersion?: number;
-  actorRole?: string;
+  remoteTimestamp?: string | undefined;
+  serverVersion?: number | undefined;
+  actorRole?: string | undefined;
 }): ConflictPolicyOutcome {
   const {
     entity,

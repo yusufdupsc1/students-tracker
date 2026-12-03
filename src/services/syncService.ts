@@ -21,6 +21,8 @@ import {
   subscribeCrossTabSync,
   withDatabaseLock,
 } from "../lib/persistence";
+import { reportError } from "../lib/errorReporter";
+import { NotFoundError } from "../lib/errors";
 import { outboxRepo, type OutboxCounts } from "../repositories/outboxRepo";
 import {
   createSupabaseHttpTransport,
@@ -199,8 +201,8 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     for (const cb of listeners) {
       try {
         cb();
-      } catch {
-        // subscriber isolation
+      } catch (err) {
+        reportError(err, "syncCoordinator.subscriber");
       }
     }
   }
@@ -582,18 +584,20 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           );
 
           for (let i = 0; i < results.length; i += 1) {
+            const batchItem = batch[i];
+            if (!batchItem) continue;
             const outcome = results[i];
             attempted += 1;
             if (outcome === "synced") synced += 1;
             else if (outcome === "retried") {
               retried += 1;
-              deferredOpIds.add(batch[i].opId);
+              deferredOpIds.add(batchItem.opId);
             } else if (outcome === "dead") {
               deadLettered += 1;
-              deferredOpIds.add(batch[i].opId);
+              deferredOpIds.add(batchItem.opId);
             } else if (outcome === "conflict_manual") {
               conflictsQueued += 1;
-              deferredOpIds.add(batch[i].opId);
+              deferredOpIds.add(batchItem.opId);
             } else if (outcome === "auto_merged") autoMerged += 1;
           }
           notify();
@@ -650,7 +654,14 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
     const conflict = await db.syncConflicts.get(conflictId);
     if (!conflict || conflict.schoolId !== actor.scope.schoolId) {
-      throw new Error(`দ্বন্দ্ব রেকর্ড পাওয়া যায়নি (${conflictId})`);
+      throw new NotFoundError({
+        code: "SYNC_CONFLICT_NOT_FOUND",
+        userMessage: {
+          bn: `দ্বন্দ্ব রেকর্ড পাওয়া যায়নি (${conflictId})`,
+          en: `Sync conflict "${conflictId}" not found`,
+        },
+        context: { conflictId },
+      });
     }
 
     const nowIso = new Date(nowMs()).toISOString();

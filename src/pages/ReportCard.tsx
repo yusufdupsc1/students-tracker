@@ -28,6 +28,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { validateBdPhone } from "../lib/phone";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { validateLogoDataUrl } from "../lib/sanitization";
+import { reportError } from "../lib/errorReporter";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
 import type {
   AttendanceRecord,
   Student,
@@ -227,8 +229,8 @@ function ReportCardView({
   classConfig: ClassConfig;
   scale: GradingScaleRow[];
   school: School;
-  rank?: number;
-  term?: "term1" | "term2" | "term3" | "annual";
+  rank?: number | undefined;
+  term?: "term1" | "term2" | "term3" | "annual" | undefined;
   flnRecords: FLNPhaseRecord[];
   attendanceRecords: AttendanceRecord[];
 }) {
@@ -856,7 +858,8 @@ function ReportCardView({
             {[...scale]
               .sort((a, b) => b.minPercent - a.minPercent)
               .map((row, i, arr) => {
-                const upper = i === 0 ? 100 : arr[i - 1].minPercent - 1;
+                const prevRow = i > 0 ? arr[i - 1] : undefined;
+                const upper = prevRow ? prevRow.minPercent - 1 : 100;
                 const rangeLabel =
                   upper >= row.minPercent
                     ? `${row.minPercent}-${upper}%:`
@@ -1137,10 +1140,10 @@ export default function ReportCard() {
         const last = focusable[focusable.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last?.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first?.focus();
         }
       }
     };
@@ -1307,27 +1310,17 @@ export default function ReportCard() {
       lastWrittenParamsRef.current = null;
       return;
     }
-    const nextClass = Number(params.get("classId") || params.get("class"));
-    if (nextClass) setClassId(nextClass);
-    const nextTerm = params.get("term");
-    if (
-      nextTerm &&
-      (nextTerm === "term1" ||
-        nextTerm === "term2" ||
-        nextTerm === "term3" ||
-        nextTerm === "annual")
-    ) {
-      setTerm(nextTerm);
-    }
-    const nextStudent = params.get("studentId") || params.get("student");
-    if (nextStudent) setStudentId(nextStudent);
-    const nextRoll = params.get("roll");
-    if (nextRoll !== null) setRoll(nextRoll);
+    const parsed = parseAppSearchParams(params);
+    if (parsed.classId !== undefined) setClassId(parsed.classId);
+    if (parsed.term !== undefined) setTerm(parsed.term);
+    if (parsed.studentId !== undefined) setStudentId(parsed.studentId);
+    if (parsed.roll !== undefined) setRoll(String(parsed.roll));
   }, [params]);
 
   useEffect(() => {
-    if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
-      setClassId(allClasses[0].id);
+    const firstClass = allClasses[0];
+    if (firstClass && !allClasses.some((c) => c.id === classId)) {
+      setClassId(firstClass.id);
       setStudentId("");
     }
   }, [allClasses, classId]);
@@ -1721,9 +1714,15 @@ export default function ReportCard() {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(editableMessage);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
+                      void navigator.clipboard
+                        .writeText(editableMessage)
+                        .then(() => {
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 2000);
+                        })
+                        .catch((err: unknown) => {
+                          reportError(err, "ReportCard.clipboardWrite");
+                        });
                     }}
                     className="inline-flex items-center gap-1 text-xs text-bd-green-700 dark:text-emerald-400 hover:text-bd-green-900 dark:hover:text-emerald-300 font-semibold"
                   >

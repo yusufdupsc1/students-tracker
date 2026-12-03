@@ -13,6 +13,7 @@ import {
   type Snapshot,
 } from "../db/schema";
 import { AuthzError, type Scope } from "../auth/policy";
+import { NotFoundError, ValidationError } from "../lib/errors";
 import {
   ConflictError,
   generateUuidV7,
@@ -50,11 +51,13 @@ export function assertInsideRwTransaction(opName: string): void {
   }
 }
 
-export function checkExpectedVersion<T extends { version?: number }>(params: {
+export function checkExpectedVersion<
+  T extends { version?: number | undefined },
+>(params: {
   resourceType: string;
   resourceId: string;
-  expectedVersion?: number;
-  existing?: T;
+  expectedVersion?: number | undefined;
+  existing?: T | undefined;
 }): number {
   const { resourceType, resourceId, expectedVersion, existing } = params;
   const currentVersion = existing ? (existing.version ?? 1) : 0;
@@ -149,8 +152,8 @@ export function createScopedRepositories(scope: Scope) {
       },
       async putWithOcc(
         school: School,
-        expectedVersion?: number,
-      ): Promise<{ saved: School; before?: School }> {
+        expectedVersion?: number | undefined,
+      ): Promise<{ saved: School; before?: School | undefined }> {
         assertSchoolMatch(scope, school.id);
         assertInsideRwTransaction("school.putWithOcc");
         const before = await db.school.get(schoolId);
@@ -228,7 +231,7 @@ export function createScopedRepositories(scope: Scope) {
           assertClassInScope(scope, row.id);
           const check = validateClassConfig({ ...row, schoolId });
           if (!check.ok) {
-            throw new Error(check.error.messageBn);
+            throw ValidationError.fromDomainError(check.error);
           }
         }
         await db.classes.where("schoolId").equals(schoolId).delete();
@@ -258,7 +261,7 @@ export function createScopedRepositories(scope: Scope) {
           };
           const check = validateClassConfig(candidate);
           if (!check.ok) {
-            throw new Error(check.error.messageBn);
+            throw ValidationError.fromDomainError(check.error);
           }
           stamped.push(candidate);
         }
@@ -321,8 +324,8 @@ export function createScopedRepositories(scope: Scope) {
       },
       async putWithOcc(
         student: Student,
-        expectedVersion?: number,
-      ): Promise<{ saved: Student; before?: Student }> {
+        expectedVersion?: number | undefined,
+      ): Promise<{ saved: Student; before?: Student | undefined }> {
         assertSchoolMatch(scope, student.schoolId ?? schoolId);
         assertClassInScope(scope, student.classId);
         assertInsideRwTransaction("students.putWithOcc");
@@ -349,7 +352,7 @@ export function createScopedRepositories(scope: Scope) {
       },
       async cascadeDeleteWithRelations(
         studentId: string,
-        expectedVersion?: number,
+        expectedVersion?: number | undefined,
       ): Promise<
         | {
             deleted: Student;
@@ -396,7 +399,7 @@ export function createScopedRepositories(scope: Scope) {
       async cascadeMigrateStudentId(params: {
         previousId: string;
         candidate: Student;
-        expectedVersion?: number;
+        expectedVersion?: number | undefined;
       }): Promise<{
         saved: Student;
         before: Student;
@@ -418,7 +421,14 @@ export function createScopedRepositories(scope: Scope) {
               actualVersion: 0,
             });
           }
-          throw new Error("মূল শিক্ষার্থী পাওয়া যায়নি");
+          throw new NotFoundError({
+            code: "STUDENT_NOT_FOUND",
+            userMessage: {
+              bn: "মূল শিক্ষার্থী পাওয়া যায়নি",
+              en: `Source student "${previousId}" not found`,
+            },
+            context: { previousId },
+          });
         }
         assertSchoolMatch(scope, before.schoolId);
         assertClassInScope(scope, before.classId);
@@ -620,8 +630,11 @@ export function createScopedRepositories(scope: Scope) {
       },
       async putWithOcc(
         record: FLNPhaseRecord,
-        expectedVersion?: number,
-      ): Promise<{ saved: FLNPhaseRecord; before?: FLNPhaseRecord }> {
+        expectedVersion?: number | undefined,
+      ): Promise<{
+        saved: FLNPhaseRecord;
+        before?: FLNPhaseRecord | undefined;
+      }> {
         assertSchoolMatch(scope, record.schoolId ?? schoolId);
         assertClassInScope(scope, record.classId);
         assertInsideRwTransaction("flnPhases.putWithOcc");
@@ -677,8 +690,8 @@ export function createScopedRepositories(scope: Scope) {
       },
       async putWithOcc(
         record: MTRRecord,
-        expectedVersion?: number,
-      ): Promise<{ saved: MTRRecord; before?: MTRRecord }> {
+        expectedVersion?: number | undefined,
+      ): Promise<{ saved: MTRRecord; before?: MTRRecord | undefined }> {
         assertSchoolMatch(scope, record.schoolId ?? schoolId);
         assertClassInScope(scope, record.classId);
         assertInsideRwTransaction("mtrRecords.putWithOcc");
@@ -737,8 +750,8 @@ export function createScopedRepositories(scope: Scope) {
       },
       async putWithOcc(
         user: LocalUser,
-        expectedVersion?: number,
-      ): Promise<{ saved: LocalUser; before?: LocalUser }> {
+        expectedVersion?: number | undefined,
+      ): Promise<{ saved: LocalUser; before?: LocalUser | undefined }> {
         assertSchoolMatch(scope, user.schoolId);
         assertInsideRwTransaction("users.putWithOcc");
         const before = await db.users.get(user.id);
@@ -767,7 +780,7 @@ export function createScopedRepositories(scope: Scope) {
       },
       async deleteWithOcc(
         userId: string,
-        expectedVersion?: number,
+        expectedVersion?: number | undefined,
       ): Promise<LocalUser> {
         assertInsideRwTransaction("users.deleteWithOcc");
         const existing = await db.users.get(userId);
@@ -780,7 +793,14 @@ export function createScopedRepositories(scope: Scope) {
               actualVersion: 0,
             });
           }
-          throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+          throw new NotFoundError({
+            code: "USER_NOT_FOUND",
+            userMessage: {
+              bn: "ব্যবহারকারী পাওয়া যায়নি",
+              en: `User "${userId}" not found`,
+            },
+            context: { userId },
+          });
         }
         assertSchoolMatch(scope, existing.schoolId);
         checkExpectedVersion({

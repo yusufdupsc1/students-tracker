@@ -61,10 +61,10 @@ describe("computeImportDiff", () => {
     expect(diff.incomingStudents).toBe(3);
     expect(diff.existingStudents).toBe(2);
     expect(diff.added.length).toBe(1);
-    expect(diff.added[0].name).toBe("Added");
+    expect(diff.added[0]?.name).toBe("Added");
     expect(diff.updated.length).toBe(1);
-    expect(diff.updated[0].existing.name).toBe("Old");
-    expect(diff.updated[0].incoming.name).toBe("New");
+    expect(diff.updated[0]?.existing.name).toBe("Old");
+    expect(diff.updated[0]?.incoming.name).toBe("New");
     expect(diff.unchanged).toBe(1);
     expect(diff.skipped).toBe(1);
   });

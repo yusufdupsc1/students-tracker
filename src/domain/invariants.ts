@@ -295,14 +295,14 @@ export function validateRoll(roll: unknown): Result<number, DomainError> {
 
 export function validateRollUniqueInClass(
   candidate: {
-    id?: string;
+    id?: string | undefined;
     schoolId?: unknown;
     classId: unknown;
     roll: unknown;
   },
   existingStudents: readonly {
     id: string;
-    schoolId?: string;
+    schoolId?: string | undefined;
     classId: number;
     roll: number;
   }[],
@@ -503,7 +503,7 @@ export function validateClassConfig(
 
 export function validateStudentClassInSchool(
   student: { schoolId?: unknown; classId: unknown },
-  classes: readonly { schoolId?: string; id: number }[],
+  classes: readonly { schoolId?: string | undefined; id: number }[],
 ): Result<ClassId, DomainError> {
   const schoolRes = parseSchoolId(student.schoolId);
   if (!schoolRes.ok) return schoolRes;
@@ -890,13 +890,14 @@ export function validateGradingScale(
   // Contiguous coverage of [0, 100]: VLOOKUP floor lookup covers all x in [0, 100]
   // without gaps iff sorted[0].minPercent === 0 and all minPercents are strictly increasing
   // within [0, 100].
-  if (sorted[0].minPercent !== 0) {
+  const lowest = sorted[0];
+  if (!lowest || lowest.minPercent !== 0) {
     return domainErr(
       "INVALID_GRADE_SCALE",
       "গ্রেড স্কেল অবশ্যই ০% থেকে শুরু হতে হবে (০–১০০ সম্পূর্ণ পরিসর থাকতে হবে)",
-      `Grading scale must start at minPercent=0 to cover [0, 100], starts at ${sorted[0].minPercent}`,
+      `Grading scale must start at minPercent=0 to cover [0, 100], starts at ${lowest?.minPercent}`,
       "gradingScale",
-      { lowestMinPercent: sorted[0].minPercent },
+      { lowestMinPercent: lowest?.minPercent },
     );
   }
 
@@ -1493,14 +1494,14 @@ export function validateSnapshotRecord(
 }
 
 export interface ValidatedAuditLog {
-  readonly id?: number;
+  readonly id?: number | undefined;
   readonly schoolId: SchoolId;
   readonly actorId: string;
   readonly actorRole: UserRole;
   readonly action: string;
   readonly resourceType: string;
-  readonly resourceId?: string;
-  readonly classId?: number;
+  readonly resourceId?: string | undefined;
+  readonly classId?: number | undefined;
   readonly beforeHash: string;
   readonly afterHash: string;
   readonly timestamp: string;
@@ -1594,7 +1595,7 @@ export interface ValidatedImportJob {
   readonly chunkSize: number;
   readonly nextChunkIndex: number;
   readonly payloadHash: string;
-  readonly errorMessage?: string;
+  readonly errorMessage?: string | undefined;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

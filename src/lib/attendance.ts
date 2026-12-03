@@ -126,8 +126,8 @@ export interface StudentAttendanceSummary {
   absentDays: number;
   leaveDays: number;
   totalDays: number;
-  latestStatus?: AttendanceStatus;
-  latestDate?: string;
+  latestStatus?: AttendanceStatus | undefined;
+  latestDate?: string | undefined;
 }
 
 /**

@@ -22,6 +22,8 @@ import {
   saveFlnPhaseBatchAuthorized,
 } from "../services";
 import { type FlnStudentPatch } from "../lib/marksEntry";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 import { useToast } from "../components/Toast";
 import {
   DataEntryIcon,
@@ -87,24 +89,20 @@ export default function FLNRubricEntry() {
     profile?.school_id ||
     SCHOOL_ID;
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const urlClassId = searchParams.get("classId");
-  const rawSubject = searchParams.get("subject");
-  const urlSubject: SubjectTab =
-    rawSubject === "bangla" || rawSubject === "math" || rawSubject === "english"
-      ? rawSubject
-      : "bangla";
-  const rawPhase = searchParams.get("phase");
-  const urlPhase: FLNPhase =
-    rawPhase === "baseline" || rawPhase === "midline" || rawPhase === "endline"
-      ? rawPhase
-      : "baseline";
+  const parsedUrlParams = useMemo(
+    () => parseAppSearchParams(searchParams),
+    [searchParams],
+  );
 
   const [classId, setClassId] = useState<number | null>(
-    urlClassId ? Number(urlClassId) : null,
+    parsedUrlParams.classId ?? null,
   );
-  const [activeSubject, setActiveSubject] = useState<SubjectTab>(urlSubject);
-  const [phase, setPhase] = useState<FLNPhase>(urlPhase);
+  const [activeSubject, setActiveSubject] = useState<SubjectTab>(
+    parsedUrlParams.subject ?? "bangla",
+  );
+  const [phase, setPhase] = useState<FLNPhase>(
+    parsedUrlParams.phase ?? "baseline",
+  );
 
   const [cellEdits, setCellEdits] = useState<
     Record<string, Record<string, CellEdit>>
@@ -514,7 +512,7 @@ export default function FLNRubricEntry() {
       return;
     }
     const prevPhase = phaseOrder[currentIndex - 1];
-    if (!verifiedActor || !classId) return;
+    if (!prevPhase || !verifiedActor || !classId) return;
     const outcome = await copyFlnPhaseScores(verifiedActor, {
       classId,
       fromPhase: prevPhase,
@@ -575,7 +573,8 @@ export default function FLNRubricEntry() {
       await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
-    } catch {
+    } catch (err) {
+      reportError(err, "FLNRubricEntry.handleUndo");
       show("বাতিল করতে সমস্যা হয়েছে", "error");
     }
   }
@@ -717,7 +716,7 @@ export default function FLNRubricEntry() {
       <div className="glass-card p-3 sm:p-3.5 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 no-print">
         <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto">
           <button
-            onClick={copyFromPreviousTerm}
+            onClick={() => void copyFromPreviousTerm()}
             disabled={phase === "baseline" || !clsStudents.length}
             className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
@@ -725,7 +724,7 @@ export default function FLNRubricEntry() {
             <span>গত পর্যায় থেকে কপি</span>
           </button>
           <button
-            onClick={fillAbsentAsBlank}
+            onClick={() => void fillAbsentAsBlank()}
             disabled={!clsStudents.length}
             className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
@@ -746,7 +745,7 @@ export default function FLNRubricEntry() {
         <div className="flex flex-wrap items-center gap-2">
           {lastSnapshotId && (
             <button
-              onClick={handleUndo}
+              onClick={() => void handleUndo()}
               className="flex-1 sm:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all whitespace-nowrap"
             >
               <UndoIcon size={14} className="shrink-0" />
@@ -1089,7 +1088,7 @@ export default function FLNRubricEntry() {
             )}
             <button
               type="button"
-              onClick={saveAllScores}
+              onClick={() => void saveAllScores()}
               disabled={saving || !anyDirty}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || !anyDirty

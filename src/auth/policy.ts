@@ -13,6 +13,7 @@ import {
   type SchoolId,
   type UserId,
 } from "../domain";
+import { AuthzError as TaxonomyAuthzError } from "../lib/errors";
 
 export type Role = "admin" | "head_teacher" | "teacher" | "viewer";
 
@@ -89,9 +90,9 @@ export interface Actor {
 
 export interface ResourceRef {
   readonly type: ResourceType;
-  readonly schoolId?: SchoolId | string;
-  readonly classId?: ClassId | number;
-  readonly resourceId?: string;
+  readonly schoolId?: SchoolId | string | undefined;
+  readonly classId?: ClassId | number | undefined;
+  readonly resourceId?: string | undefined;
 }
 
 export type AuthzErrorCode =
@@ -108,14 +109,22 @@ export interface Decision {
   readonly code?: AuthzErrorCode;
 }
 
-export class AuthzError extends Error {
-  readonly code: AuthzErrorCode;
+export class AuthzError extends TaxonomyAuthzError {
+  declare readonly code: AuthzErrorCode;
   readonly decision: Decision;
 
   constructor(decision: Decision, code?: AuthzErrorCode) {
-    super(decision.reason);
+    const resolvedCode = code ?? decision.code ?? "FORBIDDEN";
+    super({
+      code: resolvedCode,
+      userMessage: {
+        bn: decision.reason,
+        en: `Access denied (${resolvedCode})`,
+      },
+      context: { code: resolvedCode },
+    });
     this.name = "AuthzError";
-    this.code = code ?? decision.code ?? "FORBIDDEN";
+    this.code = resolvedCode;
     this.decision = decision;
   }
 }
@@ -293,11 +302,11 @@ export function assertCan(
 export interface SessionBackedUserInput {
   id: string;
   role: Role;
-  approved?: boolean;
-  schoolId?: string;
-  school_id?: string;
-  school?: { id?: string };
-  assignedClassIds?: readonly number[] | "all";
+  approved?: boolean | undefined;
+  schoolId?: string | undefined;
+  school_id?: string | undefined;
+  school?: { id?: string | undefined } | undefined;
+  assignedClassIds?: readonly number[] | "all" | undefined;
 }
 
 /**

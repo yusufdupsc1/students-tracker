@@ -9,6 +9,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { AppLogo } from "../components/AppLogo";
 import { AlertCircleIcon } from "../components/Icons";
 import { isFirstRunSetup } from "../lib/localAuth";
+import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Login() {
@@ -30,7 +31,9 @@ export default function Login() {
       .then((firstRun) => {
         if (active) setNeedsFirstRunSetup(firstRun);
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        reportError(err, "Login.isFirstRunSetup");
+      });
     return () => {
       active = false;
     };
@@ -109,7 +112,11 @@ export default function Login() {
               </div>
             )}
 
-            <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+            <form
+              onSubmit={(e) => void onSubmit(e)}
+              className="mt-6 space-y-4"
+              noValidate
+            >
               <div>
                 <label
                   htmlFor="login-email"

@@ -6,7 +6,8 @@ const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const BN_TO_EN: Record<string, string> = (() => {
   const map: Record<string, string> = {};
   for (let i = 0; i < 10; i += 1) {
-    map[BN_DIGITS[i]] = String(i);
+    const ch = BN_DIGITS[i];
+    if (ch) map[ch] = String(i);
   }
   return map;
 })();
@@ -19,14 +20,14 @@ export function toBnDigits(input: string | number | null | undefined): string {
   if (input === null || input === undefined) {
     return "";
   }
-  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
 /**
  * Converts Bengali digits `০-৯` to ASCII digits `0-9` and trims whitespace.
  */
 export function toEnDigits(input: string): string {
-  return input.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]).trim();
+  return input.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn] ?? bn).trim();
 }
 
 /**
@@ -44,7 +45,7 @@ export function parseLocalizedNumber(
   if (text === "") {
     return null;
   }
-  const normalized = text.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]);
+  const normalized = text.replace(/[০-৯]/g, (bn) => BN_TO_EN[bn] ?? bn);
   if (!/^-?\d+(\.\d+)?$/.test(normalized)) {
     return null;
   }
@@ -57,7 +58,7 @@ export function parseLocalizedNumber(
  * Non-digit characters (e.g. ".", "-") are left untouched.
  */
 export function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)] ?? d);
 }
 
 /**
@@ -65,7 +66,7 @@ export function toBn(n: number | string): string {
  * Non-digit characters are left untouched.
  */
 export function bnToEn(input: string): string {
-  return String(input).replace(/[০-৯]/g, (bn) => BN_TO_EN[bn]);
+  return String(input).replace(/[০-৯]/g, (bn) => BN_TO_EN[bn] ?? bn);
 }
 
 /**
@@ -73,5 +74,5 @@ export function bnToEn(input: string): string {
  * Non-digit characters are left untouched.
  */
 export function enToBn(input: string): string {
-  return String(input).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)] ?? d);
 }

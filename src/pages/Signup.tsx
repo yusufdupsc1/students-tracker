@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
 import { isFirstRunSetup } from "../lib/localAuth";
+import { reportError } from "../lib/errorReporter";
 import { AppLogo } from "../components/AppLogo";
 import { AlertCircleIcon, CheckIcon } from "../components/Icons";
 import { sanitizeReturnUrl } from "../lib/navigation";
@@ -34,19 +35,22 @@ export default function Signup() {
     let active = true;
     void (async () => {
       try {
-        const [firstRun, sch] = await Promise.all([
-          isFirstRunSetup(),
-          db.school.get("school").catch(() => undefined),
-        ]);
+        const firstRun = await isFirstRunSetup();
+        let schName = "";
+        try {
+          const sch = await db.school.get("school");
+          schName = sch?.name?.trim() || "";
+        } catch (schoolErr) {
+          reportError(schoolErr, "Signup.schoolLookup");
+        }
         if (!active) return;
         setFirstRunSetup(firstRun);
-        const existingName = sch?.name?.trim() || "";
-        if (existingName) {
-          setExistingSchoolName(existingName);
-          setSchoolName(existingName);
+        if (schName) {
+          setExistingSchoolName(schName);
+          setSchoolName(schName);
         }
-      } catch {
-        // non-fatal
+      } catch (err) {
+        reportError(err, "Signup.isFirstRunSetup");
       }
     })();
     return () => {
@@ -181,7 +185,11 @@ export default function Signup() {
               </div>
             </div>
 
-            <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+            <form
+              onSubmit={(e) => void onSubmit(e)}
+              className="mt-6 space-y-4"
+              noValidate
+            >
               <div>
                 <label
                   htmlFor="signup-school"

@@ -18,6 +18,7 @@ import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
 import type {
   ClassConfig,
   FLNPhaseRecord,
@@ -77,7 +78,7 @@ async function enqueueFlnOutboxInTx(params: {
 
 export async function saveMarks(
   actor: Actor,
-  params: SaveStudentTermMarksParams & { opId?: string },
+  params: SaveStudentTermMarksParams & { opId?: string | undefined },
 ): Promise<Student> {
   assertCan(actor, "update", {
     type: "marks",
@@ -143,7 +144,7 @@ export const saveStudentTermMarksAuthorized = saveMarks;
 export interface ClassMarksBatchRow {
   studentId: string;
   rawMarks: Record<string, string>;
-  expectedVersion?: number;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -156,7 +157,7 @@ export async function saveClassMarksBatch(
     classConfig: ClassConfig;
     term: TermKey;
     rows: ClassMarksBatchRow[];
-    opId?: string;
+    opId?: string | undefined;
   },
 ): Promise<Student[]> {
   assertCan(actor, "update", {
@@ -183,11 +184,25 @@ export async function saveClassMarksBatch(
       }
       const v = validateMarkInput(trimmed, sub.fullMarks, false);
       if (v.isError) {
-        throw new Error(`${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`);
+        throw new ValidationError({
+          code: "INVALID_MARK_INPUT",
+          userMessage: {
+            bn: `${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`,
+            en: `${sub.name}: invalid mark input`,
+          },
+          context: { subject: sub.name, studentId: row.studentId },
+        });
       }
       const parsed = parseLocalizedNumber(trimmed);
       if (parsed == null || !Number.isFinite(parsed)) {
-        throw new Error(`${sub.name}: সঠিক সংখ্যা দিন`);
+        throw new ValidationError({
+          code: "INVALID_MARK_INPUT",
+          userMessage: {
+            bn: `${sub.name}: সঠিক সংখ্যা দিন`,
+            en: `${sub.name}: numeric mark required`,
+          },
+          context: { subject: sub.name, studentId: row.studentId },
+        });
       }
       parsedEntries[subName] = parsed;
     }
@@ -218,7 +233,14 @@ export async function saveClassMarksBatch(
           for (const row of parsedRows) {
             const existing = await repo.students.get(row.studentId);
             if (!existing) {
-              throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+              throw new NotFoundError({
+                code: "STUDENT_NOT_FOUND",
+                userMessage: {
+                  bn: "শিক্ষার্থী পাওয়া যায়নি",
+                  en: `Student "${row.studentId}" not found`,
+                },
+                context: { studentId: row.studentId },
+              });
             }
             const existingTermMarks = existing.termMarks ?? {
               term1: existing.marks ?? {},
@@ -287,7 +309,7 @@ export async function copyTermMarks(
     captureUndoSnapshot?: boolean;
     opId?: string;
   },
-): Promise<{ updatedCount: number; snapshotId?: number }> {
+): Promise<{ updatedCount: number; snapshotId?: number | undefined }> {
   assertCan(actor, "update", {
     type: "marks",
     schoolId: actor.scope.schoolId,
@@ -296,7 +318,7 @@ export async function copyTermMarks(
 
   const active = getActiveSubjects(params.classConfig);
   const repo = createScopedRepositories(actor.scope);
-  let outcome: { updatedCount: number; snapshotId?: number } = {
+  let outcome: { updatedCount: number; snapshotId?: number | undefined } = {
     updatedCount: 0,
   };
 
@@ -354,8 +376,9 @@ export async function copyTermMarks(
               ...(existingTermMarks[params.toTerm] ?? {}),
             };
             for (const sub of active) {
-              if (prevMarks[sub.name] != null) {
-                currentMarks[sub.name] = prevMarks[sub.name];
+              const prevVal = prevMarks[sub.name];
+              if (prevVal != null) {
+                currentMarks[sub.name] = prevVal;
               }
             }
             const updatedTermMarks = {
@@ -415,7 +438,7 @@ export async function fillAbsentMarksAsBlank(
     captureUndoSnapshot?: boolean;
     opId?: string;
   },
-): Promise<{ updatedCount: number; snapshotId?: number }> {
+): Promise<{ updatedCount: number; snapshotId?: number | undefined }> {
   assertCan(actor, "update", {
     type: "marks",
     schoolId: actor.scope.schoolId,
@@ -424,7 +447,7 @@ export async function fillAbsentMarksAsBlank(
 
   const active = getActiveSubjects(params.classConfig);
   const repo = createScopedRepositories(actor.scope);
-  let outcome: { updatedCount: number; snapshotId?: number } = {
+  let outcome: { updatedCount: number; snapshotId?: number | undefined } = {
     updatedCount: 0,
   };
 
@@ -519,7 +542,7 @@ export async function fillAbsentMarksAsBlank(
 
 export async function saveFlnRubric(
   actor: Actor,
-  params: SaveFlnRubricScoresParams & { opId?: string },
+  params: SaveFlnRubricScoresParams & { opId?: string | undefined },
 ): Promise<FLNPhaseRecord> {
   assertCan(actor, "update", {
     type: "fln",
@@ -682,8 +705,8 @@ export const saveFlnPhaseBatchAuthorized = saveFlnPhaseBatch;
 export async function saveMtrBatch(
   actor: Actor,
   classId: number,
-  updates: Array<MTRRecord & { expectedVersion?: number }>,
-  opts?: { opId?: string },
+  updates: Array<MTRRecord & { expectedVersion?: number | undefined }>,
+  opts?: { opId?: string | undefined },
 ): Promise<void> {
   assertCan(actor, "update", {
     type: "mtr",
@@ -715,7 +738,9 @@ export async function saveMtrBatch(
         payload: { classId, updates },
         fn: async ({ opId }) => {
           for (let i = 0; i < prepared.length; i += 1) {
-            const { stamped, expectedVersion } = prepared[i];
+            const entry = prepared[i];
+            if (!entry) continue;
+            const { stamped, expectedVersion } = entry;
             const { saved, before } = await repo.mtrRecords.putWithOcc(
               stamped,
               expectedVersion,
@@ -764,7 +789,7 @@ export async function copyFlnPhaseScores(
     captureUndoSnapshot?: boolean;
     opId?: string;
   },
-): Promise<{ updatedCount: number; snapshotId?: number }> {
+): Promise<{ updatedCount: number; snapshotId?: number | undefined }> {
   assertCan(actor, "update", {
     type: "fln",
     schoolId: actor.scope.schoolId,
@@ -772,7 +797,7 @@ export async function copyFlnPhaseScores(
   });
 
   const repo = createScopedRepositories(actor.scope);
-  let outcome: { updatedCount: number; snapshotId?: number } = {
+  let outcome: { updatedCount: number; snapshotId?: number | undefined } = {
     updatedCount: 0,
   };
 
@@ -900,7 +925,7 @@ export async function fillAbsentFlnAsBlank(
     captureUndoSnapshot?: boolean;
     opId?: string;
   },
-): Promise<{ updatedCount: number; snapshotId?: number }> {
+): Promise<{ updatedCount: number; snapshotId?: number | undefined }> {
   assertCan(actor, "update", {
     type: "fln",
     schoolId: actor.scope.schoolId,
@@ -908,7 +933,7 @@ export async function fillAbsentFlnAsBlank(
   });
 
   const repo = createScopedRepositories(actor.scope);
-  let outcome: { updatedCount: number; snapshotId?: number } = {
+  let outcome: { updatedCount: number; snapshotId?: number | undefined } = {
     updatedCount: 0,
   };
 

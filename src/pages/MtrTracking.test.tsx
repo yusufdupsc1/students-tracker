@@ -108,7 +108,9 @@ describe("MtrTracking autosave lifecycle", () => {
 
     // Mark "হ্যাঁ" on banglaReading (first Yes button) then immediately switch to দ্বিতীয় class before debounce expires
     const yesButtons = screen.getAllByRole("button", { name: "হ্যাঁ" });
-    fireEvent.click(yesButtons[0]);
+    const firstYes = yesButtons[0];
+    if (!firstYes) throw new Error("Expected Yes button");
+    fireEvent.click(firstYes);
     fireEvent.click(screen.getByRole("button", { name: "দ্বিতীয়" }));
 
     await waitFor(async () => {
@@ -121,7 +123,9 @@ describe("MtrTracking autosave lifecycle", () => {
 
     // Mark in Class 2 then immediately switch phase to Endline
     const class2Yes = await screen.findAllByRole("button", { name: "হ্যাঁ" });
-    fireEvent.click(class2Yes[0]);
+    const firstClass2Yes = class2Yes[0];
+    if (!firstClass2Yes) throw new Error("Expected class 2 Yes button");
+    fireEvent.click(firstClass2Yes);
     fireEvent.click(screen.getByRole("button", { name: /Endline/ }));
 
     await waitFor(async () => {
@@ -145,7 +149,9 @@ describe("MtrTracking autosave lifecycle", () => {
 
     expect(await screen.findByText(/ছাত্র এক/)).toBeInTheDocument();
     const noButtons = screen.getAllByRole("button", { name: "না" });
-    fireEvent.click(noButtons[0]);
+    const firstNo = noButtons[0];
+    if (!firstNo) throw new Error("Expected No button");
+    fireEvent.click(firstNo);
     unmount();
 
     await waitFor(async () => {
@@ -182,7 +188,9 @@ describe("MtrTracking autosave lifecycle", () => {
     expect(await screen.findByText(/ছাত্র এক/)).toBeInTheDocument();
 
     const clearButtons = screen.getAllByRole("button", { name: "—" });
-    fireEvent.click(clearButtons[0]);
+    const firstClear = clearButtons[0];
+    if (!firstClear) throw new Error("Expected Clear button");
+    fireEvent.click(firstClear);
 
     const dirtyEvent = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(dirtyEvent);

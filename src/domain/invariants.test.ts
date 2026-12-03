@@ -521,6 +521,7 @@ describe("domain invariants — example-based + fast-check property tests", () =
         ),
         (idx, badScore) => {
           const sk = allSkills[idx];
+          if (!sk) return;
           const rec = {
             id: makeFlnPhaseRecordId(1, 1, "baseline", sk.subject),
             schoolId: "school",

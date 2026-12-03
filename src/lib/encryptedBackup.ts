@@ -6,9 +6,9 @@
 import { APP_VERSION } from "./factoryReset";
 
 export interface EncryptedBackupMetadata {
-  schoolName?: string;
-  studentCount?: number;
-  classCount?: number;
+  schoolName?: string | undefined;
+  studentCount?: number | undefined;
+  classCount?: number | undefined;
 }
 
 export interface PasswordStrength {
@@ -44,10 +44,10 @@ export function validatePasswordStrength(password: string): PasswordStrength {
 }
 
 export interface EncryptedBackup {
-  formatVersion?: number;
-  appVersion?: string;
-  createdAt?: string;
-  metadata?: EncryptedBackupMetadata;
+  formatVersion?: number | undefined;
+  appVersion?: string | undefined;
+  createdAt?: string | undefined;
+  metadata?: EncryptedBackupMetadata | undefined;
   iv: string;
   salt: string;
   ciphertext: string;

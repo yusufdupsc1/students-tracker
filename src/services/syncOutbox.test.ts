@@ -95,10 +95,10 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
 
     const outboxAfterSave = await db.syncOutbox.toArray();
     expect(outboxAfterSave).toHaveLength(1);
-    expect(outboxAfterSave[0].opId).toBe(opSave);
-    expect(outboxAfterSave[0].entity).toBe("student");
-    expect(outboxAfterSave[0].entityId).toBe(saved.id);
-    expect(outboxAfterSave[0].status).toBe("pending");
+    expect(outboxAfterSave[0]?.opId).toBe(opSave);
+    expect(outboxAfterSave[0]?.entity).toBe("student");
+    expect(outboxAfterSave[0]?.entityId).toBe(saved.id);
+    expect(outboxAfterSave[0]?.status).toBe("pending");
 
     await saveMarks(admin, {
       studentId: saved.id,
@@ -112,11 +112,13 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
       date: "2026-01-10",
       statuses: { [saved.id]: "present" },
     });
+    const firstBanglaSkill = getFLSkills("bangla")[0];
+    if (!firstBanglaSkill) throw new Error("Expected bangla FLN skill");
     await saveFlnRubric(admin, {
       student: saved,
       phase: "baseline",
       subject: "bangla",
-      rawScores: { [getFLSkills("bangla")[0].key]: "2" },
+      rawScores: { [firstBanglaSkill.key]: "2" },
     });
 
     const allOutbox = await db.syncOutbox.toArray();
@@ -429,7 +431,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
       items: SyncOutboxRecord[];
     };
     expect(exported.count).toBe(1);
-    expect(exported.items[0].opId).toBe(opBad);
+    expect(exported.items[0]?.opId).toBe(opBad);
 
     // Repair payload & replay
     fixPayloadOnServer = true;
@@ -720,10 +722,9 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
 
     // 1. Auto-merge disjoint marks (local edits math=88, server already has bangla=92 from base=empty)
     const sMerge = await saveStudent(admin, makeStudent({ roll: 10 }));
-    await outboxRepo.markSynced(
-      admin.scope,
-      (await db.syncOutbox.toArray())[0].opId,
-    );
+    const initialOutboxItem = (await db.syncOutbox.toArray())[0];
+    if (!initialOutboxItem) throw new Error("Expected initial outbox item");
+    await outboxRepo.markSynced(admin.scope, initialOutboxItem.opId);
 
     const savedMerge = await saveMarks(admin, {
       studentId: sMerge.id,
@@ -892,12 +893,14 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     ).toBe(true);
 
     // Resolve choosing local -> fresh pending outbox op against serverVersion=7 is enqueued
-    await manualCoord.resolveConflict(admin, conflicts[0].id, "local");
+    const firstConflict = conflicts[0];
+    if (!firstConflict) throw new Error("Expected conflict item");
+    await manualCoord.resolveConflict(admin, firstConflict.id, "local");
     expect(await manualCoord.listConflicts(admin)).toHaveLength(0);
     const queued = await db.syncOutbox.toArray();
     expect(queued).toHaveLength(1);
-    expect(queued[0].baseVersion).toBe(7);
-    expect((queued[0].payload.marks as Record<string, number>)["বাংলা"]).toBe(
+    expect(queued[0]?.baseVersion).toBe(7);
+    expect((queued[0]?.payload.marks as Record<string, number>)["বাংলা"]).toBe(
       85,
     );
   });

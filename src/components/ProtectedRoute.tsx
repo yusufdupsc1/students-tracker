@@ -87,7 +87,7 @@ export function ProtectedRoute({
             </button>
             <button
               type="button"
-              onClick={async () => {
+              onClick={() => {
                 localStorage.removeItem("bejkhonda-session");
                 window.location.href = "/login";
               }}

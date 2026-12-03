@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import ErrorBoundary from "./components/ErrorBoundary";
+import ErrorBoundary, { RouteErrorBoundary } from "./components/ErrorBoundary";
 import Layout from "./components/Layout";
 import { OfflineBanner } from "./components/OfflineBanner";
 import PageLoader from "./components/PageLoader";
@@ -105,11 +105,11 @@ const FontTest = import.meta.env.DEV
   : null;
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
-function lazyPage(node: React.ReactNode) {
+function lazyPage(node: React.ReactNode, routeName: string) {
   return (
-    <ErrorBoundary>
+    <RouteErrorBoundary routeName={routeName} resetKey={routeName}>
       <Suspense fallback={<PageLoader />}>{node}</Suspense>
-    </ErrorBoundary>
+    </RouteErrorBoundary>
   );
 }
 
@@ -222,26 +222,32 @@ export default function App({
           </div>
         </div>
       )}
-      <ErrorBoundary>
+      <ErrorBoundary routeName="root">
         <Routes>
-          <Route path="/" element={lazyPage(<Landing />)} />
-          <Route path="/login" element={lazyPage(<Login />)} />
-          <Route path="/signup" element={lazyPage(<Signup />)} />
+          <Route path="/" element={lazyPage(<Landing />, "landing")} />
+          <Route path="/login" element={lazyPage(<Login />, "login")} />
+          <Route path="/signup" element={lazyPage(<Signup />, "signup")} />
           {import.meta.env.DEV && TokenShowcase && (
-            <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
+            <Route
+              path="/tokens"
+              element={lazyPage(<TokenShowcase />, "tokens")}
+            />
           )}
           {import.meta.env.DEV && TypographyLab && (
             <Route
               path="/typography-lab"
-              element={lazyPage(<TypographyLab />)}
+              element={lazyPage(<TypographyLab />, "typography-lab")}
             />
           )}
           {import.meta.env.DEV && FontTest && (
             <>
-              <Route path="/dev/font-test" element={lazyPage(<FontTest />)} />
+              <Route
+                path="/dev/font-test"
+                element={lazyPage(<FontTest />, "dev-font-test")}
+              />
               <Route
                 path="/app/dev/font-test"
-                element={lazyPage(<FontTest />)}
+                element={lazyPage(<FontTest />, "app-dev-font-test")}
               />
             </>
           )}
@@ -253,16 +259,22 @@ export default function App({
               </ProtectedRoute>
             }
           >
-            <Route index element={lazyPage(<Dashboard />)} />
-            <Route path="dashboard" element={lazyPage(<Dashboard />)} />
+            <Route index element={lazyPage(<Dashboard />, "dashboard")} />
+            <Route
+              path="dashboard"
+              element={lazyPage(<Dashboard />, "dashboard")}
+            />
             {import.meta.env.DEV && FontTest && (
-              <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
+              <Route
+                path="dev/font-test"
+                element={lazyPage(<FontTest />, "app-dev-font-test")}
+              />
             )}
             <Route
               path="roster"
               element={
                 <ProtectedRoute resource="student" action="read">
-                  {lazyPage(<ClassRoster />)}
+                  {lazyPage(<ClassRoster />, "roster")}
                 </ProtectedRoute>
               }
             />
@@ -270,7 +282,7 @@ export default function App({
               path="attendance"
               element={
                 <ProtectedRoute resource="attendance" action="read">
-                  {lazyPage(<DailyAttendance />)}
+                  {lazyPage(<DailyAttendance />, "attendance")}
                 </ProtectedRoute>
               }
             />
@@ -278,7 +290,7 @@ export default function App({
               path="report-card"
               element={
                 <ProtectedRoute resource="report_card" action="read">
-                  {lazyPage(<ReportCard />)}
+                  {lazyPage(<ReportCard />, "report-card")}
                 </ProtectedRoute>
               }
             />
@@ -286,7 +298,7 @@ export default function App({
               path="mtr"
               element={
                 <ProtectedRoute resource="mtr" action="read">
-                  {lazyPage(<MtrTracking />)}
+                  {lazyPage(<MtrTracking />, "mtr")}
                 </ProtectedRoute>
               }
             />
@@ -294,7 +306,7 @@ export default function App({
               path="data-entry"
               element={
                 <ProtectedRoute resource="marks" action="update">
-                  {lazyPage(<DataEntryConsole />)}
+                  {lazyPage(<DataEntryConsole />, "data-entry")}
                 </ProtectedRoute>
               }
             />
@@ -302,7 +314,7 @@ export default function App({
               path="skill-gap"
               element={
                 <ProtectedRoute resource="fln" action="read">
-                  {lazyPage(<SkillGapHeatmap />)}
+                  {lazyPage(<SkillGapHeatmap />, "skill-gap")}
                 </ProtectedRoute>
               }
             />
@@ -310,7 +322,7 @@ export default function App({
               path="search"
               element={
                 <ProtectedRoute resource="student" action="read">
-                  {lazyPage(<StudentSearch />)}
+                  {lazyPage(<StudentSearch />, "search")}
                 </ProtectedRoute>
               }
             />
@@ -318,7 +330,7 @@ export default function App({
               path="import"
               element={
                 <ProtectedRoute resource="import" action="import">
-                  {lazyPage(<Import />)}
+                  {lazyPage(<Import />, "import")}
                 </ProtectedRoute>
               }
             />
@@ -326,7 +338,7 @@ export default function App({
               path="settings"
               element={
                 <ProtectedRoute resource="settings" action="update">
-                  {lazyPage(<Settings />)}
+                  {lazyPage(<Settings />, "settings")}
                 </ProtectedRoute>
               }
             />
@@ -334,7 +346,7 @@ export default function App({
               path="qr-ids"
               element={
                 <ProtectedRoute resource="qr_ids" action="read">
-                  {lazyPage(<QrIds />)}
+                  {lazyPage(<QrIds />, "qr-ids")}
                 </ProtectedRoute>
               }
             />
@@ -342,7 +354,7 @@ export default function App({
               path="fln"
               element={
                 <ProtectedRoute resource="fln" action="read">
-                  {lazyPage(<FLNCommandCenter />)}
+                  {lazyPage(<FLNCommandCenter />, "fln")}
                 </ProtectedRoute>
               }
             />
@@ -350,11 +362,11 @@ export default function App({
               path="fln-entry"
               element={
                 <ProtectedRoute resource="fln" action="update">
-                  {lazyPage(<FLNRubricEntry />)}
+                  {lazyPage(<FLNRubricEntry />, "fln-entry")}
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={lazyPage(<NotFound />)} />
+            <Route path="*" element={lazyPage(<NotFound />, "not-found")} />
           </Route>
           <Route
             path="app/admin"
@@ -364,7 +376,7 @@ export default function App({
               </ProtectedRoute>
             }
           >
-            <Route index element={lazyPage(<AdminDashboard />)} />
+            <Route index element={lazyPage(<AdminDashboard />, "admin")} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

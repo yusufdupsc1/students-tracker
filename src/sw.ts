@@ -65,8 +65,9 @@ async function warmHtmlCache(): Promise<void> {
       const cache = await caches.open(HTML_CACHE_NAME);
       await cache.put(INDEX_URL, response.clone());
     }
-  } catch {
+  } catch (err) {
     // Offline or transient network error during install — non-fatal.
+    console.warn("[SW] warmHtmlCache skipped:", err);
   }
 }
 
@@ -107,8 +108,9 @@ async function networkFirstHtml(request: Request): Promise<Response> {
     if (networkResponse && networkResponse.status < 500) {
       return networkResponse;
     }
-  } catch {
+  } catch (err) {
     // Network unreachable or timed out — fall back to cached HTML below.
+    console.warn("[SW] networkFirstHtml falling back to cache:", err);
   }
 
   const htmlCache = await caches.open(HTML_CACHE_NAME);

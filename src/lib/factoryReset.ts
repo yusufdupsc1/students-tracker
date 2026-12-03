@@ -12,6 +12,7 @@
  *   Settings → Danger Zone. It clears everything and reloads to /signup.
  */
 
+import { reportError } from "./errorReporter";
 import { db } from "../db/schema";
 import { normalizeSchoolId } from "./schoolScope";
 // Single source of truth for the app version (no more hardcoded drift).
@@ -50,28 +51,36 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
         // offline capability is never broken right after an update; Workbox's
         // activate handler cleans up superseded precaches automatically.
         const staleNames = names.filter(
-          (n) => !n.startsWith("workbox-precache-") && n !== "bejkhonda-html-v1",
+          (n) =>
+            !n.startsWith("workbox-precache-") && n !== "bejkhonda-html-v1",
         );
         await Promise.all(staleNames.map((n) => caches.delete(n)));
         console.log("[Upgrade] Outdated CacheStorage cleared ✓");
-      } catch {
-        // non-fatal: best-effort
+      } catch (err) {
+        reportError(err, "factoryReset.clearStaleCaches");
       }
     }
 
     if ("serviceWorker" in navigator) {
       try {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
-      } catch {
-        // non-fatal: best-effort
+        await Promise.all(
+          regs.map((r) =>
+            r.update().catch((err: unknown) => {
+              reportError(err, "factoryReset.swUpdate");
+              return undefined;
+            }),
+          ),
+        );
+      } catch (err) {
+        reportError(err, "factoryReset.swGetRegistrations");
       }
     }
 
     try {
       await normalizeSchoolId();
     } catch (e) {
-      console.warn("[Upgrade] data healing skipped:", e);
+      reportError(e, "factoryReset.normalizeSchoolId");
     }
 
     localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
@@ -80,11 +89,11 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
     );
     return false;
   } catch (e) {
-    console.error("[Upgrade] Failed", e);
+    reportError(e, "factoryReset.allyFactoryResetIfNeeded");
     try {
       localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
-    } catch {
-      // non-fatal: best-effort
+    } catch (err) {
+      reportError(err, "factoryReset.persistAppVersion");
     }
     return false;
   }
@@ -107,18 +116,25 @@ export async function clearBrowserCachePreservingData(): Promise<{
       const names = await caches.keys();
       await Promise.all(names.map((n) => caches.delete(n)));
       clearedCaches = names.length;
-    } catch {
-      // non-fatal: best-effort
+    } catch (err) {
+      reportError(err, "factoryReset.clearCaches");
     }
   }
 
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
     try {
       const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+      await Promise.all(
+        regs.map((r) =>
+          r.unregister().catch((err: unknown) => {
+            reportError(err, "factoryReset.swUnregister");
+            return false;
+          }),
+        ),
+      );
       unregisteredWorkers = regs.length;
-    } catch {
-      // non-fatal: best-effort
+    } catch (err) {
+      reportError(err, "factoryReset.clearWorkers");
     }
   }
 
@@ -126,8 +142,8 @@ export async function clearBrowserCachePreservingData(): Promise<{
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
     }
-  } catch {
-    // non-fatal
+  } catch (err) {
+    reportError(err, "factoryReset.saveVersionAfterCacheClear");
   }
 
   return { clearedCaches, unregisteredWorkers };
@@ -151,21 +167,19 @@ export async function manualFactoryReset(): Promise<void> {
   // 2. Delete IndexedDB
   try {
     db.close();
-  } catch {
-    // non-fatal: best-effort
+  } catch (err) {
+    reportError(err, "factoryReset.dbClose");
   }
   try {
     await db.delete();
   } catch (e) {
-    console.warn(
-      "[FactoryReset] db.delete() failed, trying raw deleteDatabase",
-      e,
-    );
+    console.warn("IndexedDB delete warning:", e);
+    reportError(e, "factoryReset.dbDelete");
   }
   try {
     indexedDB.deleteDatabase("bejkhonda-school");
-  } catch {
-    // non-fatal: best-effort
+  } catch (err) {
+    reportError(err, "factoryReset.idbDeleteDatabase");
   }
 
   // 3. Clear Cache Storage + unregister service workers
@@ -173,16 +187,16 @@ export async function manualFactoryReset(): Promise<void> {
     try {
       const names = await caches.keys();
       await Promise.all(names.map((n) => caches.delete(n)));
-    } catch {
-      // non-fatal: best-effort
+    } catch (err) {
+      reportError(err, "factoryReset.manualClearCaches");
     }
   }
   if ("serviceWorker" in navigator) {
     try {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map((r) => r.unregister()));
-    } catch {
-      // non-fatal: best-effort
+    } catch (err) {
+      reportError(err, "factoryReset.manualUnregisterWorkers");
     }
   }
 

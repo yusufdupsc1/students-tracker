@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { usePrintAction } from "../hooks/useInFlightAction";
 
 import { CLASS_NAMES } from "../lib/classes";
+import { reportError } from "../lib/errorReporter";
 import { maskPhone } from "../lib/phone";
 import type { ClassConfig } from "../types";
 
@@ -53,7 +54,7 @@ export default function QrIds() {
     let cancelled = false;
     setGenerating(true);
     const origin = window.location.origin;
-    (async () => {
+    void (async () => {
       try {
         const QRCode = (await import("qrcode")).default;
         const out: Record<string, string> = {};
@@ -69,8 +70,9 @@ export default function QrIds() {
               margin: 2,
               color: { dark: "#064e3b", light: "#ffffff" },
             });
-          } catch {
+          } catch (err) {
             // Skip failed codes; card still prints with details
+            reportError(err, "QrIds.generateQrCode", { studentId: s.id });
           }
           await new Promise((r) => setTimeout(r, 0));
         }

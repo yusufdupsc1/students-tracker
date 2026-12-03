@@ -7,6 +7,7 @@ import { useOptionalVerifiedActor } from "../hooks/useVerifiedActor";
 import { updateStudentAttendancePctAuthorized } from "../services";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { computeAttendanceTrends } from "../lib/attendanceAnalytics";
+import { reportError } from "../lib/errorReporter";
 import { toBn } from "../lib/numerals";
 import type { AttendanceRecord, ClassConfig, Student } from "../types";
 import {
@@ -56,8 +57,9 @@ export function AttendanceTrendWidget({
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (classes.length > 0 && !classes.some((c) => c.id === editClassId)) {
-      setEditClassId(classes[0].id);
+    const firstClass = classes[0];
+    if (firstClass && !classes.some((c) => c.id === editClassId)) {
+      setEditClassId(firstClass.id);
     }
   }, [classes, editClassId]);
 
@@ -105,7 +107,8 @@ export function AttendanceTrendWidget({
       setEditPct("");
       if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
       noticeTimerRef.current = setTimeout(() => setSaveNotice(""), 2500);
-    } catch {
+    } catch (err) {
+      reportError(err, "AttendanceTrendWidget.quickUpdate");
       setSaveNotice("উপস্থিতি সংরক্ষণে সমস্যা হয়েছে");
     }
   }

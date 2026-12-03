@@ -43,7 +43,7 @@ describe("HTTP security, caching, and robots header configs", () => {
 
     for (const match of locationBlocks) {
       const body = match[1];
-      if (body.includes("add_header")) {
+      if (body && body.includes("add_header")) {
         expect(body).toContain(
           "include /etc/nginx/snippets/security-headers.conf;",
         );
@@ -60,8 +60,8 @@ describe("HTTP security, caching, and robots header configs", () => {
       ...nonCommentNginx.matchAll(/location\s+([^{]+)\{([\s\S]*?)\n\s*\}/g),
     ];
     const immutableLocations = locationBlocks
-      .filter(([, , body]) => /\bimmutable\b/.test(body))
-      .map(([, loc]) => loc.trim());
+      .filter(([, , body]) => Boolean(body) && /\bimmutable\b/.test(body ?? ""))
+      .map(([, loc]) => (loc ?? "").trim());
     expect(immutableLocations).toEqual(["^~ /assets/"]);
 
     for (const noCacheLoc of [

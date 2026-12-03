@@ -28,6 +28,8 @@ import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import { useInFlightAction } from "../hooks/useInFlightAction";
 import { generateUuidV7 } from "../domain/ids";
@@ -123,18 +125,16 @@ export default function ClassRoster() {
   const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
-  const [classId, setClassId] = useState(
-    () => Number(params.get("classId") || params.get("class")) || 1,
+  const initialUrlParams = useMemo(
+    () => parseAppSearchParams(params),
+    // Only parse initial URL params synchronously; sync effect handles external changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
-  const [term, setTerm] = useState<TermKey | "annual">(() => {
-    const rawTerm = params.get("term");
-    return rawTerm === "term1" ||
-      rawTerm === "term2" ||
-      rawTerm === "term3" ||
-      rawTerm === "annual"
-      ? rawTerm
-      : "term1";
-  });
+  const [classId, setClassId] = useState(() => initialUrlParams.classId ?? 1);
+  const [term, setTerm] = useState<TermKey | "annual">(
+    () => initialUrlParams.term ?? "term1",
+  );
   const [modal, setModal] = useState<FormState | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -163,20 +163,12 @@ export default function ClassRoster() {
       programmaticUrl.current = false;
       return;
     }
-    const nextClass = Number(params.get("classId") || params.get("class"));
-    if (nextClass && nextClass !== classId) {
-      setClassId(nextClass);
+    const parsed = parseAppSearchParams(params);
+    if (parsed.classId !== undefined && parsed.classId !== classId) {
+      setClassId(parsed.classId);
     }
-    const nextTerm = params.get("term") as (TermKey | "annual") | null;
-    if (
-      nextTerm &&
-      (nextTerm === "term1" ||
-        nextTerm === "term2" ||
-        nextTerm === "term3" ||
-        nextTerm === "annual") &&
-      nextTerm !== term
-    ) {
-      setTerm(nextTerm);
+    if (parsed.term !== undefined && parsed.term !== term) {
+      setTerm(parsed.term);
     }
   }, [params, classId, term]);
 
@@ -283,8 +275,9 @@ export default function ClassRoster() {
   }, [sorted, showIncompleteOnly, term, active]);
 
   useEffect(() => {
-    if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
-      setClassId(allClasses[0].id);
+    const firstClass = allClasses[0];
+    if (firstClass && !allClasses.some((c) => c.id === classId)) {
+      setClassId(firstClass.id);
     }
   }, [allClasses, classId]);
 
@@ -600,7 +593,7 @@ export default function ClassRoster() {
           const student = filteredStudents[focusedCell.current.rowIndex];
           const subject = active[focusedCell.current.colIndex];
           if (student && subject) {
-            saveRowEdits(student.id);
+            void saveRowEdits(student.id);
           }
         }
       },
@@ -685,7 +678,8 @@ export default function ClassRoster() {
       await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
-    } catch {
+    } catch (err) {
+      reportError(err, "ClassRoster.handleUndo");
       show("বাতিল করতে সমস্যা হয়েছে", "error");
     }
   }
@@ -839,7 +833,7 @@ export default function ClassRoster() {
               </button>
               <button
                 type="button"
-                onClick={copyFromPreviousTerm}
+                onClick={() => void copyFromPreviousTerm()}
                 disabled={term === "term1" || !filteredStudents.length}
                 className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
@@ -848,7 +842,7 @@ export default function ClassRoster() {
               </button>
               <button
                 type="button"
-                onClick={fillAbsentAsBlank}
+                onClick={() => void fillAbsentAsBlank()}
                 disabled={!filteredStudents.length}
                 className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
@@ -870,7 +864,7 @@ export default function ClassRoster() {
           {lastSnapshotId && (
             <button
               type="button"
-              onClick={handleUndo}
+              onClick={() => void handleUndo()}
               className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all whitespace-nowrap"
             >
               <UndoIcon size={14} className="shrink-0" />
@@ -1125,7 +1119,7 @@ export default function ClassRoster() {
                                 onKeyDown={(e) =>
                                   handleKeyDown(e, rowIndex, colIndex)
                                 }
-                                onBlur={() => saveRowEdits(s.id)}
+                                onBlur={() => void saveRowEdits(s.id)}
                                 onFocus={() => {
                                   focusedCell.current = { rowIndex, colIndex };
                                 }}

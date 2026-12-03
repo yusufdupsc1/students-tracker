@@ -254,13 +254,15 @@ describe("Service-layer RBAC, scope, signup hardening, and audit logs", () => {
 
     const logs = await listAuditLogsAuthorized(headA);
     expect(logs.length).toBe(1);
-    expect(logs[0].actorId).toBe("teacher-a1");
-    expect(logs[0].actorRole).toBe("teacher");
-    expect(logs[0].resourceType).toBe("marks");
-    expect(logs[0].action).toBe("update");
-    expect(logs[0].beforeHash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(logs[0].afterHash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(logs[0].beforeHash).not.toBe(logs[0].afterHash);
+    const log = logs[0];
+    if (!log) throw new Error("Expected audit log");
+    expect(log.actorId).toBe("teacher-a1");
+    expect(log.actorRole).toBe("teacher");
+    expect(log.resourceType).toBe("marks");
+    expect(log.action).toBe("update");
+    expect(log.beforeHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(log.afterHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(log.beforeHash).not.toBe(log.afterHash);
   });
 
   it("allows head_teacher academic deletes & settings updates but denies users:manage, backup:restore, settings:reset", async () => {

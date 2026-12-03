@@ -259,7 +259,7 @@ export default function AdminDashboard() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => signOut()}
+            onClick={() => void signOut()}
             className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 min-h-[38px] rounded-lg bg-rose-800 text-white text-xs sm:text-sm font-semibold hover:bg-rose-900 transition-colors whitespace-nowrap"
           >
             লগআউট

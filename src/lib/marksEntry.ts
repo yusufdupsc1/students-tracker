@@ -10,12 +10,13 @@ import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
 import { validateCellValue } from "./spreadsheet";
+import { NotFoundError, ValidationError } from "./errors";
 import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
 
 export interface MarkValidation {
   isValid: boolean;
   isError: boolean;
-  message?: string;
+  message?: string | undefined;
 }
 
 export function validateMarkInput(
@@ -59,8 +60,8 @@ export interface SaveStudentTermMarksParams {
   classConfig: ClassConfig;
   term: TermKey;
   rawMarks: Record<string, string>;
-  requireAtLeastOne?: boolean;
-  expectedVersion?: number;
+  requireAtLeastOne?: boolean | undefined;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -84,7 +85,14 @@ export async function saveStudentTermMarks({
       (sub) => (rawMarks[sub.name] ?? "").trim() !== "",
     );
     if (!hasAnyInput) {
-      throw new Error("কমপক্ষে একটি বিষয়ের নম্বর দিন (মান আবশ্যক)");
+      throw new ValidationError({
+        code: "MARK_INPUT_REQUIRED",
+        userMessage: {
+          bn: "কমপক্ষে একটি বিষয়ের নম্বর দিন (মান আবশ্যক)",
+          en: "At least one subject mark is required",
+        },
+        context: { studentId },
+      });
     }
   }
 
@@ -99,11 +107,25 @@ export async function saveStudentTermMarks({
     }
     const v = validateMarkInput(trimmed, sub.fullMarks, false);
     if (v.isError) {
-      throw new Error(`${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`);
+      throw new ValidationError({
+        code: "INVALID_MARK_INPUT",
+        userMessage: {
+          bn: `${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`,
+          en: `${sub.name}: invalid mark`,
+        },
+        context: { subject: sub.name, studentId },
+      });
     }
     const parsed = parseLocalizedNumber(trimmed);
     if (parsed == null || !Number.isFinite(parsed)) {
-      throw new Error(`${sub.name}: সঠিক সংখ্যা দিন`);
+      throw new ValidationError({
+        code: "INVALID_MARK_INPUT",
+        userMessage: {
+          bn: `${sub.name}: সঠিক সংখ্যা দিন`,
+          en: `${sub.name}: numeric mark required`,
+        },
+        context: { subject: sub.name, studentId },
+      });
     }
     parsedEntries[subName] = parsed;
   }
@@ -112,7 +134,14 @@ export async function saveStudentTermMarks({
   await db.transaction("rw", db.students, async () => {
     const existing = await db.students.get(studentId);
     if (!existing) {
-      throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+      throw new NotFoundError({
+        code: "STUDENT_NOT_FOUND",
+        userMessage: {
+          bn: "শিক্ষার্থী পাওয়া যায়নি",
+          en: `Student "${studentId}" not found`,
+        },
+        context: { studentId },
+      });
     }
     const currentVersion = existing.version ?? 1;
     if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
@@ -155,10 +184,10 @@ export interface SaveFlnRubricScoresParams {
   student: Student;
   phase: FLNPhase;
   subject: FLNSubject;
-  schoolId?: string;
+  schoolId?: string | undefined;
   rawScores: Record<string, string>;
-  requireAtLeastOne?: boolean;
-  expectedVersion?: number;
+  requireAtLeastOne?: boolean | undefined;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -179,7 +208,14 @@ export async function saveFlnRubricScores({
       (sk) => (rawScores[sk.key] ?? "").trim() !== "",
     );
     if (!hasAnyInput) {
-      throw new Error("কমপক্ষে একটি দক্ষতার স্কোর দিন (মান আবশ্যক)");
+      throw new ValidationError({
+        code: "FLN_SCORE_REQUIRED",
+        userMessage: {
+          bn: "কমপক্ষে একটি দক্ষতার স্কোর দিন (মান আবশ্যক)",
+          en: "At least one FLN score is required",
+        },
+        context: { studentId: student.id, phase, subject },
+      });
     }
   }
 
@@ -192,11 +228,25 @@ export async function saveFlnRubricScores({
     }
     const v = validateMarkInput(raw, sk.maxScore, false);
     if (v.isError) {
-      throw new Error(`${sk.label}: ${v.message ?? "সঠিক স্কোর দিন"}`);
+      throw new ValidationError({
+        code: "INVALID_FLN_SCORE",
+        userMessage: {
+          bn: `${sk.label}: ${v.message ?? "সঠিক স্কোর দিন"}`,
+          en: `${sk.label}: invalid FLN score`,
+        },
+        context: { skill: sk.key, studentId: student.id },
+      });
     }
     const parsed = parseLocalizedNumber(raw);
     if (parsed == null || !Number.isFinite(parsed)) {
-      throw new Error(`${sk.label}: সঠিক সংখ্যা দিন`);
+      throw new ValidationError({
+        code: "INVALID_FLN_SCORE",
+        userMessage: {
+          bn: `${sk.label}: সঠিক সংখ্যা দিন`,
+          en: `${sk.label}: numeric FLN score required`,
+        },
+        context: { skill: sk.key, studentId: student.id },
+      });
     }
     parsedScores[sk.key] = parsed;
   }
@@ -249,7 +299,7 @@ export async function saveFlnRubricScores({
 export interface FlnStudentPatch {
   student: Student;
   scoresPatch: Record<string, number | null>;
-  expectedVersion?: number;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -274,7 +324,7 @@ export async function saveFlnPhaseBatch({
   for (const { scoresPatch } of patches) {
     const res = validateFlnScores(subject, scoresPatch);
     if (!res.ok) {
-      throw new Error(res.error.messageBn);
+      throw ValidationError.fromDomainError(res.error);
     }
   }
   const savedStudentIds: string[] = [];

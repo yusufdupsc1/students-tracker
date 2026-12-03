@@ -16,7 +16,10 @@ import type { ClassConfig, GradingScaleRow, School } from "../types";
 export async function saveSchoolProfile(
   actor: Actor,
   school: School,
-  opts?: { expectedVersion?: number; opId?: string },
+  opts?: {
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
+  },
 ): Promise<School> {
   assertCan(actor, "update", {
     type: "settings",
@@ -76,7 +79,7 @@ export const saveSchoolProfileAuthorized = saveSchoolProfile;
 export async function saveGradingScale(
   actor: Actor,
   rows: GradingScaleRow[],
-  opts?: { opId?: string },
+  opts?: { opId?: string | undefined },
 ): Promise<GradingScaleRow[]> {
   assertCan(actor, "update", {
     type: "settings",
@@ -142,7 +145,7 @@ export const saveGradingScaleAuthorized = saveGradingScale;
 export async function saveClasses(
   actor: Actor,
   classes: ClassConfig[],
-  opts?: { opId?: string },
+  opts?: { opId?: string | undefined },
 ): Promise<ClassConfig[]> {
   assertCan(actor, "update", {
     type: "settings",

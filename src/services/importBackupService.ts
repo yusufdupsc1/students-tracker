@@ -17,6 +17,7 @@ import {
 } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
 import type { ImportJobRecord } from "../types";
 
 export interface IdempotentImportResult extends ApplyImportResult {
@@ -63,7 +64,7 @@ export function computeImportContentHash(
 export function hashRawFileBytes(bytes: Uint8Array): string {
   let acc = "";
   for (let i = 0; i < bytes.length; i++) {
-    acc += bytes[i].toString(16).padStart(2, "0");
+    acc += (bytes[i] ?? 0).toString(16).padStart(2, "0");
   }
   return hashAuditState({ hexBytes: acc, length: bytes.length });
 }
@@ -336,9 +337,13 @@ export async function importRosterChunked(
   const validated = validateImportResult(result);
   const { school, gradingScale, classes, students } = validated;
   if (classes.length === 0 || students.length === 0) {
-    throw new Error(
-      "ইমপোর্ট প্রত্যাখ্যান করা হয়েছে: কমপক্ষে ১টি শ্রেণি ও ১ জন শিক্ষার্থী থাকতে হবে",
-    );
+    throw new ValidationError({
+      code: "EMPTY_IMPORT_ROSTER",
+      userMessage: {
+        bn: "ইমপোর্ট প্রত্যাখ্যান করা হয়েছে: কমপক্ষে ১টি শ্রেণি ও ১ জন শিক্ষার্থী থাকতে হবে",
+        en: "Import rejected: at least 1 class and 1 student are required",
+      },
+    });
   }
 
   const schoolId = actor.scope.schoolId;
@@ -366,9 +371,14 @@ export async function importRosterChunked(
 
   if (job) {
     if (job.payloadHash !== payloadHash) {
-      throw new Error(
-        "পুনরুদ্ধারযোগ্য ইমপোর্ট ডেটা পূর্বের কাজের সাথে মেলে না (payloadHash mismatch)",
-      );
+      throw new ValidationError({
+        code: "IMPORT_JOB_HASH_MISMATCH",
+        userMessage: {
+          bn: "পুনরুদ্ধারযোগ্য ইমপোর্ট ডেটা পূর্বের কাজের সাথে মেলে না (payloadHash mismatch)",
+          en: "Chunked import payloadHash mismatch against resumable job",
+        },
+        context: { jobId },
+      });
     }
     if (job.status === "completed") {
       return {
@@ -614,7 +624,7 @@ export async function loadDemoData(
             );
           }
           const didLoad = await applyValidatedDemoSeed(seed, {
-            replace: opts?.replace,
+            replace: Boolean(opts?.replace),
           });
           if (didLoad) {
             await appendAuditEntry({
@@ -682,7 +692,16 @@ export async function restoreSnapshotById(
         payload: { snapshotId },
         fn: async ({ opId }) => {
           const snap = await repo.snapshots.get(snapshotId);
-          if (!snap) throw new Error("স্ন্যাপশট খুঁজে পাওয়া যায়নি");
+          if (!snap) {
+            throw new NotFoundError({
+              code: "SNAPSHOT_NOT_FOUND",
+              userMessage: {
+                bn: "স্ন্যাপশট খুঁজে পাওয়া যায়নি",
+                en: `Snapshot ${snapshotId} not found`,
+              },
+              context: { snapshotId },
+            });
+          }
           await captureSnapshotInTx(
             "স্ন্যাপশট পুনরুদ্ধারের পূর্বে",
             actor.scope.schoolId,

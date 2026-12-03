@@ -17,7 +17,7 @@ import type { Student } from "../types";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)] ?? d);
 }
 
 const SUBJECT_LABELS: Record<FLNSubject, string> = {

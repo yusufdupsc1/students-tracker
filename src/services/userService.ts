@@ -5,6 +5,7 @@ import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
 
 function sanitizeClassAssignments(
   role: Role,
@@ -43,10 +44,10 @@ export async function approveUser(
   actor: Actor,
   userId: string,
   options?: {
-    role?: Role;
-    assignedClassIds?: readonly number[] | "all";
-    expectedVersion?: number;
-    opId?: string;
+    role?: Role | undefined;
+    assignedClassIds?: readonly number[] | "all" | undefined;
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
   },
 ): Promise<LocalUser> {
   assertCan(actor, "manage", {
@@ -74,7 +75,16 @@ export async function approveUser(
         },
         fn: async ({ opId }) => {
           const existing = await repo.users.get(userId);
-          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+          if (!existing) {
+            throw new NotFoundError({
+              code: "USER_NOT_FOUND",
+              userMessage: {
+                bn: "ব্যবহারকারী পাওয়া যায়নি",
+                en: `User "${userId}" not found`,
+              },
+              context: { userId },
+            });
+          }
 
           const nextRole: Role = options?.role ?? existing.role;
           const nextClasses = sanitizeClassAssignments(
@@ -128,7 +138,7 @@ export const approveUserAuthorized = approveUser;
 export async function rejectUser(
   actor: Actor,
   userId: string,
-  opts?: { expectedVersion?: number; opId?: string },
+  opts?: { expectedVersion?: number | undefined; opId?: string | undefined },
 ): Promise<void> {
   assertCan(actor, "manage", {
     type: "users",
@@ -136,7 +146,14 @@ export async function rejectUser(
     resourceId: userId,
   });
   if (userId === actor.userId) {
-    throw new Error("নিজের অ্যাকাউন্ট বাতিল করা যাবে না");
+    throw new ValidationError({
+      code: "CANNOT_REJECT_SELF",
+      userMessage: {
+        bn: "নিজের অ্যাকাউন্ট বাতিল করা যাবে না",
+        en: "Cannot reject your own account",
+      },
+      context: { userId },
+    });
   }
 
   const repo = createScopedRepositories(actor.scope);
@@ -151,14 +168,30 @@ export async function rejectUser(
         payload: { userId, expectedVersion: opts?.expectedVersion ?? null },
         fn: async ({ opId }) => {
           const existing = await repo.users.get(userId);
-          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+          if (!existing) {
+            throw new NotFoundError({
+              code: "USER_NOT_FOUND",
+              userMessage: {
+                bn: "ব্যবহারকারী পাওয়া যায়নি",
+                en: `User "${userId}" not found`,
+              },
+              context: { userId },
+            });
+          }
           const allUsers = await repo.users.list();
           if (
             existing.role === "admin" &&
             existing.approved !== false &&
             countApprovedAdmins(allUsers) <= 1
           ) {
-            throw new Error("সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না");
+            throw new ValidationError({
+              code: "LAST_ADMIN_PROTECTED",
+              userMessage: {
+                bn: "সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না",
+                en: "Cannot delete the last approved admin account",
+              },
+              context: { userId },
+            });
           }
 
           const deleted = await repo.users.deleteWithOcc(
@@ -200,7 +233,7 @@ export async function updateUserRoleAndScope(
   userId: string,
   nextRole: Role,
   nextClassIds?: readonly number[] | "all",
-  opts?: { expectedVersion?: number; opId?: string },
+  opts?: { expectedVersion?: number | undefined; opId?: string | undefined },
 ): Promise<LocalUser> {
   assertCan(actor, "manage", {
     type: "users",
@@ -228,7 +261,16 @@ export async function updateUserRoleAndScope(
         fn: async ({ opId }) => {
           const allUsers = await repo.users.list();
           const existing = allUsers.find((u) => u.id === userId);
-          if (!existing) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
+          if (!existing) {
+            throw new NotFoundError({
+              code: "USER_NOT_FOUND",
+              userMessage: {
+                bn: "ব্যবহারকারী পাওয়া যায়নি",
+                en: `User "${userId}" not found`,
+              },
+              context: { userId },
+            });
+          }
 
           if (
             existing.role === "admin" &&
@@ -236,7 +278,14 @@ export async function updateUserRoleAndScope(
             nextRole !== "admin" &&
             countApprovedAdmins(allUsers) <= 1
           ) {
-            throw new Error("সর্বশেষ অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না");
+            throw new ValidationError({
+              code: "LAST_ADMIN_PROTECTED",
+              userMessage: {
+                bn: "সর্বশেষ অ্যাডমিনের ভূমিকা পরিবর্তন করা যাবে না",
+                en: "Cannot demote the last approved admin",
+              },
+              context: { userId, nextRole },
+            });
           }
 
           const candidate: LocalUser = {

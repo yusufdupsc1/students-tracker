@@ -38,14 +38,14 @@ import type {
 export const DB_INIT_TIMEOUT_MS = 4000;
 
 export interface AuditLogRow {
-  id?: number;
+  id?: number | undefined;
   schoolId: string;
   actorId: string;
   actorRole: Role;
   action: string;
   resourceType: string;
-  resourceId?: string;
-  classId?: number;
+  resourceId?: string | undefined;
+  classId?: number | undefined;
   beforeHash: string;
   afterHash: string;
   timestamp: string;
@@ -54,12 +54,12 @@ export interface AuditLogRow {
 export interface DbMetaRow {
   key: string;
   value: unknown;
-  updatedAt?: string;
+  updatedAt?: string | undefined;
 }
 
 export interface Snapshot {
-  id?: number;
-  schoolId?: string;
+  id?: number | undefined;
+  schoolId?: string | undefined;
   createdAt: string; // ISO timestamp
   reason: string; // Bengali label shown in UI
   json: string; // serialized Backup
@@ -72,17 +72,17 @@ export interface LocalUser {
   fullName: string;
   passwordHash: string; // Versioned PBKDF2 v2 (`pbkdf2$v2$<iterations>$<saltHex>$<hashHex>`)
   role: Role;
-  approved?: boolean;
-  assignedClassIds?: number[] | "all";
+  approved?: boolean | undefined;
+  assignedClassIds?: number[] | "all" | undefined;
   schoolId: string; // FK → School.id
   createdAt: string;
   updatedAt: string;
-  passwordChangedAt?: string; // set on password change to invalidate sessions
-  version?: number;
+  passwordChangedAt?: string | undefined; // set on password change to invalidate sessions
+  version?: number | undefined;
 }
 
 export interface LocalSession {
-  id?: number;
+  id?: number | undefined;
   userId: string;
   email: string;
   createdAt: string;
@@ -692,6 +692,7 @@ function applyModifications<T extends object>(
     let cursor = merged;
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i];
+      if (!part) continue;
       const next = cursor[part];
       if (next === null || typeof next !== "object" || Array.isArray(next)) {
         cursor[part] = {};
@@ -699,6 +700,7 @@ function applyModifications<T extends object>(
       cursor = cursor[part] as Record<string, unknown>;
     }
     const leaf = parts[parts.length - 1];
+    if (!leaf) continue;
     if (rawVal === undefined) {
       delete cursor[leaf];
     } else {
@@ -753,7 +755,8 @@ async function migrateLegacyV3V4IfNeeded(dbName: string): Promise<void> {
     const entry = list.find((d) => d.name === dbName);
     if (!entry || !entry.version || entry.version > 40) return;
     existingVersion = entry.version;
-  } catch {
+  } catch (err) {
+    console.warn("[DB] indexedDB.databases() probe failed:", err);
     return;
   }
 
@@ -858,7 +861,7 @@ export interface SafeDbOpenResult {
   ok: boolean;
   timedOut: boolean;
   blocked: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 /**

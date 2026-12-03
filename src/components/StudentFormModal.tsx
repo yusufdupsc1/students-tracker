@@ -6,7 +6,7 @@ import { CloseIcon, CheckIcon, UserPlusIcon } from "./Icons";
 
 export type FormState = {
   id: string | null;
-  version?: number;
+  version?: number | undefined;
   classId: number;
   roll: string;
   name: string;
@@ -125,9 +125,7 @@ export function StudentFormModal({
     const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );
-    if (focusable && focusable.length > 0) {
-      focusable[0].focus();
-    }
+    focusable?.[0]?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -151,12 +149,12 @@ export function StudentFormModal({
 
         if (e.shiftKey) {
           if (document.activeElement === first) {
-            last.focus();
+            last?.focus();
             e.preventDefault();
           }
         } else {
           if (document.activeElement === last) {
-            first.focus();
+            first?.focus();
             e.preventDefault();
           }
         }

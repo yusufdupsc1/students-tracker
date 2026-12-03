@@ -234,7 +234,9 @@ export default function MTRTracking() {
         throw new Error("সংরক্ষণের জন্য লগইন প্রয়োজন");
       }
       const existingById = new Map((mtrAll ?? []).map((r) => [r.id, r]));
-      const updates: Array<MTRRecord & { expectedVersion?: number }> = [];
+      const updates: Array<
+        MTRRecord & { expectedVersion?: number | undefined }
+      > = [];
       for (const [recId, { student, phase: recPhase, patch }] of entries) {
         const existing = existingById.get(recId);
         const base = existing ?? defaultRecord(student, recPhase);

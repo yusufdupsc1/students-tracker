@@ -367,7 +367,7 @@ describe("AppDB & openDatabaseSafely", () => {
     );
     const profiles = await up7.localProfiles.toArray();
     expect(profiles).toHaveLength(1);
-    expect(typeof profiles[0].id).toBe("string");
+    expect(typeof profiles[0]?.id).toBe("string");
     up7.close();
     await Dexie.delete(v7Name);
   });

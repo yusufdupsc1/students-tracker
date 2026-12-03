@@ -45,8 +45,8 @@ export interface DomainError {
   readonly code: DomainErrorCode;
   readonly messageBn: string;
   readonly messageEn: string;
-  readonly field?: string;
-  readonly details?: Readonly<Record<string, unknown>>;
+  readonly field?: string | undefined;
+  readonly details?: Readonly<Record<string, unknown>> | undefined;
 }
 
 export type Result<T, E = DomainError> =
@@ -93,12 +93,12 @@ export function unwrapOr<T, E>(result: Result<T, E>, fallback: T): T {
  */
 export class InvariantError extends Error {
   readonly code: DomainErrorCode | "INVARIANT_VIOLATION";
-  readonly details?: Readonly<Record<string, unknown>>;
+  readonly details?: Readonly<Record<string, unknown>> | undefined;
 
   constructor(
     message: string,
     code: DomainErrorCode | "INVARIANT_VIOLATION" = "INVARIANT_VIOLATION",
-    details?: Readonly<Record<string, unknown>>,
+    details?: Readonly<Record<string, unknown>> | undefined,
   ) {
     super(message);
     this.name = "InvariantError";
@@ -157,7 +157,7 @@ export class ConflictError extends Error {
     expectedVersion: number;
     actualVersion: number;
     currentRecord?: unknown;
-    message?: string;
+    message?: string | undefined;
   }) {
     super(
       params.message ??

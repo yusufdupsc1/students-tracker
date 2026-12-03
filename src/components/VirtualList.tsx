@@ -79,13 +79,19 @@ export function VirtualList<T>({
     }
 
     const total = items.length * itemHeight;
-    const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
+    const startIndex = Math.max(
+      0,
+      Math.floor(scrollTop / itemHeight) - overscan,
+    );
     const visibleCount = Math.ceil(viewportHeight / itemHeight) + 2 * overscan;
     const endIndex = Math.min(items.length - 1, startIndex + visibleCount);
 
     const slice: { item: T; index: number }[] = [];
     for (let i = startIndex; i <= endIndex; i++) {
-      slice.push({ item: items[i], index: i });
+      const item = items[i];
+      if (item !== undefined) {
+        slice.push({ item, index: i });
+      }
     }
 
     return {
@@ -93,7 +99,14 @@ export function VirtualList<T>({
       offsetY: startIndex * itemHeight,
       totalHeight: total,
     };
-  }, [items, itemHeight, scrollTop, viewportHeight, overscan, shouldVirtualize]);
+  }, [
+    items,
+    itemHeight,
+    scrollTop,
+    viewportHeight,
+    overscan,
+    shouldVirtualize,
+  ]);
 
   if (!shouldVirtualize) {
     return (

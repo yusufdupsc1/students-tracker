@@ -8,6 +8,7 @@ import {
 } from "react";
 import { DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
 import { deriveActorFromVerifiedUser, type Actor } from "../auth/policy";
+import { reportError } from "../lib/errorReporter";
 import {
   getStoredSession,
   setStoredSession,
@@ -35,7 +36,7 @@ interface AuthContextType {
     password: string,
     fullName: string,
     schoolName: string,
-  ) => Promise<{ error: Error | null; pendingApproval?: boolean }>;
+  ) => Promise<{ error: Error | null; pendingApproval?: boolean | undefined }>;
   signOut: () => Promise<void>;
   changePassword: (
     email: string,
@@ -100,8 +101,8 @@ export function AuthProvider({
             const already = await navigator.storage.persisted();
             if (!already) await navigator.storage.persist();
           }
-        } catch {
-          // non-fatal: persist is best-effort
+        } catch (persistErr) {
+          reportError(persistErr, "AuthContext.storagePersist");
         }
 
         // One-time cleanup: remove legacy Supabase keys (local lite mode — no email verification, no external DB)
@@ -116,8 +117,8 @@ export function AuthProvider({
               localStorage.removeItem(k);
             }
           });
-        } catch {
-          // non-fatal: cleanup is best-effort
+        } catch (cleanupErr) {
+          reportError(cleanupErr, "AuthContext.legacyCleanup");
         }
 
         const session = getStoredSession();
@@ -182,7 +183,7 @@ export function AuthProvider({
       }
     }
 
-    init();
+    void init();
 
     // Listen for storage changes (multi-tab sync)
     const onStorage = (e: StorageEvent) => {
@@ -192,16 +193,20 @@ export function AuthProvider({
           setUser(null);
           setProfile(null);
         } else {
-          loadProfileLocal(sess.id, sess.lastAuth).then((p) => {
-            if (!p) {
-              clearStoredSession();
-              setUser(null);
-              setProfile(null);
-            } else {
-              setUser(sess);
-              setProfile(p);
-            }
-          });
+          void loadProfileLocal(sess.id, sess.lastAuth)
+            .then((p) => {
+              if (!p) {
+                clearStoredSession();
+                setUser(null);
+                setProfile(null);
+              } else {
+                setUser(sess);
+                setProfile(p);
+              }
+            })
+            .catch((err: unknown) => {
+              reportError(err, "AuthContext.storageSync");
+            });
         }
       }
     };

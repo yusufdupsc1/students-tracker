@@ -1,5 +1,11 @@
 import { db } from "../db/schema";
 import { validateClassConfig } from "../domain";
+import {
+  BackupTimestampSchema,
+  parseBackupJsonBoundary,
+  readValidatedStorageValue,
+} from "./boundarySchemas";
+import { reportError } from "./errorReporter";
 import { SCHOOL_ID, stampSchoolId } from "./schoolScope";
 import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
 import type {
@@ -17,13 +23,13 @@ export const CURRENT_BACKUP_VERSION = 2;
 export interface Backup {
   version: 1 | 2;
   exportedAt: string;
-  school?: School;
+  school?: School | undefined;
   gradingScale: GradingScaleRow[];
   classes: ClassConfig[];
   students: Student[];
   mtrRecords: MTRRecord[];
   flnPhases: FLNPhaseRecord[];
-  attendance?: AttendanceRecord[];
+  attendance?: AttendanceRecord[] | undefined;
 }
 
 export async function buildBackup(schoolId?: string): Promise<Backup> {
@@ -75,20 +81,23 @@ export function recordLastBackupTime(): void {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString());
     }
-  } catch {
-    // non-fatal: backup timestamp is best-effort
+  } catch (err) {
+    reportError(err, "backup.recordLastBackupTime", {
+      key: LAST_BACKUP_STORAGE_KEY,
+    });
   }
 }
 
 export function getLastBackupTime(): string | null {
-  try {
-    if (typeof localStorage !== "undefined") {
-      return localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
-    }
-  } catch {
-    // non-fatal: backup timestamp is best-effort
-  }
-  return null;
+  if (typeof localStorage === "undefined") return null;
+  return readValidatedStorageValue({
+    storage: localStorage,
+    key: LAST_BACKUP_STORAGE_KEY,
+    schema: BackupTimestampSchema,
+    parseAsJson: false,
+    source: "backup.getLastBackupTime",
+    removeOnInvalid: false,
+  });
 }
 
 export function getBackupFreshness(): {
@@ -167,12 +176,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    throw new Error("ব্যাকআপ ফাইল সঠিক JSON নয়");
-  }
+  const parsed = parseBackupJsonBoundary(json) as unknown as Record<
+    string,
+    unknown
+  >;
   // Reject prototype-pollution keys (__proto__, constructor) at any depth so
   // a malicious backup cannot poison objects restored into the app.
   if (containsPollutedKeys(parsed)) {

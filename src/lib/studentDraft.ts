@@ -12,8 +12,8 @@ import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
 
 export interface StudentDraftInput {
-  id?: string;
-  schoolId?: string;
+  id?: string | undefined;
+  schoolId?: string | undefined;
   classId: number;
   rollRaw: string;
   name: string;
@@ -27,7 +27,7 @@ export interface ParsedStudentDraft {
   classId: number;
   roll: number;
   name: string;
-  attendance?: number;
+  attendance?: number | undefined;
   marks: Record<string, number | null>;
 }
 

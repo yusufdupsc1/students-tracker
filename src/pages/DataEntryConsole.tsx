@@ -137,8 +137,9 @@ export default function DataEntryConsole({
   );
 
   useEffect(() => {
-    if (classes && classes.length > 0 && classId == null) {
-      setClassId(classes[0].id);
+    const firstClass = classes?.[0];
+    if (firstClass && classId == null) {
+      setClassId(firstClass.id);
     }
   }, [classes, classId]);
 
@@ -193,7 +194,8 @@ export default function DataEntryConsole({
     if (!showIncompleteOnly) return clsStudents;
     return clsStudents.filter((s) => {
       // Keep rows with pending active edits visible so typing doesn't unmount the focused input mid-entry
-      if (cellEdits[s.id] && Object.keys(cellEdits[s.id]).length > 0) {
+      const rowEdits = cellEdits[s.id];
+      if (rowEdits && Object.keys(rowEdits).length > 0) {
         return true;
       }
       const saved = getStudentTermMarks(s, term);
@@ -325,7 +327,7 @@ export default function DataEntryConsole({
     const rows: Array<{
       studentId: string;
       rawMarks: Record<string, string>;
-      expectedVersion?: number;
+      expectedVersion?: number | undefined;
     }> = [];
     for (const s of snapshotStudents) {
       const rowEdits = currentEdits[s.id];
@@ -609,7 +611,7 @@ export default function DataEntryConsole({
       () => {
         if (focusedCell.current) {
           const student = filteredStudents[focusedCell.current.rowIndex];
-          if (student) saveRowEdits(student.id);
+          if (student) void saveRowEdits(student.id);
         }
       },
     );
@@ -804,15 +806,17 @@ export default function DataEntryConsole({
           {lastSnapshotId && (
             <button
               type="button"
-              onClick={async () => {
-                if (!verifiedActor) return;
-                await restoreSnapshotById(verifiedActor, lastSnapshotId);
-                cellEditsRef.current = {};
-                setCellEdits({});
-                setRowSaveStatus({});
-                setLastSnapshotId(null);
-                show("পরিবর্তন ফিরে আনা হয়েছে", "success");
-              }}
+              onClick={() =>
+                void (async () => {
+                  if (!verifiedActor) return;
+                  await restoreSnapshotById(verifiedActor, lastSnapshotId);
+                  cellEditsRef.current = {};
+                  setCellEdits({});
+                  setRowSaveStatus({});
+                  setLastSnapshotId(null);
+                  show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+                })()
+              }
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all whitespace-nowrap"
             >
               <UndoIcon size={13} />

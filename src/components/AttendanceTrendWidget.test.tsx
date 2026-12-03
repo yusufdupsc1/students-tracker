@@ -96,7 +96,7 @@ describe("AttendanceTrendWidget", () => {
     render(
       <MemoryRouter>
         <AttendanceTrendWidget
-          students={[STUDENTS[0]]}
+          students={STUDENTS.slice(0, 1)}
           classes={CLASSES}
           attendanceRecords={[]}
           actor={TEST_TEACHER_ACTOR}

@@ -16,6 +16,7 @@ import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
 import type { Student } from "../types";
 
 export interface StudentMutationCascades {
@@ -26,7 +27,7 @@ export interface StudentMutationCascades {
 
 export interface DeleteStudentResult {
   readonly deleted: Student | null;
-  readonly snapshotId?: number;
+  readonly snapshotId?: number | undefined;
   readonly cascades: StudentMutationCascades;
 }
 
@@ -43,7 +44,7 @@ async function persistStudentInTx(params: {
   repo: ReturnType<typeof createScopedRepositories>;
   candidate: Student;
   lookupId: string;
-  expectedVersion?: number;
+  expectedVersion?: number | undefined;
   existing: Student | undefined;
   opId: string;
 }): Promise<Student> {
@@ -140,7 +141,11 @@ async function persistStudentInTx(params: {
 export async function saveStudent(
   actor: Actor,
   student: Student,
-  opts?: { previousId?: string; expectedVersion?: number; opId?: string },
+  opts?: {
+    previousId?: string | undefined;
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
+  },
 ): Promise<Student> {
   const effectiveSchoolId = student.schoolId || actor.scope.schoolId;
   const resolvedId = student.id?.trim() ? student.id.trim() : generateUuidV7();
@@ -212,8 +217,8 @@ export async function changeStudentRoll(
   params: {
     studentId: string;
     newRoll: number;
-    expectedVersion?: number;
-    opId?: string;
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
   },
 ): Promise<Student> {
   assertCan(actor, "update", {
@@ -249,7 +254,14 @@ export async function changeStudentRoll(
         fn: async ({ opId }) => {
           const existing = await repo.students.get(params.studentId);
           if (!existing) {
-            throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+            throw new NotFoundError({
+              code: "STUDENT_NOT_FOUND",
+              userMessage: {
+                bn: "শিক্ষার্থী পাওয়া যায়নি",
+                en: `Student "${params.studentId}" not found`,
+              },
+              context: { studentId: params.studentId },
+            });
           }
           const classRes = unwrapResult(
             parseClassId(existing.classId),
@@ -290,9 +302,9 @@ export async function changeStudentClass(
   params: {
     studentId: string;
     targetClassId: number;
-    targetRoll?: number;
-    expectedVersion?: number;
-    opId?: string;
+    targetRoll?: number | undefined;
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
   },
 ): Promise<Student> {
   assertCan(actor, "update", {
@@ -330,7 +342,14 @@ export async function changeStudentClass(
         fn: async ({ opId }) => {
           const existing = await repo.students.get(params.studentId);
           if (!existing) {
-            throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+            throw new NotFoundError({
+              code: "STUDENT_NOT_FOUND",
+              userMessage: {
+                bn: "শিক্ষার্থী পাওয়া যায়নি",
+                en: `Student "${params.studentId}" not found`,
+              },
+              context: { studentId: params.studentId },
+            });
           }
           const roll = params.targetRoll ?? existing.roll;
           const classRes = unwrapResult(
@@ -371,9 +390,9 @@ export async function deleteStudent(
   actor: Actor,
   studentId: string,
   opts?: {
-    expectedVersion?: number;
-    captureUndoSnapshot?: boolean;
-    opId?: string;
+    expectedVersion?: number | undefined;
+    captureUndoSnapshot?: boolean | undefined;
+    opId?: string | undefined;
   },
 ): Promise<DeleteStudentResult> {
   assertCan(actor, "delete", {
@@ -505,7 +524,10 @@ export async function updateStudentAttendancePct(
   actor: Actor,
   studentId: string,
   pct: number,
-  opts?: { expectedVersion?: number; opId?: string },
+  opts?: {
+    expectedVersion?: number | undefined;
+    opId?: string | undefined;
+  },
 ): Promise<Student> {
   assertCan(actor, "update", {
     type: "attendance",
@@ -518,7 +540,16 @@ export async function updateStudentAttendancePct(
   const rounded = Math.round(pct * 10) / 10;
   const check = validateMarkValue(rounded, 100, "উপস্থিতি %");
   if (!check.ok || check.value === null) {
-    throw new Error(check.ok ? "সঠিক উপস্থিতি % দিন" : check.error.messageBn);
+    throw check.ok
+      ? new ValidationError({
+          code: "INVALID_ATTENDANCE_PCT",
+          userMessage: {
+            bn: "সঠিক উপস্থিতি % দিন",
+            en: "Valid attendance percentage is required",
+          },
+          context: { studentId, pct },
+        })
+      : ValidationError.fromDomainError(check.error, { studentId });
   }
   const attendanceValue = check.value;
 
@@ -541,7 +572,14 @@ export async function updateStudentAttendancePct(
         fn: async ({ opId }) => {
           const existing = await repo.students.get(studentId);
           if (!existing) {
-            throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+            throw new NotFoundError({
+              code: "STUDENT_NOT_FOUND",
+              userMessage: {
+                bn: "শিক্ষার্থী পাওয়া যায়নি",
+                en: `Student "${studentId}" not found`,
+              },
+              context: { studentId },
+            });
           }
 
           assertCan(actor, "update", {

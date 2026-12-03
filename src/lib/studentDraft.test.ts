@@ -25,6 +25,8 @@ const existingStudents: Student[] = [
 
 describe("parseAndValidateStudentDraft", () => {
   it("parses valid Bengali/English numerals, preserves null vs 0, and returns canonical ID", () => {
+    const firstCls = classes[0];
+    if (!firstCls) throw new Error("Expected fixture class");
     const res = parseAndValidateStudentDraft(
       {
         schoolId: "school-a",
@@ -35,7 +37,7 @@ describe("parseAndValidateStudentDraft", () => {
         marksRaw: { বাংলা: "০" },
       },
       {
-        activeSubjects: classes[0].subjects,
+        activeSubjects: firstCls.subjects,
         classesInSchool: classes,
         existingStudentsInClass: existingStudents,
       },
@@ -59,7 +61,7 @@ describe("parseAndValidateStudentDraft", () => {
         marksRaw: { বাংলা: "" },
       },
       {
-        activeSubjects: classes[0].subjects,
+        activeSubjects: firstCls.subjects,
         classesInSchool: classes,
         existingStudentsInClass: existingStudents,
       },
@@ -72,6 +74,8 @@ describe("parseAndValidateStudentDraft", () => {
   });
 
   it("rejects class outside school, duplicate roll, out-of-range attendance/marks, and invalid roll/name", () => {
+    const firstCls = classes[0];
+    if (!firstCls) throw new Error("Expected fixture class");
     expect(
       parseAndValidateStudentDraft(
         {
@@ -82,7 +86,7 @@ describe("parseAndValidateStudentDraft", () => {
           attendanceRaw: "",
           marksRaw: {},
         },
-        { activeSubjects: classes[0].subjects, classesInSchool: classes },
+        { activeSubjects: firstCls.subjects, classesInSchool: classes },
       ).ok,
     ).toBe(false);
 
@@ -97,7 +101,7 @@ describe("parseAndValidateStudentDraft", () => {
           marksRaw: {},
         },
         {
-          activeSubjects: classes[0].subjects,
+          activeSubjects: firstCls.subjects,
           classesInSchool: classes,
           existingStudentsInClass: existingStudents,
         },
@@ -114,10 +118,11 @@ describe("parseAndValidateStudentDraft", () => {
           attendanceRaw: "",
           marksRaw: {},
         },
-        { activeSubjects: classes[0].subjects },
+        { activeSubjects: firstCls.subjects },
       ).ok,
     ).toBe(false);
 
+    const defaultSubjects = firstCls.subjects;
     expect(
       parseAndValidateStudentDraft(
         {
@@ -128,7 +133,7 @@ describe("parseAndValidateStudentDraft", () => {
           attendanceRaw: "",
           marksRaw: {},
         },
-        { activeSubjects: classes[0].subjects },
+        { activeSubjects: defaultSubjects },
       ).ok,
     ).toBe(false);
 
@@ -142,7 +147,35 @@ describe("parseAndValidateStudentDraft", () => {
           attendanceRaw: "105",
           marksRaw: {},
         },
-        { activeSubjects: classes[0].subjects },
+        { activeSubjects: defaultSubjects },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "   ",
+          classId: 1,
+          rollRaw: "5",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        { activeSubjects: defaultSubjects },
+      ).ok,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateStudentDraft(
+        {
+          schoolId: "school-a",
+          classId: 99,
+          rollRaw: "5",
+          name: "X",
+          attendanceRaw: "",
+          marksRaw: {},
+        },
+        { activeSubjects: defaultSubjects },
       ).ok,
     ).toBe(false);
 
@@ -156,7 +189,7 @@ describe("parseAndValidateStudentDraft", () => {
           attendanceRaw: "",
           marksRaw: { বাংলা: "55" },
         },
-        { activeSubjects: classes[0].subjects },
+        { activeSubjects: defaultSubjects },
       ).ok,
     ).toBe(false);
   });

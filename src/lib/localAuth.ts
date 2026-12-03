@@ -8,6 +8,12 @@
 
 import { db, type LocalUser } from "../db/schema";
 import { AuthzError } from "../auth/policy";
+import {
+  LoginAttemptRecordSchema,
+  readValidatedStorageValue,
+  StoredSessionSchema,
+} from "./boundarySchemas";
+import { reportError } from "./errorReporter";
 import type { LocalProfile, School } from "../types";
 
 const SESSION_KEY = "bejkhonda-session";
@@ -31,7 +37,7 @@ const LOCKOUT_STORAGE_PREFIX = "bejkhonda-lockout-";
 export interface LocalAuthUser {
   id: string;
   email: string;
-  lastAuth?: string; // set at login, used for session expiry
+  lastAuth?: string | undefined; // set at login, used for session expiry
 }
 
 // Re-export LocalProfile from types for backwards-compatible imports
@@ -185,7 +191,8 @@ export async function verifyPassword(
     parts[1] === PBKDF2_HASH_VERSION
   ) {
     const iterations = Number(parts[2]);
-    const saltBytes = fromHex(parts[3]);
+    const saltHex = parts[3] ?? "";
+    const saltBytes = fromHex(saltHex);
     const expectedHex = parts[4];
     if (
       !Number.isInteger(iterations) ||
@@ -295,20 +302,23 @@ function normalizeEmail(email: string): string {
 
 function getStoredLockout(key: string): LoginAttemptRecord | undefined {
   if (typeof localStorage === "undefined") return undefined;
-  try {
-    const raw = localStorage.getItem(LOCKOUT_STORAGE_PREFIX + key);
-    return raw ? JSON.parse(raw) : undefined;
-  } catch {
-    return undefined;
-  }
+  const validated = readValidatedStorageValue({
+    storage: localStorage,
+    key: LOCKOUT_STORAGE_PREFIX + key,
+    schema: LoginAttemptRecordSchema,
+    parseAsJson: true,
+    source: "localAuth.getStoredLockout",
+    removeOnInvalid: true,
+  });
+  return validated ?? undefined;
 }
 
 function setStoredLockout(key: string, rec: LoginAttemptRecord): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(LOCKOUT_STORAGE_PREFIX + key, JSON.stringify(rec));
-  } catch {
-    // non-fatal
+  } catch (err) {
+    reportError(err, "localAuth.setStoredLockout", { key });
   }
 }
 
@@ -316,8 +326,8 @@ function clearStoredLockout(key: string): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.removeItem(LOCKOUT_STORAGE_PREFIX + key);
-  } catch {
-    // non-fatal
+  } catch (err) {
+    reportError(err, "localAuth.clearStoredLockout", { key });
   }
 }
 
@@ -382,16 +392,17 @@ export function resetLoginAttemptsForTesting(): void {
         }
       }
       keysToRemove.forEach((k) => localStorage.removeItem(k));
-    } catch {
-      // non-fatal
+    } catch (err) {
+      reportError(err, "localAuth.resetLoginAttemptsForTesting");
     }
   }
 }
 
 // ---------- session validation ----------
 export function isSessionExpired(
-  session: (LocalAuthUser & { lastAuth?: string }) | null | undefined,
-  passwordChangedAt?: string,
+  session:
+    (LocalAuthUser & { lastAuth?: string | undefined }) | null | undefined,
+  passwordChangedAt?: string | undefined,
 ): boolean {
   if (!session) return true;
   const lastAuth = session.lastAuth ? new Date(session.lastAuth).getTime() : 0;
@@ -408,19 +419,25 @@ export function isSessionExpired(
 
 // ---------- session ----------
 export function getStoredSession(): LocalAuthUser | null {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed?.id || !parsed?.email) return null;
-    if (isSessionExpired(parsed)) {
+  if (typeof localStorage === "undefined") return null;
+  const parsed = readValidatedStorageValue({
+    storage: localStorage,
+    key: SESSION_KEY,
+    schema: StoredSessionSchema,
+    parseAsJson: true,
+    source: "localAuth.getStoredSession",
+    removeOnInvalid: true,
+  });
+  if (!parsed) return null;
+  if (isSessionExpired(parsed)) {
+    try {
       localStorage.removeItem(SESSION_KEY);
-      return null;
+    } catch (err) {
+      reportError(err, "localAuth.clearExpiredSession");
     }
-    return parsed as LocalAuthUser;
-  } catch {
     return null;
   }
+  return parsed;
 }
 
 export function setStoredSession(user: LocalAuthUser) {
@@ -482,13 +499,15 @@ export async function findUserByEmail(
   const lowered = email.trim().toLowerCase();
   try {
     return await db.users.where("email").equals(lowered).first();
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.findUserByEmail.idbFallback");
     // IndexedDB may be blocked (private mode) — fallback to localStorage
     try {
       const raw = localStorage.getItem(USERS_KEY_FALLBACK);
       const arr: LocalUser[] = raw ? JSON.parse(raw) : [];
       return arr.find((u) => u.email === lowered);
-    } catch {
+    } catch (fallbackErr) {
+      reportError(fallbackErr, "localAuth.findUserByEmail.storageFallback");
       return undefined;
     }
   }
@@ -497,7 +516,8 @@ export async function findUserByEmail(
 async function saveUserToStore(user: LocalUser) {
   try {
     await db.users.put(user);
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.saveUserToStore.idbFallback");
     // fallback
     const raw = localStorage.getItem(USERS_KEY_FALLBACK);
     const arr: LocalUser[] = raw ? JSON.parse(raw) : [];
@@ -532,7 +552,8 @@ export async function approveUserLocal(userId: string): Promise<void> {
 export async function rejectUserLocal(userId: string): Promise<void> {
   try {
     await db.users.delete(userId);
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.rejectUserLocal.idbFallback");
     const raw = localStorage.getItem(USERS_KEY_FALLBACK);
     const arr: LocalUser[] = raw ? JSON.parse(raw) : [];
     localStorage.setItem(
@@ -592,8 +613,8 @@ export async function signUpLocal(
   let existingSchool: School | undefined;
   try {
     existingSchool = await db.school.get(schoolId);
-  } catch {
-    // non-fatal: school lookup is best-effort
+  } catch (err) {
+    reportError(err, "localAuth.signUpLocal.schoolLookup");
   }
   const hasNamedSchool = Boolean(existingSchool?.name?.trim());
   if (firstSetup && !hasNamedSchool && !trimmedSchool) {
@@ -645,12 +666,16 @@ export async function signUpLocal(
       }
       await saveUserToStore(user);
     });
-  } catch {
+  } catch (txErr) {
+    reportError(txErr, "localAuth.signUpLocal.txFallback");
     if (!existingSchool || (!hasNamedSchool && trimmedSchool)) {
-      await db.school.put(school).catch(() => {
+      try {
+        await db.school.put(school);
+      } catch (schoolPutErr) {
+        reportError(schoolPutErr, "localAuth.signUpLocal.schoolFallback");
         const key = "bejkhonda-school-fallback";
         localStorage.setItem(key, JSON.stringify(school));
-      });
+      }
     }
     await saveUserToStore(user);
   }
@@ -726,8 +751,8 @@ export async function signInLocal(
         passwordHash: upgradedHash,
         updatedAt: nowISO(),
       });
-    } catch {
-      /* non-fatal */
+    } catch (upgradeErr) {
+      reportError(upgradeErr, "localAuth.signInLocal.hashUpgrade");
     }
   }
 
@@ -744,7 +769,8 @@ export async function signInLocal(
   let school: School | undefined;
   try {
     school = await db.school.get(stored.schoolId);
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.signInLocal.schoolLookup");
     school = undefined;
   }
   if (!school) {
@@ -754,8 +780,8 @@ export async function signInLocal(
         const parsed = JSON.parse(raw);
         if (parsed.id === stored.schoolId) school = parsed;
       }
-    } catch {
-      // non-fatal
+    } catch (fallbackErr) {
+      reportError(fallbackErr, "localAuth.signInLocal.schoolFallbackParse");
     }
   }
   if (!school) {
@@ -800,7 +826,8 @@ export async function loadProfileLocal(
   let user: LocalUser | undefined;
   try {
     user = await db.users.get(userId);
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.loadProfileLocal.idbFallback");
     // fallback scan
     const raw = localStorage.getItem(USERS_KEY_FALLBACK);
     if (raw) {
@@ -828,8 +855,8 @@ export async function loadProfileLocal(
   let school: School | undefined;
   try {
     school = await db.school.get(user.schoolId);
-  } catch {
-    // non-fatal: school lookup is best-effort
+  } catch (err) {
+    reportError(err, "localAuth.loadProfileLocal.schoolLookup");
   }
   if (!school) {
     const raw = localStorage.getItem("bejkhonda-school-fallback");
@@ -837,8 +864,8 @@ export async function loadProfileLocal(
       try {
         const parsed = JSON.parse(raw);
         if (parsed.id === user.schoolId) school = parsed;
-      } catch {
-        // non-fatal: school lookup is best-effort
+      } catch (parseErr) {
+        reportError(parseErr, "localAuth.loadProfileLocal.schoolFallbackParse");
       }
     }
   }
@@ -875,7 +902,8 @@ export async function signOutLocal() {
 export async function listLocalUsers(): Promise<LocalUser[]> {
   try {
     return await db.users.toArray();
-  } catch {
+  } catch (err) {
+    reportError(err, "localAuth.listLocalUsers.idbFallback");
     const raw = localStorage.getItem(USERS_KEY_FALLBACK);
     return raw ? JSON.parse(raw) : [];
   }

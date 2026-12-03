@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { SunIcon, MoonIcon } from "./Icons";
+import {
+  readValidatedStorageValue,
+  ThemePreferenceSchema,
+} from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 
 const THEME_CHANGE_EVENT = "bejkhonda-theme-change";
 
@@ -10,11 +15,19 @@ function readInitialDark(): boolean {
   ) {
     return true;
   }
+  const saved = readValidatedStorageValue({
+    storage: typeof localStorage !== "undefined" ? localStorage : undefined,
+    key: "theme",
+    schema: ThemePreferenceSchema,
+    parseAsJson: false,
+    source: "DarkModeToggle.readInitialDark",
+    removeOnInvalid: true,
+  });
+  if (saved) return saved === "dark";
   try {
-    const saved = localStorage.getItem("theme");
-    if (saved) return saved === "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  } catch {
+  } catch (err) {
+    reportError(err, "DarkModeToggle.matchMedia");
     return false;
   }
 }
@@ -54,8 +67,8 @@ export function DarkModeToggle() {
     document.documentElement.classList.toggle("dark", next);
     try {
       localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // non-fatal
+    } catch (err) {
+      reportError(err, "DarkModeToggle.saveTheme");
     }
     setIsDark(next);
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));

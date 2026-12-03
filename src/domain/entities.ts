@@ -35,7 +35,7 @@ export interface ValidatedClassConfig {
   readonly id: ClassId;
   readonly name: string;
   readonly subjects: readonly ValidatedSubjectSlot[];
-  readonly sections?: readonly string[];
+  readonly sections?: readonly string[] | undefined;
 }
 
 export interface ValidatedGradingScaleRow {
@@ -53,12 +53,12 @@ export interface ValidatedSchool {
   readonly postOffice: string;
   readonly upazila: string;
   readonly district: string;
-  readonly termWeights?: TermWeights;
-  readonly atRiskCutoff?: number;
-  readonly onTrackCutoff?: number;
-  readonly logoUrl?: string;
-  readonly version?: number;
-  readonly updatedAt?: string;
+  readonly termWeights?: TermWeights | undefined;
+  readonly atRiskCutoff?: number | undefined;
+  readonly onTrackCutoff?: number | undefined;
+  readonly logoUrl?: string | undefined;
+  readonly version?: number | undefined;
+  readonly updatedAt?: string | undefined;
 }
 
 export type MarkValue = number | null;
@@ -70,17 +70,19 @@ export interface ValidatedStudent {
   readonly classId: ClassId;
   readonly roll: number;
   readonly name: string;
-  readonly attendance?: number;
+  readonly attendance?: number | undefined;
   readonly marks: MarkMap;
-  readonly termMarks?: {
-    readonly term1?: MarkMap;
-    readonly term2?: MarkMap;
-    readonly term3?: MarkMap;
-  };
-  readonly gender?: "male" | "female" | "other";
-  readonly dob?: IsoDateString;
-  readonly version?: number;
-  readonly updatedAt?: string;
+  readonly termMarks?:
+    | {
+        readonly term1?: MarkMap | undefined;
+        readonly term2?: MarkMap | undefined;
+        readonly term3?: MarkMap | undefined;
+      }
+    | undefined;
+  readonly gender?: "male" | "female" | "other" | undefined;
+  readonly dob?: IsoDateString | undefined;
+  readonly version?: number | undefined;
+  readonly updatedAt?: string | undefined;
 }
 
 export interface ValidatedAttendanceRecord {
@@ -91,7 +93,7 @@ export interface ValidatedAttendanceRecord {
   readonly date: IsoDateString;
   readonly status: AttendanceStatus;
   readonly updatedAt: string;
-  readonly version?: number;
+  readonly version?: number | undefined;
 }
 
 export interface ValidatedFLNPhaseRecord {
@@ -103,8 +105,8 @@ export interface ValidatedFLNPhaseRecord {
   readonly phase: FLNPhase;
   readonly subject: FLNSubject;
   readonly scores: MarkMap;
-  readonly updatedAt?: string;
-  readonly version?: number;
+  readonly updatedAt?: string | undefined;
+  readonly version?: number | undefined;
 }
 
 export interface ValidatedMTRRecord {
@@ -116,9 +118,9 @@ export interface ValidatedMTRRecord {
   readonly banglaReading: MTRSkillStatus;
   readonly mathFourRules: MTRSkillStatus;
   readonly englishReading: MTRSkillStatus;
-  readonly phase?: FLNPhase;
-  readonly version?: number;
-  readonly updatedAt?: string;
+  readonly phase?: FLNPhase | undefined;
+  readonly version?: number | undefined;
+  readonly updatedAt?: string | undefined;
 }
 
 export interface ValidatedUser {
@@ -127,17 +129,17 @@ export interface ValidatedUser {
   readonly fullName: string;
   readonly passwordHash: string;
   readonly role: UserRole;
-  readonly approved?: boolean;
-  readonly assignedClassIds?: readonly ClassId[] | "all";
+  readonly approved?: boolean | undefined;
+  readonly assignedClassIds?: readonly ClassId[] | "all" | undefined;
   readonly schoolId: SchoolId;
   readonly createdAt: string;
   readonly updatedAt: string;
-  readonly passwordChangedAt?: string;
-  readonly version?: number;
+  readonly passwordChangedAt?: string | undefined;
+  readonly version?: number | undefined;
 }
 
 export interface ValidatedSnapshot {
-  readonly id?: number;
+  readonly id?: number | undefined;
   readonly schoolId: SchoolId;
   readonly createdAt: string;
   readonly reason: string;

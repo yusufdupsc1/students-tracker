@@ -915,10 +915,12 @@ export default function Settings() {
         </p>
         <button
           type="button"
-          onClick={async () => {
-            await clearBrowserCachePreservingData();
-            window.location.reload();
-          }}
+          onClick={() =>
+            void (async () => {
+              await clearBrowserCachePreservingData();
+              window.location.reload();
+            })()
+          }
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
         >
           <span>ব্রাউজার ক্যাশ পরিষ্কার ও রিফ্রেশ করুন</span>

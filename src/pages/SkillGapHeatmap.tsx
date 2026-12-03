@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
@@ -59,16 +60,16 @@ export default function SkillGapHeatmap() {
   const printAction = usePrintAction();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [searchParams] = useSearchParams();
-  const [activeSubject, setActiveSubject] = useState<FLNSubject>(() => {
-    const v = searchParams.get("subject");
-    return v === "bangla" || v === "math" || v === "english" ? v : "bangla";
-  });
-  const [phase, setPhase] = useState<FLNPhase>(() => {
-    const v = searchParams.get("phase");
-    return v === "baseline" || v === "midline" || v === "endline"
-      ? v
-      : "baseline";
-  });
+  const parsedUrlParams = useMemo(
+    () => parseAppSearchParams(searchParams),
+    [searchParams],
+  );
+  const [activeSubject, setActiveSubject] = useState<FLNSubject>(
+    () => parsedUrlParams.subject ?? "bangla",
+  );
+  const [phase, setPhase] = useState<FLNPhase>(
+    () => parsedUrlParams.phase ?? "baseline",
+  );
   const [cutoff, setCutoff] = useState<number>(40);
 
   const school = useLiveQuery(() => db.school.get("school"));

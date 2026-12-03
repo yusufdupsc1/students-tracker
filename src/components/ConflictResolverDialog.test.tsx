@@ -41,12 +41,15 @@ describe("ConflictResolverDialog", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
 
     const radios = screen.getAllByRole("radio");
-    expect(radios[0]).toHaveAttribute("aria-checked", "true");
-    expect(radios[1]).toHaveAttribute("aria-checked", "false");
+    const firstRadio = radios[0];
+    const secondRadio = radios[1];
+    if (!firstRadio || !secondRadio) throw new Error("Expected radio buttons");
+    expect(firstRadio).toHaveAttribute("aria-checked", "true");
+    expect(secondRadio).toHaveAttribute("aria-checked", "false");
 
     // Keyboard ArrowRight switches selection to remote
-    fireEvent.keyDown(radios[0], { key: "ArrowRight" });
-    expect(radios[1]).toHaveAttribute("aria-checked", "true");
+    fireEvent.keyDown(firstRadio, { key: "ArrowRight" });
+    expect(secondRadio).toHaveAttribute("aria-checked", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "সার্ভার কপি রাখুন" }));
     expect(onResolve).toHaveBeenCalledWith("remote");

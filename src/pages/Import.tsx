@@ -15,6 +15,8 @@ import {
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
+import { parseJsonBoundary } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
@@ -197,11 +199,13 @@ export default function Import() {
         try {
           parsed = await importXlsxFile(file);
           setFileType("xlsx");
-        } catch {
+        } catch (xlsxErr) {
+          reportError(xlsxErr, "Import.autoDetectXlsxFallback");
           try {
             parsed = await importCsvFile(file);
             setFileType("csv");
-          } catch {
+          } catch (csvErr) {
+            reportError(csvErr, "Import.autoDetectCsvFallback");
             parsed = await importJsonFile(file);
             setFileType("json");
           }
@@ -256,9 +260,11 @@ export default function Import() {
     setBusy(true);
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      const outcome = await importRoster(verifiedActor, result, {
-        opId: commitOpIdRef.current ?? undefined,
-      });
+      const outcome = await importRoster(
+        verifiedActor,
+        result,
+        commitOpIdRef.current ? { opId: commitOpIdRef.current } : {},
+      );
       commitOpIdRef.current = null;
       setResult(null);
       setDiff(null);
@@ -276,7 +282,8 @@ export default function Import() {
         setDone(true);
         show("ইমপোর্ট সফল হয়েছে ✓", "success");
       }
-    } catch {
+    } catch (err) {
+      reportError(err, "Import.commitRoster");
       setError("ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।");
     } finally {
       setBusy(false);
@@ -349,12 +356,10 @@ export default function Import() {
     setEncSuccess("");
     try {
       const text = await encFile.text();
-      let encrypted: EncryptedBackup;
-      try {
-        encrypted = JSON.parse(text) as EncryptedBackup;
-      } catch {
-        throw new Error("ফাইলটি সঠিক JSON নয়।");
-      }
+      const encrypted = parseJsonBoundary(
+        text,
+        "ফাইলটি সঠিক JSON নয়।",
+      ) as EncryptedBackup;
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const decrypted = await decryptBackup(encrypted, encImportPassword);
       await restoreBackup(verifiedActor, decrypted, {
@@ -411,7 +416,8 @@ export default function Import() {
           `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`,
         );
         show("JSON এক্সপোর্ট সম্পন্ন হয়েছে", "success");
-      } catch {
+      } catch (err) {
+        reportError(err, "Import.exportJson");
         setError("JSON এক্সপোর্ট ব্যর্থ");
       }
     } else if (type === "backup") {
@@ -419,7 +425,8 @@ export default function Import() {
         if (verifiedActor) await exportBackup(verifiedActor);
         await downloadBackup();
         show("আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে", "success");
-      } catch {
+      } catch (err) {
+        reportError(err, "Import.exportPlainBackup");
         setError("ব্যাকআপ ডাউনলোড ব্যর্থ");
       }
     }
@@ -526,7 +533,8 @@ export default function Import() {
       setBackupDone(true);
       setBackupFile(null);
       show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
-    } catch {
+    } catch (err) {
+      reportError(err, "Import.restorePlainBackup");
       setBackupError(
         "ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি। পূর্বের ডেটা অপরিবর্তিত রাখা হয়েছে।",
       );
@@ -567,7 +575,8 @@ export default function Import() {
         opId: generateUuidV7(),
       });
       show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
-    } catch {
+    } catch (err) {
+      reportError(err, "Import.restoreSnapshot");
       show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
     }
   });
@@ -694,7 +703,7 @@ export default function Import() {
               )}
             </div>
             <button
-              onClick={onEncryptedExport}
+              onClick={() => void onEncryptedExport()}
               disabled={encBusy || !encExportPassword.trim()}
               className="btn-primary w-full text-sm font-semibold"
             >
@@ -1258,7 +1267,7 @@ export default function Import() {
               </button>
               <button
                 type="button"
-                onClick={executePlainExport}
+                onClick={() => void executePlainExport()}
                 disabled={!ackWarning}
                 className={`inline-flex items-center justify-center rounded-xl font-semibold transition-all text-xs sm:text-sm py-2 px-4 min-h-[44px] ${
                   ackWarning

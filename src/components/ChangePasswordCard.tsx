@@ -101,7 +101,7 @@ export function ChangePasswordCard() {
       )}
 
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => void handleSubmit(e)}
         className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
       >
         <label className="block">

@@ -208,8 +208,8 @@ describe("Data Safety & Privacy Workflows", () => {
       // 5. Verify restored state
       const restoredStudents = await db.students.toArray();
       expect(restoredStudents.length).toBe(2);
-      expect(restoredStudents[0].name).toBe("শিক্ষার্থী ১");
-      expect(restoredStudents[1].name).toBe("শিক্ষার্থী ২");
+      expect(restoredStudents[0]?.name).toBe("শিক্ষার্থী ১");
+      expect(restoredStudents[1]?.name).toBe("শিক্ষার্থী ২");
 
       const restoredClasses = await db.classes.toArray();
       expect(restoredClasses.length).toBeGreaterThanOrEqual(2);
@@ -250,7 +250,7 @@ describe("Data Safety & Privacy Workflows", () => {
 
       const students = await db.students.toArray();
       expect(students.length).toBe(1);
-      expect(students[0].name).toBe("আসল শিক্ষার্থী");
+      expect(students[0]?.name).toBe("আসল শিক্ষার্থী");
     });
 
     it("filters duplicate records in importJsonFile object format", async () => {
@@ -276,7 +276,7 @@ describe("Data Safety & Privacy Workflows", () => {
       const result = await importJsonFile(file);
 
       expect(result.students.length).toBe(1);
-      expect(result.students[0].name).toBe("প্রথম জন");
+      expect(result.students[0]?.name).toBe("প্রথম জন");
       expect(result.issues.some((issue) => issue.includes("ডুপ্লিকেট"))).toBe(
         true,
       );
@@ -293,7 +293,7 @@ describe("Data Safety & Privacy Workflows", () => {
       const result = await importJsonFile(file);
 
       expect(result.students.length).toBe(1);
-      expect(result.students[0].name).toBe("প্রথম করিম");
+      expect(result.students[0]?.name).toBe("প্রথম করিম");
       expect(result.issues.some((issue) => issue.includes("ডুপ্লিকেট"))).toBe(
         true,
       );
@@ -305,7 +305,7 @@ describe("Data Safety & Privacy Workflows", () => {
       const result = await importCsvFile(file);
 
       expect(result.students.length).toBe(1);
-      expect(result.students[0].name).toBe("করিম");
+      expect(result.students[0]?.name).toBe("করিম");
       expect(result.issues.some((issue) => issue.includes("ডুপ্লিকেট"))).toBe(
         true,
       );
@@ -421,7 +421,9 @@ describe("Data Safety & Privacy Workflows", () => {
       // 3. Rollback snapshot
       const snapshots = await db.snapshots.toArray();
       expect(snapshots.length).toBeGreaterThanOrEqual(1);
-      await restoreSnapshot(snapshots[0].id!);
+      const snapId = snapshots[0]?.id;
+      if (snapId === undefined) throw new Error("Expected snapshot id");
+      await restoreSnapshot(snapId);
 
       // 4. Verify original state restored
       const rolledBackStudent = await db.students.get("1_10");

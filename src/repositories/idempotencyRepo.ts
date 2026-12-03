@@ -14,7 +14,7 @@ export async function pruneExpiredProcessedOps(
 }
 
 export async function getIdempotentReplayIfExists<T>(params: {
-  opId?: string;
+  opId?: string | undefined;
   actor: Actor;
   operation: string;
   payload: unknown;
@@ -57,12 +57,12 @@ export async function getIdempotentReplayIfExists<T>(params: {
  * result without re-executing writes, bumping OCC versions, or writing audit duplicates.
  */
 export async function runIdempotentInTx<T>(params: {
-  opId?: string;
+  opId?: string | undefined;
   actor: Actor;
   operation: string;
   payload: unknown;
-  ttlMs?: number;
-  nowMs?: number;
+  ttlMs?: number | undefined;
+  nowMs?: number | undefined;
   fn: (ctx: { opId: string }) => Promise<T>;
 }): Promise<{ result: T; replayed: boolean; opId: string }> {
   const {

@@ -212,7 +212,7 @@ export function computeAttendanceTrends(
     item.isBest = idx === 0;
   });
 
-  const bestTrendingClass = ranked.length > 0 ? ranked[0] : null;
+  const bestTrendingClass = ranked[0] ?? null;
 
   const topStudents = [...studentItems]
     .sort(

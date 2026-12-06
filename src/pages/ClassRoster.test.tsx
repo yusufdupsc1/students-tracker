@@ -13,9 +13,9 @@ import ClassRoster from "./ClassRoster";
 import { db } from "../db/schema";
 import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } from "../db/seed";
 import { AuthProvider } from "../contexts/AuthContext";
-import { ProtectedRoute } from "../components/ProtectedRoute";
+import { ProtectedRoute } from "../components/organisms/ProtectedRoute";
 import { setStoredSession } from "../lib/localAuth";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 
 describe("ClassRoster responsive tabs and toolbar", () => {
   beforeEach(async () => {

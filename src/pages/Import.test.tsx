@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Import from "./Import";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import { db } from "../db/schema";
 import * as AuthContextModule from "../contexts/AuthContext";
 import { deriveActorFromVerifiedUser } from "../auth/policy";

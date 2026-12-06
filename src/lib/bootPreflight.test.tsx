@@ -5,7 +5,7 @@ import {
   runBootPreflight,
   type BootPreflightDeps,
 } from "./bootPreflight";
-import { PreflightFailureScreen } from "../components/PreflightFailureScreen";
+import { PreflightFailureScreen } from "../components/templates/PreflightFailureScreen";
 import { clearErrorEvents, getRecentErrorEvents } from "./errorReporter";
 
 function makeHealthyDeps(

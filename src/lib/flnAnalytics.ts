@@ -20,7 +20,7 @@ export function buildFLNRecordId(
  * Checks both `studentId` and `(classId, roll)` so imported or re-saved records always resolve.
  */
 export function findFLNRecord(
-  records: FLNPhaseRecord[] | undefined,
+  records: readonly FLNPhaseRecord[] | undefined,
   student: Pick<Student, "id" | "classId" | "roll">,
   subject: FLNSubject,
   phase: FLNPhase,
@@ -39,7 +39,7 @@ export function findFLNRecord(
  * Computes a student's average FLN percentage and entered skill count for a subject & phase.
  */
 export function computeStudentPhaseSubjectAvg(
-  records: FLNPhaseRecord[] | undefined,
+  records: readonly FLNPhaseRecord[] | undefined,
   student: Pick<Student, "id" | "classId" | "roll">,
   subject: FLNSubject,
   phase: FLNPhase,
@@ -62,6 +62,43 @@ export function computeStudentPhaseSubjectAvg(
     avgPct: enteredCount > 0 ? pctSum / enteredCount : null,
     enteredCount,
     totalSkills: skills.length,
+  };
+}
+
+export interface FLNCoverageKpis {
+  readonly evaluatedStudents: number;
+  readonly avgScorePct: number | null;
+  readonly atRiskStudents: number;
+}
+
+/**
+ * Computes high-level FLN evaluation coverage, average mastery %, and at-risk count (< cutoff).
+ */
+export function computeFLNCoverageKpis(
+  students: readonly Student[],
+  flnRecords: readonly FLNPhaseRecord[],
+  subject: FLNSubject,
+  phase: FLNPhase,
+  atRiskCutoff = 40,
+): FLNCoverageKpis {
+  let evaluatedStudents = 0;
+  let avgSum = 0;
+  let atRiskStudents = 0;
+
+  for (const s of students) {
+    const stat = computeStudentPhaseSubjectAvg(flnRecords, s, subject, phase);
+    if (stat.avgPct != null && stat.enteredCount > 0) {
+      evaluatedStudents++;
+      avgSum += stat.avgPct;
+      if (stat.avgPct < atRiskCutoff) atRiskStudents++;
+    }
+  }
+
+  return {
+    evaluatedStudents,
+    avgScorePct:
+      evaluatedStudents > 0 ? Math.round(avgSum / evaluatedStudents) : null,
+    atRiskStudents,
   };
 }
 

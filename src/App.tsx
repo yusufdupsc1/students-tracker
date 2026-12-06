@@ -1,15 +1,27 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import ErrorBoundary, { RouteErrorBoundary } from "./components/ErrorBoundary";
-import Layout from "./components/Layout";
-import { OfflineBanner } from "./components/OfflineBanner";
-import PageLoader from "./components/PageLoader";
-import { ProtectedRoute } from "./components/ProtectedRoute";
-import { ToastProvider } from "./components/Toast";
-import { SyncStatusModal } from "./components/SyncStatusModal";
+import ErrorBoundary, {
+  RouteErrorBoundary,
+} from "./components/organisms/ErrorBoundary";
+import { OfflineStatusBanner } from "./components/organisms/OfflineStatusBanner";
+import PageLoader from "./components/atoms/PageLoader";
+import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
+import { ToastProvider } from "./contexts/ToastContext";
 import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "./db/schema";
+import type { SyncStatusModalProps } from "./components/organisms/SyncStatusModal";
 import { useSyncStatus } from "./hooks/useSyncStatus";
+
+const Layout = lazy(
+  safeLazyImport(() => import("./components/templates/AppShellTemplate")),
+);
+const SyncStatusModal = lazy(
+  safeLazyImport<SyncStatusModalProps>(() =>
+    import("./components/organisms/SyncStatusModal").then((m) => ({
+      default: m.SyncStatusModal,
+    })),
+  ),
+);
 
 function SyncedOfflineBanner() {
   const sync = useSyncStatus({ startWorker: true });
@@ -17,7 +29,7 @@ function SyncedOfflineBanner() {
 
   return (
     <>
-      <OfflineBanner
+      <OfflineStatusBanner
         pendingOutboxCount={sync.counts.pending + sync.counts.inflight}
         failedOutboxCount={sync.counts.failed}
         deadLetterCount={sync.counts.dead}
@@ -28,36 +40,40 @@ function SyncedOfflineBanner() {
         }}
         onInspectDetails={() => setModalOpen(true)}
       />
-      <SyncStatusModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        status={sync.status}
-        counts={sync.counts}
-        runtime={sync.runtime}
-        deadItems={sync.deadItems}
-        conflicts={sync.conflicts}
-        onRetrySync={sync.retryNow}
-        onReplayDead={sync.replayDead}
-        onExportDeadJson={sync.exportDeadJson}
-        onResolveConflict={sync.resolveConflict}
-      />
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <SyncStatusModal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            status={sync.status}
+            counts={sync.counts}
+            runtime={sync.runtime}
+            deadItems={sync.deadItems}
+            conflicts={sync.conflicts}
+            onRetrySync={sync.retryNow}
+            onReplayDead={sync.replayDead}
+            onExportDeadJson={sync.exportDeadJson}
+            onResolveConflict={sync.resolveConflict}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
 
-function safeLazyImport(
+function safeLazyImport<P extends object = Record<string, never>>(
   loader: () => Promise<{ default?: unknown }>,
-): () => Promise<{ default: React.ComponentType }> {
+): () => Promise<{ default: React.ComponentType<P> }> {
   return () =>
     loader()
       .then((mod) => ({
-        default: (mod.default ?? mod) as React.ComponentType,
+        default: (mod.default ?? mod) as React.ComponentType<P>,
       }))
       .catch((err) => {
         const Failed = () => {
           throw err instanceof Error ? err : new Error(String(err));
         };
-        return { default: Failed as unknown as React.ComponentType };
+        return { default: Failed as unknown as React.ComponentType<P> };
       });
 }
 
@@ -255,7 +271,9 @@ export default function App({
             path="app/*"
             element={
               <ProtectedRoute>
-                <Layout />
+                <Suspense fallback={<PageLoader />}>
+                  <Layout />
+                </Suspense>
               </ProtectedRoute>
             }
           >

@@ -14,8 +14,8 @@ import {
   rejectUserAuthorized,
   updateUserRoleAndScopeAuthorized,
 } from "../services";
-import { ChangePasswordCard } from "../components/ChangePasswordCard";
-import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/Icons";
+import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
+import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/atoms";
 import { CLASS_LIST, CLASS_NAMES } from "../lib/classes";
 import { toBn } from "../lib/numerals";
 

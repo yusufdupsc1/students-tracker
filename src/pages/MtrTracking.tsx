@@ -22,7 +22,7 @@ import {
   DataEntryIcon,
   PrinterIcon,
   CheckIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 
 type SkillKey = "banglaReading" | "mathFourRules" | "englishReading";
 const SKILLS: { key: SkillKey; label: string }[] = [

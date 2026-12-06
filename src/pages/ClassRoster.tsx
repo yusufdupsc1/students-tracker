@@ -42,13 +42,13 @@ import {
   saveMarks,
   saveStudent,
 } from "../services";
-import { useToast } from "../components/Toast";
+import { useToast } from "../contexts/ToastContext";
 import {
   StudentFormModal,
   emptyForm,
   studentToForm,
   type FormState,
-} from "../components/StudentFormModal";
+} from "../components/organisms/StudentFormModal";
 import {
   UserPlusIcon,
   ReportCardIcon,
@@ -62,7 +62,7 @@ import {
   XCircleIcon,
   EditIcon,
   KeyboardIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 import {
   handleKeyboardNavigation,
   validateCellValue,

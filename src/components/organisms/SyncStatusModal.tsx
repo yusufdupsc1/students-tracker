@@ -1,0 +1,187 @@
+import { useEffect, useState } from "react";
+import type { SyncConflictRecord, SyncOutboxRecord } from "../../domain";
+import type {
+  OutboxCounts,
+  SyncRuntimeState,
+  SyncUiStatus,
+} from "../../hooks/useSyncStatus";
+import { toBn } from "../../lib/numerals";
+import {
+  formatConflictValue,
+  triggerJsonDownload,
+} from "../../lib/syncModalUtils";
+import { Badge, type BadgeTone } from "../atoms";
+import { ConflictResolverDialog } from "../molecules/ConflictResolverDialog";
+import { SYNC_ENTITY_LABELS, SyncDeadLetterPanel } from "./SyncDeadLetterPanel";
+import { SyncTelemetryOverview } from "./SyncTelemetryOverview";
+
+export interface SyncStatusModalProps {
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly status: SyncUiStatus;
+  readonly counts: OutboxCounts;
+  readonly runtime: SyncRuntimeState;
+  readonly deadItems: readonly SyncOutboxRecord[];
+  readonly conflicts: readonly SyncConflictRecord[];
+  readonly onRetrySync: () => Promise<unknown> | void;
+  readonly onReplayDead: (
+    opId: string,
+    patchedPayload?: Record<string, unknown>,
+  ) => Promise<unknown> | void;
+  readonly onExportDeadJson: () => Promise<string | null>;
+  readonly onResolveConflict: (
+    conflictId: string,
+    choice: "local" | "remote",
+  ) => Promise<void>;
+}
+
+const STATUS_BADGE: Record<SyncUiStatus, { label: string; tone: BadgeTone }> = {
+  synced: { label: "সিঙ্কড", tone: "success" },
+  pending: { label: "অপেক্ষমাণ", tone: "info" },
+  offline: { label: "অফলাইন", tone: "warning" },
+  error: { label: "সিঙ্ক ত্রুটি", tone: "danger" },
+};
+
+/**
+ * Sync queue telemetry, dead-letter management, and conflict resolution modal organism.
+ */
+export function SyncStatusModal({
+  isOpen,
+  onClose,
+  status,
+  counts,
+  runtime,
+  deadItems,
+  conflicts,
+  onRetrySync,
+  onReplayDead,
+  onExportDeadJson,
+  onResolveConflict,
+}: SyncStatusModalProps) {
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [exportedPreview, setExportedPreview] = useState<string | null>(null);
+  const [activeConflict, setActiveConflict] =
+    useState<SyncConflictRecord | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !activeConflict) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, activeConflict, onClose]);
+
+  if (!isOpen) return null;
+
+  const badge = STATUS_BADGE[status];
+
+  const runAction = async (key: string, fn: () => Promise<unknown> | void) => {
+    setBusyAction(key);
+    try {
+      await fn();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+        onClick={onClose}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sync-status-modal-title"
+          className="bg-surface rounded-2xl border border-border shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h2
+                id="sync-status-modal-title"
+                className="font-heading font-bold text-text-primary text-base truncate"
+              >
+                সিঙ্ক ও আউটবক্স অবস্থা
+              </h2>
+              <Badge tone={badge.tone}>{badge.label}</Badge>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="বন্ধ করুন"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-text-secondary hover:bg-bg-secondary font-bold"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="p-5 space-y-4 overflow-y-auto">
+            <SyncTelemetryOverview
+              counts={counts}
+              conflictsCount={conflicts.length}
+              deadCount={deadItems.length}
+              runtime={runtime}
+              busyAction={busyAction}
+              onRetry={() => void runAction("retry", () => onRetrySync())}
+              onExportDead={() =>
+                void runAction("export", async () => {
+                  const json = await onExportDeadJson();
+                  if (json) {
+                    setExportedPreview(json);
+                    triggerJsonDownload(
+                      `sync-dead-letter-${new Date().toISOString().slice(0, 10)}.json`,
+                      json,
+                    );
+                  }
+                })
+              }
+            />
+
+            <SyncDeadLetterPanel
+              conflicts={conflicts}
+              deadItems={deadItems}
+              busyAction={busyAction}
+              exportedPreview={exportedPreview}
+              onResolveClick={setActiveConflict}
+              onReplayDead={(opId) =>
+                void runAction(`replay:${opId}`, () => onReplayDead(opId))
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      {activeConflict && (
+        <ConflictResolverDialog
+          isOpen
+          onClose={() => setActiveConflict(null)}
+          entityNameBn={`${SYNC_ENTITY_LABELS[activeConflict.entity] ?? activeConflict.entity} (${activeConflict.entityId})`}
+          fieldLabelBn={activeConflict.fieldPath}
+          localVersion={{
+            labelBn: "লোকাল",
+            authorBn: "লোকাল সংস্করণ",
+            timestampBn: activeConflict.createdAt.slice(0, 16),
+            value: formatConflictValue(activeConflict.localValue),
+          }}
+          remoteVersion={{
+            labelBn: "সার্ভার",
+            authorBn:
+              activeConflict.serverVersion !== undefined
+                ? `সার্ভার (v${toBn(activeConflict.serverVersion)})`
+                : "সার্ভার",
+            timestampBn: activeConflict.createdAt.slice(0, 16),
+            value: formatConflictValue(activeConflict.remoteValue),
+          }}
+          onResolve={(choice) => {
+            const targetId = activeConflict.id;
+            setActiveConflict(null);
+            void onResolveConflict(targetId, choice);
+          }}
+        />
+      )}
+    </>
+  );
+}

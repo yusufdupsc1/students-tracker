@@ -12,7 +12,7 @@ import {
   ZapIcon,
   PrinterIcon,
   CheckCircleIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 
 const FEATURES = [
   {

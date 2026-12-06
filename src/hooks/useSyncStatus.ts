@@ -10,6 +10,9 @@ import {
 } from "../services/syncService";
 import { useOptionalVerifiedActor } from "./useVerifiedActor";
 
+export type { OutboxCounts } from "../repositories/outboxRepo";
+export type { SyncRuntimeState } from "../services/syncService";
+
 export type SyncUiStatus = "synced" | "pending" | "offline" | "error";
 
 export interface UseSyncStatusOptions {

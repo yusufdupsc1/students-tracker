@@ -11,7 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import FLNCommandCenter from "./FLNCommandCenter";
 import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";
 import type { LocalProfile } from "../types";

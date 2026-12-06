@@ -9,7 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import DataEntryConsole from "./DataEntryConsole";
 import { AuthProvider } from "../contexts/AuthContext";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";

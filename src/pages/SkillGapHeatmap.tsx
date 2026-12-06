@@ -13,7 +13,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   SparklesIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 import { computeSkillGapMatrix } from "../lib/flnAnalytics";
 import {
   computeClassDailyAttendanceSummary,

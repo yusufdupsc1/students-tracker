@@ -24,7 +24,7 @@ import {
 import { type FlnStudentPatch } from "../lib/marksEntry";
 import { parseAppSearchParams } from "../lib/boundarySchemas";
 import { reportError } from "../lib/errorReporter";
-import { useToast } from "../components/Toast";
+import { useToast } from "../contexts/ToastContext";
 import {
   DataEntryIcon,
   PrinterIcon,
@@ -37,7 +37,7 @@ import {
   SaveIcon,
   ClockIcon,
   XCircleIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 import {
   getFLSkills,
   PHASE_LABELS,

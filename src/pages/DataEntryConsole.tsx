@@ -10,7 +10,7 @@ import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "../components/Toast";
+import { useToast } from "../contexts/ToastContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import {
   calculateResult,
@@ -43,7 +43,7 @@ import {
   RosterIcon,
   CopyIcon,
   UndoIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 import type {
   ClassConfig,
   GradingScaleRow,

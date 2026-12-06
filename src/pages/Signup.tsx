@@ -9,8 +9,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
-import { AppLogo } from "../components/AppLogo";
-import { AlertCircleIcon, CheckIcon } from "../components/Icons";
+import { AppLogo } from "../components/atoms";
+import { AlertCircleIcon, CheckIcon } from "../components/atoms";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Signup() {

@@ -10,8 +10,8 @@ import type {
   GradingScaleRow,
   SubjectSlot,
 } from "../types";
-import { DarkModeToggle } from "../components/DarkModeToggle";
-import { ChangePasswordCard } from "../components/ChangePasswordCard";
+import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
+import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
 import { can } from "../auth/policy";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import {
@@ -31,7 +31,7 @@ import {
   MAX_LOGO_DATA_URL_LENGTH,
   validateLogoDataUrl,
 } from "../lib/sanitization";
-import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/Icons";
+import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/atoms";
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string };
 

@@ -4,9 +4,9 @@ import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { toBn } from "../lib/numerals";
-import { AttendanceWidget } from "../components/AttendanceWidget";
-import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
-import { CalendarIcon } from "../components/Icons";
+import { AttendanceWidget } from "../components/organisms/AttendanceWidget";
+import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
+import { CalendarIcon } from "../components/atoms";
 import type { Student } from "../types";
 
 export default function DailyAttendance() {
@@ -68,7 +68,8 @@ export default function DailyAttendance() {
                 দৈনিক উপস্থিতি
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"} • শ্রেণিভিত্তিক দৈনিক হাজিরা গ্রহণ ও বিশ্লেষণ
+                {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"} • শ্রেণিভিত্তিক দৈনিক
+                হাজিরা গ্রহণ ও বিশ্লেষণ
               </p>
             </div>
           </div>

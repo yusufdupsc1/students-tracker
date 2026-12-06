@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { db } from "../db/schema";
 import { resetTestDb } from "../test/dbHelper";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
-import { ProtectedRoute } from "../components/ProtectedRoute";
+import { ProtectedRoute } from "../components/organisms/ProtectedRoute";
 import * as localAuth from "../lib/localAuth";
 import type { LocalProfile } from "../types";
 

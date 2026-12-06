@@ -6,8 +6,8 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { AppLogo } from "../components/AppLogo";
-import { AlertCircleIcon } from "../components/Icons";
+import { AppLogo } from "../components/atoms";
+import { AlertCircleIcon } from "../components/atoms";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";

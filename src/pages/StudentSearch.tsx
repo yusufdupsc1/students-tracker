@@ -24,7 +24,7 @@ import type {
   MTRSkillStatus,
 } from "../types";
 import { CLASS_NAMES } from "../lib/classes";
-import { CloseIcon, CheckIcon, SearchIcon } from "../components/Icons";
+import { CloseIcon, CheckIcon, SearchIcon } from "../components/atoms";
 
 type SkillKey = "banglaReading" | "mathFourRules" | "englishReading";
 const SKILLS: { key: SkillKey; label: string }[] = [

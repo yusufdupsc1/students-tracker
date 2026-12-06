@@ -64,7 +64,9 @@
   --elevation-2: var(--shadow-md);
   --elevation-3: var(--shadow-lg);
   --elevation-4: var(--shadow-xl);
-  --elevation-5: 0 25px 30px -5px oklch(15% 0.01 150 / 0.20), 0 10px 15px -5px oklch(15% 0.01 150 / 0.15);
+  --elevation-5:
+    0 25px 30px -5px oklch(15% 0.01 150 / 0.2),
+    0 10px 15px -5px oklch(15% 0.01 150 / 0.15);
 
   /* Motion Timing & Curves */
   --duration-fast: 90ms;
@@ -94,12 +96,19 @@
   --line-height-heading: 1.25;
 
   /* Font Family Stacks — Noto Sans Bengali (Variable 100-900) + Inter (Variable 100-900) + JetBrains Mono */
-  --font-latin: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-bangla: "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-latin:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-bangla:
+    "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-family-bilingual: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-family-bilingual:
+    var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+    "Nirmala UI", "Kohinoor Bangla", sans-serif;
   --font-family-english: var(--font-latin), sans-serif;
-  --font-family-bangla: var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-family-bangla:
+    var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla",
+    sans-serif;
   --font-family-mono: var(--font-mono), monospace;
 
   /* ========================================================================
@@ -116,13 +125,15 @@
   --color-border-hairline: oklch(92% 0.006 150);
   --color-border-hover: oklch(75% 0.02 150);
 
-  --color-text-primary: oklch(18% 0.015 150);   /* Contrast ~16.5:1 (AAA) */
-  --color-text-secondary: oklch(40% 0.02 150);  /* Contrast ~8.4:1 (AAA) */
-  --color-text-tertiary: oklch(47% 0.02 150);   /* Contrast ~6.5:1 on surface, >4.7:1 on all bg (AA) */
+  --color-text-primary: oklch(18% 0.015 150); /* Contrast ~16.5:1 (AAA) */
+  --color-text-secondary: oklch(40% 0.02 150); /* Contrast ~8.4:1 (AAA) */
+  --color-text-tertiary: oklch(
+    47% 0.02 150
+  ); /* Contrast ~6.5:1 on surface, >4.7:1 on all bg (AA) */
   --color-text-inverse: oklch(99% 0 0);
 
   /* Authentic Bangladesh Flag Accents */
-  --color-accent: oklch(44% 0.14 152);          /* #047857 Bottle Green */
+  --color-accent: oklch(44% 0.14 152); /* #047857 Bottle Green */
   --color-accent-hover: oklch(39% 0.14 152);
   --color-accent-subtle: oklch(96% 0.04 152);
 
@@ -130,7 +141,7 @@
   --color-success-subtle: oklch(96% 0.04 148);
   --color-warning: oklch(65% 0.16 75);
   --color-warning-subtle: oklch(96% 0.05 75);
-  --color-danger: oklch(52% 0.22 28);           /* #dc2626 National Red */
+  --color-danger: oklch(52% 0.22 28); /* #dc2626 National Red */
   --color-danger-subtle: oklch(96% 0.05 28);
   --color-info: oklch(55% 0.15 245);
   --color-info-subtle: oklch(96% 0.04 245);
@@ -138,12 +149,103 @@
   --color-focus-ring: oklch(44% 0.14 152 / 0.45);
   --color-focus-outline: oklch(44% 0.14 152);
 
+  /* Brand & Domain Palette Tokens (Single Source of Truth) */
+  --color-whatsapp-lch: 74% 0.195 150;
+  --color-whatsapp: oklch(var(--color-whatsapp-lch));
+  --color-gold-lch: 72% 0.13 85;
+  --color-gold-light-lch: 88% 0.11 92;
+  --color-gold-dark-lch: 61% 0.12 85;
+  --color-gold: oklch(var(--color-gold-lch));
+  --color-gold-light: oklch(var(--color-gold-light-lch));
+  --color-gold-dark: oklch(var(--color-gold-dark-lch));
+
+  --color-bd-green-50-lch: 97.5% 0.02 155;
+  --color-bd-green-100-lch: 95% 0.04 156;
+  --color-bd-green-200-lch: 90% 0.075 158;
+  --color-bd-green-300-lch: 83% 0.115 160;
+  --color-bd-green-400-lch: 75% 0.14 160;
+  --color-bd-green-500-lch: 67% 0.155 160;
+  --color-bd-green-600-lch: 59% 0.145 160;
+  --color-bd-green-700-lch: 50% 0.12 162;
+  --color-bd-green-800-lch: 43% 0.1 164;
+  --color-bd-green-900-lch: 37% 0.085 166;
+  --color-bd-green-950-lch: 25% 0.06 168;
+
+  --color-bd-green-50: oklch(var(--color-bd-green-50-lch));
+  --color-bd-green-100: oklch(var(--color-bd-green-100-lch));
+  --color-bd-green-200: oklch(var(--color-bd-green-200-lch));
+  --color-bd-green-300: oklch(var(--color-bd-green-300-lch));
+  --color-bd-green-400: oklch(var(--color-bd-green-400-lch));
+  --color-bd-green-500: oklch(var(--color-bd-green-500-lch));
+  --color-bd-green-600: oklch(var(--color-bd-green-600-lch));
+  --color-bd-green-700: oklch(var(--color-bd-green-700-lch));
+  --color-bd-green-800: oklch(var(--color-bd-green-800-lch));
+  --color-bd-green-900: oklch(var(--color-bd-green-900-lch));
+  --color-bd-green-950: oklch(var(--color-bd-green-950-lch));
+
+  --color-bd-red-50-lch: 97% 0.015 20;
+  --color-bd-red-100-lch: 93% 0.035 20;
+  --color-bd-red-200-lch: 88% 0.06 20;
+  --color-bd-red-300-lch: 79% 0.11 22;
+  --color-bd-red-400-lch: 70% 0.17 24;
+  --color-bd-red-500-lch: 63% 0.215 26;
+  --color-bd-red-600-lch: 57% 0.22 27;
+  --color-bd-red-700-lch: 50% 0.195 27;
+  --color-bd-red-800-lch: 43% 0.165 27;
+  --color-bd-red-900-lch: 38% 0.13 27;
+
+  --color-bd-red-50: oklch(var(--color-bd-red-50-lch));
+  --color-bd-red-100: oklch(var(--color-bd-red-100-lch));
+  --color-bd-red-200: oklch(var(--color-bd-red-200-lch));
+  --color-bd-red-300: oklch(var(--color-bd-red-300-lch));
+  --color-bd-red-400: oklch(var(--color-bd-red-400-lch));
+  --color-bd-red-500: oklch(var(--color-bd-red-500-lch));
+  --color-bd-red-600: oklch(var(--color-bd-red-600-lch));
+  --color-bd-red-700: oklch(var(--color-bd-red-700-lch));
+  --color-bd-red-800: oklch(var(--color-bd-red-800-lch));
+  --color-bd-red-900: oklch(var(--color-bd-red-900-lch));
+
+  /* Brand Emblem & Empty Illustration Tokens */
+  --color-logo-emerald-start: var(--color-bd-green-800);
+  --color-logo-emerald-mid: var(--color-bd-green-700);
+  --color-logo-emerald-end: var(--color-bd-green-950);
+  --color-logo-shadow: var(--color-bd-green-700);
+  --color-logo-gold-1: oklch(94% 0.11 98);
+  --color-logo-gold-2: oklch(85% 0.16 88);
+  --color-logo-gold-3: oklch(78% 0.165 82);
+  --color-logo-gold-4: var(--color-gold-dark);
+  --color-logo-gold-stroke: oklch(38% 0.1 60);
+  --color-logo-pages-start: oklch(100% 0 0);
+  --color-logo-pages-end: var(--color-bd-green-100);
+  --color-logo-star: oklch(100% 0 0);
+
+  --color-illustration-card: var(--color-bd-green-50);
+  --color-illustration-border: var(--color-bd-green-200);
+  --color-illustration-bar: var(--color-bd-green-300);
+  --color-illustration-line: var(--color-bd-green-100);
+  --color-illustration-accent: var(--color-bd-green-500);
+  --color-illustration-check: var(--color-bd-green-600);
+
   /* Shadows (Light Mode) */
   --shadow-xs: 0 1px 2px 0 oklch(15% 0.01 150 / 0.05);
-  --shadow-sm: 0 1px 3px 0 oklch(15% 0.01 150 / 0.08), 0 1px 2px -1px oklch(15% 0.01 150 / 0.08);
-  --shadow-md: 0 4px 6px -1px oklch(15% 0.01 150 / 0.08), 0 2px 4px -2px oklch(15% 0.01 150 / 0.08);
-  --shadow-lg: 0 10px 15px -3px oklch(15% 0.01 150 / 0.10), 0 4px 6px -4px oklch(15% 0.01 150 / 0.08);
-  --shadow-xl: 0 20px 25px -5px oklch(15% 0.01 150 / 0.12), 0 8px 10px -6px oklch(15% 0.01 150 / 0.08);
+  --shadow-sm:
+    0 1px 3px 0 oklch(15% 0.01 150 / 0.08),
+    0 1px 2px -1px oklch(15% 0.01 150 / 0.08);
+  --shadow-md:
+    0 4px 6px -1px oklch(15% 0.01 150 / 0.08),
+    0 2px 4px -2px oklch(15% 0.01 150 / 0.08);
+  --shadow-lg:
+    0 10px 15px -3px oklch(15% 0.01 150 / 0.1),
+    0 4px 6px -4px oklch(15% 0.01 150 / 0.08);
+  --shadow-xl:
+    0 20px 25px -5px oklch(15% 0.01 150 / 0.12),
+    0 8px 10px -6px oklch(15% 0.01 150 / 0.08);
+  --shadow-soft:
+    0 2px 15px -3px oklch(37% 0.085 166 / 0.08),
+    0 10px 20px -2px oklch(37% 0.085 166 / 0.04);
+  --shadow-soft-lg:
+    0 10px 25px -5px oklch(37% 0.085 166 / 0.1),
+    0 8px 10px -6px oklch(37% 0.085 166 / 0.04);
 }
 
 /* ==========================================================================
@@ -161,9 +263,9 @@
   --color-border-hairline: oklch(24% 0.015 150);
   --color-border-hover: oklch(38% 0.02 150);
 
-  --color-text-primary: oklch(96% 0.005 150);   /* Contrast ~15.3:1 (AAA) */
-  --color-text-secondary: oklch(80% 0.01 150);  /* Contrast ~10.8:1 (AAA) */
-  --color-text-tertiary: oklch(64% 0.012 150);  /* Contrast ~6.6:1 (AA) */
+  --color-text-primary: oklch(96% 0.005 150); /* Contrast ~15.3:1 (AAA) */
+  --color-text-secondary: oklch(80% 0.01 150); /* Contrast ~10.8:1 (AAA) */
+  --color-text-tertiary: oklch(64% 0.012 150); /* Contrast ~6.6:1 (AA) */
   --color-text-inverse: oklch(14% 0.01 150);
 
   /* Accents Desaturated for Reduced Glare */
@@ -175,7 +277,7 @@
   --color-success-subtle: oklch(24% 0.05 148);
   --color-warning: oklch(74% 0.15 75);
   --color-warning-subtle: oklch(25% 0.06 75);
-  --color-danger: oklch(64% 0.20 28);
+  --color-danger: oklch(64% 0.2 28);
   --color-danger-subtle: oklch(24% 0.06 28);
   --color-info: oklch(68% 0.13 245);
   --color-info-subtle: oklch(24% 0.05 245);
@@ -183,12 +285,19 @@
   --color-focus-ring: oklch(62% 0.13 152 / 0.5);
   --color-focus-outline: oklch(62% 0.13 152);
 
+  --color-illustration-card: oklch(24% 0.04 160);
+  --color-illustration-border: oklch(34% 0.06 160);
+  --color-illustration-bar: oklch(48% 0.11 160);
+  --color-illustration-line: oklch(30% 0.05 160);
+  --color-illustration-accent: oklch(62% 0.13 152);
+  --color-illustration-check: oklch(68% 0.14 152);
+
   /* Shadows (Dark Mode Elevation & Deep Occlusion) */
   --shadow-xs: 0 1px 2px 0 oklch(0% 0 0 / 0.35);
   --shadow-sm: 0 1px 3px 0 oklch(0% 0 0 / 0.45);
-  --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.50);
-  --shadow-lg: 0 10px 15px -3px oklch(0% 0 0 / 0.60);
-  --shadow-xl: 0 20px 25px -5px oklch(0% 0 0 / 0.70);
+  --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.5);
+  --shadow-lg: 0 10px 15px -3px oklch(0% 0 0 / 0.6);
+  --shadow-xl: 0 20px 25px -5px oklch(0% 0 0 / 0.7);
 
   /* Elevation System (Dark Mode: Lighter Surfaces = Higher Elevation) */
   --elevation-0: none;
@@ -306,5 +415,6 @@ body {
 }
 
 .animate-scale-in {
-  animation: scale-in var(--duration-slow, 220ms) var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)) forwards;
+  animation: scale-in var(--duration-slow, 220ms)
+    var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)) forwards;
 }

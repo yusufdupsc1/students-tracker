@@ -33,17 +33,17 @@ import {
   restoreSnapshotById,
   saveStudent,
 } from "../services";
-import { useToast } from "../components/Toast";
+import { useToast } from "../contexts/ToastContext";
 import { getActiveSubjects } from "../lib/calculations";
 import {
   StudentFormModal,
   emptyForm,
   type FormState,
-} from "../components/StudentFormModal";
+} from "../components/organisms/StudentFormModal";
 import { CLASS_NAMES } from "../lib/classes";
 import { useAuth } from "../contexts/AuthContext";
 import type { Student } from "../types";
-import { CheckIcon } from "../components/Icons";
+import { CheckIcon } from "../components/atoms";
 
 export default function Import() {
   const { profile } = useAuth();

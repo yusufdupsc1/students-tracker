@@ -11,6 +11,7 @@ import {
 } from "../domain";
 import { assertInsideRwTransaction } from "./scopedRepo";
 import { NotFoundError, ValidationError } from "../lib/errors";
+import { logger } from "../lib/logger";
 
 export interface EnqueueOutboxParams {
   opId: string;
@@ -94,6 +95,16 @@ export async function enqueueOutboxInTx(
     updatedAt: nowIso,
   };
   await db.syncOutbox.put(record);
+  logger.info("sync.transition", {
+    opId: record.opId,
+    actorId: record.actorId,
+    schoolId: record.schoolId,
+    entity: record.entity,
+    entityId: record.entityId,
+    fromStatus: "none",
+    toStatus: "pending",
+    operation: record.operation,
+  });
   return record;
 }
 
@@ -120,6 +131,15 @@ export const outboxRepo = {
         recovered += 1;
       }
     });
+    if (recovered > 0) {
+      logger.warn("sync.transition", {
+        schoolId,
+        fromStatus: "inflight",
+        toStatus: "pending",
+        operation: "recoverInflight",
+        count: recovered,
+      });
+    }
     return recovered;
   },
 
@@ -192,6 +212,17 @@ export const outboxRepo = {
       claimed = batch;
     });
 
+    for (const row of claimed) {
+      logger.debug("sync.transition", {
+        opId: row.opId,
+        actorId: row.actorId,
+        schoolId: row.schoolId,
+        entity: row.entity,
+        entityId: row.entityId,
+        fromStatus: "pending",
+        toStatus: "inflight",
+      });
+    }
     return claimed;
   },
 
@@ -201,6 +232,9 @@ export const outboxRepo = {
     nowMs = Date.now(),
   ): Promise<void> {
     const schoolId = assertValidSchoolScope(scope);
+    let prevStatus: SyncOutboxStatus | undefined;
+    let entityName: SyncEntity | undefined;
+    let entityIdVal: string | undefined;
     await db.transaction("rw", [db.syncOutbox, db.meta], async () => {
       const existing = await db.syncOutbox.get(opId);
       if (existing) {
@@ -214,6 +248,9 @@ export const outboxRepo = {
             "CROSS_SCHOOL",
           );
         }
+        prevStatus = existing.status;
+        entityName = existing.entity;
+        entityIdVal = existing.entityId;
         await db.syncOutbox.delete(opId);
       }
       await db.meta.put({
@@ -221,6 +258,14 @@ export const outboxRepo = {
         value: new Date(nowMs).toISOString(),
         updatedAt: new Date(nowMs).toISOString(),
       });
+    });
+    logger.info("sync.transition", {
+      opId,
+      schoolId,
+      entity: entityName,
+      entityId: entityIdVal,
+      fromStatus: prevStatus ?? "inflight",
+      toStatus: "synced",
     });
   },
 
@@ -250,6 +295,16 @@ export const outboxRepo = {
         updatedAt: nowIso,
       };
       await db.syncOutbox.put(updated);
+      logger.warn("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "failed",
+        attempts: updated.attempts,
+        errorCode: updated.lastErrorCode,
+      });
     });
     return updated;
   },
@@ -279,6 +334,16 @@ export const outboxRepo = {
         updatedAt: nowIso,
       };
       await db.syncOutbox.put(updated);
+      logger.error("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "dead",
+        attempts: updated.attempts,
+        errorCode: updated.lastErrorCode,
+      });
     });
     return updated;
   },
@@ -313,6 +378,15 @@ export const outboxRepo = {
         updatedAt: nowIso,
       };
       await db.syncOutbox.put(updated);
+      logger.info("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: updated.status,
+        operation: "autoMergeRequeue",
+      });
     });
     return updated;
   },
@@ -359,6 +433,15 @@ export const outboxRepo = {
         updatedAt: nowIso,
       };
       await db.syncOutbox.put(updated);
+      logger.info("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "pending",
+        operation: "replayDeadItem",
+      });
     });
 
     return updated;
@@ -383,6 +466,15 @@ export const outboxRepo = {
         count += 1;
       }
     });
+    if (count > 0) {
+      logger.info("sync.transition", {
+        schoolId,
+        fromStatus: "failed",
+        toStatus: "pending",
+        operation: "resetFailedToDue",
+        count,
+      });
+    }
     return count;
   },
 
@@ -484,6 +576,16 @@ export const outboxRepo = {
           lastError: `ডাটা দ্বন্দ্ব (${params.conflicts.map((x) => x.fieldLabelBn).join(", ")}) — ম্যানুয়াল সমাধান প্রয়োজন`,
           lastErrorCode: "VERSION_CONFLICT",
           updatedAt: nowIso,
+        });
+        logger.warn("sync.transition", {
+          opId: outboxRow.opId,
+          schoolId,
+          entity: outboxRow.entity,
+          entityId: outboxRow.entityId,
+          fromStatus: outboxRow.status,
+          toStatus: "dead",
+          errorCode: "VERSION_CONFLICT",
+          conflictCount: created.length,
         });
       }
     });

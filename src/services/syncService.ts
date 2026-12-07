@@ -23,7 +23,9 @@ import {
 } from "../lib/persistence";
 import { reportError } from "../lib/errorReporter";
 import { NotFoundError } from "../lib/errors";
+import { logger } from "../lib/logger";
 import { outboxRepo, type OutboxCounts } from "../repositories/outboxRepo";
+import { runLoggedServiceCall } from "./serviceLogger";
 import {
   createSupabaseHttpTransport,
   readSupabaseEnvConfig,
@@ -324,7 +326,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
     if (decision.kind === "converged") {
       await outboxRepo.markSynced(actor.scope, item.opId, nowMs());
+      const prevCb = circuitBreaker.getSnapshot(nowMs()).state;
       circuitBreaker.recordSuccess();
+      const nextCb = circuitBreaker.getSnapshot(nowMs()).state;
+      if (nextCb !== prevCb) {
+        logger.info("sync.circuit.transition", {
+          schoolId: actor.scope.schoolId,
+          fromStatus: prevCb,
+          toStatus: nextCb,
+        });
+      }
       return "synced";
     }
 
@@ -449,7 +460,17 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
       // Transient -> circuit breaker + bounded exponential backoff with FULL jitter + Retry-After
       const nextAttempts = item.attempts + 1;
+      const prevCbState = circuitBreaker.getSnapshot(nowMs()).state;
       circuitBreaker.recordFailure(nowMs());
+      const nextCbState = circuitBreaker.getSnapshot(nowMs()).state;
+      if (nextCbState !== prevCbState) {
+        logger.warn("sync.circuit.transition", {
+          schoolId: actor.scope.schoolId,
+          fromStatus: prevCbState,
+          toStatus: nextCbState,
+          errorCode: cls.code,
+        });
+      }
 
       if (nextAttempts >= retryPolicy.maxAttempts) {
         await outboxRepo.markDead({
@@ -483,142 +504,208 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   }
 
   async function recoverInterrupted(actor: Actor): Promise<number> {
-    assertCan(actor, "read", {
-      type: "student",
-      schoolId: actor.scope.schoolId,
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.recoverInterrupted",
+      fn: async (logMeta) => {
+        assertCan(actor, "read", {
+          type: "student",
+          schoolId: actor.scope.schoolId,
+        });
+        const count = await outboxRepo.recoverInflight(actor.scope);
+        recoveredOnce = true;
+        if (count > 0) notify();
+        logMeta.count = count;
+        return count;
+      },
     });
-    const count = await outboxRepo.recoverInflight(actor.scope);
-    recoveredOnce = true;
-    if (count > 0) notify();
-    return count;
   }
 
   async function drainOnce(
     actor: Actor,
     opts?: { ignoreBackoff?: boolean; forceProbe?: boolean },
   ): Promise<SyncDrainSummary> {
-    assertCan(actor, "read", {
-      type: "student",
-      schoolId: actor.scope.schoolId,
-    });
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.drainOnce",
+      fn: async (logMeta) => {
+        assertCan(actor, "read", {
+          type: "student",
+          schoolId: actor.scope.schoolId,
+        });
 
-    const emptySummary = (
-      status: SyncDrainSummary["status"],
-      recovered = 0,
-    ): SyncDrainSummary => ({
-      status,
-      recoveredInflight: recovered,
-      attempted: 0,
-      synced: 0,
-      retried: 0,
-      deadLettered: 0,
-      conflictsQueued: 0,
-      autoMerged: 0,
-      circuit: circuitBreaker.getSnapshot(nowMs()),
-    });
+        const emptySummary = (
+          status: SyncDrainSummary["status"],
+          recovered = 0,
+        ): SyncDrainSummary => ({
+          status,
+          recoveredInflight: recovered,
+          attempted: 0,
+          synced: 0,
+          retried: 0,
+          deadLettered: 0,
+          conflictsQueued: 0,
+          autoMerged: 0,
+          circuit: circuitBreaker.getSnapshot(nowMs()),
+        });
 
-    if (draining) {
-      return emptySummary("already_draining");
-    }
-
-    const transport = resolveTransport();
-    if (!transport) {
-      return emptySummary("unconfigured");
-    }
-
-    draining = true;
-    notify();
-
-    try {
-      return await withDatabaseLock("bejkhonda-sync-worker", async () => {
-        let recovered = 0;
-        if (!recoveredOnce) {
-          recovered = await outboxRepo.recoverInflight(actor.scope);
-          recoveredOnce = true;
+        if (draining) {
+          logMeta.status = "already_draining";
+          return emptySummary("already_draining");
         }
 
-        if (!isOnline()) {
-          return emptySummary("offline", recovered);
+        const transport = resolveTransport();
+        if (!transport) {
+          logMeta.status = "unconfigured";
+          return emptySummary("unconfigured");
         }
 
-        if (opts?.ignoreBackoff) {
-          await outboxRepo.resetFailedToDue(actor.scope, nowMs());
-        }
-        if (
-          opts?.forceProbe &&
-          circuitBreaker.getSnapshot(nowMs()).state === "open"
-        ) {
-          circuitBreaker.reset();
-        }
+        draining = true;
+        logger.debug("sync.transition", {
+          actorId: actor.userId,
+          schoolId: actor.scope.schoolId,
+          fromStatus: "idle",
+          toStatus: "draining",
+        });
+        notify();
 
-        let attempted = 0;
-        let synced = 0;
-        let retried = 0;
-        let deadLettered = 0;
-        let conflictsQueued = 0;
-        let autoMerged = 0;
-        let stoppedByCircuit = false;
-        const deferredOpIds = new Set<string>();
+        try {
+          return await withDatabaseLock("bejkhonda-sync-worker", async () => {
+            let recovered = 0;
+            if (!recoveredOnce) {
+              recovered = await outboxRepo.recoverInflight(actor.scope);
+              recoveredOnce = true;
+            }
 
-        for (let iter = 0; iter < maxBatches; iter++) {
-          const ts = nowMs();
-          if (!circuitBreaker.canAttempt(ts)) {
-            stoppedByCircuit = true;
-            break;
-          }
+            if (!isOnline()) {
+              logger.info("sync.transition", {
+                actorId: actor.userId,
+                schoolId: actor.scope.schoolId,
+                fromStatus: "draining",
+                toStatus: "offline",
+              });
+              logMeta.status = "offline";
+              return emptySummary("offline", recovered);
+            }
 
-          const isHalfOpen =
-            circuitBreaker.getSnapshot(ts).state === "half_open";
-          const claimCap = isHalfOpen ? 1 : concurrencyCap;
-          const batch = await outboxRepo.claimNextPerEntityBatch(
-            actor.scope,
-            ts,
-            claimCap,
-            deferredOpIds,
-          );
-          if (batch.length === 0) break;
+            if (opts?.ignoreBackoff) {
+              await outboxRepo.resetFailedToDue(actor.scope, nowMs());
+            }
+            if (
+              opts?.forceProbe &&
+              circuitBreaker.getSnapshot(nowMs()).state === "open"
+            ) {
+              circuitBreaker.reset();
+              logger.info("sync.circuit.transition", {
+                actorId: actor.userId,
+                schoolId: actor.scope.schoolId,
+                fromStatus: "open",
+                toStatus: "closed",
+                operation: "forceProbe",
+              });
+            }
 
-          lastSyncAttemptAt = new Date(ts).toISOString();
-          const results = await Promise.all(
-            batch.map((item) => processSingleItem(actor, item, transport)),
-          );
+            let attempted = 0;
+            let synced = 0;
+            let retried = 0;
+            let deadLettered = 0;
+            let conflictsQueued = 0;
+            let autoMerged = 0;
+            let stoppedByCircuit = false;
+            const deferredOpIds = new Set<string>();
 
-          for (let i = 0; i < results.length; i += 1) {
-            const batchItem = batch[i];
-            if (!batchItem) continue;
-            const outcome = results[i];
-            attempted += 1;
-            if (outcome === "synced") synced += 1;
-            else if (outcome === "retried") {
-              retried += 1;
-              deferredOpIds.add(batchItem.opId);
-            } else if (outcome === "dead") {
-              deadLettered += 1;
-              deferredOpIds.add(batchItem.opId);
-            } else if (outcome === "conflict_manual") {
-              conflictsQueued += 1;
-              deferredOpIds.add(batchItem.opId);
-            } else if (outcome === "auto_merged") autoMerged += 1;
-          }
+            for (let iter = 0; iter < maxBatches; iter++) {
+              const ts = nowMs();
+              const prevGateState = circuitBreaker.getSnapshot(ts).state;
+              if (!circuitBreaker.canAttempt(ts)) {
+                stoppedByCircuit = true;
+                break;
+              }
+              const afterGateState = circuitBreaker.getSnapshot(ts).state;
+              if (afterGateState !== prevGateState) {
+                logger.info("sync.circuit.transition", {
+                  actorId: actor.userId,
+                  schoolId: actor.scope.schoolId,
+                  fromStatus: prevGateState,
+                  toStatus: afterGateState,
+                });
+              }
+
+              const isHalfOpen = afterGateState === "half_open";
+              const claimCap = isHalfOpen ? 1 : concurrencyCap;
+              const batch = await outboxRepo.claimNextPerEntityBatch(
+                actor.scope,
+                ts,
+                claimCap,
+                deferredOpIds,
+              );
+              if (batch.length === 0) break;
+
+              lastSyncAttemptAt = new Date(ts).toISOString();
+              const results = await Promise.all(
+                batch.map((item) => processSingleItem(actor, item, transport)),
+              );
+
+              for (let i = 0; i < results.length; i += 1) {
+                const batchItem = batch[i];
+                if (!batchItem) continue;
+                const outcome = results[i];
+                attempted += 1;
+                if (outcome === "synced") synced += 1;
+                else if (outcome === "retried") {
+                  retried += 1;
+                  deferredOpIds.add(batchItem.opId);
+                } else if (outcome === "dead") {
+                  deadLettered += 1;
+                  deferredOpIds.add(batchItem.opId);
+                } else if (outcome === "conflict_manual") {
+                  conflictsQueued += 1;
+                  deferredOpIds.add(batchItem.opId);
+                } else if (outcome === "auto_merged") autoMerged += 1;
+              }
+              notify();
+            }
+
+            const finalStatus = stoppedByCircuit ? "circuit_open" : "completed";
+            const summary: SyncDrainSummary = {
+              status: finalStatus,
+              recoveredInflight: recovered,
+              attempted,
+              synced,
+              retried,
+              deadLettered,
+              conflictsQueued,
+              autoMerged,
+              circuit: circuitBreaker.getSnapshot(nowMs()),
+            };
+            logger[stoppedByCircuit ? "warn" : "info"]("sync.transition", {
+              actorId: actor.userId,
+              schoolId: actor.scope.schoolId,
+              fromStatus: "draining",
+              toStatus: finalStatus,
+              attempted,
+              synced,
+              retried,
+              deadLettered,
+              conflictsQueued,
+              autoMerged,
+              circuitState: summary.circuit.state,
+            });
+            Object.assign(logMeta, {
+              status: finalStatus,
+              attempted,
+              synced,
+              retried,
+              deadLettered,
+            });
+            return summary;
+          });
+        } finally {
+          draining = false;
           notify();
         }
-
-        return {
-          status: stoppedByCircuit ? "circuit_open" : "completed",
-          recoveredInflight: recovered,
-          attempted,
-          synced,
-          retried,
-          deadLettered,
-          conflictsQueued,
-          autoMerged,
-          circuit: circuitBreaker.getSnapshot(nowMs()),
-        };
-      });
-    } finally {
-      draining = false;
-      notify();
-    }
+      },
+    });
   }
 
   async function replayDeadItem(
@@ -626,19 +713,26 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     opId: string,
     patchedPayload?: Record<string, unknown>,
   ): Promise<SyncOutboxRecord> {
-    assertCan(actor, "update", {
-      type: "student",
-      schoolId: actor.scope.schoolId,
-      resourceId: opId,
-    });
-    const replayed = await outboxRepo.replayDeadItem(
-      actor.scope,
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.replayDeadItem",
       opId,
-      patchedPayload,
-    );
-    notifyCrossTabMutation("sync_outbox_replay", { opId });
-    notify();
-    return replayed;
+      fn: async () => {
+        assertCan(actor, "update", {
+          type: "student",
+          schoolId: actor.scope.schoolId,
+          resourceId: opId,
+        });
+        const replayed = await outboxRepo.replayDeadItem(
+          actor.scope,
+          opId,
+          patchedPayload,
+        );
+        notifyCrossTabMutation("sync_outbox_replay", { opId });
+        notify();
+        return replayed;
+      },
+    });
   }
 
   async function resolveConflict(
@@ -646,110 +740,134 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     conflictId: string,
     choice: "local" | "remote",
   ): Promise<void> {
-    assertCan(actor, "update", {
-      type: "student",
-      schoolId: actor.scope.schoolId,
-      resourceId: conflictId,
-    });
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.resolveConflict",
+      meta: { conflictId, choice },
+      fn: async (logMeta) => {
+        assertCan(actor, "update", {
+          type: "student",
+          schoolId: actor.scope.schoolId,
+          resourceId: conflictId,
+        });
 
-    const conflict = await db.syncConflicts.get(conflictId);
-    if (!conflict || conflict.schoolId !== actor.scope.schoolId) {
-      throw new NotFoundError({
-        code: "SYNC_CONFLICT_NOT_FOUND",
-        userMessage: {
-          bn: `দ্বন্দ্ব রেকর্ড পাওয়া যায়নি (${conflictId})`,
-          en: `Sync conflict "${conflictId}" not found`,
-        },
-        context: { conflictId },
-      });
-    }
-
-    const nowIso = new Date(nowMs()).toISOString();
-    await db.transaction(
-      "rw",
-      [
-        db.students,
-        db.attendance,
-        db.flnPhases,
-        db.mtrRecords,
-        db.school,
-        db.syncOutbox,
-        db.syncConflicts,
-      ],
-      async () => {
-        const related = await db.syncConflicts
-          .where("opId")
-          .equals(conflict.opId)
-          .toArray();
-        const nextStatus =
-          choice === "local" ? "resolved_local" : "resolved_remote";
-        for (const r of related) {
-          if (r.schoolId === actor.scope.schoolId) {
-            await db.syncConflicts.put({
-              ...r,
-              status: nextStatus,
-              resolvedAt: nowIso,
-            });
-          }
-        }
-
-        if (choice === "remote") {
-          await applyRemoteEntityLocallyInTx({
-            schoolId: actor.scope.schoolId,
-            entity: conflict.entity,
-            entityId: conflict.entityId,
-            remoteRecord: conflict.remoteRecord,
-            nowIso,
-          });
-          await db.syncOutbox.delete(conflict.opId);
-        } else {
-          // Keep user's local values & re-enqueue with fresh opId against serverVersion
-          const mergedPayload = {
-            ...conflict.remoteRecord,
-            ...conflict.localPayload,
-            version: conflict.serverVersion,
-          };
-          await db.syncOutbox.delete(conflict.opId);
-          await db.syncOutbox.put({
-            opId: generateUuidV7(nowMs()),
-            schoolId: actor.scope.schoolId,
-            actorId: actor.userId,
-            entity: conflict.entity,
-            entityId: conflict.entityId,
-            classId: conflict.classId,
-            operation: "upsert",
-            baseVersion: conflict.serverVersion,
-            baseSnapshot: conflict.remoteRecord,
-            payload: mergedPayload,
-            status: "pending",
-            attempts: 0,
-            nextAttemptAt: 0,
-            createdAt: nowIso,
-            updatedAt: nowIso,
+        const conflict = await db.syncConflicts.get(conflictId);
+        if (!conflict || conflict.schoolId !== actor.scope.schoolId) {
+          throw new NotFoundError({
+            code: "SYNC_CONFLICT_NOT_FOUND",
+            userMessage: {
+              bn: `দ্বন্দ্ব রেকর্ড পাওয়া যায়নি (${conflictId})`,
+              en: `Sync conflict "${conflictId}" not found`,
+            },
+            context: { conflictId },
           });
         }
+
+        const nowIso = new Date(nowMs()).toISOString();
+        const nextOpId =
+          choice === "local" ? generateUuidV7(nowMs()) : conflict.opId;
+        await db.transaction(
+          "rw",
+          [
+            db.students,
+            db.attendance,
+            db.flnPhases,
+            db.mtrRecords,
+            db.school,
+            db.syncOutbox,
+            db.syncConflicts,
+          ],
+          async () => {
+            const related = await db.syncConflicts
+              .where("opId")
+              .equals(conflict.opId)
+              .toArray();
+            const nextStatus =
+              choice === "local" ? "resolved_local" : "resolved_remote";
+            for (const r of related) {
+              if (r.schoolId === actor.scope.schoolId) {
+                await db.syncConflicts.put({
+                  ...r,
+                  status: nextStatus,
+                  resolvedAt: nowIso,
+                });
+              }
+            }
+
+            if (choice === "remote") {
+              await applyRemoteEntityLocallyInTx({
+                schoolId: actor.scope.schoolId,
+                entity: conflict.entity,
+                entityId: conflict.entityId,
+                remoteRecord: conflict.remoteRecord,
+                nowIso,
+              });
+              await db.syncOutbox.delete(conflict.opId);
+            } else {
+              const mergedPayload = {
+                ...conflict.remoteRecord,
+                ...conflict.localPayload,
+                version: conflict.serverVersion,
+              };
+              await db.syncOutbox.delete(conflict.opId);
+              await db.syncOutbox.put({
+                opId: nextOpId,
+                schoolId: actor.scope.schoolId,
+                actorId: actor.userId,
+                entity: conflict.entity,
+                entityId: conflict.entityId,
+                classId: conflict.classId,
+                operation: "upsert",
+                baseVersion: conflict.serverVersion,
+                baseSnapshot: conflict.remoteRecord,
+                payload: mergedPayload,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              });
+            }
+          },
+        );
+        logger.info("sync.transition", {
+          opId: nextOpId,
+          actorId: actor.userId,
+          schoolId: actor.scope.schoolId,
+          entity: conflict.entity,
+          entityId: conflict.entityId,
+          fromStatus: "conflict",
+          toStatus: choice === "local" ? "pending" : "resolved_remote",
+        });
+        logMeta.opId = nextOpId;
+        notify();
       },
-    );
-    notify();
+    });
   }
 
   async function exportDeadLetterJson(actor: Actor): Promise<string> {
-    assertCan(actor, "export", {
-      type: "backup",
-      schoolId: actor.scope.schoolId,
-      resourceId: "sync-dead-letter",
-    });
-    const deadItems = await outboxRepo.list(actor.scope, "dead");
-    return JSON.stringify(
-      {
-        exportedAt: new Date(nowMs()).toISOString(),
-        schoolId: actor.scope.schoolId,
-        count: deadItems.length,
-        items: deadItems,
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.exportDeadLetterJson",
+      fn: async () => {
+        assertCan(actor, "export", {
+          type: "backup",
+          schoolId: actor.scope.schoolId,
+          resourceId: "sync-dead-letter",
+        });
+        const deadItems = await outboxRepo.list(actor.scope, "dead");
+        return JSON.stringify(
+          {
+            exportedAt: new Date(nowMs()).toISOString(),
+            schoolId: actor.scope.schoolId,
+            count: deadItems.length,
+            items: deadItems,
+          },
+          null,
+          2,
+        );
       },
-      null,
-      2,
-    );
+    });
   }
 
   function getState(): SyncRuntimeState {

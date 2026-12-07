@@ -4,6 +4,7 @@ import {
   type AppError,
   type StructuredErrorPayload,
 } from "./errors";
+import { logger, redactLogContext } from "./logger";
 
 export interface StructuredErrorEvent {
   readonly id: string;
@@ -12,38 +13,11 @@ export interface StructuredErrorEvent {
   readonly error: StructuredErrorPayload;
 }
 
-const SENSITIVE_KEY_RE =
-  /(password|pass|salt|hash|token|secret|anonkey|authorization|cookie|pin|otp|phone|email)/i;
-
 const MAX_BUFFER_EVENTS = 100;
 const errorBuffer: StructuredErrorEvent[] = [];
 const listeners = new Set<(event: StructuredErrorEvent) => void>();
 let handlersInstalled = false;
 let sequence = 0;
-
-function redactValue(key: string, value: unknown): unknown {
-  if (SENSITIVE_KEY_RE.test(key)) {
-    return "[REDACTED]";
-  }
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    const nested: Record<string, unknown> = {};
-    for (const [nk, nv] of Object.entries(value as Record<string, unknown>)) {
-      nested[nk] = redactValue(nk, nv);
-    }
-    return nested;
-  }
-  return value;
-}
-
-function redactContext(
-  ctx: Readonly<Record<string, unknown>>,
-): Readonly<Record<string, unknown>> {
-  const clean: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(ctx)) {
-    clean[k] = redactValue(k, v);
-  }
-  return clean;
-}
 
 /**
  * Logs and records any runtime failure as a structured, redacted telemetry event.
@@ -54,12 +28,12 @@ export function reportError(
   context?: Readonly<Record<string, unknown>>,
 ): StructuredErrorEvent {
   const normalized: AppError = normalizeToAppError(err, {
-    context: context ? redactContext(context) : undefined,
+    context: context ? redactLogContext(context) : undefined,
   });
   const payload = serializeAppError(normalized);
   const redactedPayload: StructuredErrorPayload = {
     ...payload,
-    context: redactContext({ ...payload.context, ...(context ?? {}) }),
+    context: redactLogContext({ ...payload.context, ...(context ?? {}) }),
   };
 
   sequence += 1;
@@ -75,10 +49,17 @@ export function reportError(
     errorBuffer.shift();
   }
 
-  if (
-    redactedPayload.kind === "transient" ||
-    redactedPayload.kind === "not_found"
-  ) {
+  const level =
+    redactedPayload.kind === "transient" || redactedPayload.kind === "not_found"
+      ? "warn"
+      : "error";
+  logger[level](`error.${source}`, {
+    errorCode: redactedPayload.code,
+    errorKind: redactedPayload.kind,
+    ...redactedPayload.context,
+  });
+
+  if (level === "warn") {
     console.warn(`[${source}]`, redactedPayload);
   } else {
     console.error(`[${source}]`, redactedPayload);

@@ -18,6 +18,7 @@ import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import { NotFoundError, ValidationError } from "../lib/errors";
 import type { Student } from "../types";
+import { runLoggedServiceCall } from "./serviceLogger";
 
 export interface StudentMutationCascades {
   readonly mtrCount: number;
@@ -32,9 +33,19 @@ export interface DeleteStudentResult {
 }
 
 export async function listStudents(actor: Actor): Promise<Student[]> {
-  assertCan(actor, "read", { type: "student", schoolId: actor.scope.schoolId });
-  const repo = createScopedRepositories(actor.scope);
-  return repo.students.list();
+  return runLoggedServiceCall({
+    actor,
+    operation: "listStudents",
+    meta: { entity: "student" },
+    fn: async () => {
+      assertCan(actor, "read", {
+        type: "student",
+        schoolId: actor.scope.schoolId,
+      });
+      const repo = createScopedRepositories(actor.scope);
+      return repo.students.list();
+    },
+  });
 }
 
 export const listStudentsAuthorized = listStudents;
@@ -147,67 +158,84 @@ export async function saveStudent(
     opId?: string | undefined;
   },
 ): Promise<Student> {
-  const effectiveSchoolId = student.schoolId || actor.scope.schoolId;
-  const resolvedId = student.id?.trim() ? student.id.trim() : generateUuidV7();
+  return runLoggedServiceCall({
+    actor,
+    operation: "saveStudent",
+    opId: opts?.opId,
+    meta: { entity: "student", classId: student.classId },
+    fn: async (logMeta) => {
+      const effectiveSchoolId = student.schoolId || actor.scope.schoolId;
+      const resolvedId = student.id?.trim()
+        ? student.id.trim()
+        : generateUuidV7();
 
-  assertCan(actor, "update", {
-    type: "student",
-    schoolId: effectiveSchoolId,
-    classId: student.classId,
-    resourceId: resolvedId,
-  });
-
-  const candidate: Student = {
-    ...student,
-    id: resolvedId,
-    schoolId: effectiveSchoolId,
-  };
-  unwrapResult(validateStudentRecord(candidate), "studentService.save");
-
-  const repo = createScopedRepositories(actor.scope);
-  const lookupId = opts?.previousId ?? candidate.id;
-
-  let savedStudent!: Student;
-  await db.transaction(
-    "rw",
-    [
-      db.classes,
-      db.students,
-      db.mtrRecords,
-      db.flnPhases,
-      db.attendance,
-      db.auditLogs,
-      db.processedOps,
-      db.syncOutbox,
-    ],
-    async () => {
-      const { result } = await runIdempotentInTx({
-        opId: opts?.opId,
-        actor,
-        operation: "saveStudent",
-        payload: {
-          candidate,
-          previousId: opts?.previousId ?? null,
-          expectedVersion: opts?.expectedVersion ?? null,
-        },
-        fn: async ({ opId }) => {
-          const existing = await db.students.get(lookupId);
-          return persistStudentInTx({
-            actor,
-            repo,
-            candidate,
-            lookupId,
-            expectedVersion: opts?.expectedVersion ?? student.version,
-            existing,
-            opId,
-          });
-        },
+      assertCan(actor, "update", {
+        type: "student",
+        schoolId: effectiveSchoolId,
+        classId: student.classId,
+        resourceId: resolvedId,
       });
-      savedStudent = result;
-    },
-  );
 
-  return savedStudent;
+      const candidate: Student = {
+        ...student,
+        id: resolvedId,
+        schoolId: effectiveSchoolId,
+      };
+      unwrapResult(validateStudentRecord(candidate), "studentService.save");
+
+      const repo = createScopedRepositories(actor.scope);
+      const lookupId = opts?.previousId ?? candidate.id;
+
+      let savedStudent!: Student;
+      await db.transaction(
+        "rw",
+        [
+          db.classes,
+          db.students,
+          db.mtrRecords,
+          db.flnPhases,
+          db.attendance,
+          db.auditLogs,
+          db.processedOps,
+          db.syncOutbox,
+        ],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: opts?.opId,
+            actor,
+            operation: "saveStudent",
+            payload: {
+              candidate,
+              previousId: opts?.previousId ?? null,
+              expectedVersion: opts?.expectedVersion ?? null,
+            },
+            fn: async ({ opId }) => {
+              const existing = await db.students.get(lookupId);
+              return persistStudentInTx({
+                actor,
+                repo,
+                candidate,
+                lookupId,
+                expectedVersion: opts?.expectedVersion ?? student.version,
+                existing,
+                opId,
+              });
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          logMeta.entityId = result.id;
+          savedStudent = result;
+        },
+      );
+
+      return savedStudent;
+    },
+  });
 }
 
 export const saveStudentAuthorized = saveStudent;
@@ -221,80 +249,93 @@ export async function changeStudentRoll(
     opId?: string | undefined;
   },
 ): Promise<Student> {
-  assertCan(actor, "update", {
-    type: "student",
-    schoolId: actor.scope.schoolId,
-    resourceId: params.studentId,
-  });
-
-  const repo = createScopedRepositories(actor.scope);
-  let savedStudent!: Student;
-  await db.transaction(
-    "rw",
-    [
-      db.classes,
-      db.students,
-      db.mtrRecords,
-      db.flnPhases,
-      db.attendance,
-      db.auditLogs,
-      db.processedOps,
-      db.syncOutbox,
-    ],
-    async () => {
-      const { result } = await runIdempotentInTx({
-        opId: params.opId,
-        actor,
-        operation: "changeStudentRoll",
-        payload: {
-          studentId: params.studentId,
-          newRoll: params.newRoll,
-          expectedVersion: params.expectedVersion ?? null,
-        },
-        fn: async ({ opId }) => {
-          const existing = await repo.students.get(params.studentId);
-          if (!existing) {
-            throw new NotFoundError({
-              code: "STUDENT_NOT_FOUND",
-              userMessage: {
-                bn: "শিক্ষার্থী পাওয়া যায়নি",
-                en: `Student "${params.studentId}" not found`,
-              },
-              context: { studentId: params.studentId },
-            });
-          }
-          const classRes = unwrapResult(
-            parseClassId(existing.classId),
-            "studentService.changeRoll",
-          );
-          // Preserve stable UUIDv7 PKs across roll changes; only re-key legacy composite PKs.
-          const nextId = isUuid(existing.id)
-            ? existing.id
-            : makeCanonicalStudentId(classRes, params.newRoll);
-          const candidate: Student = {
-            ...existing,
-            id: nextId,
-            roll: params.newRoll,
-          };
-          unwrapResult(
-            validateStudentRecord(candidate),
-            "studentService.changeRoll",
-          );
-          return persistStudentInTx({
-            actor,
-            repo,
-            candidate,
-            lookupId: existing.id,
-            expectedVersion: params.expectedVersion ?? existing.version,
-            existing,
-            opId,
-          });
-        },
+  return runLoggedServiceCall({
+    actor,
+    operation: "changeStudentRoll",
+    opId: params.opId,
+    meta: { entity: "student", entityId: params.studentId },
+    fn: async (logMeta) => {
+      assertCan(actor, "update", {
+        type: "student",
+        schoolId: actor.scope.schoolId,
+        resourceId: params.studentId,
       });
-      savedStudent = result;
+
+      const repo = createScopedRepositories(actor.scope);
+      let savedStudent!: Student;
+      await db.transaction(
+        "rw",
+        [
+          db.classes,
+          db.students,
+          db.mtrRecords,
+          db.flnPhases,
+          db.attendance,
+          db.auditLogs,
+          db.processedOps,
+          db.syncOutbox,
+        ],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: params.opId,
+            actor,
+            operation: "changeStudentRoll",
+            payload: {
+              studentId: params.studentId,
+              newRoll: params.newRoll,
+              expectedVersion: params.expectedVersion ?? null,
+            },
+            fn: async ({ opId }) => {
+              const existing = await repo.students.get(params.studentId);
+              if (!existing) {
+                throw new NotFoundError({
+                  code: "STUDENT_NOT_FOUND",
+                  userMessage: {
+                    bn: "শিক্ষার্থী পাওয়া যায়নি",
+                    en: `Student "${params.studentId}" not found`,
+                  },
+                  context: { studentId: params.studentId },
+                });
+              }
+              const classRes = unwrapResult(
+                parseClassId(existing.classId),
+                "studentService.changeRoll",
+              );
+              const nextId = isUuid(existing.id)
+                ? existing.id
+                : makeCanonicalStudentId(classRes, params.newRoll);
+              const candidate: Student = {
+                ...existing,
+                id: nextId,
+                roll: params.newRoll,
+              };
+              unwrapResult(
+                validateStudentRecord(candidate),
+                "studentService.changeRoll",
+              );
+              return persistStudentInTx({
+                actor,
+                repo,
+                candidate,
+                lookupId: existing.id,
+                expectedVersion: params.expectedVersion ?? existing.version,
+                existing,
+                opId,
+              });
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          savedStudent = result;
+        },
+      );
+      return savedStudent;
     },
-  );
-  return savedStudent;
+  });
 }
 
 export async function changeStudentClass(
@@ -307,83 +348,101 @@ export async function changeStudentClass(
     opId?: string | undefined;
   },
 ): Promise<Student> {
-  assertCan(actor, "update", {
-    type: "student",
-    schoolId: actor.scope.schoolId,
-    classId: params.targetClassId,
-    resourceId: params.studentId,
-  });
-
-  const repo = createScopedRepositories(actor.scope);
-  let savedStudent!: Student;
-  await db.transaction(
-    "rw",
-    [
-      db.classes,
-      db.students,
-      db.mtrRecords,
-      db.flnPhases,
-      db.attendance,
-      db.auditLogs,
-      db.processedOps,
-      db.syncOutbox,
-    ],
-    async () => {
-      const { result } = await runIdempotentInTx({
-        opId: params.opId,
-        actor,
-        operation: "changeStudentClass",
-        payload: {
-          studentId: params.studentId,
-          targetClassId: params.targetClassId,
-          targetRoll: params.targetRoll ?? null,
-          expectedVersion: params.expectedVersion ?? null,
-        },
-        fn: async ({ opId }) => {
-          const existing = await repo.students.get(params.studentId);
-          if (!existing) {
-            throw new NotFoundError({
-              code: "STUDENT_NOT_FOUND",
-              userMessage: {
-                bn: "শিক্ষার্থী পাওয়া যায়নি",
-                en: `Student "${params.studentId}" not found`,
-              },
-              context: { studentId: params.studentId },
-            });
-          }
-          const roll = params.targetRoll ?? existing.roll;
-          const classRes = unwrapResult(
-            parseClassId(params.targetClassId),
-            "studentService.changeClass",
-          );
-          const nextId = isUuid(existing.id)
-            ? existing.id
-            : makeCanonicalStudentId(classRes, roll);
-          const candidate: Student = {
-            ...existing,
-            id: nextId,
-            classId: params.targetClassId,
-            roll,
-          };
-          unwrapResult(
-            validateStudentRecord(candidate),
-            "studentService.changeClass",
-          );
-          return persistStudentInTx({
-            actor,
-            repo,
-            candidate,
-            lookupId: existing.id,
-            expectedVersion: params.expectedVersion ?? existing.version,
-            existing,
-            opId,
-          });
-        },
-      });
-      savedStudent = result;
+  return runLoggedServiceCall({
+    actor,
+    operation: "changeStudentClass",
+    opId: params.opId,
+    meta: {
+      entity: "student",
+      entityId: params.studentId,
+      classId: params.targetClassId,
     },
-  );
-  return savedStudent;
+    fn: async (logMeta) => {
+      assertCan(actor, "update", {
+        type: "student",
+        schoolId: actor.scope.schoolId,
+        classId: params.targetClassId,
+        resourceId: params.studentId,
+      });
+
+      const repo = createScopedRepositories(actor.scope);
+      let savedStudent!: Student;
+      await db.transaction(
+        "rw",
+        [
+          db.classes,
+          db.students,
+          db.mtrRecords,
+          db.flnPhases,
+          db.attendance,
+          db.auditLogs,
+          db.processedOps,
+          db.syncOutbox,
+        ],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: params.opId,
+            actor,
+            operation: "changeStudentClass",
+            payload: {
+              studentId: params.studentId,
+              targetClassId: params.targetClassId,
+              targetRoll: params.targetRoll ?? null,
+              expectedVersion: params.expectedVersion ?? null,
+            },
+            fn: async ({ opId }) => {
+              const existing = await repo.students.get(params.studentId);
+              if (!existing) {
+                throw new NotFoundError({
+                  code: "STUDENT_NOT_FOUND",
+                  userMessage: {
+                    bn: "শিক্ষার্থী পাওয়া যায়নি",
+                    en: `Student "${params.studentId}" not found`,
+                  },
+                  context: { studentId: params.studentId },
+                });
+              }
+              const roll = params.targetRoll ?? existing.roll;
+              const classRes = unwrapResult(
+                parseClassId(params.targetClassId),
+                "studentService.changeClass",
+              );
+              const nextId = isUuid(existing.id)
+                ? existing.id
+                : makeCanonicalStudentId(classRes, roll);
+              const candidate: Student = {
+                ...existing,
+                id: nextId,
+                classId: params.targetClassId,
+                roll,
+              };
+              unwrapResult(
+                validateStudentRecord(candidate),
+                "studentService.changeClass",
+              );
+              return persistStudentInTx({
+                actor,
+                repo,
+                candidate,
+                lookupId: existing.id,
+                expectedVersion: params.expectedVersion ?? existing.version,
+                existing,
+                opId,
+              });
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          savedStudent = result;
+        },
+      );
+      return savedStudent;
+    },
+  });
 }
 
 export async function deleteStudent(
@@ -395,127 +454,142 @@ export async function deleteStudent(
     opId?: string | undefined;
   },
 ): Promise<DeleteStudentResult> {
-  assertCan(actor, "delete", {
-    type: "student",
-    schoolId: actor.scope.schoolId,
-    resourceId: studentId,
-  });
-
-  const repo = createScopedRepositories(actor.scope);
-  let outcome: DeleteStudentResult = {
-    deleted: null,
-    cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
-  };
-
-  await db.transaction(
-    "rw",
-    [
-      db.school,
-      db.gradingScale,
-      db.classes,
-      db.students,
-      db.mtrRecords,
-      db.flnPhases,
-      db.attendance,
-      db.snapshots,
-      db.auditLogs,
-      db.processedOps,
-      db.syncOutbox,
-    ],
-    async () => {
-      const { result } = await runIdempotentInTx({
-        opId: opts?.opId,
-        actor,
-        operation: "deleteStudent",
-        payload: {
-          studentId,
-          expectedVersion: opts?.expectedVersion ?? null,
-          captureUndoSnapshot: Boolean(opts?.captureUndoSnapshot),
-        },
-        fn: async ({ opId }) => {
-          const existing = await repo.students.get(studentId);
-          if (!existing) {
-            if (
-              opts?.expectedVersion !== undefined &&
-              opts.expectedVersion >= 1
-            ) {
-              await repo.students.cascadeDeleteWithRelations(
-                studentId,
-                opts.expectedVersion,
-              );
-            }
-            return {
-              deleted: null,
-              cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
-            };
-          }
-
-          assertCan(actor, "delete", {
-            type: "student",
-            schoolId: existing.schoolId,
-            classId: existing.classId,
-            resourceId: existing.id,
-          });
-
-          let snapshotId: number | undefined;
-          if (opts?.captureUndoSnapshot) {
-            snapshotId = await captureSnapshotInTx(
-              `শিক্ষার্থী মুছে ফেলার আগে: ${existing.name} (রোল ${existing.roll})`,
-              existing.schoolId ?? actor.scope.schoolId,
-            );
-          }
-
-          const deletedOutcome = await repo.students.cascadeDeleteWithRelations(
-            studentId,
-            opts?.expectedVersion,
-          );
-          if (!deletedOutcome) {
-            return {
-              deleted: null,
-              cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
-            };
-          }
-
-          await appendAuditEntry({
-            actor,
-            action: "delete",
-            resourceType: "student",
-            resourceId: deletedOutcome.deleted.id,
-            classId: deletedOutcome.deleted.classId,
-            before: {
-              ...deletedOutcome.deleted,
-              cascades: deletedOutcome.cascades,
-            },
-            after: null,
-          });
-
-          await enqueueOutboxInTx({
-            opId,
-            actor,
-            entity: "student",
-            entityId: deletedOutcome.deleted.id,
-            classId: deletedOutcome.deleted.classId,
-            operation: "delete",
-            baseVersion: deletedOutcome.deleted.version,
-            baseSnapshot: { ...deletedOutcome.deleted },
-            payload: {
-              deletedStudentId: deletedOutcome.deleted.id,
-              cascades: deletedOutcome.cascades,
-            },
-          });
-
-          return {
-            deleted: deletedOutcome.deleted,
-            snapshotId,
-            cascades: deletedOutcome.cascades,
-          };
-        },
+  return runLoggedServiceCall({
+    actor,
+    operation: "deleteStudent",
+    opId: opts?.opId,
+    meta: { entity: "student", entityId: studentId },
+    fn: async (logMeta) => {
+      assertCan(actor, "delete", {
+        type: "student",
+        schoolId: actor.scope.schoolId,
+        resourceId: studentId,
       });
-      outcome = result;
-    },
-  );
 
-  return outcome;
+      const repo = createScopedRepositories(actor.scope);
+      let outcome: DeleteStudentResult = {
+        deleted: null,
+        cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
+      };
+
+      await db.transaction(
+        "rw",
+        [
+          db.school,
+          db.gradingScale,
+          db.classes,
+          db.students,
+          db.mtrRecords,
+          db.flnPhases,
+          db.attendance,
+          db.snapshots,
+          db.auditLogs,
+          db.processedOps,
+          db.syncOutbox,
+        ],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: opts?.opId,
+            actor,
+            operation: "deleteStudent",
+            payload: {
+              studentId,
+              expectedVersion: opts?.expectedVersion ?? null,
+              captureUndoSnapshot: Boolean(opts?.captureUndoSnapshot),
+            },
+            fn: async ({ opId }) => {
+              const existing = await repo.students.get(studentId);
+              if (!existing) {
+                if (
+                  opts?.expectedVersion !== undefined &&
+                  opts.expectedVersion >= 1
+                ) {
+                  await repo.students.cascadeDeleteWithRelations(
+                    studentId,
+                    opts.expectedVersion,
+                  );
+                }
+                return {
+                  deleted: null,
+                  cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
+                };
+              }
+
+              assertCan(actor, "delete", {
+                type: "student",
+                schoolId: existing.schoolId,
+                classId: existing.classId,
+                resourceId: existing.id,
+              });
+
+              let snapshotId: number | undefined;
+              if (opts?.captureUndoSnapshot) {
+                snapshotId = await captureSnapshotInTx(
+                  `শিক্ষার্থী মুছে ফেলার আগে: ${existing.name} (রোল ${existing.roll})`,
+                  existing.schoolId ?? actor.scope.schoolId,
+                );
+              }
+
+              const deletedOutcome =
+                await repo.students.cascadeDeleteWithRelations(
+                  studentId,
+                  opts?.expectedVersion,
+                );
+              if (!deletedOutcome) {
+                return {
+                  deleted: null,
+                  cascades: { mtrCount: 0, flnCount: 0, attendanceCount: 0 },
+                };
+              }
+
+              await appendAuditEntry({
+                actor,
+                action: "delete",
+                resourceType: "student",
+                resourceId: deletedOutcome.deleted.id,
+                classId: deletedOutcome.deleted.classId,
+                before: {
+                  ...deletedOutcome.deleted,
+                  cascades: deletedOutcome.cascades,
+                },
+                after: null,
+              });
+
+              await enqueueOutboxInTx({
+                opId,
+                actor,
+                entity: "student",
+                entityId: deletedOutcome.deleted.id,
+                classId: deletedOutcome.deleted.classId,
+                operation: "delete",
+                baseVersion: deletedOutcome.deleted.version,
+                baseSnapshot: { ...deletedOutcome.deleted },
+                payload: {
+                  deletedStudentId: deletedOutcome.deleted.id,
+                  cascades: deletedOutcome.cascades,
+                },
+              });
+
+              return {
+                deleted: deletedOutcome.deleted,
+                snapshotId,
+                cascades: deletedOutcome.cascades,
+              };
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          outcome = result;
+        },
+      );
+
+      return outcome;
+    },
+  });
 }
 
 export const deleteStudentAuthorized = deleteStudent;
@@ -529,101 +603,115 @@ export async function updateStudentAttendancePct(
     opId?: string | undefined;
   },
 ): Promise<Student> {
-  assertCan(actor, "update", {
-    type: "attendance",
-    schoolId: actor.scope.schoolId,
-    classId:
-      actor.scope.classIds === "all" ? undefined : actor.scope.classIds[0],
-    resourceId: studentId,
-  });
-
-  const rounded = Math.round(pct * 10) / 10;
-  const check = validateMarkValue(rounded, 100, "উপস্থিতি %");
-  if (!check.ok || check.value === null) {
-    throw check.ok
-      ? new ValidationError({
-          code: "INVALID_ATTENDANCE_PCT",
-          userMessage: {
-            bn: "সঠিক উপস্থিতি % দিন",
-            en: "Valid attendance percentage is required",
-          },
-          context: { studentId, pct },
-        })
-      : ValidationError.fromDomainError(check.error, { studentId });
-  }
-  const attendanceValue = check.value;
-
-  const repo = createScopedRepositories(actor.scope);
-  let savedStudent!: Student;
-
-  await db.transaction(
-    "rw",
-    [db.students, db.auditLogs, db.processedOps, db.syncOutbox],
-    async () => {
-      const { result } = await runIdempotentInTx({
-        opId: opts?.opId,
-        actor,
-        operation: "updateStudentAttendancePct",
-        payload: {
-          studentId,
-          pct: attendanceValue,
-          expectedVersion: opts?.expectedVersion ?? null,
-        },
-        fn: async ({ opId }) => {
-          const existing = await repo.students.get(studentId);
-          if (!existing) {
-            throw new NotFoundError({
-              code: "STUDENT_NOT_FOUND",
-              userMessage: {
-                bn: "শিক্ষার্থী পাওয়া যায়নি",
-                en: `Student "${studentId}" not found`,
-              },
-              context: { studentId },
-            });
-          }
-
-          assertCan(actor, "update", {
-            type: "attendance",
-            schoolId: existing.schoolId,
-            classId: existing.classId,
-            resourceId: existing.id,
-          });
-
-          const { saved, before } = await repo.students.putWithOcc(
-            { ...existing, attendance: attendanceValue },
-            opts?.expectedVersion,
-          );
-
-          await appendAuditEntry({
-            actor,
-            action: "update",
-            resourceType: "attendance",
-            resourceId: existing.id,
-            classId: existing.classId,
-            before: before ? { attendance: before.attendance } : null,
-            after: { attendance: saved.attendance },
-          });
-
-          await enqueueOutboxInTx({
-            opId,
-            actor,
-            entity: "student",
-            entityId: saved.id,
-            classId: saved.classId,
-            operation: "upsert",
-            baseVersion: before?.version,
-            baseSnapshot: before ? { ...before } : undefined,
-            payload: { ...saved },
-          });
-
-          return saved;
-        },
+  return runLoggedServiceCall({
+    actor,
+    operation: "updateStudentAttendancePct",
+    opId: opts?.opId,
+    meta: { entity: "student", entityId: studentId },
+    fn: async (logMeta) => {
+      assertCan(actor, "update", {
+        type: "attendance",
+        schoolId: actor.scope.schoolId,
+        classId:
+          actor.scope.classIds === "all" ? undefined : actor.scope.classIds[0],
+        resourceId: studentId,
       });
-      savedStudent = result;
-    },
-  );
 
-  return savedStudent;
+      const rounded = Math.round(pct * 10) / 10;
+      const check = validateMarkValue(rounded, 100, "উপস্থিতি %");
+      if (!check.ok || check.value === null) {
+        throw check.ok
+          ? new ValidationError({
+              code: "INVALID_ATTENDANCE_PCT",
+              userMessage: {
+                bn: "সঠিক উপস্থিতি % দিন",
+                en: "Valid attendance percentage is required",
+              },
+              context: { studentId, pct },
+            })
+          : ValidationError.fromDomainError(check.error, { studentId });
+      }
+      const attendanceValue = check.value;
+
+      const repo = createScopedRepositories(actor.scope);
+      let savedStudent!: Student;
+
+      await db.transaction(
+        "rw",
+        [db.students, db.auditLogs, db.processedOps, db.syncOutbox],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: opts?.opId,
+            actor,
+            operation: "updateStudentAttendancePct",
+            payload: {
+              studentId,
+              pct: attendanceValue,
+              expectedVersion: opts?.expectedVersion ?? null,
+            },
+            fn: async ({ opId }) => {
+              const existing = await repo.students.get(studentId);
+              if (!existing) {
+                throw new NotFoundError({
+                  code: "STUDENT_NOT_FOUND",
+                  userMessage: {
+                    bn: "শিক্ষার্থী পাওয়া যায়নি",
+                    en: `Student "${studentId}" not found`,
+                  },
+                  context: { studentId },
+                });
+              }
+
+              assertCan(actor, "update", {
+                type: "attendance",
+                schoolId: existing.schoolId,
+                classId: existing.classId,
+                resourceId: existing.id,
+              });
+
+              const { saved, before } = await repo.students.putWithOcc(
+                { ...existing, attendance: attendanceValue },
+                opts?.expectedVersion,
+              );
+
+              await appendAuditEntry({
+                actor,
+                action: "update",
+                resourceType: "attendance",
+                resourceId: existing.id,
+                classId: existing.classId,
+                before: before ? { attendance: before.attendance } : null,
+                after: { attendance: saved.attendance },
+              });
+
+              await enqueueOutboxInTx({
+                opId,
+                actor,
+                entity: "student",
+                entityId: saved.id,
+                classId: saved.classId,
+                operation: "upsert",
+                baseVersion: before?.version,
+                baseSnapshot: before ? { ...before } : undefined,
+                payload: { ...saved },
+              });
+
+              return saved;
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          savedStudent = result;
+        },
+      );
+
+      return savedStudent;
+    },
+  });
 }
 
 export const updateStudentAttendancePctAuthorized = updateStudentAttendancePct;

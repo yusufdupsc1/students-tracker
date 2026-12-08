@@ -340,9 +340,9 @@ export async function runBootPreflight(
           messageBn: appErr.userMessage.bn,
           messageEn: appErr.userMessage.en,
           fixBn:
-            "অ্যাপের সর্বশেষ ভার্সন লোড করতে হার্ড-রিফ্রেশ করুন (Ctrl+Shift+R বা ক্যাশ আপডেট)।",
+            "কনসোলে `await clearAppIndexedDB()` চালানোর পর রিফ্রেশ করুন (Ctrl+Shift+R)।",
           fixEn:
-            "Hard-refresh the page (Ctrl+Shift+R) or update the PWA service worker so the newer app code loads.",
+            "Run `await clearAppIndexedDB()` in console, then reload (Ctrl+Shift+R).",
           error: appErr,
         });
       } else {
@@ -520,4 +520,28 @@ export async function runBootPreflight(
     existingSchemaVersion,
     supportedSchemaVersion: maxSchema,
   };
+}
+
+export async function clearAppIndexedDB(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  if (typeof indexedDB.databases !== "function") return;
+  try {
+    const list = await indexedDB.databases();
+    await Promise.all(
+      list
+        .filter(
+          (entry) => typeof entry.name === "string" && entry.name.length > 0,
+        )
+        .map((entry) => {
+          return new Promise<void>((resolve) => {
+            const req = indexedDB.deleteDatabase(entry.name!);
+            req.onsuccess = () => resolve();
+            req.onerror = () => resolve();
+            req.onblocked = () => resolve();
+          });
+        }),
+    );
+  } catch {
+    // Best effort cleanup
+  }
 }

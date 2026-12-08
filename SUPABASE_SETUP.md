@@ -69,8 +69,9 @@ Then edit `.env.local` and replace the placeholder values with your real Supabas
 2. Add two variables:
    - `VITE_SUPABASE_URL` = `https://your-project-ref.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `eyJ...your-anon-key...`
-3. Set **Environment** to `Production` (and `Preview` if you use preview deployments)
-4. **Redeploy** the production deployment so the new env vars are picked up
+3. **Visibility must be `config` (public), NOT `secret`.** Because these variables use the `VITE_` prefix, Vite inlines them into the client bundle at build time so the browser can reach Supabase directly. Vercel rejects `visibility: secret` for `VITE_*` prefixed variables — set **Visibility: config** (or leave the default "Production, Preview, Development" with public visibility).
+4. Set **Environment** to `Production` (and `Preview` if you use preview deployments)
+5. **Redeploy** the production deployment so the new env vars are picked up
 
 Vite only inlines `VITE_*` prefixed variables at build time, so redeploying is required after adding them.
 

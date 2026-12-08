@@ -19,7 +19,10 @@ function makeHealthyDeps(
     },
     indexedDB: {
       databases: async () => [
-        { name: "BejkhondaResultDB", version: APP_SUPPORTED_SCHEMA_VERSION },
+        {
+          name: "BejkhondaResultDB",
+          version: APP_SUPPORTED_SCHEMA_VERSION * 10,
+        },
       ],
       open: (() => {
         throw new Error("databases() should be used when present");
@@ -125,7 +128,7 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
     const report = await runBootPreflight(
       makeHealthyDeps({
         indexedDB: {
-          databases: async () => [{ name: "BejkhondaResultDB", version: 99 }],
+          databases: async () => [{ name: "BejkhondaResultDB", version: 180 }],
           open: (() => {
             throw new Error("unused");
           }) as unknown as IDBFactory["open"],
@@ -133,7 +136,7 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
       }),
     );
     expect(report.ok).toBe(false);
-    expect(report.existingSchemaVersion).toBe(99);
+    expect(report.existingSchemaVersion).toBe(18);
     expect(report.blockingFailure?.id).toBe("schema_version");
     expect(report.blockingFailure?.code).toBe("PREFLIGHT_UNSUPPORTED_SCHEMA");
   });
@@ -227,7 +230,7 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
         indexedDB: {
           open: (() => {
             const req = {
-              result: { version: 16, close: closeSpy },
+              result: { version: 160, close: closeSpy },
             } as unknown as IDBOpenDBRequest;
             queueMicrotask(() => {
               req.onsuccess?.(new Event("success"));

@@ -14,6 +14,7 @@ import {
 } from "./errors";
 
 export const APP_SUPPORTED_SCHEMA_VERSION = 17;
+export const IDB_NATIVE_VERSION_MULTIPLIER = 10;
 export const MIN_REQUIRED_STORAGE_BYTES = 512 * 1024; // 512 KB headroom
 
 export type PreflightCheckId =
@@ -87,7 +88,11 @@ async function detectExistingSchemaVersion(
       const list = await idb.databases();
       const match = list.find((entry) => entry.name === dbName);
       return {
-        version: typeof match?.version === "number" ? match.version : 0,
+        // Dexie stores native version in idb.databases(); normalize to Dexie-level.
+        version:
+          typeof match?.version === "number"
+            ? Math.round(match.version / IDB_NATIVE_VERSION_MULTIPLIER)
+            : 0,
       };
     } catch (err) {
       return { version: null, probeError: err };
@@ -99,9 +104,14 @@ async function detectExistingSchemaVersion(
       const req = idb.open(dbName);
       req.onsuccess = () => {
         const conn = req.result;
-        const ver = conn.version;
+        const nativeVersion = conn.version;
+        // Dexie multiplies declared version by 10 for native IndexedDB.
+        // Normalize to Dexie-level version for comparison.
+        const dexieVersion = Math.round(
+          nativeVersion / IDB_NATIVE_VERSION_MULTIPLIER,
+        );
         conn.close();
-        resolve({ version: ver });
+        resolve({ version: dexieVersion });
       };
       req.onblocked = () => {
         resolve({
@@ -319,14 +329,17 @@ export async function runBootPreflight(
 
       existingSchemaVersion = probe.version;
       if (existingSchemaVersion !== null && existingSchemaVersion > maxSchema) {
+        const nativeVersion =
+          existingSchemaVersion * IDB_NATIVE_VERSION_MULTIPLIER;
         const appErr = new FatalError({
           code: "PREFLIGHT_UNSUPPORTED_SCHEMA",
           userMessage: {
-            bn: `ডাটাবেস স্কিমা ভার্সন (${existingSchemaVersion}) বর্তমান অ্যাপের চেয়ে নতুন (সর্বোচ্চ সমর্থিত: ${maxSchema})।`,
-            en: `Unsupported IndexedDB schema version ${existingSchemaVersion} (max supported: ${maxSchema}).`,
+            bn: `ডাটাবেস স্কিমা ভার্সন (নেটিভ ${nativeVersion} / ডেক্সি ${existingSchemaVersion}) বর্তমান অ্যাপের চেয়ে নতুন (সর্বোচ্চ সমর্থিত: ${maxSchema})।`,
+            en: `Unsupported IndexedDB schema version (native ${nativeVersion} / dexie ${existingSchemaVersion}) exceeds max supported (${maxSchema}).`,
           },
           context: {
             existingSchemaVersion,
+            nativeVersion,
             supportedSchemaVersion: maxSchema,
           },
         });

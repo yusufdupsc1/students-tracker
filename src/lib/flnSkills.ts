@@ -19,7 +19,7 @@ export interface FLNSkillDef {
 }
 
 export const FLN_SKILLS_BANGLA: FLNSkillDef[] = [
-  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 100 },
+  { key: "bn_1", label: "বর্ণ-ধ্বনি শনাক্তকরণ", maxScore: 30 },
   { key: "bn_2", label: "পরিচিত শব্দ পঠন", maxScore: 10 },
   { key: "bn_3", label: "নন-ওয়ার্ড ডিকোডিং", maxScore: 10 },
   { key: "bn_4", label: "মৌখিক সাবলীলতা (cwpm)", maxScore: 10 },

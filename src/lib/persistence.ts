@@ -1,5 +1,7 @@
 /** Persistent storage helpers — ensure IndexedDB survives storage pressure and browser restarts */
 
+import { reportError } from "./errorReporter";
+
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     if (!navigator.storage?.persist) {
@@ -45,7 +47,8 @@ export async function storageStatus(): Promise<{
     const quota = est.quota ?? 0;
     const usagePercent = quota ? Math.round((usage / quota) * 100) : 0;
     return { usage, quota, persisted, usagePercent };
-  } catch {
+  } catch (err) {
+    reportError(err, "persistence.storageStatus");
     return null;
   }
 }
@@ -53,7 +56,7 @@ export async function storageStatus(): Promise<{
 // Check if IndexedDB is available and working (with bounded timeout + safe handlers)
 export async function checkIndexedDBHealth(timeoutMs = 2500): Promise<{
   available: boolean;
-  error?: string;
+  error?: string | undefined;
 }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -86,15 +89,15 @@ export async function checkIndexedDBHealth(timeoutMs = 2500): Promise<{
           conn.onversionchange = () => {
             try {
               conn.close();
-            } catch {
-              // non-fatal
+            } catch (err) {
+              reportError(err, "persistence.closeOnVersionChange");
             }
           };
           try {
             conn.close();
             window.indexedDB.deleteDatabase(name);
-          } catch {
-            // non-fatal cleanup
+          } catch (err) {
+            reportError(err, "persistence.cleanupHealthProbe");
           }
           resolve();
         });
@@ -152,8 +155,8 @@ export function notifyCrossTabMutation(
       channel.postMessage({ action, payload, timestamp: Date.now() });
       channel.close();
     }
-  } catch {
-    // Non-fatal if BroadcastChannel is blocked
+  } catch (err) {
+    reportError(err, "persistence.notifyCrossTabMutation", { action });
   }
 }
 
@@ -180,9 +183,8 @@ export function subscribeCrossTabSync(
         channel.close();
       };
     }
-  } catch {
-    // Non-fatal
+  } catch (err) {
+    reportError(err, "persistence.subscribeCrossTabSync");
   }
   return () => {};
 }
-

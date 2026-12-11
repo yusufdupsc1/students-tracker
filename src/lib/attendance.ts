@@ -1,16 +1,20 @@
 import { db } from "../db/schema";
+import {
+  formatIsoDateLocal,
+  generateUuidV7,
+  makeAttendanceRecordId,
+  parseIsoDate,
+  validateAttendanceRecord,
+} from "../domain";
 import { SCHOOL_ID } from "./schoolScope";
 import type { AttendanceRecord, AttendanceStatus, Student } from "../types";
 
 export function getTodayIsoDate(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return formatIsoDateLocal(now);
 }
 
 export function makeAttendanceId(studentId: string, date: string): string {
-  return `${studentId}_${date}`;
+  return makeAttendanceRecordId(studentId, date);
 }
 
 export interface SaveClassAttendanceParams {
@@ -30,8 +34,13 @@ export async function saveClassAttendance({
   statuses,
   schoolId,
 }: SaveClassAttendanceParams): Promise<AttendanceRecord[]> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error("সঠিক তারিখ (YYYY-MM-DD) দিন");
+  const dateRes = parseIsoDate(date, "date");
+  if (!dateRes.ok) {
+    throw new Error(dateRes.error.messageBn);
+  }
+  const todayIso = formatIsoDateLocal();
+  if (dateRes.value > todayIso) {
+    throw new Error("ভবিষ্যতের তারিখে হাজিরা দেওয়া যাবে না");
   }
 
   const effectiveSchoolId = schoolId || SCHOOL_ID;
@@ -40,7 +49,7 @@ export async function saveClassAttendance({
 
   for (const [studentId, status] of Object.entries(statuses)) {
     if (!status) continue;
-    records.push({
+    const candidate: AttendanceRecord = {
       id: makeAttendanceId(studentId, date),
       schoolId: effectiveSchoolId,
       studentId,
@@ -48,7 +57,12 @@ export async function saveClassAttendance({
       date,
       status,
       updatedAt: nowIso,
-    });
+    };
+    const res = validateAttendanceRecord(candidate, todayIso);
+    if (!res.ok) {
+      throw new Error(res.error.messageBn);
+    }
+    records.push(candidate);
   }
 
   if (records.length === 0) {
@@ -56,7 +70,22 @@ export async function saveClassAttendance({
   }
 
   await db.transaction("rw", [db.attendance, db.students], async () => {
-    await db.attendance.bulkPut(records);
+    const versionedRecords: AttendanceRecord[] = [];
+    for (const rec of records) {
+      const existingAtt =
+        (await db.attendance
+          .where("[schoolId+studentId+date]")
+          .equals([effectiveSchoolId, rec.studentId, rec.date])
+          .first()) ?? (await db.attendance.get(rec.id));
+      versionedRecords.push({
+        ...rec,
+        id: existingAtt?.id ?? generateUuidV7(),
+        version: existingAtt ? (existingAtt.version ?? 1) + 1 : 1,
+        updatedAt: nowIso,
+      });
+    }
+    await db.attendance.bulkPut(versionedRecords);
+    records.splice(0, records.length, ...versionedRecords);
 
     // Recompute each affected student's cumulative attendance % from daily logs
     // so ReportCard, StudentSearch, ClassRoster, and Analytics stay synced.
@@ -78,7 +107,12 @@ export async function saveClassAttendance({
       const pct = Math.round((stats.present / stats.total) * 1000) / 10;
       const existingStudent = await db.students.get(rec.studentId);
       if (existingStudent) {
-        await db.students.update(rec.studentId, { attendance: pct });
+        await db.students.put({
+          ...existingStudent,
+          attendance: pct,
+          version: (existingStudent.version ?? 1) + 1,
+          updatedAt: nowIso,
+        });
       }
     }
   });
@@ -92,8 +126,8 @@ export interface StudentAttendanceSummary {
   absentDays: number;
   leaveDays: number;
   totalDays: number;
-  latestStatus?: AttendanceStatus;
-  latestDate?: string;
+  latestStatus?: AttendanceStatus | undefined;
+  latestDate?: string | undefined;
 }
 
 /**

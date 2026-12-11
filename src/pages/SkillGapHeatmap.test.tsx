@@ -10,6 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 import SkillGapHeatmap from "./SkillGapHeatmap";
 import { db } from "../db/schema";
 import * as AuthContextModule from "../contexts/AuthContext";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import type { LocalProfile } from "../types";
 
 const PROFILE: LocalProfile = {
@@ -18,6 +19,7 @@ const PROFILE: LocalProfile = {
   full_name: "শিক্ষক",
   role: "teacher",
   approved: true,
+  assignedClassIds: [1],
   school_id: "school",
   school: {
     id: "school",
@@ -42,6 +44,7 @@ describe("SkillGapHeatmap page", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: PROFILE.email },
       profile: PROFILE,
+      actor: deriveActorFromVerifiedUser(PROFILE),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),
@@ -91,18 +94,24 @@ describe("SkillGapHeatmap page", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getAllByText(/স্কিল-গ্যাপ হিটম্যাপ/).length).toBeGreaterThan(
-        0,
-      );
-      expect(screen.getByText("১/১ জন")).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getAllByText(/স্কিল-গ্যাপ হিটম্যাপ/).length).toBeGreaterThan(
+          0,
+        );
+        expect(screen.getByText("১/১ জন")).toBeInTheDocument();
+      },
+      { timeout: 3500 },
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "গণিত রুব্রিক" }));
-    await waitFor(() => {
-      expect(
-        screen.getByText(/এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি/),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি/),
+        ).toBeInTheDocument();
+      },
+      { timeout: 3500 },
+    );
   });
 });

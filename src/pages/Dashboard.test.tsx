@@ -42,6 +42,7 @@ const PROFILE: LocalProfile = {
   email: "teacher@school.edu.bd",
   full_name: "শিক্ষক",
   role: "admin",
+  approved: true,
   school_id: "school",
   school: {
     id: "school",

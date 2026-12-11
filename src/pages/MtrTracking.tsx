@@ -6,6 +6,8 @@ import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useAuth } from "../contexts/AuthContext";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { saveMtrBatchAuthorized } from "../services";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { setupBeforeUnloadWarning } from "../lib/spreadsheet";
 import type {
@@ -20,7 +22,7 @@ import {
   DataEntryIcon,
   PrinterIcon,
   CheckIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 
 type SkillKey = "banglaReading" | "mathFourRules" | "englishReading";
 const SKILLS: { key: SkillKey; label: string }[] = [
@@ -124,8 +126,10 @@ function TriState({
 }
 
 export default function MTRTracking() {
-  const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
+  const schoolId =
+    verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
   const [tab, setTab] = useState<"entry" | "summary" | "official">("entry");
   const [classId, setClassId] = useState(1);
   const [phase, setPhase] = useState<"baseline" | "midline" | "endline">(
@@ -226,19 +230,26 @@ export default function MTRTracking() {
     }
 
     try {
-      await db.transaction("rw", db.mtrRecords, async () => {
-        for (const [recId, { student, phase: recPhase, patch }] of entries) {
-          const existing = await db.mtrRecords.get(recId);
-          const base = existing ?? defaultRecord(student, recPhase);
-          await db.mtrRecords.put({
-            ...base,
-            ...patch,
-            id: recId,
-            phase: recPhase,
-            schoolId: existing?.schoolId ?? SCHOOL_ID,
-          });
-        }
-      });
+      if (!verifiedActor) {
+        throw new Error("সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      const existingById = new Map((mtrAll ?? []).map((r) => [r.id, r]));
+      const updates: Array<
+        MTRRecord & { expectedVersion?: number | undefined }
+      > = [];
+      for (const [recId, { student, phase: recPhase, patch }] of entries) {
+        const existing = existingById.get(recId);
+        const base = existing ?? defaultRecord(student, recPhase);
+        updates.push({
+          ...base,
+          ...patch,
+          id: recId,
+          phase: recPhase,
+          schoolId: existing?.schoolId ?? verifiedActor.scope.schoolId,
+          expectedVersion: existing?.version,
+        });
+      }
+      await saveMtrBatchAuthorized(verifiedActor, classId, updates);
 
       if (isMounted.current) {
         setSaveState("saved");
@@ -264,7 +275,7 @@ export default function MTRTracking() {
         setSaveError(err instanceof Error ? err.message : "সংরক্ষণে ত্রুটি");
       }
     }
-  }, []);
+  }, [classId, mtrAll, verifiedActor]);
 
   const saveRecords = useDebouncedCallback(() => {
     void flushPendingMtr();
@@ -606,8 +617,12 @@ export default function MTRTracking() {
         <div className="mt-5">
           <div className="no-print mb-4">
             <button
-              className="btn-primary inline-flex items-center gap-1.5"
-              onClick={() => setPrinting(true)}
+              type="button"
+              disabled={printing}
+              className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"
+              onClick={() => {
+                if (!printing) setPrinting(true);
+              }}
             >
               <PrinterIcon size={15} />
               <span>প্রিন্ট করুন (সরকারি ফর্ম)</span>

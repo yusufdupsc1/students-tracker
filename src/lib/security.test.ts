@@ -94,7 +94,7 @@ describe("Staff Security Engineer Regression Suite", () => {
       await signUpLocal(email, "pass123456", "সহকারী শিক্ষক", "বেজখণ্ড");
 
       for (let i = 0; i < 4; i++) {
-        await signInLocal(email, "wrong").catch(() => {});
+        await expect(signInLocal(email, "wrong")).rejects.toThrow();
       }
       expect(isLockedOut(email).locked).toBe(false);
 
@@ -102,7 +102,7 @@ describe("Staff Security Engineer Regression Suite", () => {
       expect(isLockedOut(email).locked).toBe(false);
 
       // A single failure starts counter anew
-      await signInLocal(email, "wrong").catch(() => {});
+      await expect(signInLocal(email, "wrong")).rejects.toThrow();
       expect(isLockedOut(email).locked).toBe(false);
     });
   });
@@ -283,8 +283,8 @@ describe("Staff Security Engineer Regression Suite", () => {
       const csvData = `Class,Roll,Name,Guardian,Village\n1,1,"সুমন <প্রথম>","Bio-data: পিতা","গ্রাম"`;
       const file = new File([csvData], "names.csv", { type: "text/csv" });
       const result = await importCsvFile(file);
-      expect(result.students[0].name).toBe("সুমন <প্রথম>");
-      expect(result.students[0].guardian).toBe("Bio-data: পিতা");
+      expect(result.students[0]?.name).toBe("সুমন <প্রথম>");
+      expect(result.students[0]?.guardian).toBe("Bio-data: পিতা");
 
       const jsonData = JSON.stringify([
         {
@@ -298,8 +298,8 @@ describe("Staff Security Engineer Regression Suite", () => {
         type: "application/json",
       });
       const jsonResult = await importJsonFile(jsonFile);
-      expect(jsonResult.students[0].name).toBe("আরিফ");
-      expect(jsonResult.students[0].guardian).toBe("মা");
+      expect(jsonResult.students[0]?.name).toBe("আরিফ");
+      expect(jsonResult.students[0]?.guardian).toBe("মা");
     });
   });
 

@@ -1,16 +1,10 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import {
-  importXlsxFile,
-  applyImport,
-  type ValidatedImport,
-} from "../lib/importXlsx";
+import { importXlsxFile, type ValidatedImport } from "../lib/importXlsx";
 import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
-import { parseLocalizedNumber } from "../lib/numerals";
 import {
   downloadBackup,
-  applyBackup,
   buildBackup,
   recordLastBackupTime,
 } from "../lib/backup";
@@ -21,22 +15,35 @@ import {
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
-import { seedDemoData } from "../db/seedReal";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
+import { parseJsonBoundary } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import { useToast } from "../components/Toast";
+import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { useVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
+import {
+  authorizeExportAction,
+  exportBackup,
+  importRoster,
+  loadDemoData,
+  restoreBackup,
+  restoreSnapshotById,
+  saveStudent,
+} from "../services";
+import { useToast } from "../contexts/ToastContext";
 import { getActiveSubjects } from "../lib/calculations";
 import {
   StudentFormModal,
   emptyForm,
   type FormState,
-} from "../components/StudentFormModal";
+} from "../components/organisms/StudentFormModal";
 import { CLASS_NAMES } from "../lib/classes";
 import { useAuth } from "../contexts/AuthContext";
 import type { Student } from "../types";
-import { CheckIcon } from "../components/Icons";
+import { CheckIcon } from "../components/atoms";
 
 export default function Import() {
   const { profile } = useAuth();
@@ -48,8 +55,11 @@ export default function Import() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [alreadyImportedMsg, setAlreadyImportedMsg] = useState("");
   const [fileType, setFileType] = useState<"xlsx" | "csv" | "json" | "">("");
   const [diff, setDiff] = useState<ImportDiff | null>(null);
+  const commitOpIdRef = useRef<string | null>(null);
+  const manualAddOpIdRef = useRef<string | null>(null);
 
   // Encrypted Backup States (Primary & Default)
   const [encExportPassword, setEncExportPassword] = useState("");
@@ -77,6 +87,7 @@ export default function Import() {
   const [backupDone, setBackupDone] = useState(false);
 
   const { show } = useToast();
+  const verifiedActor = useVerifiedActor();
   const [storage, setStorage] = useState<{
     usage: number;
     quota: number;
@@ -153,6 +164,8 @@ export default function Import() {
   async function onPickFile(file: File) {
     setError("");
     setDone(false);
+    setAlreadyImportedMsg("");
+    commitOpIdRef.current = generateUuidV7();
     setFileName(file.name);
     setResult(null);
 
@@ -186,11 +199,13 @@ export default function Import() {
         try {
           parsed = await importXlsxFile(file);
           setFileType("xlsx");
-        } catch {
+        } catch (xlsxErr) {
+          reportError(xlsxErr, "Import.autoDetectXlsxFallback");
           try {
             parsed = await importCsvFile(file);
             setFileType("csv");
-          } catch {
+          } catch (csvErr) {
+            reportError(csvErr, "Import.autoDetectCsvFallback");
             parsed = await importJsonFile(file);
             setFileType("json");
           }
@@ -205,9 +220,21 @@ export default function Import() {
       }
       setResult(parsed);
       const run = ++diffRunRef.current;
-      void applyImport(parsed, { dryRun: true }).then((preview) => {
-        if (diffRunRef.current === run) setDiff(preview.diff);
-      });
+      if (verifiedActor) {
+        void importRoster(verifiedActor, parsed, { dryRun: true }).then(
+          (preview) => {
+            if (diffRunRef.current === run) {
+              setDiff(preview.diff);
+              if (preview.alreadyImported) {
+                setAlreadyImportedMsg(
+                  preview.message ??
+                    "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।",
+                );
+              }
+            }
+          },
+        );
+      }
     } catch (e) {
       setDiff(null);
       const msg = e instanceof Error ? e.message : "ফাইল পড়া যায়নি";
@@ -215,7 +242,7 @@ export default function Import() {
     }
   }
 
-  async function onCommit() {
+  const commitAction = useInFlightAction(async () => {
     if (!result) return;
     const typeLabel =
       fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট";
@@ -232,19 +259,37 @@ export default function Import() {
     }
     setBusy(true);
     try {
-      await applyImport(result);
-      setDone(true);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      const outcome = await importRoster(
+        verifiedActor,
+        result,
+        commitOpIdRef.current ? { opId: commitOpIdRef.current } : {},
+      );
+      commitOpIdRef.current = null;
       setResult(null);
       setDiff(null);
       setFileName("");
       setFileType("");
-      show("ইমপোর্ট সফল হয়েছে ✓", "success");
-    } catch {
+      if (outcome.alreadyImported) {
+        const msg =
+          outcome.message ??
+          "এই ফাইলটি ইতিমধ্যেই ইমপোর্ট করা হয়েছে — কোনো নতুন পরিবর্তন নেই।";
+        setDone(false);
+        setAlreadyImportedMsg(msg);
+        show(msg, "info");
+      } else {
+        setAlreadyImportedMsg("");
+        setDone(true);
+        show("ইমপোর্ট সফল হয়েছে ✓", "success");
+      }
+    } catch (err) {
+      reportError(err, "Import.commitRoster");
       setError("ডেটা সংরক্ষণে সমস্যা হয়েছে। কোনো পরিবর্তন হয়নি।");
     } finally {
       setBusy(false);
     }
-  }
+  });
+  const onCommit = () => void commitAction.run();
 
   const diffRunRef = useRef(0);
   async function onEncryptedExport() {
@@ -297,7 +342,7 @@ export default function Import() {
   }
 
   // Encrypted Backup Restore
-  async function onEncryptedImport() {
+  const encImportAction = useInFlightAction(async () => {
     if (!encFile) {
       setEncError("দয়া করে একটি এনক্রিপ্টেড .enc.json ব্যাকআপ ফাইল নির্বাচন করুন।");
       return;
@@ -311,15 +356,16 @@ export default function Import() {
     setEncSuccess("");
     try {
       const text = await encFile.text();
-      let encrypted: EncryptedBackup;
-      try {
-        encrypted = JSON.parse(text) as EncryptedBackup;
-      } catch {
-        throw new Error("ফাইলটি সঠিক JSON নয়।");
-      }
+      const encrypted = parseJsonBoundary(
+        text,
+        "ফাইলটি সঠিক JSON নয়।",
+      ) as EncryptedBackup;
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const decrypted = await decryptBackup(encrypted, encImportPassword);
-      await captureSnapshot("এনক্রিপ্টেড ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackup(decrypted);
+      await restoreBackup(verifiedActor, decrypted, {
+        captureUndoSnapshot: true,
+        opId: generateUuidV7(),
+      });
       setEncSuccess("এনক্রিপ্টেড ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে ✓");
       setEncFile(null);
       setEncImportPassword("");
@@ -333,7 +379,8 @@ export default function Import() {
     } finally {
       setEncBusy(false);
     }
-  }
+  });
+  const onEncryptedImport = () => void encImportAction.run();
 
   // Plaintext Export Triggers with Explicit Warning Modal
   function requestPlainExport(type: "csv" | "json" | "backup") {
@@ -349,6 +396,9 @@ export default function Import() {
 
     if (type === "csv") {
       try {
+        await authorizeExportAction(verifiedActor, "student", {
+          metadata: { format: "csv" },
+        });
         const csv = await exportCsv();
         downloadCsv(csv);
         show("CSV এক্সপোর্ট সম্পন্ন হয়েছে", "success");
@@ -357,20 +407,26 @@ export default function Import() {
       }
     } else if (type === "json") {
       try {
-        const data = await buildBackup();
+        await authorizeExportAction(verifiedActor, "student", {
+          metadata: { format: "json" },
+        });
+        const data = await buildBackup(verifiedActor?.scope.schoolId);
         exportJsonFile(
           data,
           `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`,
         );
         show("JSON এক্সপোর্ট সম্পন্ন হয়েছে", "success");
-      } catch {
+      } catch (err) {
+        reportError(err, "Import.exportJson");
         setError("JSON এক্সপোর্ট ব্যর্থ");
       }
     } else if (type === "backup") {
       try {
+        if (verifiedActor) await exportBackup(verifiedActor);
         await downloadBackup();
         show("আন-এনক্রিপ্টেড ব্যাকআপ ডাউনলোড হয়েছে", "success");
-      } catch {
+      } catch (err) {
+        reportError(err, "Import.exportPlainBackup");
         setError("ব্যাকআপ ডাউনলোড ব্যর্থ");
       }
     }
@@ -378,66 +434,52 @@ export default function Import() {
 
   // Manual Add Student handlers
   function openAdd() {
+    manualAddOpIdRef.current = generateUuidV7();
     setAddError("");
     setAddModal(emptyForm(addClassId, addActive));
   }
 
-  async function handleManualSave() {
+  const manualAddAction = useInFlightAction(async () => {
     if (!addModal) return;
     const targetClassId = addModal.classId;
-    const targetConfig = await db.classes.get(targetClassId);
+    const allClasses = await db.classes.toArray();
+    const targetConfig = allClasses.find((c) => c.id === targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : addActive;
-    const rollNum = parseLocalizedNumber(addModal.roll);
-    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
-      setAddError("রোল সঠিক নয়");
+    const classStudents = await db.students
+      .where("classId")
+      .equals(targetClassId)
+      .toArray();
+
+    const draft = parseAndValidateStudentDraft(
+      {
+        id: addModal.id ?? undefined,
+        schoolId: targetConfig?.schoolId ?? SCHOOL_ID,
+        classId: targetClassId,
+        rollRaw: addModal.roll,
+        name: addModal.name,
+        attendanceRaw: addModal.attendance,
+        marksRaw: addModal.marks,
+      },
+      {
+        activeSubjects: targetActive,
+        classesInSchool: allClasses,
+        existingStudentsInClass: classStudents,
+      },
+    );
+    if (!draft.ok) {
+      setAddError(draft.errorMessage);
       return;
     }
-    if (!addModal.name.trim()) {
-      setAddError("নাম আবশ্যক");
-      return;
-    }
-    const attendanceRaw = addModal.attendance.trim();
-    let attendance: number | undefined;
-    if (attendanceRaw !== "") {
-      const parsedAtt = parseLocalizedNumber(attendanceRaw);
-      if (
-        parsedAtt === null ||
-        !Number.isFinite(parsedAtt) ||
-        parsedAtt < 0 ||
-        parsedAtt > 100
-      ) {
-        setAddError("উপস্থিতি ০–১০০");
-        return;
-      }
-      attendance = parsedAtt;
-    }
-    const marks: Record<string, number | null> = {};
-    for (const s of targetActive) {
-      const raw = addModal.marks[s.name]?.trim() ?? "";
-      if (raw === "") marks[s.name] = null;
-      else {
-        const n = parseLocalizedNumber(raw);
-        if (n === null || !Number.isFinite(n) || n < 0 || n > s.fullMarks) {
-          setAddError(`${s.name}: ০–${s.fullMarks}`);
-          return;
-        }
-        marks[s.name] = n;
-      }
-    }
-    const id = `${targetClassId}_${rollNum}`;
-    const clash = await db.students.get(id);
-    if (clash && clash.id !== addModal.id) {
-      setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
-      return;
-    }
+
+    const { id, roll: rollNum, attendance, marks } = draft.value;
     const student: Student = {
-      schoolId: SCHOOL_ID,
+      schoolId: draft.value.schoolId,
       id,
       classId: targetClassId,
       roll: rollNum,
-      name: addModal.name.trim(),
+      name: draft.value.name,
       guardian: addModal.guardian.trim() || undefined,
       village: addModal.village.trim() || undefined,
       attendance,
@@ -451,26 +493,14 @@ export default function Import() {
       address: addModal.address.trim() || undefined,
     };
     try {
-      await db.transaction("rw", db.students, db.mtrRecords, async () => {
-        if (addModal.id && addModal.id !== id) {
-          await db.students.delete(addModal.id);
-          const oldMtr = await db.mtrRecords
-            .where("studentId")
-            .equals(addModal.id)
-            .first();
-          if (oldMtr) {
-            await db.mtrRecords.delete(oldMtr.id);
-            await db.mtrRecords.put({
-              ...oldMtr,
-              id,
-              studentId: id,
-              classId: targetClassId,
-              roll: rollNum,
-            });
-          }
-        }
-        await db.students.put(student);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      const opId = manualAddOpIdRef.current ?? generateUuidV7();
+      manualAddOpIdRef.current = opId;
+      await saveStudent(verifiedActor, student, {
+        previousId: addModal?.id ?? undefined,
+        opId,
       });
+      manualAddOpIdRef.current = null;
       setAddModal(null);
       setAddError("");
       show("নতুন শিক্ষার্থী যোগ হয়েছে ✓", "success");
@@ -479,9 +509,10 @@ export default function Import() {
         setAddError(`রোল ${rollNum} ইতিমধ্যে ব্যবহৃত`);
       else setAddError("সংরক্ষণে সমস্যা");
     }
-  }
+  });
+  const handleManualSave = () => void manualAddAction.run();
 
-  async function onCommitBackup() {
+  const backupAction = useInFlightAction(async () => {
     if (!backupFile) return;
     if (
       !window.confirm(
@@ -493,20 +524,62 @@ export default function Import() {
     setBackupBusy(true);
     setBackupError("");
     try {
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
       const text = await backupFile.text();
-      await captureSnapshot("ব্যাকআপ পুনরুদ্ধারের পূর্বে");
-      await applyBackup(text);
+      await restoreBackup(verifiedActor, text, {
+        captureUndoSnapshot: true,
+        opId: generateUuidV7(),
+      });
       setBackupDone(true);
       setBackupFile(null);
       show("ব্যাকআপ পুনরুদ্ধার হয়েছে ✓", "success");
-    } catch {
+    } catch (err) {
+      reportError(err, "Import.restorePlainBackup");
       setBackupError(
         "ব্যাকআপ ফাইল সঠিক নয় বা পড়া যায়নি। পূর্বের ডেটা অপরিবর্তিত রাখা হয়েছে।",
       );
     } finally {
       setBackupBusy(false);
     }
-  }
+  });
+  const onCommitBackup = () => void backupAction.run();
+
+  const demoAction = useInFlightAction(async () => {
+    if (!verifiedActor) return;
+    if (
+      studentCount > 0 &&
+      !window.confirm(
+        "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
+      )
+    ) {
+      return;
+    }
+    const ok = await loadDemoData(verifiedActor, {
+      replace: studentCount > 0,
+      opId: generateUuidV7(),
+    });
+    if (ok) {
+      show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
+    }
+  });
+
+  const restoreSnapshotAction = useInFlightAction(async (snapId: number) => {
+    if (
+      !window.confirm("এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?")
+    ) {
+      return;
+    }
+    try {
+      if (!verifiedActor) return;
+      await restoreSnapshotById(verifiedActor, snapId, {
+        opId: generateUuidV7(),
+      });
+      show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
+    } catch (err) {
+      reportError(err, "Import.restoreSnapshot");
+      show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
+    }
+  });
 
   return (
     <section className="space-y-6">
@@ -630,7 +703,7 @@ export default function Import() {
               )}
             </div>
             <button
-              onClick={onEncryptedExport}
+              onClick={() => void onEncryptedExport()}
               disabled={encBusy || !encExportPassword.trim()}
               className="btn-primary w-full text-sm font-semibold"
             >
@@ -672,7 +745,12 @@ export default function Import() {
             </div>
             <button
               onClick={onEncryptedImport}
-              disabled={encBusy || !encFile || !encImportPassword.trim()}
+              disabled={
+                encBusy ||
+                encImportAction.inFlight ||
+                !encFile ||
+                !encImportPassword.trim()
+              }
               className="btn-primary w-full text-sm font-semibold"
             >
               {encBusy ? "ডিক্রিপ্ট হচ্ছে…" : "⤒ ডিক্রিপ্ট ও ডেটা পুনরুদ্ধার করুন"}
@@ -870,10 +948,10 @@ export default function Import() {
 
             <button
               onClick={onCommit}
-              disabled={busy}
+              disabled={busy || commitAction.inFlight}
               className="btn-primary mt-4 w-full"
             >
-              {busy
+              {busy || commitAction.inFlight
                 ? "সংরক্ষণ হচ্ছে…"
                 : `সব ডেটা প্রতিস্থাপন করুন (${fileType.toUpperCase()})`}
             </button>
@@ -881,6 +959,12 @@ export default function Import() {
               ইমপোর্টের পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হয় — যেকোনো সময় Undo করা
               যাবে।
             </p>
+          </div>
+        )}
+
+        {alreadyImportedMsg && (
+          <div className="mt-4 rounded-xl bg-sky-50 border border-sky-300 text-sky-900 text-sm px-4 py-2.5 font-medium">
+            {alreadyImportedMsg}
           </div>
         )}
 
@@ -902,26 +986,11 @@ export default function Import() {
           </div>
           <button
             type="button"
-            onClick={async () => {
-              if (
-                studentCount > 0 &&
-                !window.confirm(
-                  "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
-                )
-              ) {
-                return;
-              }
-              if (studentCount > 0) {
-                await captureSnapshot("নমুনা ডেটা লোডের পূর্বে");
-              }
-              const ok = await seedDemoData({ replace: studentCount > 0 });
-              if (ok) {
-                show("নমুনা (Demo) ডেটা লোড হয়েছে ✓", "success");
-              }
-            }}
-            className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors"
+            disabled={demoAction.inFlight}
+            onClick={() => void demoAction.run()}
+            className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
           >
-            নমুনা (Demo) ডেটা লোড করুন
+            {demoAction.inFlight ? "লোড হচ্ছে…" : "নমুনা (Demo) ডেটা লোড করুন"}
           </button>
         </div>
       </div>
@@ -1000,7 +1069,7 @@ export default function Import() {
             </span>
             <button
               onClick={onCommitBackup}
-              disabled={backupBusy}
+              disabled={backupBusy || backupAction.inFlight}
               className="btn-primary text-xs sm:text-sm py-2 px-4"
             >
               {backupBusy ? "পুনরুদ্ধার…" : "পুনরুদ্ধার নিশ্চিত করুন"}
@@ -1123,21 +1192,10 @@ export default function Import() {
                     </div>
                   </div>
                   <button
-                    onClick={async () => {
-                      if (
-                        window.confirm(
-                          "এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?",
-                        )
-                      ) {
-                        try {
-                          await restoreSnapshot(s.id!);
-                          show("স্ন্যাপশট পুনরুদ্ধার হয়েছে ✓", "success");
-                        } catch {
-                          show("পুনরুদ্ধার ব্যর্থ হয়েছে", "error");
-                        }
-                      }
-                    }}
-                    className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all"
+                    type="button"
+                    disabled={restoreSnapshotAction.inFlight}
+                    onClick={() => void restoreSnapshotAction.run(s.id!)}
+                    className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all disabled:opacity-50"
                   >
                     পুনরুদ্ধার
                   </button>
@@ -1209,7 +1267,7 @@ export default function Import() {
               </button>
               <button
                 type="button"
-                onClick={executePlainExport}
+                onClick={() => void executePlainExport()}
                 disabled={!ackWarning}
                 className={`inline-flex items-center justify-center rounded-xl font-semibold transition-all text-xs sm:text-sm py-2 px-4 min-h-[44px] ${
                   ackWarning
@@ -1230,10 +1288,12 @@ export default function Import() {
           setForm={setAddModal}
           active={addActive}
           onClose={() => {
+            manualAddOpIdRef.current = null;
             setAddModal(null);
             setAddError("");
           }}
           onSave={handleManualSave}
+          saving={manualAddAction.inFlight}
           error={addError}
           classNames={CLASS_NAMES}
         />

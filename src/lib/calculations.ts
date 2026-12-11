@@ -73,8 +73,8 @@ export function lookupGpaAndGrade(
   gradingScale: GradingScaleRow[],
 ): { gpa: number; grade: string; remark: string } {
   const sorted = [...gradingScale].sort((a, b) => a.minPercent - b.minPercent);
-  if (sorted.length === 0) return { gpa: 0, grade: "\u2014", remark: "" };
   let match = sorted[0];
+  if (!match) return { gpa: 0, grade: "\u2014", remark: "" };
   for (const row of sorted) {
     if (average >= row.minPercent) match = row;
     else break;
@@ -137,8 +137,11 @@ export function calculateMeritRank(
   const ranks: Record<string, number> = {};
   let rank = 1;
   for (let i = 0; i < ranked.length; i++) {
-    if (i > 0 && ranked[i].total !== ranked[i - 1].total) rank = i + 1;
-    ranks[ranked[i].id] = rank;
+    const curr = ranked[i];
+    if (!curr) continue;
+    const prev = i > 0 ? ranked[i - 1] : undefined;
+    if (prev && curr.total !== prev.total) rank = i + 1;
+    ranks[curr.id] = rank;
   }
   return ranks;
 }
@@ -304,13 +307,13 @@ export function calculateAnnualMeritRank(
   const ranks: Record<string, number> = {};
   let rank = 1;
   for (let i = 0; i < ranked.length; i++) {
-    if (
-      i > 0 &&
-      ranked[i].summary.weightedAvgPct !== ranked[i - 1].summary.weightedAvgPct
-    ) {
+    const curr = ranked[i];
+    if (!curr) continue;
+    const prev = i > 0 ? ranked[i - 1] : undefined;
+    if (prev && curr.summary.weightedAvgPct !== prev.summary.weightedAvgPct) {
       rank = i + 1;
     }
-    ranks[ranked[i].id] = rank;
+    ranks[curr.id] = rank;
   }
   return ranks;
 }
@@ -326,8 +329,8 @@ export function generateAutoRemarks({
 }: {
   gpa: number;
   grade: string;
-  attendance?: number;
-  weakestSubject?: string;
+  attendance?: number | undefined;
+  weakestSubject?: string | undefined;
 }): string {
   if (grade === "A+" || gpa >= 5) {
     if (attendance && attendance >= 90) {
@@ -350,7 +353,7 @@ export function generateAutoRemarks({
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 export function toBn(n: number | string): string {
-  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)]);
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)] ?? d);
 }
 
 /**
@@ -373,9 +376,9 @@ export function generateWhatsAppMessage({
   avgPct: number;
   gpa: number;
   grade: string;
-  merit?: number;
-  schoolName?: string;
-  attendancePct?: number | null;
+  merit?: number | undefined;
+  schoolName?: string | undefined;
+  attendancePct?: number | null | undefined;
 }): string {
   const school = schoolName || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
   const meritText = merit ? `\n🏅 মেধা স্থান: ${toBn(merit)}তম` : "";

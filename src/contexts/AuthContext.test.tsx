@@ -20,16 +20,16 @@ function TestConsumer() {
       <div data-testid="profile">{profile?.full_name ?? "none"}</div>
       <div data-testid="loading">{String(loading)}</div>
       <div data-testid="db-init-error">{dbInitError ?? "none"}</div>
-      <button data-testid="signin" onClick={() => signIn("a@b.c", "p")}>
+      <button data-testid="signin" onClick={() => void signIn("a@b.c", "p")}>
         signin
       </button>
       <button
         data-testid="signup"
-        onClick={() => signUp("a@b.c", "p", "N", "S")}
+        onClick={() => void signUp("a@b.c", "p", "N", "S")}
       >
         signup
       </button>
-      <button data-testid="signout" onClick={signOut}>
+      <button data-testid="signout" onClick={() => void signOut()}>
         signout
       </button>
     </div>
@@ -94,6 +94,7 @@ describe("AuthContext", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "School" },
       created_at: "t",
@@ -119,6 +120,7 @@ describe("AuthContext", () => {
         email: "a@b.c",
         full_name: "T",
         role: "admin",
+        approved: true,
         school_id: "school",
         school: { id: "school", name: "S" },
         created_at: "t",
@@ -161,6 +163,7 @@ describe("AuthContext", () => {
       email: "a@b.c",
       full_name: "Ready Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "School" },
       created_at: "t",

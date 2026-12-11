@@ -6,9 +6,10 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { AppLogo } from "../components/AppLogo";
-import { AlertCircleIcon } from "../components/Icons";
+import { AppLogo } from "../components/atoms";
+import { AlertCircleIcon } from "../components/atoms";
 import { isFirstRunSetup } from "../lib/localAuth";
+import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Login() {
@@ -17,7 +18,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
-  const isAdminRoute = searchParams.get("role") === "admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -31,7 +31,9 @@ export default function Login() {
       .then((firstRun) => {
         if (active) setNeedsFirstRunSetup(firstRun);
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        reportError(err, "Login.isFirstRunSetup");
+      });
     return () => {
       active = false;
     };
@@ -46,10 +48,7 @@ export default function Login() {
   const statePath = stateFrom
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;
-  const destination = sanitizeReturnUrl(
-    rawReturn || statePath || (isAdminRoute ? "/app/admin" : ""),
-    "/app",
-  );
+  const destination = sanitizeReturnUrl(rawReturn || statePath || "", "/app");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -113,7 +112,11 @@ export default function Login() {
               </div>
             )}
 
-            <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+            <form
+              onSubmit={(e) => void onSubmit(e)}
+              className="mt-6 space-y-4"
+              noValidate
+            >
               <div>
                 <label
                   htmlFor="login-email"

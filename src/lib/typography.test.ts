@@ -4,11 +4,23 @@ import path from "node:path";
 
 describe("Typography & Professional Variable Font Stack Integrity", () => {
   const rootDir = path.resolve(__dirname, "../..");
-  const indexCss = fs.readFileSync(path.join(rootDir, "src/index.css"), "utf-8");
-  const tokensCss = fs.readFileSync(path.join(rootDir, "src/styles/tokens.css"), "utf-8");
-  const printCss = fs.readFileSync(path.join(rootDir, "src/print.css"), "utf-8");
+  const indexCss = fs.readFileSync(
+    path.join(rootDir, "src/index.css"),
+    "utf-8",
+  );
+  const tokensCss = fs.readFileSync(
+    path.join(rootDir, "src/styles/tokens.css"),
+    "utf-8",
+  );
+  const printCss = fs.readFileSync(
+    path.join(rootDir, "src/print.css"),
+    "utf-8",
+  );
   const indexHtml = fs.readFileSync(path.join(rootDir, "index.html"), "utf-8");
-  const tailwindConfig = fs.readFileSync(path.join(rootDir, "tailwind.config.js"), "utf-8");
+  const tailwindConfig = fs.readFileSync(
+    path.join(rootDir, "tailwind.config.js"),
+    "utf-8",
+  );
 
   describe("1. Complete Variable Font Declarations (Noto Sans Bengali & Inter)", () => {
     it("declares native variable @font-face for Noto Sans Bengali (100-900) and Inter (100-900)", () => {
@@ -27,9 +39,19 @@ describe("Typography & Professional Variable Font Stack Integrity", () => {
     });
 
     it("verifies all referenced font files exist on the filesystem", () => {
-      expect(fs.existsSync(path.join(rootDir, "public/fonts/NotoSansBengali-Variable.woff2"))).toBe(true);
-      expect(fs.existsSync(path.join(rootDir, "public/fonts/InterVariable.woff2"))).toBe(true);
-      expect(fs.existsSync(path.join(rootDir, "public/fonts/JetBrainsMono-Variable.woff2"))).toBe(true);
+      expect(
+        fs.existsSync(
+          path.join(rootDir, "public/fonts/NotoSansBengali-Variable.woff2"),
+        ),
+      ).toBe(true);
+      expect(
+        fs.existsSync(path.join(rootDir, "public/fonts/InterVariable.woff2")),
+      ).toBe(true);
+      expect(
+        fs.existsSync(
+          path.join(rootDir, "public/fonts/JetBrainsMono-Variable.woff2"),
+        ),
+      ).toBe(true);
     });
 
     it("verifies Hind Siliguri has been completely removed from active font definitions", () => {
@@ -49,8 +71,12 @@ describe("Typography & Professional Variable Font Stack Integrity", () => {
     });
 
     it("pairs Latin first in the global font stack for clean glyph fall-through", () => {
-      expect(indexCss).toContain("var(--font-latin), var(--font-bangla), system-ui");
-      expect(tokensCss).toContain("var(--font-latin), var(--font-bangla), system-ui");
+      expect(indexCss).toContain(
+        "var(--font-latin), var(--font-bangla), system-ui",
+      );
+      expect(tokensCss).toContain(
+        "var(--font-latin), var(--font-bangla), system-ui",
+      );
     });
 
     it("provides explicit font-bangla, font-english, and font-bilingual utility classes", () => {

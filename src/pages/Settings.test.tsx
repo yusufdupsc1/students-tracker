@@ -36,6 +36,11 @@ describe("Settings page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "a@b.c",
+      lastAuth: new Date().toISOString(),
+    });
   });
 
   afterEach(() => {
@@ -49,6 +54,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -71,6 +77,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -95,6 +102,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -102,6 +110,7 @@ describe("Settings page", () => {
     } as LocalProfile);
     await db.gradingScale.bulkPut([
       { schoolId: "school", minPercent: 0, gpa: 0, grade: "F", remark: "x" },
+      { schoolId: "school", minPercent: 33, gpa: 1, grade: "D", remark: "y" },
     ]);
     const putSpy = vi.spyOn(db.gradingScale, "bulkPut");
     render(
@@ -109,12 +118,13 @@ describe("Settings page", () => {
         <Settings />
       </TestWrapper>,
     );
-    await waitFor(() =>
-      expect(screen.getAllByLabelText(/ন্যূনতম %/).length).toBeGreaterThan(0),
+    await waitFor(
+      () => expect(screen.getByLabelText("ন্যূনতম % (D)")).toBeInTheDocument(),
+      { timeout: 3500 },
     );
-    const minPercentInput = screen.getAllByLabelText(/ন্যূনতম %/)[0];
+    const minPercentInput = screen.getByLabelText("ন্যূনতম % (D)");
     fireEvent.change(minPercentInput, { target: { value: "35" } });
-    await waitFor(() => expect(putSpy).toHaveBeenCalled());
+    await waitFor(() => expect(putSpy).toHaveBeenCalled(), { timeout: 3500 });
     expect(await db.gradingScale.count()).toBeGreaterThan(0);
     putSpy.mockRestore();
   });
@@ -125,6 +135,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",
@@ -132,8 +143,10 @@ describe("Settings page", () => {
     } as LocalProfile);
 
     const { DEFAULT_CLASSES } = await import("../db/seed");
+    const defaultClass = DEFAULT_CLASSES[0];
+    if (!defaultClass) throw new Error("Expected default class");
     await db.classes.clear();
-    await db.classes.put(DEFAULT_CLASSES[0]);
+    await db.classes.put(defaultClass);
 
     render(
       <TestWrapper>
@@ -145,7 +158,9 @@ describe("Settings page", () => {
     expect(subjectInputs).toHaveLength(3);
 
     // Edit only the first Bengali subject ("বাংলা")
-    fireEvent.change(subjectInputs[0], { target: { value: "বাংলা প্রথম" } });
+    const firstSubjectInput = subjectInputs[0];
+    if (!firstSubjectInput) throw new Error("Expected subject input");
+    fireEvent.change(firstSubjectInput, { target: { value: "বাংলা প্রথম" } });
     const updatedInputs = screen.getAllByLabelText("বিষয় (ক্লাস প্রথম)");
     expect((updatedInputs[0] as HTMLInputElement).value).toBe("বাংলা প্রথম");
     expect((updatedInputs[1] as HTMLInputElement).value).toBe("English");
@@ -171,6 +186,7 @@ describe("Settings page", () => {
       email: "a@b.c",
       full_name: "Teacher",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "Test School" },
       created_at: "t",

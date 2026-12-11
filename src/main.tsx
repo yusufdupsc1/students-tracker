@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { PreflightFailureScreen } from "./components/templates/PreflightFailureScreen";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import "./print.css";
@@ -12,6 +13,8 @@ import {
   type SafeDbOpenResult,
 } from "./db/schema";
 import { seedDatabase } from "./db/seed";
+import { runBootPreflight } from "./lib/bootPreflight";
+import { installGlobalErrorHandlers, reportError } from "./lib/errorReporter";
 import {
   requestPersistentStorage,
   checkIndexedDBHealth,
@@ -19,53 +22,46 @@ import {
 import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
 
-// Upgrade check (non-destructive: outdated cache cleanup + data healing only) —
-// runs before init. Started immediately; no top-level await (ES2020 target).
-const upgradePromise = allyFactoryResetIfNeeded().catch(() => false);
+// Install global structured error & unhandledrejection handlers immediately.
+installGlobalErrorHandlers();
 
-// --- Persistent storage & DB initialization ---
+const upgradePromise = allyFactoryResetIfNeeded().catch((err: unknown) => {
+  reportError(err, "main.allyFactoryResetIfNeeded");
+  return false;
+});
+
 async function initializeAppCore(): Promise<SafeDbOpenResult> {
-  // Wait for the upgrade check to complete (up to 1s)
   await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {
-    // Open IndexedDB safely first with bounded timeout + versionchange/blocked guards.
     const dbOpen = await openDatabaseSafely(DB_INIT_TIMEOUT_MS);
     if (!dbOpen.ok) {
-      console.warn(
-        "[Init] IndexedDB safe-open fallback:",
-        dbOpen.error || "unavailable",
+      reportError(
+        new Error(dbOpen.error || "IndexedDB safe-open fallback"),
+        "main.openDatabaseSafely",
       );
     }
 
-    // Health check & persistent storage run with short timeouts without blocking seed.
     const health = await checkIndexedDBHealth(2000);
     if (!health.available) {
-      console.warn("[Init] IndexedDB health check warning:", health.error);
+      reportError(
+        new Error(health.error || "IndexedDB health warning"),
+        "main.checkIndexedDBHealth",
+      );
     }
 
-    void requestPersistentStorage().catch(() => false);
+    void requestPersistentStorage().catch((err: unknown) => {
+      reportError(err, "main.requestPersistentStorage");
+      return false;
+    });
 
     if (dbOpen.ok || db.isOpen()) {
       await seedDatabase();
-      // Real student data is never bundled or auto-loaded pre-auth.
-      // Teachers load real records via .xlsx / .enc.json import (or synthetic
-      // demo data explicitly from the authenticated Import page).
-
-      // Heal rows written by older versions that missed the schoolId stamp
-      // (without it, pages querying by schoolId see an empty database).
       try {
         await normalizeSchoolId();
       } catch (e) {
-        console.warn("[Init] schoolId normalization skipped:", e);
+        reportError(e, "main.normalizeSchoolId");
       }
-    }
-
-    if ("storage" in navigator && "estimate" in navigator.storage) {
-      const est = await navigator.storage.estimate();
-      console.log(
-        `[Init] Storage: ${((est.usage ?? 0) / 1024 / 1024).toFixed(2)} MB used / ${((est.quota ?? 0) / 1024 / 1024).toFixed(0)} MB quota`,
-      );
     }
 
     if (dbOpen.ok || db.isOpen()) {
@@ -78,7 +74,7 @@ async function initializeAppCore(): Promise<SafeDbOpenResult> {
       error: dbOpen.error || "ডাটাবেস চালু করা যায়নি",
     };
   } catch (e) {
-    console.error("[Init] Failed to initialize app:", e);
+    reportError(e, "main.initializeAppCore");
     return {
       ok: false,
       timedOut: false,
@@ -89,14 +85,16 @@ async function initializeAppCore(): Promise<SafeDbOpenResult> {
 }
 
 async function initializeApp(): Promise<SafeDbOpenResult> {
-  // Never allow DB/storage initialization to hang indefinitely on loading screen.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       initializeAppCore(),
       new Promise<SafeDbOpenResult>((resolve) => {
         timer = setTimeout(() => {
-          console.warn("[Init] Initialization timeout reached — continuing");
+          reportError(
+            new Error(`DB init timeout (${DB_INIT_TIMEOUT_MS}ms)`),
+            "main.initializeAppTimeout",
+          );
           resolve({
             ok: false,
             timedOut: true,
@@ -111,36 +109,8 @@ async function initializeApp(): Promise<SafeDbOpenResult> {
   }
 }
 
-const initPromise = initializeApp();
-
-const root = document.getElementById("root");
-if (root) {
-  ReactDOM.createRoot(root).render(
-    <React.StrictMode>
-      <BrowserRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
-        <AuthProvider dbInitPromise={initPromise}>
-          <App initPromise={initPromise} />
-        </AuthProvider>
-      </BrowserRouter>
-    </React.StrictMode>,
-  );
-} else {
-  console.error("Root element not found");
-}
-
-window.addEventListener("error", (event) => {
-  console.error("Global error:", event.error);
-});
-
-window.addEventListener("unhandledrejection", (event) => {
-  console.error("Unhandled promise rejection:", event.reason);
-});
-
-// Single SW update lifecycle powered by vite-plugin-pwa (`registerType: 'autoUpdate'`).
-// `registerSW` listens to Workbox `activated` and reloads once on updates.
-if ("serviceWorker" in navigator) {
+function registerServiceWorker(): void {
+  if (!("serviceWorker" in navigator)) return;
   import("virtual:pwa-register")
     .then(({ registerSW }) => {
       registerSW({
@@ -149,7 +119,9 @@ if ("serviceWorker" in navigator) {
           if (!registration) return;
           const checkForUpdate = () => {
             if (navigator.onLine) {
-              void registration.update().catch(() => {});
+              void registration.update().catch((err: unknown) => {
+                reportError(err, "sw.update");
+              });
             }
           };
           document.addEventListener("visibilitychange", () => {
@@ -160,9 +132,54 @@ if ("serviceWorker" in navigator) {
           setInterval(checkForUpdate, 30 * 60 * 1000);
         },
         onRegisterError(err) {
-          console.warn("[SW] Registration failed:", err);
+          reportError(err, "sw.onRegisterError");
         },
       });
     })
-    .catch(() => {});
+    .catch((err: unknown) => {
+      reportError(err, "sw.import");
+    });
 }
+
+async function bootstrapApplication(): Promise<void> {
+  const rootEl = document.getElementById("root");
+  if (!rootEl) {
+    reportError(new Error("Root element #root not found"), "main.bootstrap");
+    return;
+  }
+
+  const root = ReactDOM.createRoot(rootEl);
+
+  // Boot preflight MUST pass BEFORE rendering the main app or AuthProvider.
+  const preflight = await runBootPreflight();
+  if (!preflight.ok) {
+    root.render(
+      <React.StrictMode>
+        <PreflightFailureScreen
+          report={preflight}
+          onRetry={() => window.location.reload()}
+        />
+      </React.StrictMode>,
+    );
+    return;
+  }
+
+  const initPromise = initializeApp();
+  root.render(
+    <React.StrictMode>
+      <BrowserRouter
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <AuthProvider dbInitPromise={initPromise}>
+          <App initPromise={initPromise} />
+        </AuthProvider>
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+
+  registerServiceWorker();
+}
+
+void bootstrapApplication().catch((err: unknown) => {
+  reportError(err, "main.bootstrapUnhandled");
+});

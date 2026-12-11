@@ -44,53 +44,65 @@ describe("importXlsx", () => {
 
     it("subject parsing stops at first empty label; fullMarks 0 => inactive", async () => {
       const rows: unknown[][] = [[], [], [], [], [], []];
-      rows[4][6] = "বাংলা";
-      rows[4][7] = "";
-      rows[3][6] = 50;
-      rows[3][7] = 50;
+      const setCell = (r: number, c: number, v: unknown) => {
+        const row = (rows[r] ??= []);
+        row[c] = v;
+      };
+      setCell(4, 6, "বাংলা");
+      setCell(4, 7, "");
+      setCell(3, 6, 50);
+      setCell(3, 7, 50);
       const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };
       const result = await parseWorkbook(wb as unknown as WorkBook);
-      expect(result.classes[0].subjects.length).toBe(1);
-      expect(result.classes[0].subjects[0].fullMarks).toBe(50);
+      expect(result.classes[0]?.subjects.length).toBe(1);
+      expect(result.classes[0]?.subjects[0]?.fullMarks).toBe(50);
     });
 
     it("student without roll gets issue and per-class max+1 fallback roll", async () => {
       const rows: unknown[][] = [[], [], [], [], [], [], []];
-      rows[4][6] = "বাংলা";
-      rows[4][7] = "English";
-      rows[3][6] = 50;
-      rows[3][7] = 50;
-      rows[5][3] = "আলী";
-      rows[5][1] = "";
-      rows[5][6] = 40;
-      rows[5][7] = 30;
+      const setCell = (r: number, c: number, v: unknown) => {
+        const row = (rows[r] ??= []);
+        row[c] = v;
+      };
+      setCell(4, 6, "বাংলা");
+      setCell(4, 7, "English");
+      setCell(3, 6, 50);
+      setCell(3, 7, 50);
+      setCell(5, 3, "আলী");
+      setCell(5, 1, "");
+      setCell(5, 6, 40);
+      setCell(5, 7, 30);
       const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };
       const result = await parseWorkbook(wb as unknown as WorkBook);
       expect(result.issues.some((i) => i.includes("রোল নেই"))).toBe(true);
-      expect(result.students[0].roll).toBe(1);
-      expect(result.students[0].marks["বাংলা"]).toBe(40);
-      expect(result.students[0].marks["English"]).toBe(30);
+      expect(result.students[0]?.roll).toBe(1);
+      expect(result.students[0]?.marks["বাংলা"]).toBe(40);
+      expect(result.students[0]?.marks["English"]).toBe(30);
     });
 
     it("blank cell => null not 0", async () => {
       const rows: unknown[][] = [[], [], [], [], [], []];
-      rows[4][6] = "বাংলা";
-      rows[3][6] = 50;
-      rows[5][6] = "";
-      rows[5][3] = "বcsol";
-      rows[5][1] = 1;
+      const setCell = (r: number, c: number, v: unknown) => {
+        const row = (rows[r] ??= []);
+        row[c] = v;
+      };
+      setCell(4, 6, "বাংলা");
+      setCell(3, 6, 50);
+      setCell(5, 6, "");
+      setCell(5, 3, "বcsol");
+      setCell(5, 1, 1);
       const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],
       };
       const result = await parseWorkbook(wb as unknown as WorkBook);
-      expect(result.students[0].marks["বাংলা"]).toBeNull();
+      expect(result.students[0]?.marks["বাংলা"]).toBeNull();
     });
   });
 
@@ -154,13 +166,20 @@ describe("importXlsx", () => {
     it("parses Settings sheet address and grading scale rows", async () => {
       const settingsRows: unknown[][] = [];
       for (let i = 0; i < 25; i++) settingsRows.push([]);
-      settingsRows[4][1] = "টেস্ট বিদ্যালয়";
-      settingsRows[10][1] =
-        "গ্রাম:বেজখণ্ড, পোস্ট:মাত্রাই, উপজেলা:কালাই, জেলা:জয়পুরহাট.";
-      settingsRows[15][0] = 80;
-      settingsRows[15][1] = "A+";
-      settingsRows[15][2] = 5;
-      settingsRows[15][4] = "অসাধারণ";
+      const setSetting = (r: number, c: number, v: unknown) => {
+        const row = (settingsRows[r] ??= []);
+        row[c] = v;
+      };
+      setSetting(4, 1, "টেস্ট বিদ্যালয়");
+      setSetting(
+        10,
+        1,
+        "গ্রাম:বেজখণ্ড, পোস্ট:মাত্রাই, উপজেলা:কালাই, জেলা:জয়পুরহাট.",
+      );
+      setSetting(15, 0, 80);
+      setSetting(15, 1, "A+");
+      setSetting(15, 2, 5);
+      setSetting(15, 4, "অসাধারণ");
 
       const wb: WorkBook = {
         Sheets: { Settings: makeSheet(settingsRows), প্রথম: makeSheet([]) },
@@ -171,7 +190,7 @@ describe("importXlsx", () => {
       expect(result.school.village).toBe("বেজখণ্ড");
       expect(result.school.district).toBe("জয়পুরহাট");
       expect(result.gradingScale.length).toBe(1);
-      expect(result.gradingScale[0].grade).toBe("A+");
+      expect(result.gradingScale[0]?.grade).toBe("A+");
     });
 
     it("parses a 500-row sheet deriving bounds from !ref without r<200 truncation", async () => {
@@ -192,19 +211,23 @@ describe("importXlsx", () => {
       const wb: WorkBook = { Sheets: { প্রথম: ws }, SheetNames: ["প্রথম"] };
       const result = await parseWorkbook(wb);
       expect(result.students).toHaveLength(500);
-      expect(result.students[499].roll).toBe(500);
+      expect(result.students[499]?.roll).toBe(500);
     });
 
     it("assigns fallback rolls in two passes without colliding with explicit rolls below", async () => {
       const rows: unknown[][] = [[], [], [], [], [], [], []];
-      rows[4][6] = "বাংলা";
-      rows[3][6] = 50;
-      rows[5][3] = "বিনা-রোল"; // Missing roll above explicit roll 1
-      rows[5][1] = "";
-      rows[5][6] = 40;
-      rows[6][3] = "প্রথম-রোল";
-      rows[6][1] = 1;
-      rows[6][6] = 45;
+      const setCell = (r: number, c: number, v: unknown) => {
+        const row = (rows[r] ??= []);
+        row[c] = v;
+      };
+      setCell(4, 6, "বাংলা");
+      setCell(3, 6, 50);
+      setCell(5, 3, "বিনা-রোল"); // Missing roll above explicit roll 1
+      setCell(5, 1, "");
+      setCell(5, 6, 40);
+      setCell(6, 3, "প্রথম-রোল");
+      setCell(6, 1, 1);
+      setCell(6, 6, 45);
       const wb: WorkBook = {
         Sheets: { প্রথম: makeSheet(rows) },
         SheetNames: ["প্রথম"],

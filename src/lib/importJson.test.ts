@@ -45,7 +45,7 @@ describe("importJsonFile", () => {
     const file = jsonFile(data);
     const result = await importJsonFile(file);
     expect(result.students).toHaveLength(1);
-    expect(result.students[0].name).toBe("Rahim");
+    expect(result.students[0]?.name).toBe("Rahim");
   });
 
   it("parses ImportResult style with invalid students, duplicates, and default fallbacks", async () => {
@@ -72,9 +72,9 @@ describe("importJsonFile", () => {
     const file = jsonFile(data);
     const result = await importJsonFile(file);
     expect(result.students).toHaveLength(1);
-    expect(result.students[0].name).toBe("Valid Student");
-    expect(result.students[0].guardian).toBe("Father");
-    expect(result.students[0].village).toBe("Village");
+    expect(result.students[0]?.name).toBe("Valid Student");
+    expect(result.students[0]?.guardian).toBe("Father");
+    expect(result.students[0]?.village).toBe("Village");
     expect(result.issues.length).toBe(4);
     expect(result.school.id).toBe("school");
     expect(result.gradingScale.length).toBeGreaterThan(0);
@@ -129,7 +129,7 @@ describe("importJsonFile", () => {
     const file = jsonFile(data);
     const result = await importJsonFile(file);
     expect(result.students).toHaveLength(1);
-    expect(result.students[0].name).toBe("Sakib");
+    expect(result.students[0]?.name).toBe("Sakib");
   });
 
   it("throws on unrecognized JSON structure", async () => {
@@ -172,14 +172,14 @@ describe("importJsonFile", () => {
       }),
     ];
 
-    for (let i = 0; i < fuzzInputs.length; i++) {
-      const f = new File([fuzzInputs[i]], `fuzz-${i}.json`, {
+    for (const [i, payload] of fuzzInputs.entries()) {
+      const f = new File([payload], `fuzz-${i}.json`, {
         type: "application/json",
       });
       if (i === 5) {
         const parsed = await importJsonFile(f);
         expect(parsed.students).toHaveLength(1);
-        expect(parsed.students[0].name).toBe("Valid");
+        expect(parsed.students[0]?.name).toBe("Valid");
       } else {
         await expect(importJsonFile(f)).rejects.toThrow();
       }

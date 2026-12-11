@@ -25,10 +25,10 @@ describe("importCsvFile", () => {
     const file = csvFile(csv);
     const result = await importCsvFile(file);
     expect(result.students).toHaveLength(2);
-    expect(result.students[0].name).toBe("Rahim");
-    expect(result.students[0].classId).toBe(1);
-    expect(result.students[0].roll).toBe(1);
-    expect(result.students[0].marks["Bangla"]).toBe(40);
+    expect(result.students[0]?.name).toBe("Rahim");
+    expect(result.students[0]?.classId).toBe(1);
+    expect(result.students[0]?.roll).toBe(1);
+    expect(result.students[0]?.marks["Bangla"]).toBe(40);
   });
 
   it("parses CSV with Bengali headers", async () => {
@@ -37,8 +37,8 @@ describe("importCsvFile", () => {
     const file = csvFile(csv);
     const result = await importCsvFile(file);
     expect(result.students).toHaveLength(1);
-    expect(result.students[0].name).toBe("Ayesha");
-    expect(result.students[0].classId).toBe(2);
+    expect(result.students[0]?.name).toBe("Ayesha");
+    expect(result.students[0]?.classId).toBe(2);
   });
 
   it("handles quoted fields with commas", async () => {
@@ -46,7 +46,7 @@ describe("importCsvFile", () => {
 1,1,"Rahim, Jr.",Parent`;
     const file = csvFile(csv);
     const result = await importCsvFile(file);
-    expect(result.students[0].name).toBe("Rahim, Jr.");
+    expect(result.students[0]?.name).toBe("Rahim, Jr.");
   });
 
   it("throws on empty file", async () => {
@@ -64,7 +64,7 @@ describe("importCsvFile", () => {
     const csv = `Class,Name\n1,Rahim`;
     const file = csvFile(csv);
     const result = await importCsvFile(file);
-    expect(result.students[0].roll).toBe(1);
+    expect(result.students[0]?.roll).toBe(1);
     expect(result.issues.length).toBeGreaterThan(0);
   });
 });
@@ -116,18 +116,18 @@ describe("exportCsv", () => {
     const csv = "Class,__proto__,Roll,Name,Bangla\n1,evil,2,Rahim,45";
     const result = await importCsvFile(csvFile(csv));
     expect(result.students).toHaveLength(1);
-    expect(result.students[0].roll).toBe(2);
-    expect(result.students[0].name).toBe("Rahim");
-    expect(result.students[0].marks["Bangla"]).toBe(45);
+    expect(result.students[0]?.roll).toBe(2);
+    expect(result.students[0]?.name).toBe("Rahim");
+    expect(result.students[0]?.marks["Bangla"]).toBe(45);
   });
 
   it("rejects negative marks and supports Bengali numerals", async () => {
     const csv = "Class,Roll,Name,Bangla,English\n১,২,তানহা,-10,৪২";
     const result = await importCsvFile(csvFile(csv));
-    expect(result.students[0].classId).toBe(1);
-    expect(result.students[0].roll).toBe(2);
-    expect(result.students[0].marks["Bangla"]).toBeNull();
-    expect(result.students[0].marks["English"]).toBe(42);
+    expect(result.students[0]?.classId).toBe(1);
+    expect(result.students[0]?.roll).toBe(2);
+    expect(result.students[0]?.marks["Bangla"]).toBeNull();
+    expect(result.students[0]?.marks["English"]).toBe(42);
     expect(
       result.issues.some((i) => i.includes("ঋণাত্মক") || i.includes("-10")),
     ).toBe(true);
@@ -144,8 +144,8 @@ describe("exportCsv", () => {
     });
     const csv = "Class,Name\n1,Newcomer";
     const result = await importCsvFile(csvFile(csv));
-    expect(result.students[0].roll).toBe(2);
-    expect(result.students[0].id).toBe("1_2");
+    expect(result.students[0]?.roll).toBe(2);
+    expect(result.students[0]?.id).toBe("1_2");
   });
 
   it("fuzz malformed CSV payloads never throw uncaught or hang", async () => {

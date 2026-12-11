@@ -5,7 +5,7 @@ import {
   ReportCardIcon,
   SearchIcon,
   AppLogoMark,
-} from "../components/Icons";
+} from "../components/atoms";
 
 export default function NotFound() {
   return (

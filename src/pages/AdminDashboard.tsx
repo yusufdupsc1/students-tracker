@@ -3,12 +3,25 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
-import { approveUserLocal, rejectUserLocal } from "../lib/localAuth";
-import { ChangePasswordCard } from "../components/ChangePasswordCard";
-import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/Icons";
+import { can, type Role } from "../auth/policy";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
+import {
+  approveUserAuthorized,
+  deleteUserAuthorized,
+  listAuditLogsAuthorized,
+  rejectUserAuthorized,
+  updateUserRoleAndScopeAuthorized,
+} from "../services";
+import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
+import { TrashIcon, SlidersIcon, CheckCircleIcon } from "../components/atoms";
+import { CLASS_LIST, CLASS_NAMES } from "../lib/classes";
+import { toBn } from "../lib/numerals";
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "অ্যাডমিন",
+  head_teacher: "প্রধান শিক্ষক",
   teacher: "শিক্ষক",
   viewer: "দর্শক",
 };
@@ -16,6 +29,8 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_BADGE_COLORS: Record<string, string> = {
   admin:
     "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-100 dark:border-rose-800/60",
+  head_teacher:
+    "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-100 dark:border-indigo-800/60",
   teacher:
     "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-100 dark:border-amber-800/60",
   viewer:
@@ -23,20 +38,49 @@ const ROLE_BADGE_COLORS: Record<string, string> = {
 };
 
 export default function AdminDashboard() {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user, actor, signOut } = useAuth();
   const navigate = useNavigate();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
+  const schoolId = verifiedActor?.scope.schoolId ?? profile?.school_id;
 
   const adminEmail = profile?.email || user?.email || "admin@school.edu.bd";
 
-  const users = useLiveQuery(() => db.users.toArray(), []);
-  const school = useLiveQuery(() => db.school.get("school"));
-  const students = useLiveQuery(() => db.students.toArray(), []);
-  const classes = useLiveQuery(() => db.classes.toArray(), []);
+  const users = useLiveQuery(
+    () =>
+      schoolId ? db.users.where("schoolId").equals(schoolId).toArray() : [],
+    [schoolId],
+  );
+  const school = useLiveQuery(
+    () => (schoolId ? db.school.get(schoolId) : undefined),
+    [schoolId],
+  );
+  const students = useLiveQuery(
+    () =>
+      schoolId ? db.students.where("schoolId").equals(schoolId).toArray() : [],
+    [schoolId],
+  );
+  const classes = useLiveQuery(
+    () =>
+      schoolId ? db.classes.where("schoolId").equals(schoolId).toArray() : [],
+    [schoolId],
+  );
+  const auditLogs = useLiveQuery(
+    () =>
+      verifiedActor &&
+      can(verifiedActor, "read", {
+        type: "audit_log",
+        schoolId: verifiedActor.scope.schoolId,
+      }).allow
+        ? listAuditLogsAuthorized(verifiedActor).then((rows) =>
+            rows.slice(0, 10),
+          )
+        : [],
+    [verifiedActor],
+  );
 
   const [editingUser, setEditingUser] = useState<string | null>(null);
-  const [newRole, setNewRole] = useState<"admin" | "teacher" | "viewer">(
-    "teacher",
-  );
+  const [newRole, setNewRole] = useState<Role>("teacher");
+  const [newClassIds, setNewClassIds] = useState<number[]>([1]);
   const [deletingUser, setDeletingUser] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -45,7 +89,12 @@ export default function AdminDashboard() {
 
   const currentUserId = user?.id;
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin =
+    verifiedActor !== null &&
+    can(verifiedActor, "manage", {
+      type: "users",
+      schoolId: verifiedActor.scope.schoolId,
+    }).allow;
 
   useEffect(() => {
     if (message) {
@@ -59,29 +108,39 @@ export default function AdminDashboard() {
     [users],
   );
 
-  const handleApproveUser = async (userId: string) => {
-    if (!isAdmin) return;
+  const approveAction = useInFlightAction(async (userId: string) => {
+    if (!verifiedActor || !isAdmin) return;
     try {
-      await approveUserLocal(userId);
+      await approveUserAuthorized(verifiedActor, userId, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "ব্যবহারকারী অনুমোদিত হয়েছে।" });
-    } catch {
-      setMessage({ type: "error", text: "অনুমোদন করতে সমস্যা হয়েছে।" });
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "অনুমোদন করতে সমস্যা হয়েছে।",
+      });
     }
-  };
+  });
 
-  const handleRejectUser = async (userId: string) => {
-    if (!isAdmin) return;
+  const rejectAction = useInFlightAction(async (userId: string) => {
+    if (!verifiedActor || !isAdmin) return;
     try {
-      await rejectUserLocal(userId);
+      await rejectUserAuthorized(verifiedActor, userId, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "অপেক্ষমাণ আবেদন বাতিল করা হয়েছে।" });
-    } catch {
-      setMessage({ type: "error", text: "আবেদন বাতিল করতে সমস্যা হয়েছে।" });
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "আবেদন বাতিল করতে সমস্যা হয়েছে।",
+      });
     }
-  };
+  });
 
-  const handleSaveRole = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingUser) return;
+  const saveRoleAction = useInFlightAction(async () => {
+    if (!editingUser || !verifiedActor) return;
     if (!isAdmin) {
       setMessage({
         type: "error",
@@ -90,54 +149,61 @@ export default function AdminDashboard() {
       return;
     }
     try {
-      await db.users.update(editingUser, {
-        role: newRole,
-        updatedAt: new Date().toISOString(),
-      });
+      await updateUserRoleAndScopeAuthorized(
+        verifiedActor,
+        editingUser,
+        newRole,
+        newRole === "teacher" ? newClassIds : "all",
+        { opId: generateUuidV7() },
+      );
       setMessage({ type: "success", text: "ভূমিকা পরিবর্তন সফল হয়েছে।" });
       setEditingUser(null);
-    } catch {
-      setMessage({ type: "error", text: "ভূমিকা পরিবর্তন করতে ব্যর্থ হয়েছে।" });
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "ভূমিকা পরিবর্তন করতে ব্যর্থ হয়েছে।",
+      });
     }
-  };
+  });
 
-  const handleDeleteUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!deletingUser) return;
-    if (!isAdmin) {
-      setMessage({
-        type: "error",
-        text: "শুধুমাত্র অ্যাডমিন ব্যবহারকারী অপসারণ করতে পারেন।",
-      });
-      return;
-    }
-    if (deletingUser === currentUserId) {
-      setMessage({ type: "error", text: "নিজের অ্যাকাউন্ট মোছা যাবে না।" });
-      return;
-    }
-    const targetUser = users?.find((u) => u.id === deletingUser);
-    if (targetUser?.role === "admin" && adminCount <= 1) {
-      setMessage({
-        type: "error",
-        text: "সর্বশেষ অ্যাডমিন অ্যাকাউন্ট মোছা যাবে না।",
-      });
-      return;
-    }
+  const deleteUserAction = useInFlightAction(async () => {
+    if (!deletingUser || !verifiedActor) return;
     try {
-      await db.users.delete(deletingUser);
+      await deleteUserAuthorized(verifiedActor, deletingUser, {
+        opId: generateUuidV7(),
+      });
       setMessage({ type: "success", text: "ব্যবহারকারী অপসারণ সফল হয়েছে।" });
       setDeletingUser(null);
-    } catch {
-      setMessage({ type: "error", text: "ব্যবহারকারী অপসারণ করতে ব্যর্থ হয়েছে।" });
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "ব্যবহারকারী অপসারণ করতে ব্যর্থ হয়েছে।",
+      });
     }
+  });
+
+  const handleApproveUser = (userId: string) => approveAction.run(userId);
+  const handleRejectUser = (userId: string) => rejectAction.run(userId);
+  const handleSaveRole = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveRoleAction.run();
+  };
+  const handleDeleteUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    void deleteUserAction.run();
   };
 
   const roleOptions: {
-    value: "admin" | "teacher" | "viewer";
+    value: Role;
     label: string;
   }[] = [
     { value: "admin", label: "অ্যাডমিন (পুরো অ্যাক্সেস)" },
-    { value: "teacher", label: "শিক্ষক (শিক্ষক অ্যাক্সেস)" },
+    { value: "head_teacher", label: "প্রধান শিক্ষক (সব শ্রেণি)" },
+    { value: "teacher", label: "শিক্ষক (নির্ধারিত শ্রেণি)" },
     { value: "viewer", label: "দর্শক (শুধু দেখার অ্যাক্সেস)" },
   ];
 
@@ -146,7 +212,9 @@ export default function AdminDashboard() {
     return {
       total: users.length,
       admins: users.filter((u) => u.role === "admin").length,
-      teachers: users.filter((u) => u.role === "teacher").length,
+      teachers: users.filter(
+        (u) => u.role === "teacher" || u.role === "head_teacher",
+      ).length,
       viewers: users.filter((u) => u.role === "viewer").length,
     };
   }, [users]);
@@ -191,7 +259,7 @@ export default function AdminDashboard() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => signOut()}
+            onClick={() => void signOut()}
             className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 min-h-[38px] rounded-lg bg-rose-800 text-white text-xs sm:text-sm font-semibold hover:bg-rose-900 transition-colors whitespace-nowrap"
           >
             লগআউট
@@ -258,15 +326,17 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={approveAction.inFlight || rejectAction.inFlight}
                     onClick={() => void handleApproveUser(pu.id)}
-                    className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-colors disabled:opacity-50"
                   >
                     অনুমোদন করুন
                   </button>
                   <button
                     type="button"
+                    disabled={approveAction.inFlight || rejectAction.inFlight}
                     onClick={() => void handleRejectUser(pu.id)}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-colors disabled:opacity-50"
                   >
                     বাতিল
                   </button>
@@ -374,8 +444,18 @@ export default function AdminDashboard() {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roleColor}`}
                       >
-                        {ROLE_LABELS[u.role]}
+                        {ROLE_LABELS[u.role] ?? u.role}
                       </span>
+                      {u.role === "teacher" && (
+                        <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+                          {Array.isArray(u.assignedClassIds) &&
+                          u.assignedClassIds.length > 0
+                            ? `(${u.assignedClassIds
+                                .map((cid) => CLASS_NAMES[cid] ?? toBn(cid))
+                                .join(", ")})`
+                            : "(শ্রেণি বরাদ্দ নেই)"}
+                        </span>
+                      )}
                       {u.approved === false && (
                         <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                           অপেক্ষমাণ
@@ -396,13 +476,9 @@ export default function AdminDashboard() {
                           className="flex flex-wrap items-center justify-center gap-2"
                         >
                           <select
+                            aria-label="ভূমিকা নির্বাচন"
                             value={newRole}
-                            onChange={(e) =>
-                              setNewRole(
-                                e.target.value as
-                                  "admin" | "teacher" | "viewer",
-                              )
-                            }
+                            onChange={(e) => setNewRole(e.target.value as Role)}
                             className="text-xs rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-2 py-1"
                           >
                             {roleOptions.map((o) => (
@@ -411,9 +487,39 @@ export default function AdminDashboard() {
                               </option>
                             ))}
                           </select>
+                          {newRole === "teacher" && (
+                            <div
+                              className="flex flex-wrap items-center gap-1.5"
+                              aria-label="শ্রেণি বরাদ্দ"
+                            >
+                              {CLASS_LIST.map((cid) => {
+                                const checked = newClassIds.includes(cid);
+                                return (
+                                  <label
+                                    key={cid}
+                                    className="inline-flex items-center gap-1 text-xs text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 cursor-pointer"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={(e) =>
+                                        setNewClassIds((prev) =>
+                                          e.target.checked
+                                            ? [...prev, cid].sort()
+                                            : prev.filter((id) => id !== cid),
+                                        )
+                                      }
+                                    />
+                                    <span>{CLASS_NAMES[cid]}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          )}
                           <button
                             type="submit"
-                            className="px-2 py-1.5 rounded text-xs font-bold text-white bg-bd-green-800 hover:bg-bd-green-900"
+                            disabled={saveRoleAction.inFlight}
+                            className="px-2 py-1.5 rounded text-xs font-bold text-white bg-bd-green-800 hover:bg-bd-green-900 disabled:opacity-50"
                           >
                             সংরক্ষণ
                           </button>
@@ -437,6 +543,11 @@ export default function AdminDashboard() {
                               setDeletingUser(null);
                               setEditingUser(u.id);
                               setNewRole(u.role);
+                              setNewClassIds(
+                                Array.isArray(u.assignedClassIds)
+                                  ? u.assignedClassIds
+                                  : [1],
+                              );
                             }}
                             className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-600 dark:text-slate-300"
                             title="ভূমিকা পরিবর্তন করুন"
@@ -479,7 +590,8 @@ export default function AdminDashboard() {
                           </span>
                           <button
                             type="submit"
-                            className="px-2 py-1 rounded text-xs font-bold text-white bg-rose-800 hover:bg-rose-900"
+                            disabled={deleteUserAction.inFlight}
+                            className="px-2 py-1 rounded text-xs font-bold text-white bg-rose-800 hover:bg-rose-900 disabled:opacity-50"
                           >
                             হ্যাঁ, ডিলিট করুন
                           </button>
@@ -543,6 +655,31 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Audit Log Viewer */}
+      {auditLogs && auditLogs.length > 0 && (
+        <div className="glass-card p-4 rounded-2xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm mb-3">
+            সাম্প্রতিক নিরাপত্তা অডিট লগ
+          </h3>
+          <div className="space-y-1.5 text-xs">
+            {auditLogs.map((log) => (
+              <div
+                key={log.id ?? `${log.actorId}-${log.timestamp}`}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60"
+              >
+                <span className="font-medium text-slate-800 dark:text-slate-200">
+                  {log.actorRole} • {log.resourceType}:{log.action}
+                  {log.resourceId ? ` (${log.resourceId})` : ""}
+                </span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">
+                  {log.timestamp.slice(0, 19).replace("T", " ")}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {message && (
         <div

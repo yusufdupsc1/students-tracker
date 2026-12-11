@@ -11,7 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import FLNCommandCenter from "./FLNCommandCenter";
 import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import { db } from "../db/schema";
 import * as localAuth from "../lib/localAuth";
 import type { LocalProfile } from "../types";
@@ -33,6 +33,7 @@ const PROFILE: LocalProfile = {
   email: "teacher@school.edu.bd",
   full_name: "শিক্ষক",
   role: "admin",
+  approved: true,
   school_id: "school",
   school: {
     id: "school",
@@ -123,9 +124,10 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     vi.clearAllMocks();
     localStorage.clear();
     loadProfileMock.mockResolvedValue(PROFILE);
-    getStoredSessionMock.mockResolvedValue({
+    getStoredSessionMock.mockReturnValue({
       id: "u1",
       email: "teacher@school.edu.bd",
+      lastAuth: new Date().toISOString(),
     });
     await db.school.clear();
     await db.gradingScale.clear();
@@ -185,10 +187,16 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
       within(entryPanel).getByRole("button", { name: /সংরক্ষণ করুন/ }),
     );
 
-    await waitFor(async () => {
-      const saved = await db.flnPhases.get("1_1_baseline_bangla");
-      expect(saved?.scores?.bn_1).toBe(2);
-    });
+    await waitFor(
+      async () => {
+        const saved = await db.flnPhases
+          .where("[schoolId+studentId+phase+subject]")
+          .equals(["school", "1_1", "baseline", "bangla"])
+          .first();
+        expect(saved?.scores?.bn_1).toBe(2);
+      },
+      { timeout: 3500 },
+    );
 
     await waitFor(() => {
       expect(within(kpiRegion).getByText("১/২")).toBeInTheDocument();
@@ -261,7 +269,10 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     unmount();
 
     await waitFor(async () => {
-      const recMath = await db.flnPhases.get("1_1_baseline_math");
+      const recMath = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals(["school", "1_1", "baseline", "math"])
+        .first();
       expect(recMath?.scores?.math_1).toBe(3);
     });
   }, 10000);

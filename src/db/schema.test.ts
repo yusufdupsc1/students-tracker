@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(13);
+    expect(db.verno).toBe(17);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -367,7 +367,7 @@ describe("AppDB & openDatabaseSafely", () => {
     );
     const profiles = await up7.localProfiles.toArray();
     expect(profiles).toHaveLength(1);
-    expect(typeof profiles[0].id).toBe("string");
+    expect(typeof profiles[0]?.id).toBe("string");
     up7.close();
     await Dexie.delete(v7Name);
   });
@@ -481,5 +481,366 @@ describe("AppDB & openDatabaseSafely", () => {
 
     upgraded.close();
     await Dexie.delete(v12Name);
+  });
+
+  it("upgrades AppDB cleanly to v16 from EVERY prior version (v1..v15), creating processedOps and school-scoped natural unique keys", async () => {
+    const versionStores: Array<{
+      v: number;
+      stores: Record<string, string | null>;
+      hasUsers: boolean;
+    }> = [
+      {
+        v: 1,
+        hasUsers: false,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent",
+          classes: "id",
+          students: "id, classId, roll, &[classId+roll]",
+          mtrRecords: "id, classId, studentId",
+        },
+      },
+      {
+        v: 2,
+        hasUsers: false,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent",
+          classes: "id",
+          students: "id, classId, roll, &[classId+roll]",
+          mtrRecords: "id, classId, studentId",
+          snapshots: "++id, createdAt",
+        },
+      },
+      {
+        v: 3,
+        hasUsers: false,
+        stores: {
+          school: "id",
+          gradingScale: "schoolId, minPercent",
+          classes: "schoolId, id",
+          students: "schoolId, id, classId, roll, &[classId+roll]",
+          mtrRecords: "schoolId, id, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+        },
+      },
+      {
+        v: 4,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "schoolId, minPercent",
+          classes: "schoolId, id",
+          students: "schoolId, id, classId, roll, &[classId+roll]",
+          mtrRecords: "schoolId, id, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+        },
+      },
+      {
+        v: 5,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+        },
+      },
+      {
+        v: 6,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        },
+      },
+      {
+        v: 7,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          localProfiles: "++id, &email, schoolId",
+        },
+      },
+      {
+        v: 8,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "++id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        },
+      },
+      {
+        v: 9,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "++id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          _mig_localProfiles: "id, &email, schoolId",
+        },
+      },
+      {
+        v: 10,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          _mig_localProfiles: "id, &email, schoolId",
+        },
+      },
+      {
+        v: 11,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          _mig_localProfiles: "id, &email, schoolId",
+        },
+      },
+      {
+        v: 12,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+        },
+      },
+      {
+        v: 13,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+        },
+      },
+      {
+        v: 14,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        },
+      },
+      {
+        v: 15,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students: "id, schoolId, classId, roll, &[classId+roll]",
+          mtrRecords: "id, schoolId, classId, studentId",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases: "id, schoolId, classId, studentId, phase, subject",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+          importJobs: "id, schoolId, status, updatedAt",
+        },
+      },
+      {
+        v: 16,
+        hasUsers: true,
+        stores: {
+          school: "id",
+          gradingScale: "minPercent, schoolId",
+          classes: "id, schoolId",
+          students:
+            "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+          mtrRecords:
+            "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+          snapshots: "++id, schoolId, createdAt",
+          users: "id, &email, schoolId",
+          flnPhases:
+            "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+          localProfiles: "id, &email, schoolId",
+          attendance:
+            "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+          meta: "key",
+          auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+          importJobs: "id, schoolId, status, updatedAt",
+          processedOps:
+            "opId, schoolId, actorId, operation, expiresAt, createdAt",
+        },
+      },
+    ];
+
+    for (const spec of versionStores) {
+      const dbName = `upgrade-v${spec.v}-to-v17-${Date.now()}-${Math.random()}`;
+      const oldDb = new Dexie(dbName);
+      oldDb.version(spec.v).stores(spec.stores);
+      await oldDb.open();
+      await oldDb.table("school").put({
+        id: "school",
+        name: `School v${spec.v}`,
+        village: "",
+        postOffice: "",
+        upazila: "",
+        district: "",
+        ...(spec.v >= 15
+          ? { version: 1, updatedAt: "2026-01-01T00:00:00.000Z" }
+          : {}),
+      });
+      await oldDb.table("students").put({
+        id: "1_1",
+        schoolId: "school",
+        classId: 1,
+        roll: 1,
+        name: `Student v${spec.v}`,
+        marks: { বাংলা: 40 },
+        ...(spec.v >= 15
+          ? { version: 1, updatedAt: "2026-01-01T00:00:00.000Z" }
+          : {}),
+      });
+      if (spec.hasUsers) {
+        await oldDb.table("users").bulkPut([
+          {
+            id: "u-admin",
+            email: "admin@school.local",
+            fullName: "Admin",
+            passwordHash: "h",
+            role: "admin",
+            ...(spec.v >= 14
+              ? { approved: true, assignedClassIds: "all" }
+              : {}),
+            ...(spec.v >= 15 ? { version: 1 } : {}),
+            schoolId: "school",
+            createdAt: "2026-01-01",
+            updatedAt: "2026-01-01",
+          },
+          {
+            id: "u-teacher",
+            email: "teacher@school.local",
+            fullName: "Teacher",
+            passwordHash: "h",
+            role: "teacher",
+            approved: false,
+            ...(spec.v >= 14 ? { assignedClassIds: [] } : {}),
+            ...(spec.v >= 15 ? { version: 1 } : {}),
+            schoolId: "school",
+            createdAt: "2026-01-01",
+            updatedAt: "2026-01-01",
+          },
+        ]);
+      }
+      oldDb.close();
+
+      const upgraded = new AppDB(dbName);
+      await upgraded.open();
+      expect(upgraded.verno).toBe(17);
+      expect(upgraded.tables.map((t) => t.name)).toContain("auditLogs");
+      expect(upgraded.tables.map((t) => t.name)).toContain("importJobs");
+      expect(upgraded.tables.map((t) => t.name)).toContain("processedOps");
+      expect(upgraded.tables.map((t) => t.name)).toContain("syncOutbox");
+      expect(upgraded.tables.map((t) => t.name)).toContain("syncConflicts");
+      const migratedSchool = await upgraded.school.get("school");
+      expect(migratedSchool?.name).toBe(`School v${spec.v}`);
+      expect(migratedSchool?.version).toBe(1);
+      expect(typeof migratedSchool?.updatedAt).toBe("string");
+      const migratedStudent = await upgraded.students.get("1_1");
+      expect(migratedStudent?.name).toBe(`Student v${spec.v}`);
+      expect(migratedStudent?.version).toBe(1);
+      expect(typeof migratedStudent?.updatedAt).toBe("string");
+      if (spec.hasUsers) {
+        const adm = await upgraded.users.get("u-admin");
+        const tch = await upgraded.users.get("u-teacher");
+        expect(adm?.approved).toBe(true);
+        expect(adm?.assignedClassIds).toBe("all");
+        expect(adm?.version).toBe(1);
+        expect(tch?.approved).toBe(false);
+        expect(tch?.assignedClassIds).toEqual([]);
+        expect(tch?.version).toBe(1);
+      }
+      upgraded.close();
+      await Dexie.delete(dbName);
+    }
   });
 });

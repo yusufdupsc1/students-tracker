@@ -11,7 +11,7 @@ import ReportCard from "./ReportCard";
 import { AuthProvider } from "../contexts/AuthContext";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
@@ -106,6 +106,7 @@ describe("ReportCard page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -133,6 +134,7 @@ describe("ReportCard page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -184,6 +186,7 @@ describe("ReportCard page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -221,6 +224,7 @@ describe("ReportCard page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -266,6 +270,7 @@ describe("ReportCard page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",

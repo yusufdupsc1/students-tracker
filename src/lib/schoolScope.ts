@@ -20,7 +20,7 @@ import { db } from "../db/schema";
 export const SCHOOL_ID = "school";
 
 /** Add the local school id to rows that don't have one (mutates nothing, returns new array). */
-export function stampSchoolId<T extends { schoolId?: string }>(
+export function stampSchoolId<T extends { schoolId?: string | undefined }>(
   rows: T[] | undefined | null,
 ): T[] {
   if (!rows) return [];

@@ -65,7 +65,8 @@ function parseCsvText(text: string): { headers: string[]; rows: string[][] } {
 
   if (rows.length === 0) return { headers: [], rows: [] };
   // Never splice/filter `headers` — keep original indices intact and skip forbidden columns by index
-  const headers = rows[0].map((h) => h.trim());
+  const firstRow = rows[0] ?? [];
+  const headers = firstRow.map((h) => h.trim());
   const dataRows = rows.slice(1).filter((r) => r.some((c) => c.trim() !== ""));
   return { headers, rows: dataRows };
 }
@@ -96,9 +97,9 @@ interface PendingCsvStudent {
   classId: number;
   explicitRoll: number | null;
   name: string;
-  guardian?: string;
-  village?: string;
-  attendance?: number;
+  guardian?: string | undefined;
+  village?: string | undefined;
+  attendance?: number | undefined;
   marks: Record<string, number | null>;
 }
 
@@ -269,9 +270,10 @@ export async function importCsvFile(file: File): Promise<ValidatedImport> {
 
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
+    if (!row) continue;
     const get = (idx: number) =>
       idx >= 0 && idx < row.length && !forbiddenIdx.has(idx)
-        ? row[idx].trim()
+        ? (row[idx] ?? "").trim()
         : "";
 
     const name = normalizeAndValidateText(get(idxName));

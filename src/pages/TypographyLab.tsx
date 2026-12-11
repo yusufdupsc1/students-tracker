@@ -116,13 +116,17 @@ export default function TypographyLab() {
       <header className="max-w-7xl mx-auto pb-6 mb-8 border-b border-border flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-subtle text-accent text-caption font-semibold mb-2">
-            <span>FLAGSHIP TYPOGRAPHY LAB • 40 STRINGS × 3 FONTS × 3 WEIGHTS</span>
+            <span>
+              FLAGSHIP TYPOGRAPHY LAB • 40 STRINGS × 3 FONTS × 3 WEIGHTS
+            </span>
           </div>
           <h1 lang="en" className="text-h1 font-heading font-extrabold">
             Bengali Typography Lab & Metric Evaluation
           </h1>
           <p className="text-text-secondary text-body-sm mt-1">
-            Empirical stress-testing of legibility, conjunct ascenders/descenders, and line-height safety for primary school teachers in Bangladesh.
+            Empirical stress-testing of legibility, conjunct
+            ascenders/descenders, and line-height safety for primary school
+            teachers in Bangladesh.
           </p>
         </div>
 
@@ -155,7 +159,10 @@ export default function TypographyLab() {
       {/* Control Filters */}
       <div className="max-w-7xl mx-auto mb-8 p-4 rounded-xl border border-border bg-surface-raised shadow-xs flex flex-wrap items-center gap-6">
         <div>
-          <label lang="en" className="block text-micro font-bold text-text-secondary uppercase mb-1">
+          <label
+            lang="en"
+            className="block text-micro font-bold text-text-secondary uppercase mb-1"
+          >
             Font Candidate
           </label>
           <select
@@ -173,7 +180,10 @@ export default function TypographyLab() {
         </div>
 
         <div>
-          <label lang="en" className="block text-micro font-bold text-text-secondary uppercase mb-1">
+          <label
+            lang="en"
+            className="block text-micro font-bold text-text-secondary uppercase mb-1"
+          >
             Size Filter
           </label>
           <select
@@ -207,7 +217,10 @@ export default function TypographyLab() {
                     {candidate.name}
                   </h2>
                   <p className="text-body-sm text-text-secondary mt-0.5">
-                    {candidate.classification} • CSS: <code className="font-mono text-micro text-text-tertiary">{candidate.family}</code>
+                    {candidate.classification} • CSS:{" "}
+                    <code className="font-mono text-micro text-text-tertiary">
+                      {candidate.family}
+                    </code>
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-micro font-mono">
@@ -233,9 +246,14 @@ export default function TypographyLab() {
             </div>
 
             {/* Test Matrix Rendering */}
-            <div className="p-6 space-y-8" style={{ fontFamily: candidate.family }}>
+            <div
+              className="p-6 space-y-8"
+              style={{ fontFamily: candidate.family }}
+            >
               {sizes
-                .filter((s) => fontSizeFilter === "all" || fontSizeFilter === s.px)
+                .filter(
+                  (s) => fontSizeFilter === "all" || fontSizeFilter === s.px,
+                )
                 .map((size) => (
                   <div key={size.px} className="space-y-4">
                     <div className="flex items-center justify-between pb-2 border-b border-border-hairline">

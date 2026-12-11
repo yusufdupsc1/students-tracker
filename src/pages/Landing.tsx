@@ -12,7 +12,7 @@ import {
   ZapIcon,
   PrinterIcon,
   CheckCircleIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 
 const FEATURES = [
   {
@@ -117,7 +117,7 @@ export default function Landing() {
                 লগইন
               </Link>
               <Link
-                to="/login?role=admin"
+                to="/login?returnTo=/app/admin"
                 className="px-3 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors border border-white/30 rounded-lg whitespace-nowrap"
               >
                 অ্যাডমিন লগইন

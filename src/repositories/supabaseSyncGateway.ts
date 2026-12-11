@@ -1,0 +1,314 @@
+import {
+  classifySyncError,
+  type SyncEntity,
+  type SyncOutboxRecord,
+} from "../domain";
+import {
+  parseSupabaseErrorBody,
+  parseSupabasePushResponse,
+  parseSupabaseRemoteRows,
+  validateEnvVars,
+} from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
+
+export class SyncTransportError extends Error {
+  readonly status?: number | undefined;
+  readonly code?: string | undefined;
+  readonly sqlState?: string | undefined;
+  readonly retryAfterHeader?: string | null | undefined;
+  readonly isTimeout?: boolean | undefined;
+  readonly isNetworkError?: boolean | undefined;
+  readonly serverRecord?: Record<string, unknown> | undefined;
+  readonly serverVersion?: number | undefined;
+
+  constructor(
+    message: string,
+    meta: {
+      status?: number | undefined;
+      code?: string | undefined;
+      sqlState?: string | undefined;
+      retryAfterHeader?: string | null | undefined;
+      isTimeout?: boolean | undefined;
+      isNetworkError?: boolean | undefined;
+      serverRecord?: Record<string, unknown> | undefined;
+      serverVersion?: number | undefined;
+    } = {},
+  ) {
+    super(message);
+    this.name = meta.isTimeout ? "TimeoutError" : "SyncTransportError";
+    this.status = meta.status;
+    this.code = meta.code;
+    this.sqlState = meta.sqlState;
+    this.retryAfterHeader = meta.retryAfterHeader;
+    this.isTimeout = meta.isTimeout;
+    this.isNetworkError = meta.isNetworkError;
+    this.serverRecord = meta.serverRecord;
+    this.serverVersion = meta.serverVersion;
+  }
+}
+
+export interface SyncPushResult {
+  readonly applied: boolean;
+  readonly serverVersion?: number | undefined;
+  readonly serverRecord?: Record<string, unknown> | undefined;
+}
+
+export interface SyncRemoteFetchResult {
+  readonly found: boolean;
+  readonly serverVersion?: number | undefined;
+  readonly record?: Record<string, unknown> | undefined;
+}
+
+export interface SyncTransport {
+  push: (
+    item: SyncOutboxRecord,
+    opts: { signal: AbortSignal },
+  ) => Promise<SyncPushResult>;
+  fetchEntity: (
+    schoolId: string,
+    entity: SyncEntity,
+    entityId: string,
+    opts: { signal: AbortSignal },
+  ) => Promise<SyncRemoteFetchResult>;
+}
+
+export interface SupabaseSyncGatewayConfig {
+  readonly baseUrl: string;
+  readonly anonKey: string;
+  readonly getAccessToken?: () =>
+    Promise<string | undefined> | string | undefined;
+  readonly fetchImpl?: typeof fetch;
+  readonly defaultTimeoutMs?: number;
+}
+
+const ENTITY_TO_TABLE: Record<SyncEntity, string> = {
+  student: "students",
+  marks: "students",
+  attendance: "attendance",
+  fln: "fln_phases",
+  mtr: "mtr_records",
+  school: "schools",
+  grading_scale: "grading_scale",
+  classes: "classes",
+  user: "profiles",
+  batch_import: "students",
+};
+
+export function readSupabaseEnvConfig(): {
+  baseUrl: string;
+  anonKey: string;
+} | null {
+  try {
+    const env = (import.meta as { env?: Record<string, unknown> }).env ?? {};
+    return validateEnvVars(env).supabase;
+  } catch (err) {
+    reportError(err, "supabaseSyncGateway.readEnv");
+    return null;
+  }
+}
+
+export function isRemoteSyncConfigured(): boolean {
+  return readSupabaseEnvConfig() !== null;
+}
+
+async function fetchWithTimeout(params: {
+  fetchImpl: typeof fetch;
+  url: string;
+  init: RequestInit;
+  timeoutMs: number;
+  externalSignal?: AbortSignal;
+}): Promise<Response> {
+  const { fetchImpl, url, init, timeoutMs, externalSignal } = params;
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = setTimeout(
+    () => {
+      timedOut = true;
+      controller.abort();
+    },
+    Math.max(1, timeoutMs),
+  );
+
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (timedOut) {
+      throw new SyncTransportError(`Request timed out after ${timeoutMs}ms`, {
+        isTimeout: true,
+        code: "TIMEOUT",
+      });
+    }
+    const errObj = err as { name?: string; message?: string };
+    const isAbort = errObj?.name === "AbortError";
+    throw new SyncTransportError(errObj?.message || "Network request failed", {
+      isTimeout: isAbort,
+      isNetworkError: !isAbort,
+      code: isAbort ? "ABORTED" : "NETWORK_ERROR",
+    });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
+  const retryAfterHeader = res.headers?.get?.("Retry-After") ?? null;
+  let body: ReturnType<typeof parseSupabaseErrorBody> = {};
+  try {
+    const parsed = (await res.json()) as unknown;
+    body = parseSupabaseErrorBody(parsed);
+  } catch (err) {
+    reportError(err, "supabaseSyncGateway.parseErrorResponse", {
+      status: res.status,
+    });
+  }
+
+  const message =
+    (typeof body.message === "string" && body.message) ||
+    (typeof body.error === "string" && body.error) ||
+    `Supabase RPC failed (${res.status})`;
+  const sqlState = typeof body.code === "string" ? body.code : undefined;
+  const details = typeof body.details === "string" ? body.details : undefined;
+  const code =
+    details === "VERSION_CONFLICT" || message.includes("VERSION_CONFLICT")
+      ? "VERSION_CONFLICT"
+      : sqlState;
+  const serverRecord = body.serverRecord;
+  const serverVersion =
+    typeof body.serverVersion === "number"
+      ? body.serverVersion
+      : typeof serverRecord?.version === "number"
+        ? serverRecord.version
+        : undefined;
+
+  return new SyncTransportError(message, {
+    status: res.status,
+    code,
+    sqlState,
+    retryAfterHeader,
+    serverRecord,
+    serverVersion,
+  });
+}
+
+/**
+ * Creates a bounded-timeout HTTP/RPC SyncTransport targeting Supabase PostgREST.
+ * Uses `AbortController` on every call; never hangs unboundedly.
+ */
+export function createSupabaseHttpTransport(
+  config: SupabaseSyncGatewayConfig,
+): SyncTransport {
+  const baseUrl = config.baseUrl.replace(/\/+$/, "");
+  const fetchImpl = config.fetchImpl ?? globalThis.fetch;
+  const defaultTimeoutMs = config.defaultTimeoutMs ?? 10_000;
+
+  async function buildHeaders(): Promise<Record<string, string>> {
+    const token = config.getAccessToken
+      ? await config.getAccessToken()
+      : undefined;
+    return {
+      "Content-Type": "application/json",
+      apikey: config.anonKey,
+      Authorization: `Bearer ${token || config.anonKey}`,
+    };
+  }
+
+  return {
+    async push(
+      item: SyncOutboxRecord,
+      opts: { signal: AbortSignal },
+    ): Promise<SyncPushResult> {
+      const headers = await buildHeaders();
+      const url = `${baseUrl}/rest/v1/rpc/apply_sync_mutation`;
+      const res = await fetchWithTimeout({
+        fetchImpl,
+        url,
+        timeoutMs: defaultTimeoutMs,
+        externalSignal: opts.signal,
+        init: {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            p_op_id: item.opId,
+            p_school_id: item.schoolId,
+            p_entity: item.entity,
+            p_entity_id: item.entityId,
+            p_class_id: item.classId ?? null,
+            p_operation: item.operation,
+            p_base_version: item.baseVersion ?? null,
+            p_payload: item.payload,
+          }),
+        },
+      });
+
+      if (!res.ok) {
+        throw await parseErrorResponse(res);
+      }
+
+      const rawData: unknown = await res.json();
+      return parseSupabasePushResponse(rawData);
+    },
+
+    async fetchEntity(
+      schoolId: string,
+      entity: SyncEntity,
+      entityId: string,
+      opts: { signal: AbortSignal },
+    ): Promise<SyncRemoteFetchResult> {
+      const table = ENTITY_TO_TABLE[entity];
+      if (!table) {
+        return { found: false };
+      }
+      const headers = await buildHeaders();
+      const params = new URLSearchParams({
+        school_id: `eq.${schoolId}`,
+        limit: "1",
+      });
+      if (entity === "school") {
+        params.delete("school_id");
+        params.set("id", `eq.${schoolId}`);
+      } else {
+        params.set("id", `eq.${entityId}`);
+      }
+      const url = `${baseUrl}/rest/v1/${table}?${params.toString()}`;
+      const res = await fetchWithTimeout({
+        fetchImpl,
+        url,
+        timeoutMs: defaultTimeoutMs,
+        externalSignal: opts.signal,
+        init: { method: "GET", headers },
+      });
+
+      if (!res.ok) {
+        const err = await parseErrorResponse(res);
+        const cls = classifySyncError(err);
+        if (res.status === 404 || cls.category === "permanent") {
+          return { found: false };
+        }
+        throw err;
+      }
+
+      const rawRows: unknown = await res.json();
+      const rows = parseSupabaseRemoteRows(rawRows);
+      const first = rows[0];
+      if (!first) return { found: false };
+      return {
+        found: true,
+        serverVersion: first.version,
+        record: first,
+      };
+    },
+  };
+}

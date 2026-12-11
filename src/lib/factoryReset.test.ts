@@ -198,4 +198,49 @@ describe("factoryReset", () => {
       configurable: true,
     });
   });
+
+  it("manualFactoryReset reports dbClose, idbDelete, caches, and serviceWorker failures safely", async () => {
+    const originalLocation = window.location;
+    const originalCaches = (window as { caches?: CacheStorage }).caches;
+    Object.defineProperty(window, "location", {
+      value: { href: "" } as unknown as Location,
+      writable: true,
+      configurable: true,
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(db, "close").mockImplementation(() => {
+      throw new Error("close failure");
+    });
+    vi.spyOn(db, "delete").mockResolvedValue();
+    Object.defineProperty(window, "caches", {
+      value: {
+        keys: vi.fn().mockRejectedValue(new Error("cache keys blocked")),
+      },
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: {
+        getRegistrations: vi
+          .fn()
+          .mockRejectedValue(new Error("sw regs blocked")),
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    await manualFactoryReset();
+    expect(window.location.href).toBe("/signup");
+
+    Object.defineProperty(window, "location", {
+      value: originalLocation,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(window, "caches", {
+      value: originalCaches,
+      writable: true,
+      configurable: true,
+    });
+  });
 });

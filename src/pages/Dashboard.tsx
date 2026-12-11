@@ -13,13 +13,13 @@ import type { Student, ClassConfig, GradingScaleRow } from "../types";
 import { Link } from "react-router-dom";
 import { toBn } from "../lib/numerals";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import { EmptyIllustration } from "../components/EmptyState";
-import { AttendanceTrendWidget } from "../components/AttendanceTrendWidget";
+import { EmptyIllustration } from "../components/atoms";
+import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
 import {
   CheckCircleIcon,
   AlertCircleIcon,
   TrophyIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 
 const EXCELLENT_PASS_RATE = 80;
 

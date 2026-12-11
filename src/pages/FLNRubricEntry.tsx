@@ -12,9 +12,19 @@ import { db } from "../db/schema";
 import { DEFAULT_SCHOOL } from "../db/seed";
 import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { usePrintAction } from "../hooks/useInFlightAction";
 import { useAuth } from "../contexts/AuthContext";
-import { saveFlnPhaseBatch, type FlnStudentPatch } from "../lib/marksEntry";
-import { useToast } from "../components/Toast";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import {
+  copyFlnPhaseScores,
+  fillAbsentFlnAsBlank,
+  restoreSnapshotById,
+  saveFlnPhaseBatchAuthorized,
+} from "../services";
+import { type FlnStudentPatch } from "../lib/marksEntry";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
+import { useToast } from "../contexts/ToastContext";
 import {
   DataEntryIcon,
   PrinterIcon,
@@ -27,7 +37,7 @@ import {
   SaveIcon,
   ClockIcon,
   XCircleIcon,
-} from "../components/Icons";
+} from "../components/atoms";
 import {
   getFLSkills,
   PHASE_LABELS,
@@ -45,7 +55,6 @@ import {
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 import { SCHOOL_ID } from "../lib/schoolScope";
 
 type SubjectTab = "bangla" | "math" | "english";
@@ -71,28 +80,29 @@ interface RowSaveStatus {
 }
 
 export default function FLNRubricEntry() {
-  const { profile } = useAuth();
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
   const { show, showUndo } = useToast();
-  const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
+  const schoolId =
+    verifiedActor?.scope.schoolId ||
+    profile?.school?.id ||
+    profile?.school_id ||
+    SCHOOL_ID;
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const urlClassId = searchParams.get("classId");
-  const rawSubject = searchParams.get("subject");
-  const urlSubject: SubjectTab =
-    rawSubject === "bangla" || rawSubject === "math" || rawSubject === "english"
-      ? rawSubject
-      : "bangla";
-  const rawPhase = searchParams.get("phase");
-  const urlPhase: FLNPhase =
-    rawPhase === "baseline" || rawPhase === "midline" || rawPhase === "endline"
-      ? rawPhase
-      : "baseline";
+  const parsedUrlParams = useMemo(
+    () => parseAppSearchParams(searchParams),
+    [searchParams],
+  );
 
   const [classId, setClassId] = useState<number | null>(
-    urlClassId ? Number(urlClassId) : null,
+    parsedUrlParams.classId ?? null,
   );
-  const [activeSubject, setActiveSubject] = useState<SubjectTab>(urlSubject);
-  const [phase, setPhase] = useState<FLNPhase>(urlPhase);
+  const [activeSubject, setActiveSubject] = useState<SubjectTab>(
+    parsedUrlParams.subject ?? "bangla",
+  );
+  const [phase, setPhase] = useState<FLNPhase>(
+    parsedUrlParams.phase ?? "baseline",
+  );
 
   const [cellEdits, setCellEdits] = useState<
     Record<string, Record<string, CellEdit>>
@@ -105,6 +115,7 @@ export default function FLNRubricEntry() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
+  const printAction = usePrintAction();
 
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted = useRef(false);
@@ -321,11 +332,13 @@ export default function FLNRubricEntry() {
     }
 
     try {
-      const savedIds = await saveFlnPhaseBatch({
+      if (!verifiedActor) {
+        throw new Error("FLN স্কোর সংরক্ষণের জন্য লগইন প্রয়োজন");
+      }
+      const savedIds = await saveFlnPhaseBatchAuthorized(verifiedActor, {
         classId: snapshotClassId,
         phase: snapshotPhase,
         subject: snapshotSubject,
-        schoolId: snapshotSchoolId,
         patches,
       });
 
@@ -385,7 +398,7 @@ export default function FLNRubricEntry() {
     } finally {
       if (isMounted.current) setSaving(false);
     }
-  }, []);
+  }, [verifiedActor]);
 
   const debouncedSave = useDebouncedCallback(() => {
     void autosave();
@@ -499,59 +512,24 @@ export default function FLNRubricEntry() {
       return;
     }
     const prevPhase = phaseOrder[currentIndex - 1];
-    await captureSnapshot(`FLN ${phase} এর আগে ${prevPhase} থেকে কপি`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
-
-    for (const s of clsStudents) {
-      const prevId = `${classId}_${s.roll}_${prevPhase}_${activeSubject}`;
-      const prevRec = flnRecords?.find((r) => r.id === prevId);
-      if (!prevRec?.scores) continue;
-
-      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-      const existing = flnRecords?.find((r) => r.id === id);
-      const scores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
-        ...prevRec.scores,
-      };
-
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      });
-
-      setCellEdits((prev) => {
-        const row = { ...(prev[s.id] ?? {}) };
-        for (const [k, v] of Object.entries(prevRec.scores)) {
-          if (v != null) {
-            row[k] = {
-              value: String(v),
-              isDirty: false,
-              validation: { isValid: true, severity: "info" },
-            };
-          }
-        }
-        return { ...prev, [s.id]: row };
-      });
-
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [s.id]: { state: "saved", lastSavedAt: new Date() },
-      }));
-    }
-    const snapId = snap?.id;
+    if (!prevPhase || !verifiedActor || !classId) return;
+    const outcome = await copyFlnPhaseScores(verifiedActor, {
+      classId,
+      fromPhase: prevPhase,
+      toPhase: phase,
+      subject: activeSubject,
+      students: clsStudents,
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
+    if (snapId) setLastSnapshotId(snapId);
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo(
         `${PHASE_LABELS[prevPhase]} থেকে নম্বর কপি করা হয়েছে`,
         async () => {
-          await restoreSnapshot(snapId);
+          await restoreSnapshotById(verifiedActor, snapId);
           setCellEdits({});
           setRowSaveStatus({});
           show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -563,52 +541,23 @@ export default function FLNRubricEntry() {
   }
 
   async function fillAbsentAsBlank() {
-    if (!classId || !schoolId || !clsStudents.length) return;
+    if (!verifiedActor || !classId || !schoolId || !clsStudents.length) return;
     debouncedSave.flush();
-    await captureSnapshot("FLN অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত");
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await fillAbsentFlnAsBlank(verifiedActor, {
+      classId,
+      phase,
+      subject: activeSubject,
+      students: clsStudents,
+      subtaskKeys: subtasks.map((st) => st.key),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of clsStudents) {
-      const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-      const existing = flnRecords?.find((r) => r.id === id);
-      const scores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
-      };
-      for (const st of subtasks) {
-        if (scores[st.key] == null) {
-          scores[st.key] = null;
-        }
-      }
-
-      await db.flnPhases.put({
-        id,
-        schoolId,
-        studentId: s.id,
-        classId,
-        roll: s.roll,
-        phase,
-        subject: activeSubject,
-        scores,
-        updatedAt: new Date().toISOString(),
-      });
-
-      setCellEdits((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-    }
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo("অনুপস্থিত শিক্ষার্থীদের নম্বর খালি করা হয়েছে", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         setCellEdits({});
         setRowSaveStatus({});
         show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -619,12 +568,13 @@ export default function FLNRubricEntry() {
   }
 
   async function handleUndo() {
-    if (!lastSnapshotId) return;
+    if (!lastSnapshotId || !verifiedActor) return;
     try {
-      await restoreSnapshot(lastSnapshotId);
+      await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
-    } catch {
+    } catch (err) {
+      reportError(err, "FLNRubricEntry.handleUndo");
       show("বাতিল করতে সমস্যা হয়েছে", "error");
     }
   }
@@ -681,8 +631,10 @@ export default function FLNRubricEntry() {
         </div>
         <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto xl:shrink-0">
           <button
-            onClick={() => window.print()}
-            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden"
+            type="button"
+            disabled={printAction.inFlight}
+            onClick={() => void printAction.run()}
+            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden disabled:opacity-50"
           >
             <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>প্রিন্ট করুন</span>
@@ -764,7 +716,7 @@ export default function FLNRubricEntry() {
       <div className="glass-card p-3 sm:p-3.5 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 no-print">
         <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto">
           <button
-            onClick={copyFromPreviousTerm}
+            onClick={() => void copyFromPreviousTerm()}
             disabled={phase === "baseline" || !clsStudents.length}
             className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
@@ -772,7 +724,7 @@ export default function FLNRubricEntry() {
             <span>গত পর্যায় থেকে কপি</span>
           </button>
           <button
-            onClick={fillAbsentAsBlank}
+            onClick={() => void fillAbsentAsBlank()}
             disabled={!clsStudents.length}
             className="flex-1 lg:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
           >
@@ -793,7 +745,7 @@ export default function FLNRubricEntry() {
         <div className="flex flex-wrap items-center gap-2">
           {lastSnapshotId && (
             <button
-              onClick={handleUndo}
+              onClick={() => void handleUndo()}
               className="flex-1 sm:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all whitespace-nowrap"
             >
               <UndoIcon size={14} className="shrink-0" />
@@ -1136,7 +1088,7 @@ export default function FLNRubricEntry() {
             )}
             <button
               type="button"
-              onClick={saveAllScores}
+              onClick={() => void saveAllScores()}
               disabled={saving || !anyDirty}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                 saving || !anyDirty

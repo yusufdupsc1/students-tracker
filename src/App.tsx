@@ -1,27 +1,79 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import ErrorBoundary from "./components/ErrorBoundary";
-import Layout from "./components/Layout";
-import { OfflineBanner } from "./components/OfflineBanner";
-import PageLoader from "./components/PageLoader";
-import { ProtectedRoute } from "./components/ProtectedRoute";
-import { ToastProvider } from "./components/Toast";
+import ErrorBoundary, {
+  RouteErrorBoundary,
+} from "./components/organisms/ErrorBoundary";
+import { OfflineStatusBanner } from "./components/organisms/OfflineStatusBanner";
+import PageLoader from "./components/atoms/PageLoader";
+import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
+import { ToastProvider } from "./contexts/ToastContext";
 import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "./db/schema";
+import type { SyncStatusModalProps } from "./components/organisms/SyncStatusModal";
+import { useSyncStatus } from "./hooks/useSyncStatus";
 
-function safeLazyImport(
+const Layout = lazy(
+  safeLazyImport(() => import("./components/templates/AppShellTemplate")),
+);
+const SyncStatusModal = lazy(
+  safeLazyImport<SyncStatusModalProps>(() =>
+    import("./components/organisms/SyncStatusModal").then((m) => ({
+      default: m.SyncStatusModal,
+    })),
+  ),
+);
+
+function SyncedOfflineBanner() {
+  const sync = useSyncStatus({ startWorker: true });
+  const [modalOpen, setModalOpen] = useState(false);
+
+  return (
+    <>
+      <OfflineStatusBanner
+        pendingOutboxCount={sync.counts.pending + sync.counts.inflight}
+        failedOutboxCount={sync.counts.failed}
+        deadLetterCount={sync.counts.dead}
+        conflictCount={sync.conflicts.length}
+        errorMessage={sync.runtime.lastSyncError}
+        onRetrySync={() => {
+          void sync.retryNow();
+        }}
+        onInspectDetails={() => setModalOpen(true)}
+      />
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <SyncStatusModal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            status={sync.status}
+            counts={sync.counts}
+            runtime={sync.runtime}
+            deadItems={sync.deadItems}
+            conflicts={sync.conflicts}
+            onRetrySync={sync.retryNow}
+            onReplayDead={sync.replayDead}
+            onExportDeadJson={sync.exportDeadJson}
+            onResolveConflict={sync.resolveConflict}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+function safeLazyImport<P extends object = Record<string, never>>(
   loader: () => Promise<{ default?: unknown }>,
-): () => Promise<{ default: React.ComponentType }> {
+): () => Promise<{ default: React.ComponentType<P> }> {
   return () =>
     loader()
       .then((mod) => ({
-        default: (mod.default ?? mod) as React.ComponentType,
+        default: (mod.default ?? mod) as React.ComponentType<P>,
       }))
       .catch((err) => {
         const Failed = () => {
           throw err instanceof Error ? err : new Error(String(err));
         };
-        return { default: Failed as unknown as React.ComponentType };
+        return { default: Failed as unknown as React.ComponentType<P> };
       });
 }
 
@@ -69,11 +121,11 @@ const FontTest = import.meta.env.DEV
   : null;
 const NotFound = lazy(safeLazyImport(() => import("./pages/NotFound")));
 
-function lazyPage(node: React.ReactNode) {
+function lazyPage(node: React.ReactNode, routeName: string) {
   return (
-    <ErrorBoundary>
+    <RouteErrorBoundary routeName={routeName} resetKey={routeName}>
       <Suspense fallback={<PageLoader />}>{node}</Suspense>
-    </ErrorBoundary>
+    </RouteErrorBoundary>
   );
 }
 
@@ -157,7 +209,7 @@ export default function App({
 
   return (
     <ToastProvider>
-      <OfflineBanner />
+      <SyncedOfflineBanner />
       {initError && (
         <div
           role="alert"
@@ -186,26 +238,32 @@ export default function App({
           </div>
         </div>
       )}
-      <ErrorBoundary>
+      <ErrorBoundary routeName="root">
         <Routes>
-          <Route path="/" element={lazyPage(<Landing />)} />
-          <Route path="/login" element={lazyPage(<Login />)} />
-          <Route path="/signup" element={lazyPage(<Signup />)} />
+          <Route path="/" element={lazyPage(<Landing />, "landing")} />
+          <Route path="/login" element={lazyPage(<Login />, "login")} />
+          <Route path="/signup" element={lazyPage(<Signup />, "signup")} />
           {import.meta.env.DEV && TokenShowcase && (
-            <Route path="/tokens" element={lazyPage(<TokenShowcase />)} />
+            <Route
+              path="/tokens"
+              element={lazyPage(<TokenShowcase />, "tokens")}
+            />
           )}
           {import.meta.env.DEV && TypographyLab && (
             <Route
               path="/typography-lab"
-              element={lazyPage(<TypographyLab />)}
+              element={lazyPage(<TypographyLab />, "typography-lab")}
             />
           )}
           {import.meta.env.DEV && FontTest && (
             <>
-              <Route path="/dev/font-test" element={lazyPage(<FontTest />)} />
+              <Route
+                path="/dev/font-test"
+                element={lazyPage(<FontTest />, "dev-font-test")}
+              />
               <Route
                 path="/app/dev/font-test"
-                element={lazyPage(<FontTest />)}
+                element={lazyPage(<FontTest />, "app-dev-font-test")}
               />
             </>
           )}
@@ -213,38 +271,130 @@ export default function App({
             path="app/*"
             element={
               <ProtectedRoute>
-                <Layout />
+                <Suspense fallback={<PageLoader />}>
+                  <Layout />
+                </Suspense>
               </ProtectedRoute>
             }
           >
-            <Route index element={lazyPage(<Dashboard />)} />
-            <Route path="dashboard" element={lazyPage(<Dashboard />)} />
+            <Route index element={lazyPage(<Dashboard />, "dashboard")} />
+            <Route
+              path="dashboard"
+              element={lazyPage(<Dashboard />, "dashboard")}
+            />
             {import.meta.env.DEV && FontTest && (
-              <Route path="dev/font-test" element={lazyPage(<FontTest />)} />
+              <Route
+                path="dev/font-test"
+                element={lazyPage(<FontTest />, "app-dev-font-test")}
+              />
             )}
-            <Route path="roster" element={lazyPage(<ClassRoster />)} />
-            <Route path="attendance" element={lazyPage(<DailyAttendance />)} />
-            <Route path="report-card" element={lazyPage(<ReportCard />)} />
-            <Route path="mtr" element={lazyPage(<MtrTracking />)} />
-            <Route path="data-entry" element={lazyPage(<DataEntryConsole />)} />
-            <Route path="skill-gap" element={lazyPage(<SkillGapHeatmap />)} />
-            <Route path="search" element={lazyPage(<StudentSearch />)} />
-            <Route path="import" element={lazyPage(<Import />)} />
-            <Route path="settings" element={lazyPage(<Settings />)} />
-            <Route path="qr-ids" element={lazyPage(<QrIds />)} />
-            <Route path="fln" element={lazyPage(<FLNCommandCenter />)} />
-            <Route path="fln-entry" element={lazyPage(<FLNRubricEntry />)} />
-            <Route path="*" element={lazyPage(<NotFound />)} />
+            <Route
+              path="roster"
+              element={
+                <ProtectedRoute resource="student" action="read">
+                  {lazyPage(<ClassRoster />, "roster")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="attendance"
+              element={
+                <ProtectedRoute resource="attendance" action="read">
+                  {lazyPage(<DailyAttendance />, "attendance")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="report-card"
+              element={
+                <ProtectedRoute resource="report_card" action="read">
+                  {lazyPage(<ReportCard />, "report-card")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="mtr"
+              element={
+                <ProtectedRoute resource="mtr" action="read">
+                  {lazyPage(<MtrTracking />, "mtr")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="data-entry"
+              element={
+                <ProtectedRoute resource="marks" action="update">
+                  {lazyPage(<DataEntryConsole />, "data-entry")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="skill-gap"
+              element={
+                <ProtectedRoute resource="fln" action="read">
+                  {lazyPage(<SkillGapHeatmap />, "skill-gap")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="search"
+              element={
+                <ProtectedRoute resource="student" action="read">
+                  {lazyPage(<StudentSearch />, "search")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="import"
+              element={
+                <ProtectedRoute resource="import" action="import">
+                  {lazyPage(<Import />, "import")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <ProtectedRoute resource="settings" action="update">
+                  {lazyPage(<Settings />, "settings")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="qr-ids"
+              element={
+                <ProtectedRoute resource="qr_ids" action="read">
+                  {lazyPage(<QrIds />, "qr-ids")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="fln"
+              element={
+                <ProtectedRoute resource="fln" action="read">
+                  {lazyPage(<FLNCommandCenter />, "fln")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="fln-entry"
+              element={
+                <ProtectedRoute resource="fln" action="update">
+                  {lazyPage(<FLNRubricEntry />, "fln-entry")}
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={lazyPage(<NotFound />, "not-found")} />
           </Route>
           <Route
             path="app/admin"
             element={
-              <ProtectedRoute requireAdmin>
+              <ProtectedRoute resource="users" action="manage">
                 <Layout />
               </ProtectedRoute>
             }
           >
-            <Route index element={lazyPage(<AdminDashboard />)} />
+            <Route index element={lazyPage(<AdminDashboard />, "admin")} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

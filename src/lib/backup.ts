@@ -1,5 +1,12 @@
 import { db } from "../db/schema";
-import { stampSchoolId } from "./schoolScope";
+import { validateClassConfig } from "../domain";
+import {
+  BackupTimestampSchema,
+  parseBackupJsonBoundary,
+  readValidatedStorageValue,
+} from "./boundarySchemas";
+import { reportError } from "./errorReporter";
+import { SCHOOL_ID, stampSchoolId } from "./schoolScope";
 import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
 import type {
   School,
@@ -16,16 +23,17 @@ export const CURRENT_BACKUP_VERSION = 2;
 export interface Backup {
   version: 1 | 2;
   exportedAt: string;
-  school?: School;
+  school?: School | undefined;
   gradingScale: GradingScaleRow[];
   classes: ClassConfig[];
   students: Student[];
   mtrRecords: MTRRecord[];
   flnPhases: FLNPhaseRecord[];
-  attendance?: AttendanceRecord[];
+  attendance?: AttendanceRecord[] | undefined;
 }
 
-export async function buildBackup(): Promise<Backup> {
+export async function buildBackup(schoolId?: string): Promise<Backup> {
+  const effectiveSchoolId = schoolId;
   const [
     school,
     gradingScale,
@@ -34,15 +42,25 @@ export async function buildBackup(): Promise<Backup> {
     mtrRecords,
     flnPhases,
     attendance,
-  ] = await Promise.all([
-    db.school.get("school"),
-    db.gradingScale.toArray(),
-    db.classes.toArray(),
-    db.students.toArray(),
-    db.mtrRecords.toArray(),
-    db.flnPhases.toArray(),
-    db.attendance.toArray(),
-  ]);
+  ] = effectiveSchoolId
+    ? await Promise.all([
+        db.school.get(effectiveSchoolId),
+        db.gradingScale.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.classes.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.students.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.mtrRecords.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.flnPhases.where("schoolId").equals(effectiveSchoolId).toArray(),
+        db.attendance.where("schoolId").equals(effectiveSchoolId).toArray(),
+      ])
+    : await Promise.all([
+        db.school.get("school"),
+        db.gradingScale.toArray(),
+        db.classes.toArray(),
+        db.students.toArray(),
+        db.mtrRecords.toArray(),
+        db.flnPhases.toArray(),
+        db.attendance.toArray(),
+      ]);
   return {
     version: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -63,20 +81,23 @@ export function recordLastBackupTime(): void {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString());
     }
-  } catch {
-    // non-fatal: backup timestamp is best-effort
+  } catch (err) {
+    reportError(err, "backup.recordLastBackupTime", {
+      key: LAST_BACKUP_STORAGE_KEY,
+    });
   }
 }
 
 export function getLastBackupTime(): string | null {
-  try {
-    if (typeof localStorage !== "undefined") {
-      return localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
-    }
-  } catch {
-    // non-fatal: backup timestamp is best-effort
-  }
-  return null;
+  if (typeof localStorage === "undefined") return null;
+  return readValidatedStorageValue({
+    storage: localStorage,
+    key: LAST_BACKUP_STORAGE_KEY,
+    schema: BackupTimestampSchema,
+    parseAsJson: false,
+    source: "backup.getLastBackupTime",
+    removeOnInvalid: false,
+  });
 }
 
 export function getBackupFreshness(): {
@@ -155,12 +176,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    throw new Error("ব্যাকআপ ফাইল সঠিক JSON নয়");
-  }
+  const parsed = parseBackupJsonBoundary(json) as unknown as Record<
+    string,
+    unknown
+  >;
   // Reject prototype-pollution keys (__proto__, constructor) at any depth so
   // a malicious backup cannot poison objects restored into the app.
   if (containsPollutedKeys(parsed)) {
@@ -300,16 +319,14 @@ export async function applyBackup(json: string): Promise<void> {
 
   const classes = parsed.classes.filter((c): c is ClassConfig => {
     const row = c as ClassConfig;
-    const ok =
+    const valid =
       isPlainObject(c) &&
-      Number.isInteger(row.id) &&
-      typeof row.name === "string" &&
-      Array.isArray(row.subjects);
-    if (!ok)
+      validateClassConfig({ ...row, schoolId: row.schoolId || SCHOOL_ID }).ok;
+    if (!valid)
       console.warn(
-        "[Backup] Dropping malformed class row: missing id, name or subjects array",
+        "[Backup] Dropping malformed class row: failed domain class validation",
       );
-    return ok;
+    return valid;
   });
   if (classes.length === 0) throw new Error("Backup has no valid classes");
 

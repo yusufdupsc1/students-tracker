@@ -71,18 +71,17 @@ describe("flnAnalytics", () => {
       },
     ];
 
-    expect(
-      findFLNRecord(records, STUDENTS[0], "bangla", "baseline")?.scores.bn_1,
-    ).toBe(8);
-    expect(
-      findFLNRecord(records, STUDENTS[1], "math", "midline")?.scores.math_1,
-    ).toBe(15);
-    expect(
-      findFLNRecord(records, STUDENTS[2], "english", "endline"),
-    ).toBeUndefined();
-    expect(
-      findFLNRecord(undefined, STUDENTS[0], "bangla", "baseline"),
-    ).toBeUndefined();
+    const [s0, s1, s2] = STUDENTS;
+    if (!s0 || !s1 || !s2) throw new Error("Expected fixture students");
+
+    expect(findFLNRecord(records, s0, "bangla", "baseline")?.scores.bn_1).toBe(
+      8,
+    );
+    expect(findFLNRecord(records, s1, "math", "midline")?.scores.math_1).toBe(
+      15,
+    );
+    expect(findFLNRecord(records, s2, "english", "endline")).toBeUndefined();
+    expect(findFLNRecord(undefined, s0, "bangla", "baseline")).toBeUndefined();
   });
 
   it("computes student phase subject average across entered skills", () => {
@@ -102,9 +101,12 @@ describe("flnAnalytics", () => {
       },
     ];
 
+    const [s0, s1] = STUDENTS;
+    if (!s0 || !s1) throw new Error("Expected fixture students");
+
     const res = computeStudentPhaseSubjectAvg(
       records,
-      STUDENTS[0],
+      s0,
       "bangla",
       "baseline",
     );
@@ -114,7 +116,7 @@ describe("flnAnalytics", () => {
 
     const empty = computeStudentPhaseSubjectAvg(
       records,
-      STUDENTS[1],
+      s1,
       "bangla",
       "baseline",
     );
@@ -174,15 +176,15 @@ describe("flnAnalytics", () => {
       atRiskPct: 50,
       avgScorePct: 50,
     });
-    expect(row1.tasks.bn_3.evaluatedCount).toBe(0);
-    expect(row1.tasks.bn_3.atRiskPct).toBeNull();
+    expect(row1.tasks.bn_3?.evaluatedCount).toBe(0);
+    expect(row1.tasks.bn_3?.atRiskPct).toBeNull();
 
     // Class 2 has no FLN entries yet -> null (no fabricated roll%3 data)
     const row2 = matrix.rows.find((r) => r.classId === 2)!;
     expect(row2.evaluatedStudents).toBe(0);
     expect(row2.avgRiskPct).toBeNull();
 
-    expect(matrix.schoolTasks.bn_1.atRiskPct).toBe(50);
+    expect(matrix.schoolTasks.bn_1?.atRiskPct).toBe(50);
     expect(matrix.vulnerableSkills.length).toBeGreaterThan(0);
     expect(matrix.totalEvaluatedEntries).toBe(4);
   });
@@ -228,8 +230,8 @@ describe("flnAnalytics", () => {
     );
     const row = matrix.rows.find((r) => r.classId === 1)!;
     expect(row.evaluatedStudents).toBe(4);
-    expect(row.tasks.bn_1.atRiskPct).toBe(50);
+    expect(row.tasks.bn_1?.atRiskPct).toBe(50);
     expect(matrix.vulnerableSkills.length).toBeGreaterThan(0);
-    expect(matrix.vulnerableSkills[0].atRiskPct).toBe(50);
+    expect(matrix.vulnerableSkills[0]?.atRiskPct).toBe(50);
   });
 });

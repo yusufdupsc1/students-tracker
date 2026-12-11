@@ -2,8 +2,10 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import { usePrintAction } from "../hooks/useInFlightAction";
 
 import { CLASS_NAMES } from "../lib/classes";
+import { reportError } from "../lib/errorReporter";
 import { maskPhone } from "../lib/phone";
 import type { ClassConfig } from "../types";
 
@@ -52,7 +54,7 @@ export default function QrIds() {
     let cancelled = false;
     setGenerating(true);
     const origin = window.location.origin;
-    (async () => {
+    void (async () => {
       try {
         const QRCode = (await import("qrcode")).default;
         const out: Record<string, string> = {};
@@ -68,8 +70,9 @@ export default function QrIds() {
               margin: 2,
               color: { dark: "#064e3b", light: "#ffffff" },
             });
-          } catch {
+          } catch (err) {
             // Skip failed codes; card still prints with details
+            reportError(err, "QrIds.generateQrCode", { studentId: s.id });
           }
           await new Promise((r) => setTimeout(r, 0));
         }
@@ -87,8 +90,9 @@ export default function QrIds() {
     };
   }, [sorted]);
 
+  const printAction = usePrintAction();
   const printAll = () => {
-    window.print();
+    void printAction.run();
   };
 
   return (
@@ -121,8 +125,9 @@ export default function QrIds() {
         ) : (
           <div className="flex flex-wrap gap-3 items-center">
             <button
+              type="button"
               onClick={printAll}
-              disabled={generating}
+              disabled={generating || printAction.inFlight}
               className="btn-primary disabled:opacity-50"
             >
               {generating ? "QR তৈরি হচ্ছে…" : "সব প্রিন্ট করুন (A4 শিট)"}

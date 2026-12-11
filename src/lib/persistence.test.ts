@@ -122,8 +122,10 @@ describe("persistence", () => {
     });
 
     it("returns false when indexedDB not available", async () => {
-      const originalIDB = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
-      (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
+      const originalIDB = (globalThis as { indexedDB?: IDBFactory | undefined })
+        .indexedDB;
+      (globalThis as { indexedDB?: IDBFactory | undefined }).indexedDB =
+        undefined;
       // Need to mock window as well for check
       Object.defineProperty(globalThis, "window", {
         value: {} as unknown as Partial<Navigator>,
@@ -135,7 +137,8 @@ describe("persistence", () => {
       // It will check 'indexedDB' in window, which we set to undefined, but globalThis still has it
       // Just ensure it returns an object
       expect(result).toHaveProperty("available");
-      (globalThis as { indexedDB?: IDBFactory }).indexedDB = originalIDB;
+      (globalThis as { indexedDB?: IDBFactory | undefined }).indexedDB =
+        originalIDB;
     });
 
     it("returns available false on timeout or blocked request", async () => {
@@ -308,39 +311,52 @@ describe("persistence", () => {
     });
 
     it("notifyCrossTabMutation handles BroadcastChannel throwing", () => {
-      vi.stubGlobal("BroadcastChannel", class {
-        constructor() {
-          throw new Error("Broadcast blocked");
-        }
-      });
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          constructor() {
+            throw new Error("Broadcast blocked");
+          }
+        },
+      );
       expect(() => notifyCrossTabMutation("test")).not.toThrow();
       vi.unstubAllGlobals();
     });
 
     it("subscribeCrossTabSync handles BroadcastChannel throwing and invalid events", () => {
       let listener: ((ev: MessageEvent) => void) | null = null;
-      vi.stubGlobal("BroadcastChannel", class {
-        set onmessage(fn: (ev: MessageEvent) => void) {
-          listener = fn;
-        }
-        close() {}
-      });
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          set onmessage(fn: (ev: MessageEvent) => void) {
+            listener = fn;
+          }
+          close() {}
+        },
+      );
       const cb = vi.fn();
       const unsub = subscribeCrossTabSync(cb);
       if (listener) {
         // Invalid data payload (not an action string)
-        (listener as (ev: MessageEvent) => void)({ data: null } as MessageEvent);
-        (listener as (ev: MessageEvent) => void)({ data: { action: 123 } } as MessageEvent);
+        (listener as (ev: MessageEvent) => void)({
+          data: null,
+        } as MessageEvent);
+        (listener as (ev: MessageEvent) => void)({
+          data: { action: 123 },
+        } as MessageEvent);
       }
       expect(cb).not.toHaveBeenCalled();
       unsub();
 
       // When constructor throws
-      vi.stubGlobal("BroadcastChannel", class {
-        constructor() {
-          throw new Error("Blocked");
-        }
-      });
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          constructor() {
+            throw new Error("Blocked");
+          }
+        },
+      );
       const unsubNoop = subscribeCrossTabSync(cb);
       expect(typeof unsubNoop).toBe("function");
       expect(() => unsubNoop()).not.toThrow();

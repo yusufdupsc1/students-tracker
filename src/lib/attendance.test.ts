@@ -281,4 +281,23 @@ describe("attendance store & migration (T4, T5, T6)", () => {
     upgraded.close();
     await Dexie.delete(testDbName);
   });
+
+  it("rejects future dates and invalid calendar dates before persisting attendance", async () => {
+    await expect(
+      saveClassAttendance({
+        classId: 1,
+        date: "2099-01-01",
+        statuses: { "1_1": "present" },
+      }),
+    ).rejects.toThrow(/ভবিষ্যতের তারিখ/);
+
+    await expect(
+      saveClassAttendance({
+        classId: 1,
+        date: "2025-02-29",
+        statuses: { "1_1": "present" },
+      }),
+    ).rejects.toThrow();
+    expect(await db.attendance.count()).toBe(0);
+  });
 });

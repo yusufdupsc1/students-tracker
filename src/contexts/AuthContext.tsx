@@ -2,10 +2,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
+import { deriveActorFromVerifiedUser, type Actor } from "../auth/policy";
+import { reportError } from "../lib/errorReporter";
 import {
   getStoredSession,
   setStoredSession,
@@ -24,6 +27,7 @@ import {
 interface AuthContextType {
   user: LocalAuthUser | null;
   profile: LocalProfile | null;
+  actor: Actor | null;
   loading: boolean;
   dbInitError: string | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -32,7 +36,7 @@ interface AuthContextType {
     password: string,
     fullName: string,
     schoolName: string,
-  ) => Promise<{ error: Error | null; pendingApproval?: boolean }>;
+  ) => Promise<{ error: Error | null; pendingApproval?: boolean | undefined }>;
   signOut: () => Promise<void>;
   changePassword: (
     email: string,
@@ -97,8 +101,8 @@ export function AuthProvider({
             const already = await navigator.storage.persisted();
             if (!already) await navigator.storage.persist();
           }
-        } catch {
-          // non-fatal: persist is best-effort
+        } catch (persistErr) {
+          reportError(persistErr, "AuthContext.storagePersist");
         }
 
         // One-time cleanup: remove legacy Supabase keys (local lite mode — no email verification, no external DB)
@@ -113,8 +117,8 @@ export function AuthProvider({
               localStorage.removeItem(k);
             }
           });
-        } catch {
-          // non-fatal: cleanup is best-effort
+        } catch (cleanupErr) {
+          reportError(cleanupErr, "AuthContext.legacyCleanup");
         }
 
         const session = getStoredSession();
@@ -148,27 +152,12 @@ export function AuthProvider({
         ]);
         if (prof === TIMED_OUT) {
           console.warn(
-            "[LocalAuth] Profile load timed out — keeping cached session",
+            "[LocalAuth] Profile load timed out — failing closed without fallback role",
           );
           if (!cancelled) {
-            setUser(session);
-            setProfile({
-              id: session.id,
-              email: session.email,
-              full_name: session.email,
-              role: "teacher",
-              school_id: "school",
-              school: {
-                id: "school",
-                name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
-                village: "",
-                postOffice: "",
-                upazila: "",
-                district: "",
-              },
-              created_at: session.lastAuth ?? "",
-              updated_at: session.lastAuth ?? "",
-            });
+            setUser(null);
+            setProfile(null);
+            setDbInitError("ব্যবহারকারীর প্রোফাইল লোড হতে অতিরিক্ত সময় নিচ্ছে");
           }
         } else if (!prof) {
           // Session stale (user deleted or password changed) → clear
@@ -194,7 +183,7 @@ export function AuthProvider({
       }
     }
 
-    init();
+    void init();
 
     // Listen for storage changes (multi-tab sync)
     const onStorage = (e: StorageEvent) => {
@@ -204,16 +193,20 @@ export function AuthProvider({
           setUser(null);
           setProfile(null);
         } else {
-          loadProfileLocal(sess.id, sess.lastAuth).then((p) => {
-            if (!p) {
-              clearStoredSession();
-              setUser(null);
-              setProfile(null);
-            } else {
-              setUser(sess);
-              setProfile(p);
-            }
-          });
+          void loadProfileLocal(sess.id, sess.lastAuth)
+            .then((p) => {
+              if (!p) {
+                clearStoredSession();
+                setUser(null);
+                setProfile(null);
+              } else {
+                setUser(sess);
+                setProfile(p);
+              }
+            })
+            .catch((err: unknown) => {
+              reportError(err, "AuthContext.storageSync");
+            });
         }
       }
     };
@@ -283,11 +276,14 @@ export function AuthProvider({
     setProfile(null);
   }
 
+  const actor = useMemo(() => deriveActorFromVerifiedUser(profile), [profile]);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
+        actor,
         loading,
         dbInitError,
         signIn,
@@ -305,6 +301,10 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
+}
+
+export function useOptionalAuth(): AuthContextType | undefined {
+  return useContext(AuthContext);
 }
 
 // Re-export types for convenience

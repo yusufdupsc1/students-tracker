@@ -11,7 +11,7 @@ import FLNRubricEntry from "./FLNRubricEntry";
 import { AuthProvider } from "../contexts/AuthContext";
 import type { LocalProfile } from "../types";
 import { db } from "../db/schema";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: React.ReactNode }) {
@@ -84,8 +84,8 @@ async function seedTestData() {
       phase: "baseline",
       subject: "bangla",
       scores: {
-        oral_reading: 4,
-        comprehension: 3,
+        bn_4: 4,
+        bn_5: 3,
       },
       updatedAt: new Date().toISOString(),
     },
@@ -96,6 +96,11 @@ describe("FLNRubricEntry page", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     localStorage.clear();
+    vi.mocked(localAuth.getStoredSession).mockReturnValue({
+      id: "u1",
+      email: "teacher@school.edu.bd",
+      lastAuth: new Date().toISOString(),
+    });
     await db.school.clear();
     await db.classes.clear();
     await db.students.clear();
@@ -113,6 +118,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -141,6 +147,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -159,10 +166,12 @@ describe("FLNRubricEntry page", () => {
       .getAllByRole("textbox")
       .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
-    fireEvent.change(markInputs[0], { target: { value: "৪৫" } });
+    const firstInput = markInputs[0];
+    if (!firstInput) throw new Error("Expected mark input");
+    fireEvent.change(firstInput, { target: { value: "৪৫" } });
     await waitFor(
       () => {
-        expect(markInputs[0]).toHaveValue("৪৫");
+        expect(firstInput).toHaveValue("৪৫");
       },
       { timeout: 3000 },
     );
@@ -174,6 +183,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -192,10 +202,12 @@ describe("FLNRubricEntry page", () => {
       .getAllByRole("textbox")
       .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
-    fireEvent.change(markInputs[0], { target: { value: "45" } });
+    const firstInput = markInputs[0];
+    if (!firstInput) throw new Error("Expected mark input");
+    fireEvent.change(firstInput, { target: { value: "45" } });
     await waitFor(
       () => {
-        expect(markInputs[0]).toHaveValue("45");
+        expect(firstInput).toHaveValue("45");
       },
       { timeout: 3000 },
     );
@@ -207,6 +219,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -225,10 +238,12 @@ describe("FLNRubricEntry page", () => {
       .getAllByRole("textbox")
       .filter((el) => (el.getAttribute("aria-label") ?? "").includes("—"));
     expect(markInputs.length).toBeGreaterThan(0);
-    fireEvent.change(markInputs[0], { target: { value: "১৫০" } });
+    const firstInput = markInputs[0];
+    if (!firstInput) throw new Error("Expected mark input");
+    fireEvent.change(firstInput, { target: { value: "১৫০" } });
     await waitFor(
       () => {
-        expect(markInputs[0]).toHaveValue("১৫০");
+        expect(firstInput).toHaveValue("১৫০");
       },
       { timeout: 3000 },
     );
@@ -243,6 +258,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -258,10 +274,12 @@ describe("FLNRubricEntry page", () => {
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
     const inputs = screen.getAllByRole("textbox");
-    fireEvent.keyDown(inputs[0], { key: "Enter", code: "Enter" });
+    const firstInput = inputs[0];
+    if (!firstInput) throw new Error("Expected textbox");
+    fireEvent.keyDown(firstInput, { key: "Enter", code: "Enter" });
     // Enter moves down - verify focus shifts
     await waitFor(() => {
-      expect(document.activeElement).not.toBe(inputs[0]);
+      expect(document.activeElement).not.toBe(firstInput);
     });
   });
 
@@ -271,6 +289,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -286,9 +305,11 @@ describe("FLNRubricEntry page", () => {
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
     const inputs = screen.getAllByRole("textbox");
-    fireEvent.keyDown(inputs[0], { key: "Tab", code: "Tab" });
+    const firstInput = inputs[0];
+    if (!firstInput) throw new Error("Expected textbox");
+    fireEvent.keyDown(firstInput, { key: "Tab", code: "Tab" });
     await waitFor(() => {
-      expect(document.activeElement).not.toBe(inputs[0]);
+      expect(document.activeElement).not.toBe(firstInput);
     });
   });
 
@@ -298,6 +319,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -330,6 +352,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -354,6 +377,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",
@@ -378,6 +402,7 @@ describe("FLNRubricEntry page", () => {
       email: "teacher@school.edu.bd",
       full_name: "শিক্ষক",
       role: "admin",
+      approved: true,
       school_id: "school",
       school: { id: "school", name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" },
       created_at: "t",

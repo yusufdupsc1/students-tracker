@@ -1,5 +1,24 @@
 import Dexie, { type PromiseExtended, type Table } from "dexie";
 import { normalizeClassSubjects } from "../lib/classes";
+import {
+  unwrapResult,
+  validateAttendanceRecord,
+  validateAuditLogRecord,
+  validateClassConfig,
+  validateFlnPhaseRecord,
+  validateGradingScaleRow,
+  validateImportJobRecord,
+  validateMtrRecord,
+  validateProcessedOpRecord,
+  validateSchoolRecord,
+  validateSnapshotRecord,
+  validateStudentRecord,
+  validateSyncConflictRecord,
+  validateSyncOutboxRecord,
+  validateUserRecord,
+  type DomainError,
+  type Result,
+} from "../domain";
 import type {
   School,
   GradingScaleRow,
@@ -9,19 +28,38 @@ import type {
   FLNPhaseRecord,
   LocalProfile,
   AttendanceRecord,
+  ImportJobRecord,
+  ProcessedOpRecord,
+  SyncOutboxRecord,
+  SyncConflictRecord,
+  Role,
 } from "../types";
 
 export const DB_INIT_TIMEOUT_MS = 4000;
 
+export interface AuditLogRow {
+  id?: number | undefined;
+  schoolId: string;
+  actorId: string;
+  actorRole: Role;
+  action: string;
+  resourceType: string;
+  resourceId?: string | undefined;
+  classId?: number | undefined;
+  beforeHash: string;
+  afterHash: string;
+  timestamp: string;
+}
+
 export interface DbMetaRow {
   key: string;
   value: unknown;
-  updatedAt?: string;
+  updatedAt?: string | undefined;
 }
 
 export interface Snapshot {
-  id?: number;
-  schoolId?: string;
+  id?: number | undefined;
+  schoolId?: string | undefined;
   createdAt: string; // ISO timestamp
   reason: string; // Bengali label shown in UI
   json: string; // serialized Backup
@@ -33,16 +71,18 @@ export interface LocalUser {
   email: string; // lowercased, unique
   fullName: string;
   passwordHash: string; // Versioned PBKDF2 v2 (`pbkdf2$v2$<iterations>$<saltHex>$<hashHex>`)
-  role: "admin" | "teacher" | "viewer";
-  approved?: boolean;
+  role: Role;
+  approved?: boolean | undefined;
+  assignedClassIds?: number[] | "all" | undefined;
   schoolId: string; // FK → School.id
   createdAt: string;
   updatedAt: string;
-  passwordChangedAt?: string; // set on password change to invalidate sessions
+  passwordChangedAt?: string | undefined; // set on password change to invalidate sessions
+  version?: number | undefined;
 }
 
 export interface LocalSession {
-  id?: number;
+  id?: number | undefined;
   userId: string;
   email: string;
   createdAt: string;
@@ -60,6 +100,11 @@ export class AppDB extends Dexie {
   localProfiles!: Table<LocalProfile, string>;
   attendance!: Table<AttendanceRecord, string>;
   meta!: Table<DbMetaRow, string>;
+  auditLogs!: Table<AuditLogRow, number>;
+  importJobs!: Table<ImportJobRecord, string>;
+  processedOps!: Table<ProcessedOpRecord, string>;
+  syncOutbox!: Table<SyncOutboxRecord, string>;
+  syncConflicts!: Table<SyncConflictRecord, string>;
 
   private legacyMigrationChecked = false;
 
@@ -330,6 +375,215 @@ export class AppDB extends Dexie {
         ]);
       });
 
+    // v14: Add immutable auditLogs store and normalize user approval + class assignment scope.
+    this.version(14)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+      })
+      .upgrade(async (tx) => {
+        if (!tx.idbtrans.db.objectStoreNames.contains("users")) return;
+        const usersTable = tx.table<LocalUser, string>("users");
+        const existingUsers = await usersTable.toArray();
+        for (const u of existingUsers) {
+          const normalizedApproved = u.approved !== false;
+          const normalizedClasses: number[] | "all" =
+            u.assignedClassIds !== undefined
+              ? u.assignedClassIds
+              : u.role === "admin" ||
+                  u.role === "head_teacher" ||
+                  u.role === "viewer"
+                ? "all"
+                : [];
+          if (
+            u.approved !== normalizedApproved ||
+            u.assignedClassIds !== normalizedClasses
+          ) {
+            await usersTable.put({
+              ...u,
+              approved: normalizedApproved,
+              assignedClassIds: normalizedClasses,
+            });
+          }
+        }
+      });
+
+    // v15: Add durable resumable importJobs store and backfill OCC version + updatedAt on mutable stores.
+    this.version(15)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students: "id, schoolId, classId, roll, &[classId+roll]",
+        mtrRecords: "id, schoolId, classId, studentId",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases: "id, schoolId, classId, studentId, phase, subject",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        importJobs: "id, schoolId, status, updatedAt",
+      })
+      .upgrade(async (tx) => {
+        const nowIso = new Date().toISOString();
+        const mutableStores = [
+          "school",
+          "gradingScale",
+          "classes",
+          "students",
+          "mtrRecords",
+          "flnPhases",
+          "attendance",
+          "users",
+        ] as const;
+        for (const storeName of mutableStores) {
+          if (!tx.idbtrans.db.objectStoreNames.contains(storeName)) continue;
+          const store = tx.idbtrans.objectStore(storeName);
+          const rows = await new Promise<Array<Record<string, unknown>>>(
+            (resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () =>
+                resolve((req.result as Array<Record<string, unknown>>) ?? []);
+              req.onerror = () =>
+                reject(req.error ?? new Error(`Failed reading ${storeName}`));
+            },
+          );
+          for (const row of rows) {
+            const hasValidVersion =
+              typeof row.version === "number" &&
+              Number.isInteger(row.version) &&
+              row.version >= 1;
+            const hasUpdatedAt =
+              typeof row.updatedAt === "string" && row.updatedAt.trim() !== "";
+            if (!hasValidVersion || !hasUpdatedAt) {
+              await new Promise<void>((resolve, reject) => {
+                const putReq = store.put({
+                  ...row,
+                  version: hasValidVersion ? row.version : 1,
+                  updatedAt: hasUpdatedAt ? row.updatedAt : nowIso,
+                });
+                putReq.onsuccess = () => resolve();
+                putReq.onerror = () =>
+                  reject(
+                    putReq.error ?? new Error(`Failed upgrading ${storeName}`),
+                  );
+              });
+            }
+          }
+        }
+      });
+
+    // v16: Add TTL-bounded processedOps store and upgrade composite natural keys to
+    // school-scoped unique indexes (&[schoolId+...]) so UUIDv7 PKs are multi-tenant safe.
+    this.version(16)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students:
+          "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+        mtrRecords:
+          "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases:
+          "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        importJobs: "id, schoolId, status, updatedAt",
+        processedOps:
+          "opId, schoolId, actorId, operation, expiresAt, createdAt",
+      })
+      .upgrade(async (tx) => {
+        const scopedTables = [
+          "students",
+          "mtrRecords",
+          "flnPhases",
+          "attendance",
+        ] as const;
+        for (const storeName of scopedTables) {
+          if (!tx.idbtrans.db.objectStoreNames.contains(storeName)) continue;
+          const store = tx.idbtrans.objectStore(storeName);
+          const rows = await new Promise<Array<Record<string, unknown>>>(
+            (resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () =>
+                resolve((req.result as Array<Record<string, unknown>>) ?? []);
+              req.onerror = () =>
+                reject(req.error ?? new Error(`Failed reading ${storeName}`));
+            },
+          );
+          for (const row of rows) {
+            const needsSchool =
+              typeof row.schoolId !== "string" || row.schoolId.trim() === "";
+            const needsMtrPhase =
+              storeName === "mtrRecords" &&
+              (typeof row.phase !== "string" || row.phase.trim() === "");
+            if (needsSchool || needsMtrPhase) {
+              await new Promise<void>((resolve, reject) => {
+                const putReq = store.put({
+                  ...row,
+                  ...(needsSchool ? { schoolId: "school" } : {}),
+                  ...(needsMtrPhase ? { phase: "baseline" } : {}),
+                });
+                putReq.onsuccess = () => resolve();
+                putReq.onerror = () =>
+                  reject(
+                    putReq.error ?? new Error(`Failed upgrading ${storeName}`),
+                  );
+              });
+            }
+          }
+        }
+      });
+
+    // v17: Add durable transactional syncOutbox & syncConflicts stores for
+    // per-entity ordered Dexie -> Supabase synchronization and ADR-003 conflict resolution.
+    this.version(17).stores({
+      school: "id",
+      gradingScale: "minPercent, schoolId",
+      classes: "id, schoolId",
+      students:
+        "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+      mtrRecords:
+        "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+      snapshots: "++id, schoolId, createdAt",
+      users: "id, &email, schoolId",
+      flnPhases:
+        "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+      localProfiles: "id, &email, schoolId",
+      attendance:
+        "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+      meta: "key",
+      auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+      importJobs: "id, schoolId, status, updatedAt",
+      processedOps: "opId, schoolId, actorId, operation, expiresAt, createdAt",
+      syncOutbox:
+        "opId, schoolId, [schoolId+entity+entityId], [schoolId+status], status, nextAttemptAt, createdAt",
+      syncConflicts:
+        "id, schoolId, opId, [schoolId+status], entityId, createdAt",
+    });
+
+    // Runtime persistence boundary: every Dexie creating/updating write validates
+    // row-level domain invariants synchronously so no code path can bypass them.
+    this.installDomainHooks();
+
     // Safe multi-tab upgrade coordination: cleanly close this connection when
     // another tab requests a version upgrade (or deletion) so upgrades never deadlock.
     this.on("versionchange", (event) => {
@@ -346,6 +600,57 @@ export class AppDB extends Dexie {
     });
   }
 
+  private installDomainHooks(): void {
+    attachRowValidation(this.school, "school", validateSchoolRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(
+      this.gradingScale,
+      "gradingScale",
+      validateGradingScaleRow,
+      { ensureOcc: true },
+    );
+    attachRowValidation(this.classes, "classes", validateClassConfig, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.students, "students", validateStudentRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.mtrRecords, "mtrRecords", validateMtrRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.flnPhases, "flnPhases", validateFlnPhaseRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(
+      this.attendance,
+      "attendance",
+      (row) => validateAttendanceRecord(row),
+      { ensureOcc: true },
+    );
+    attachRowValidation(this.users, "users", validateUserRecord, {
+      ensureOcc: true,
+    });
+    attachRowValidation(this.snapshots, "snapshots", validateSnapshotRecord);
+    attachRowValidation(this.auditLogs, "auditLogs", validateAuditLogRecord);
+    attachRowValidation(this.importJobs, "importJobs", validateImportJobRecord);
+    attachRowValidation(
+      this.processedOps,
+      "processedOps",
+      validateProcessedOpRecord,
+    );
+    attachRowValidation(
+      this.syncOutbox,
+      "syncOutbox",
+      validateSyncOutboxRecord,
+    );
+    attachRowValidation(
+      this.syncConflicts,
+      "syncConflicts",
+      validateSyncConflictRecord,
+    );
+  }
+
   override open(): PromiseExtended<Dexie> {
     if (this.legacyMigrationChecked || this.isOpen()) {
       return super.open();
@@ -357,6 +662,80 @@ export class AppDB extends Dexie {
         return super.open();
       });
   }
+}
+
+function clonePlain(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(clonePlain);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    out[k] = clonePlain(v);
+  }
+  return out;
+}
+
+function applyModifications<T extends object>(
+  base: T,
+  mods: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = clonePlain(base) as Record<string, unknown>;
+  for (const [keyPath, rawVal] of Object.entries(mods)) {
+    const parts = keyPath.split(".");
+    if (parts.length === 1) {
+      if (rawVal === undefined) {
+        delete merged[keyPath];
+      } else {
+        merged[keyPath] = clonePlain(rawVal);
+      }
+      continue;
+    }
+    let cursor = merged;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
+      if (!part) continue;
+      const next = cursor[part];
+      if (next === null || typeof next !== "object" || Array.isArray(next)) {
+        cursor[part] = {};
+      }
+      cursor = cursor[part] as Record<string, unknown>;
+    }
+    const leaf = parts[parts.length - 1];
+    if (!leaf) continue;
+    if (rawVal === undefined) {
+      delete cursor[leaf];
+    } else {
+      cursor[leaf] = clonePlain(rawVal);
+    }
+  }
+  return merged;
+}
+
+function attachRowValidation<T extends object, TKey, TValidated>(
+  table: Table<T, TKey>,
+  tableName: string,
+  validator: (raw: unknown) => Result<TValidated, DomainError>,
+  opts?: { ensureOcc?: boolean },
+): void {
+  table.hook("creating", (_primKey, obj) => {
+    if (opts?.ensureOcc) {
+      const rec = obj as Record<string, unknown>;
+      if (rec.version === undefined) {
+        rec.version = 1;
+      }
+      if (typeof rec.updatedAt !== "string" || rec.updatedAt.trim() === "") {
+        rec.updatedAt = new Date().toISOString();
+      }
+    }
+    unwrapResult(validator(obj), `db.${tableName}.creating`);
+  });
+
+  table.hook("updating", (modifications, _primKey, obj) => {
+    const candidate = applyModifications(
+      obj,
+      modifications as Record<string, unknown>,
+    );
+    unwrapResult(validator(candidate), `db.${tableName}.updating`);
+  });
 }
 
 const LEGACY_V5_PK_STORES = [
@@ -376,7 +755,8 @@ async function migrateLegacyV3V4IfNeeded(dbName: string): Promise<void> {
     const entry = list.find((d) => d.name === dbName);
     if (!entry || !entry.version || entry.version > 40) return;
     existingVersion = entry.version;
-  } catch {
+  } catch (err) {
+    console.warn("[DB] indexedDB.databases() probe failed:", err);
     return;
   }
 
@@ -481,7 +861,7 @@ export interface SafeDbOpenResult {
   ok: boolean;
   timedOut: boolean;
   blocked: boolean;
-  error?: string;
+  error?: string | undefined;
 }
 
 /**

@@ -8,9 +8,10 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Import from "./Import";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../contexts/ToastContext";
 import { db } from "../db/schema";
 import * as AuthContextModule from "../contexts/AuthContext";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import type { LocalProfile } from "../types";
 
 const PROFILE: LocalProfile = {
@@ -54,6 +55,7 @@ describe("Import page", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: PROFILE.email },
       profile: PROFILE,
+      actor: deriveActorFromVerifiedUser(PROFILE),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),

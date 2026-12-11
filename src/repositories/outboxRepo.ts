@@ -1,0 +1,609 @@
+import { db } from "../db/schema";
+import { AuthzError, type Actor, type Scope } from "../auth/policy";
+import {
+  generateUuidV7,
+  parseSchoolId,
+  type SyncConflictRecord,
+  type SyncEntity,
+  type SyncOperation,
+  type SyncOutboxRecord,
+  type SyncOutboxStatus,
+} from "../domain";
+import { assertInsideRwTransaction } from "./scopedRepo";
+import { NotFoundError, ValidationError } from "../lib/errors";
+import { logger } from "../lib/logger";
+
+export interface EnqueueOutboxParams {
+  opId: string;
+  actor: Actor;
+  entity: SyncEntity;
+  entityId: string;
+  classId?: number | undefined;
+  operation: SyncOperation;
+  baseVersion?: number | undefined;
+  baseSnapshot?: Record<string, unknown> | undefined;
+  payload: Record<string, unknown>;
+  nowIso?: string | undefined;
+}
+
+export interface OutboxCounts {
+  readonly pending: number;
+  readonly inflight: number;
+  readonly failed: number;
+  readonly dead: number;
+  readonly unresolvedConflicts: number;
+}
+
+function assertValidSchoolScope(scope: Scope): string {
+  const res = parseSchoolId(scope.schoolId);
+  if (!res.ok) {
+    throw new AuthzError(
+      { allow: false, reason: "অবৈধ schoolId পরিসর", code: "CROSS_SCHOOL" },
+      "CROSS_SCHOOL",
+    );
+  }
+  return res.value;
+}
+
+function entityKey(entity: SyncEntity, entityId: string): string {
+  // Serialize student profile mutations and marks mutations for the same row in one FIFO queue.
+  const logicalGroup =
+    entity === "student" || entity === "marks" ? "students" : entity;
+  return `${logicalGroup}::${entityId}`;
+}
+
+/**
+ * Enqueues an outbox record inside the SAME Dexie readwrite transaction as the
+ * domain mutation. Idempotent on `opId` so replays never duplicate outbox rows.
+ */
+export async function enqueueOutboxInTx(
+  params: EnqueueOutboxParams,
+): Promise<SyncOutboxRecord> {
+  assertInsideRwTransaction(`outbox.enqueue(${params.entity})`);
+  const schoolId = assertValidSchoolScope(params.actor.scope);
+  const existing = await db.syncOutbox.get(params.opId);
+  if (existing) {
+    if (existing.schoolId !== schoolId) {
+      throw new AuthzError(
+        {
+          allow: false,
+          reason: "অন্য বিদ্যালয়ের outbox opId ব্যবহার করা যাবে না",
+          code: "CROSS_SCHOOL",
+        },
+        "CROSS_SCHOOL",
+      );
+    }
+    return existing;
+  }
+
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const record: SyncOutboxRecord = {
+    opId: params.opId,
+    schoolId,
+    actorId: params.actor.userId,
+    entity: params.entity,
+    entityId: params.entityId,
+    classId: params.classId,
+    operation: params.operation,
+    baseVersion: params.baseVersion,
+    baseSnapshot: params.baseSnapshot,
+    payload: params.payload,
+    status: "pending",
+    attempts: 0,
+    nextAttemptAt: 0,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await db.syncOutbox.put(record);
+  logger.info("sync.transition", {
+    opId: record.opId,
+    actorId: record.actorId,
+    schoolId: record.schoolId,
+    entity: record.entity,
+    entityId: record.entityId,
+    fromStatus: "none",
+    toStatus: "pending",
+    operation: record.operation,
+  });
+  return record;
+}
+
+export const outboxRepo = {
+  /**
+   * Recover items stuck in `inflight` after a browser reload or tab crash back to `pending`.
+   */
+  async recoverInflight(scope: Scope): Promise<number> {
+    const schoolId = assertValidSchoolScope(scope);
+    let recovered = 0;
+    const nowIso = new Date().toISOString();
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const stuck = await db.syncOutbox
+        .where("[schoolId+status]")
+        .equals([schoolId, "inflight"])
+        .toArray();
+      if (stuck.length === 0) return;
+      for (const item of stuck) {
+        await db.syncOutbox.put({
+          ...item,
+          status: "pending",
+          updatedAt: nowIso,
+        });
+        recovered += 1;
+      }
+    });
+    if (recovered > 0) {
+      logger.warn("sync.transition", {
+        schoolId,
+        fromStatus: "inflight",
+        toStatus: "pending",
+        operation: "recoverInflight",
+        count: recovered,
+      });
+    }
+    return recovered;
+  },
+
+  /**
+   * Claims up to `concurrencyCap` due (`pending` / `failed` with `nextAttemptAt <= nowMs`)
+   * outbox records while strictly enforcing FIFO ordering per `(entity, entityId)` key
+   * and parallel execution across distinct entities.
+   */
+  async claimNextPerEntityBatch(
+    scope: Scope,
+    nowMs = Date.now(),
+    concurrencyCap = 3,
+    excludeOpIds?: ReadonlySet<string>,
+  ): Promise<SyncOutboxRecord[]> {
+    const schoolId = assertValidSchoolScope(scope);
+    const cap = Math.max(1, Math.floor(concurrencyCap));
+    let claimed: SyncOutboxRecord[] = [];
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const allForSchool = await db.syncOutbox
+        .where("schoolId")
+        .equals(schoolId)
+        .toArray();
+
+      // Any entity currently blocked by an inflight OR blocking head-of-line item
+      // must keep FIFO order for subsequent ops on the same (entity, entityId).
+      const activeOrHeadBlockedKeys = new Set<string>();
+      for (const row of allForSchool) {
+        if (row.status === "inflight" || row.status === "dead") {
+          activeOrHeadBlockedKeys.add(entityKey(row.entity, row.entityId));
+        }
+      }
+
+      const sortedCandidates = allForSchool
+        .filter((r) => r.status === "pending" || r.status === "failed")
+        .sort(
+          (a, b) =>
+            a.createdAt.localeCompare(b.createdAt) ||
+            a.opId.localeCompare(b.opId),
+        );
+
+      const batch: SyncOutboxRecord[] = [];
+      const seenEntityKeys = new Set<string>();
+
+      for (const item of sortedCandidates) {
+        const key = entityKey(item.entity, item.entityId);
+        // Strict FIFO per (entity, entityId): if the oldest unsent item for this
+        // entity isn't due yet or already claimed/blocked, do NOT leapfrog it!
+        if (seenEntityKeys.has(key) || activeOrHeadBlockedKeys.has(key)) {
+          continue;
+        }
+        seenEntityKeys.add(key);
+
+        if (item.nextAttemptAt > nowMs || excludeOpIds?.has(item.opId)) {
+          // Oldest item for this entity is cooling down or deferred for this drain pass;
+          // later items for same entity strictly wait behind it.
+          continue;
+        }
+
+        const updated: SyncOutboxRecord = {
+          ...item,
+          status: "inflight",
+          updatedAt: new Date(nowMs).toISOString(),
+        };
+        await db.syncOutbox.put(updated);
+        batch.push(updated);
+        if (batch.length >= cap) break;
+      }
+
+      claimed = batch;
+    });
+
+    for (const row of claimed) {
+      logger.debug("sync.transition", {
+        opId: row.opId,
+        actorId: row.actorId,
+        schoolId: row.schoolId,
+        entity: row.entity,
+        entityId: row.entityId,
+        fromStatus: "pending",
+        toStatus: "inflight",
+      });
+    }
+    return claimed;
+  },
+
+  async markSynced(
+    scope: Scope,
+    opId: string,
+    nowMs = Date.now(),
+  ): Promise<void> {
+    const schoolId = assertValidSchoolScope(scope);
+    let prevStatus: SyncOutboxStatus | undefined;
+    let entityName: SyncEntity | undefined;
+    let entityIdVal: string | undefined;
+    await db.transaction("rw", [db.syncOutbox, db.meta], async () => {
+      const existing = await db.syncOutbox.get(opId);
+      if (existing) {
+        if (existing.schoolId !== schoolId) {
+          throw new AuthzError(
+            {
+              allow: false,
+              reason: "অন্য বিদ্যালয়ের outbox রেকর্ড পরিবর্তন করা যাবে না",
+              code: "CROSS_SCHOOL",
+            },
+            "CROSS_SCHOOL",
+          );
+        }
+        prevStatus = existing.status;
+        entityName = existing.entity;
+        entityIdVal = existing.entityId;
+        await db.syncOutbox.delete(opId);
+      }
+      await db.meta.put({
+        key: `lastSyncedAt:${schoolId}`,
+        value: new Date(nowMs).toISOString(),
+        updatedAt: new Date(nowMs).toISOString(),
+      });
+    });
+    logger.info("sync.transition", {
+      opId,
+      schoolId,
+      entity: entityName,
+      entityId: entityIdVal,
+      fromStatus: prevStatus ?? "inflight",
+      toStatus: "synced",
+    });
+  },
+
+  async markFailedRetry(params: {
+    scope: Scope;
+    opId: string;
+    attempts: number;
+    nextAttemptAt: number;
+    lastError: string;
+    lastErrorCode?: string | undefined;
+    nowMs?: number | undefined;
+  }): Promise<SyncOutboxRecord | undefined> {
+    const schoolId = assertValidSchoolScope(params.scope);
+    const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+    let updated: SyncOutboxRecord | undefined;
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const existing = await db.syncOutbox.get(params.opId);
+      if (!existing || existing.schoolId !== schoolId) return;
+      updated = {
+        ...existing,
+        status: "failed",
+        attempts: params.attempts,
+        nextAttemptAt: params.nextAttemptAt,
+        lastError: params.lastError,
+        lastErrorCode: params.lastErrorCode,
+        updatedAt: nowIso,
+      };
+      await db.syncOutbox.put(updated);
+      logger.warn("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "failed",
+        attempts: updated.attempts,
+        errorCode: updated.lastErrorCode,
+      });
+    });
+    return updated;
+  },
+
+  async markDead(params: {
+    scope: Scope;
+    opId: string;
+    attempts: number;
+    lastError: string;
+    lastErrorCode?: string | undefined;
+    nowMs?: number | undefined;
+  }): Promise<SyncOutboxRecord | undefined> {
+    const schoolId = assertValidSchoolScope(params.scope);
+    const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+    let updated: SyncOutboxRecord | undefined;
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const existing = await db.syncOutbox.get(params.opId);
+      if (!existing || existing.schoolId !== schoolId) return;
+      updated = {
+        ...existing,
+        status: "dead",
+        attempts: params.attempts,
+        nextAttemptAt: 0,
+        lastError: params.lastError,
+        lastErrorCode: params.lastErrorCode,
+        updatedAt: nowIso,
+      };
+      await db.syncOutbox.put(updated);
+      logger.error("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "dead",
+        attempts: updated.attempts,
+        errorCode: updated.lastErrorCode,
+      });
+    });
+    return updated;
+  },
+
+  async updatePayloadAndRequeue(params: {
+    scope: Scope;
+    opId: string;
+    payload: Record<string, unknown>;
+    baseVersion?: number | undefined;
+    status?: SyncOutboxStatus | undefined;
+    nowMs?: number | undefined;
+  }): Promise<SyncOutboxRecord | undefined> {
+    const schoolId = assertValidSchoolScope(params.scope);
+    const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+    let updated: SyncOutboxRecord | undefined;
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const existing = await db.syncOutbox.get(params.opId);
+      if (!existing || existing.schoolId !== schoolId) return;
+      updated = {
+        ...existing,
+        payload: params.payload,
+        baseVersion:
+          params.baseVersion !== undefined
+            ? params.baseVersion
+            : existing.baseVersion,
+        status: params.status ?? "pending",
+        attempts: 0,
+        nextAttemptAt: 0,
+        lastError: undefined,
+        lastErrorCode: undefined,
+        updatedAt: nowIso,
+      };
+      await db.syncOutbox.put(updated);
+      logger.info("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: updated.status,
+        operation: "autoMergeRequeue",
+      });
+    });
+    return updated;
+  },
+
+  async replayDeadItem(
+    scope: Scope,
+    opId: string,
+    patchedPayload?: Record<string, unknown>,
+  ): Promise<SyncOutboxRecord> {
+    const schoolId = assertValidSchoolScope(scope);
+    let updated!: SyncOutboxRecord;
+    const nowIso = new Date().toISOString();
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const existing = await db.syncOutbox.get(opId);
+      if (!existing || existing.schoolId !== schoolId) {
+        throw new NotFoundError({
+          code: "OUTBOX_ITEM_NOT_FOUND",
+          userMessage: {
+            bn: `আউটবক্স আইটেম পাওয়া যায়নি (${opId})`,
+            en: `Outbox item "${opId}" not found`,
+          },
+          context: { opId },
+        });
+      }
+      if (existing.status !== "dead" && existing.status !== "failed") {
+        throw new ValidationError({
+          code: "INVALID_OUTBOX_REPLAY_STATUS",
+          userMessage: {
+            bn: "শুধুমাত্র dead বা failed আইটেম রিপ্লে করা যায়",
+            en: "Only dead or failed outbox items can be replayed",
+          },
+          context: { opId, status: existing.status },
+        });
+      }
+      updated = {
+        ...existing,
+        payload: patchedPayload ?? existing.payload,
+        status: "pending",
+        attempts: 0,
+        nextAttemptAt: 0,
+        lastError: undefined,
+        lastErrorCode: undefined,
+        updatedAt: nowIso,
+      };
+      await db.syncOutbox.put(updated);
+      logger.info("sync.transition", {
+        opId: updated.opId,
+        schoolId: updated.schoolId,
+        entity: updated.entity,
+        entityId: updated.entityId,
+        fromStatus: existing.status,
+        toStatus: "pending",
+        operation: "replayDeadItem",
+      });
+    });
+
+    return updated;
+  },
+
+  async resetFailedToDue(scope: Scope, nowMs = Date.now()): Promise<number> {
+    const schoolId = assertValidSchoolScope(scope);
+    let count = 0;
+    const nowIso = new Date(nowMs).toISOString();
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const failedRows = await db.syncOutbox
+        .where("[schoolId+status]")
+        .equals([schoolId, "failed"])
+        .toArray();
+      for (const row of failedRows) {
+        await db.syncOutbox.put({
+          ...row,
+          status: "pending",
+          nextAttemptAt: 0,
+          updatedAt: nowIso,
+        });
+        count += 1;
+      }
+    });
+    if (count > 0) {
+      logger.info("sync.transition", {
+        schoolId,
+        fromStatus: "failed",
+        toStatus: "pending",
+        operation: "resetFailedToDue",
+        count,
+      });
+    }
+    return count;
+  },
+
+  async list(
+    scope: Scope,
+    status?: SyncOutboxStatus,
+  ): Promise<SyncOutboxRecord[]> {
+    const schoolId = assertValidSchoolScope(scope);
+    const rows = status
+      ? await db.syncOutbox
+          .where("[schoolId+status]")
+          .equals([schoolId, status])
+          .toArray()
+      : await db.syncOutbox.where("schoolId").equals(schoolId).toArray();
+    return rows.sort(
+      (a, b) =>
+        a.createdAt.localeCompare(b.createdAt) || a.opId.localeCompare(b.opId),
+    );
+  },
+
+  async getCounts(scope: Scope): Promise<OutboxCounts> {
+    const schoolId = assertValidSchoolScope(scope);
+    const [outboxRows, unresolvedConflicts] = await Promise.all([
+      db.syncOutbox.where("schoolId").equals(schoolId).toArray(),
+      db.syncConflicts
+        .where("[schoolId+status]")
+        .equals([schoolId, "unresolved"])
+        .count(),
+    ]);
+
+    let pending = 0;
+    let inflight = 0;
+    let failed = 0;
+    let dead = 0;
+    for (const r of outboxRows) {
+      if (r.status === "pending") pending += 1;
+      else if (r.status === "inflight") inflight += 1;
+      else if (r.status === "failed") failed += 1;
+      else if (r.status === "dead") dead += 1;
+    }
+    return { pending, inflight, failed, dead, unresolvedConflicts };
+  },
+
+  async recordConflicts(params: {
+    scope: Scope;
+    item: SyncOutboxRecord;
+    conflicts: Array<{
+      fieldPath: string;
+      fieldLabelBn: string;
+      localValue: unknown;
+      remoteValue: unknown;
+    }>;
+    remoteRecord: Record<string, unknown>;
+    serverVersion?: number | undefined;
+    entityNameBn?: string | undefined;
+    remoteAuthorBn?: string | undefined;
+    remoteTimestamp?: string | undefined;
+    nowMs?: number | undefined;
+  }): Promise<SyncConflictRecord[]> {
+    const schoolId = assertValidSchoolScope(params.scope);
+    const nowIso = new Date(params.nowMs ?? Date.now()).toISOString();
+    const created: SyncConflictRecord[] = [];
+
+    await db.transaction("rw", [db.syncOutbox, db.syncConflicts], async () => {
+      for (const c of params.conflicts) {
+        const rec: SyncConflictRecord = {
+          id: generateUuidV7(params.nowMs),
+          schoolId,
+          opId: params.item.opId,
+          entity: params.item.entity,
+          entityId: params.item.entityId,
+          classId: params.item.classId,
+          fieldPath: c.fieldPath,
+          fieldLabelBn: c.fieldLabelBn,
+          entityNameBn: params.entityNameBn ?? params.item.entityId,
+          localValue: c.localValue,
+          remoteValue: c.remoteValue,
+          baseVersion: params.item.baseVersion,
+          serverVersion: params.serverVersion,
+          localAuthorId: params.item.actorId,
+          remoteAuthorBn: params.remoteAuthorBn ?? "সার্ভার / সহকর্মী",
+          localTimestamp: params.item.updatedAt,
+          remoteTimestamp: params.remoteTimestamp ?? nowIso,
+          localPayload: params.item.payload,
+          remoteRecord: params.remoteRecord,
+          status: "unresolved",
+          createdAt: nowIso,
+        };
+        await db.syncConflicts.put(rec);
+        created.push(rec);
+      }
+
+      const outboxRow = await db.syncOutbox.get(params.item.opId);
+      if (outboxRow && outboxRow.schoolId === schoolId) {
+        await db.syncOutbox.put({
+          ...outboxRow,
+          status: "dead",
+          attempts: outboxRow.attempts + 1,
+          lastError: `ডাটা দ্বন্দ্ব (${params.conflicts.map((x) => x.fieldLabelBn).join(", ")}) — ম্যানুয়াল সমাধান প্রয়োজন`,
+          lastErrorCode: "VERSION_CONFLICT",
+          updatedAt: nowIso,
+        });
+        logger.warn("sync.transition", {
+          opId: outboxRow.opId,
+          schoolId,
+          entity: outboxRow.entity,
+          entityId: outboxRow.entityId,
+          fromStatus: outboxRow.status,
+          toStatus: "dead",
+          errorCode: "VERSION_CONFLICT",
+          conflictCount: created.length,
+        });
+      }
+    });
+
+    return created;
+  },
+
+  async listConflicts(
+    scope: Scope,
+    onlyUnresolved = true,
+  ): Promise<SyncConflictRecord[]> {
+    const schoolId = assertValidSchoolScope(scope);
+    const rows = onlyUnresolved
+      ? await db.syncConflicts
+          .where("[schoolId+status]")
+          .equals([schoolId, "unresolved"])
+          .toArray()
+      : await db.syncConflicts.where("schoolId").equals(schoolId).toArray();
+    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+};

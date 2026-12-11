@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import QrIds from "./QrIds";
 import { db } from "../db/schema";
 import * as AuthContextModule from "../contexts/AuthContext";
+import { deriveActorFromVerifiedUser } from "../auth/policy";
 import type { LocalProfile } from "../types";
 
 const qrPayloads: string[] = [];
@@ -46,6 +47,7 @@ describe("QrIds page", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       user: { id: "u1", email: PROFILE.email },
       profile: PROFILE,
+      actor: deriveActorFromVerifiedUser(PROFILE),
       loading: false,
       dbInitError: null,
       signIn: vi.fn(),

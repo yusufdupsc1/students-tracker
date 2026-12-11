@@ -1,15 +1,22 @@
 import { db } from "../db/schema";
+import {
+  ConflictError,
+  generateUuidV7,
+  validateFlnScores,
+  validateMarkValue,
+} from "../domain";
 import { getActiveSubjects } from "./calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
 import { validateCellValue } from "./spreadsheet";
+import { NotFoundError, ValidationError } from "./errors";
 import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
 
 export interface MarkValidation {
   isValid: boolean;
   isError: boolean;
-  message?: string;
+  message?: string | undefined;
 }
 
 export function validateMarkInput(
@@ -22,10 +29,28 @@ export function validateMarkInput(
     max: fullMarks,
     allowEmpty,
   });
-  const isError = v.severity === "error" || v.severity === "warning";
+  if (v.severity === "error" || v.severity === "warning") {
+    return {
+      isValid: false,
+      isError: true,
+      message: v.message,
+    };
+  }
+  const trimmed = rawValue.trim();
+  if (trimmed !== "") {
+    const parsed = parseLocalizedNumber(trimmed);
+    const domainCheck = validateMarkValue(parsed, fullMarks);
+    if (!domainCheck.ok) {
+      return {
+        isValid: false,
+        isError: true,
+        message: domainCheck.error.messageBn,
+      };
+    }
+  }
   return {
-    isValid: !isError,
-    isError,
+    isValid: true,
+    isError: false,
     message: v.message,
   };
 }
@@ -35,7 +60,8 @@ export interface SaveStudentTermMarksParams {
   classConfig: ClassConfig;
   term: TermKey;
   rawMarks: Record<string, string>;
-  requireAtLeastOne?: boolean;
+  requireAtLeastOne?: boolean | undefined;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -49,6 +75,7 @@ export async function saveStudentTermMarks({
   term,
   rawMarks,
   requireAtLeastOne = false,
+  expectedVersion,
 }: SaveStudentTermMarksParams): Promise<Student> {
   const active = getActiveSubjects(classConfig);
   const subjectByName = new Map(active.map((s) => [s.name, s]));
@@ -58,7 +85,14 @@ export async function saveStudentTermMarks({
       (sub) => (rawMarks[sub.name] ?? "").trim() !== "",
     );
     if (!hasAnyInput) {
-      throw new Error("কমপক্ষে একটি বিষয়ের নম্বর দিন (মান আবশ্যক)");
+      throw new ValidationError({
+        code: "MARK_INPUT_REQUIRED",
+        userMessage: {
+          bn: "কমপক্ষে একটি বিষয়ের নম্বর দিন (মান আবশ্যক)",
+          en: "At least one subject mark is required",
+        },
+        context: { studentId },
+      });
     }
   }
 
@@ -73,11 +107,25 @@ export async function saveStudentTermMarks({
     }
     const v = validateMarkInput(trimmed, sub.fullMarks, false);
     if (v.isError) {
-      throw new Error(`${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`);
+      throw new ValidationError({
+        code: "INVALID_MARK_INPUT",
+        userMessage: {
+          bn: `${sub.name}: ${v.message ?? "সঠিক নম্বর দিন"}`,
+          en: `${sub.name}: invalid mark`,
+        },
+        context: { subject: sub.name, studentId },
+      });
     }
     const parsed = parseLocalizedNumber(trimmed);
     if (parsed == null || !Number.isFinite(parsed)) {
-      throw new Error(`${sub.name}: সঠিক সংখ্যা দিন`);
+      throw new ValidationError({
+        code: "INVALID_MARK_INPUT",
+        userMessage: {
+          bn: `${sub.name}: সঠিক সংখ্যা দিন`,
+          en: `${sub.name}: numeric mark required`,
+        },
+        context: { subject: sub.name, studentId },
+      });
     }
     parsedEntries[subName] = parsed;
   }
@@ -86,7 +134,24 @@ export async function saveStudentTermMarks({
   await db.transaction("rw", db.students, async () => {
     const existing = await db.students.get(studentId);
     if (!existing) {
-      throw new Error("শিক্ষার্থী পাওয়া যায়নি");
+      throw new NotFoundError({
+        code: "STUDENT_NOT_FOUND",
+        userMessage: {
+          bn: "শিক্ষার্থী পাওয়া যায়নি",
+          en: `Student "${studentId}" not found`,
+        },
+        context: { studentId },
+      });
+    }
+    const currentVersion = existing.version ?? 1;
+    if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+      throw new ConflictError({
+        resourceType: "marks",
+        resourceId: studentId,
+        expectedVersion,
+        actualVersion: currentVersion,
+        currentRecord: existing,
+      });
     }
     const existingTermMarks = existing.termMarks ?? {
       term1: existing.marks ?? {},
@@ -106,6 +171,8 @@ export async function saveStudentTermMarks({
       schoolId: existing.schoolId ?? SCHOOL_ID,
       marks: term === "term1" ? currentMarks : (existing.marks ?? {}),
       termMarks: updatedTermMarks,
+      version: currentVersion + 1,
+      updatedAt: new Date().toISOString(),
     };
     await db.students.put(updatedStudent);
   });
@@ -117,9 +184,10 @@ export interface SaveFlnRubricScoresParams {
   student: Student;
   phase: FLNPhase;
   subject: FLNSubject;
-  schoolId?: string;
+  schoolId?: string | undefined;
   rawScores: Record<string, string>;
-  requireAtLeastOne?: boolean;
+  requireAtLeastOne?: boolean | undefined;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -132,6 +200,7 @@ export async function saveFlnRubricScores({
   schoolId,
   rawScores,
   requireAtLeastOne = false,
+  expectedVersion,
 }: SaveFlnRubricScoresParams): Promise<FLNPhaseRecord> {
   const skills = getFLSkills(subject);
   if (requireAtLeastOne) {
@@ -139,7 +208,14 @@ export async function saveFlnRubricScores({
       (sk) => (rawScores[sk.key] ?? "").trim() !== "",
     );
     if (!hasAnyInput) {
-      throw new Error("কমপক্ষে একটি দক্ষতার স্কোর দিন (মান আবশ্যক)");
+      throw new ValidationError({
+        code: "FLN_SCORE_REQUIRED",
+        userMessage: {
+          bn: "কমপক্ষে একটি দক্ষতার স্কোর দিন (মান আবশ্যক)",
+          en: "At least one FLN score is required",
+        },
+        context: { studentId: student.id, phase, subject },
+      });
     }
   }
 
@@ -152,27 +228,58 @@ export async function saveFlnRubricScores({
     }
     const v = validateMarkInput(raw, sk.maxScore, false);
     if (v.isError) {
-      throw new Error(`${sk.label}: ${v.message ?? "সঠিক স্কোর দিন"}`);
+      throw new ValidationError({
+        code: "INVALID_FLN_SCORE",
+        userMessage: {
+          bn: `${sk.label}: ${v.message ?? "সঠিক স্কোর দিন"}`,
+          en: `${sk.label}: invalid FLN score`,
+        },
+        context: { skill: sk.key, studentId: student.id },
+      });
     }
     const parsed = parseLocalizedNumber(raw);
     if (parsed == null || !Number.isFinite(parsed)) {
-      throw new Error(`${sk.label}: সঠিক সংখ্যা দিন`);
+      throw new ValidationError({
+        code: "INVALID_FLN_SCORE",
+        userMessage: {
+          bn: `${sk.label}: সঠিক সংখ্যা দিন`,
+          en: `${sk.label}: numeric FLN score required`,
+        },
+        context: { skill: sk.key, studentId: student.id },
+      });
     }
     parsedScores[sk.key] = parsed;
   }
 
-  const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
   const effectiveSchoolId = schoolId || student.schoolId || SCHOOL_ID;
   let savedRecord!: FLNPhaseRecord;
 
   await db.transaction("rw", db.flnPhases, async () => {
-    const existing = await db.flnPhases.get(id);
+    const existing =
+      (await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals([effectiveSchoolId, student.id, phase, subject])
+        .first()) ??
+      (await db.flnPhases.get(
+        `${student.classId}_${student.roll}_${phase}_${subject}`,
+      ));
+    const recordId = existing?.id ?? generateUuidV7();
+    const currentVersion = existing ? (existing.version ?? 1) : 0;
+    if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+      throw new ConflictError({
+        resourceType: "fln",
+        resourceId: recordId,
+        expectedVersion,
+        actualVersion: currentVersion,
+        currentRecord: existing,
+      });
+    }
     const mergedScores: Record<string, number | null> = {
       ...(existing?.scores ?? {}),
       ...parsedScores,
     };
     savedRecord = {
-      id,
+      id: recordId,
       schoolId: effectiveSchoolId,
       studentId: student.id,
       classId: student.classId,
@@ -180,6 +287,7 @@ export async function saveFlnRubricScores({
       phase,
       subject,
       scores: mergedScores,
+      version: currentVersion + 1,
       updatedAt: new Date().toISOString(),
     };
     await db.flnPhases.put(savedRecord);
@@ -191,6 +299,7 @@ export async function saveFlnRubricScores({
 export interface FlnStudentPatch {
   student: Student;
   scoresPatch: Record<string, number | null>;
+  expectedVersion?: number | undefined;
 }
 
 /**
@@ -212,27 +321,52 @@ export async function saveFlnPhaseBatch({
   patches: FlnStudentPatch[];
 }): Promise<string[]> {
   if (patches.length === 0) return [];
+  for (const { scoresPatch } of patches) {
+    const res = validateFlnScores(subject, scoresPatch);
+    if (!res.ok) {
+      throw ValidationError.fromDomainError(res.error);
+    }
+  }
   const savedStudentIds: string[] = [];
 
   await db.transaction("rw", db.flnPhases, async () => {
-    for (const { student, scoresPatch } of patches) {
-      const id = `${student.classId}_${student.roll}_${phase}_${subject}`;
-      const existing = await db.flnPhases.get(id);
+    const nowIso = new Date().toISOString();
+    for (const { student, scoresPatch, expectedVersion } of patches) {
+      const effectiveSchoolId = schoolId || student.schoolId || SCHOOL_ID;
+      const existing =
+        (await db.flnPhases
+          .where("[schoolId+studentId+phase+subject]")
+          .equals([effectiveSchoolId, student.id, phase, subject])
+          .first()) ??
+        (await db.flnPhases.get(
+          `${student.classId}_${student.roll}_${phase}_${subject}`,
+        ));
+      const recordId = existing?.id ?? generateUuidV7();
+      const currentVersion = existing ? (existing.version ?? 1) : 0;
+      if (expectedVersion !== undefined && currentVersion !== expectedVersion) {
+        throw new ConflictError({
+          resourceType: "fln",
+          resourceId: recordId,
+          expectedVersion,
+          actualVersion: currentVersion,
+          currentRecord: existing,
+        });
+      }
       const mergedScores: Record<string, number | null> = {
         ...(existing?.scores ?? {}),
         ...scoresPatch,
       };
       await db.flnPhases.put({
-        id,
-        schoolId:
-          existing?.schoolId || schoolId || student.schoolId || SCHOOL_ID,
+        id: recordId,
+        schoolId: existing?.schoolId || effectiveSchoolId,
         studentId: student.id,
         classId: student.classId ?? classId,
         roll: student.roll,
         phase,
         subject,
         scores: mergedScores,
-        updatedAt: new Date().toISOString(),
+        version: currentVersion + 1,
+        updatedAt: nowIso,
       });
       savedStudentIds.push(student.id);
     }

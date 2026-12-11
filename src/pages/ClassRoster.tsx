@@ -27,13 +27,28 @@ import type {
 import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
-import { useToast } from "../components/Toast";
+import { parseAndValidateStudentDraft } from "../lib/studentDraft";
+import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { reportError } from "../lib/errorReporter";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
+import { useInFlightAction } from "../hooks/useInFlightAction";
+import { generateUuidV7 } from "../domain/ids";
+import {
+  ConflictError,
+  copyTermMarks,
+  deleteStudent,
+  fillAbsentMarksAsBlank,
+  restoreSnapshotById,
+  saveMarks,
+  saveStudent,
+} from "../services";
+import { useToast } from "../contexts/ToastContext";
 import {
   StudentFormModal,
   emptyForm,
   studentToForm,
   type FormState,
-} from "../components/StudentFormModal";
+} from "../components/organisms/StudentFormModal";
 import {
   UserPlusIcon,
   ReportCardIcon,
@@ -47,18 +62,15 @@ import {
   XCircleIcon,
   EditIcon,
   KeyboardIcon,
-} from "../components/Icons";
-import { parseLocalizedNumber } from "../lib/numerals";
+} from "../components/atoms";
 import {
   handleKeyboardNavigation,
-  parseCellInput,
   validateCellValue,
   CellCoordinate,
   SpreadsheetDimensions,
   createCellId,
   setupBeforeUnloadWarning,
 } from "../lib/spreadsheet";
-import { captureSnapshot, restoreSnapshot } from "../db/snapshots";
 
 const RESULT_STYLE: Record<"Pass" | "Fail" | "Incomplete", string> = {
   Pass: "bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-300 border-bd-green-300 dark:border-emerald-800",
@@ -108,22 +120,21 @@ interface RowSaveStatus {
 }
 
 export default function ClassRoster() {
-  const { profile } = useAuth();
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
   const { show, showUndo } = useToast();
   const schoolId = profile?.school?.id || profile?.school_id;
   const [params, setParams] = useSearchParams();
-  const [classId, setClassId] = useState(
-    () => Number(params.get("classId") || params.get("class")) || 1,
+  const initialUrlParams = useMemo(
+    () => parseAppSearchParams(params),
+    // Only parse initial URL params synchronously; sync effect handles external changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
-  const [term, setTerm] = useState<TermKey | "annual">(() => {
-    const rawTerm = params.get("term");
-    return rawTerm === "term1" ||
-      rawTerm === "term2" ||
-      rawTerm === "term3" ||
-      rawTerm === "annual"
-      ? rawTerm
-      : "term1";
-  });
+  const [classId, setClassId] = useState(() => initialUrlParams.classId ?? 1);
+  const [term, setTerm] = useState<TermKey | "annual">(
+    () => initialUrlParams.term ?? "term1",
+  );
   const [modal, setModal] = useState<FormState | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -140,6 +151,7 @@ export default function ClassRoster() {
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
   const programmaticUrl = useRef(false);
+  const modalOpIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     programmaticUrl.current = true;
@@ -151,20 +163,12 @@ export default function ClassRoster() {
       programmaticUrl.current = false;
       return;
     }
-    const nextClass = Number(params.get("classId") || params.get("class"));
-    if (nextClass && nextClass !== classId) {
-      setClassId(nextClass);
+    const parsed = parseAppSearchParams(params);
+    if (parsed.classId !== undefined && parsed.classId !== classId) {
+      setClassId(parsed.classId);
     }
-    const nextTerm = params.get("term") as (TermKey | "annual") | null;
-    if (
-      nextTerm &&
-      (nextTerm === "term1" ||
-        nextTerm === "term2" ||
-        nextTerm === "term3" ||
-        nextTerm === "annual") &&
-      nextTerm !== term
-    ) {
-      setTerm(nextTerm);
+    if (parsed.term !== undefined && parsed.term !== term) {
+      setTerm(parsed.term);
     }
   }, [params, classId, term]);
 
@@ -271,8 +275,9 @@ export default function ClassRoster() {
   }, [sorted, showIncompleteOnly, term, active]);
 
   useEffect(() => {
-    if (allClasses.length > 0 && !allClasses.some((c) => c.id === classId)) {
-      setClassId(allClasses[0].id);
+    const firstClass = allClasses[0];
+    if (firstClass && !allClasses.some((c) => c.id === classId)) {
+      setClassId(firstClass.id);
     }
   }, [allClasses, classId]);
 
@@ -315,95 +320,56 @@ export default function ClassRoster() {
   }, [anyDirty]);
 
   function openAdd() {
+    modalOpIdRef.current = generateUuidV7();
     setError("");
     setFieldErrors({});
     setModal(emptyForm(classId, active));
   }
 
   function openEdit(s: Student) {
+    modalOpIdRef.current = generateUuidV7();
     setError("");
     setFieldErrors({});
     setModal(studentToForm(s, active, term === "annual" ? "term1" : term));
   }
 
-  async function handleSave() {
+  const saveStudentAction = useInFlightAction(async () => {
     if (!modal) return;
     setFieldErrors({});
-    const nextFieldErrors: Record<string, string> = {};
     const targetClassId = modal.classId;
-    const targetConfig = await db.classes.get(targetClassId);
+    const allClasses = await db.classes.toArray();
+    const targetConfig = allClasses.find((c) => c.id === targetClassId);
     const targetActive = targetConfig
       ? getActiveSubjects(targetConfig)
       : active;
-    const rollNum = parseLocalizedNumber(modal.roll);
-    if (rollNum === null || !Number.isInteger(rollNum) || rollNum < 1) {
-      nextFieldErrors.roll = "রোল সঠিক নয় (১ বা তার বেশি হতে হবে)";
-      setFieldErrors(nextFieldErrors);
-      setError("রোল সঠিক নয় (১ বা তার বেশি হতে হবে)");
+    const classStudents = await db.students
+      .where("classId")
+      .equals(targetClassId)
+      .toArray();
+
+    const draft = parseAndValidateStudentDraft(
+      {
+        id: modal.id ?? undefined,
+        schoolId: targetConfig?.schoolId ?? SCHOOL_ID,
+        classId: targetClassId,
+        rollRaw: modal.roll,
+        name: modal.name,
+        attendanceRaw: modal.attendance,
+        marksRaw: modal.marks,
+      },
+      {
+        activeSubjects: targetActive,
+        classesInSchool: allClasses,
+        existingStudentsInClass: classStudents,
+      },
+    );
+    if (!draft.ok) {
+      setFieldErrors(draft.fieldErrors);
+      setError(draft.errorMessage);
       return;
-    }
-    if (!modal.name.trim()) {
-      setError("নাম আবশ্যক");
-      return;
-    }
-    const attendanceRaw = modal.attendance.trim();
-    let attendance: number | undefined;
-    if (attendanceRaw !== "") {
-      const parsedAtt = parseLocalizedNumber(attendanceRaw);
-      if (
-        parsedAtt === null ||
-        !Number.isFinite(parsedAtt) ||
-        parsedAtt < 0 ||
-        parsedAtt > 100
-      ) {
-        nextFieldErrors.attendance = "উপস্থিতি ০–১০০ এর মধ্যে হতে হবে";
-        setFieldErrors(nextFieldErrors);
-        setError("উপস্থিতি ০–১০০ এর মধ্যে হতে হবে");
-        return;
-      }
-      attendance = parsedAtt;
     }
 
-    const marks: Record<string, number | null> = {};
-    for (const s of targetActive) {
-      const raw = modal.marks[s.name]?.trim() ?? "";
-      if (raw === "") {
-        marks[s.name] = null;
-      } else {
-        const parsed = parseLocalizedNumber(raw);
-        if (parsed === null || !Number.isFinite(parsed)) {
-          nextFieldErrors[s.name] = "সঠিক সংখ্যা দিন";
-          setFieldErrors(nextFieldErrors);
-          setError(`${s.name}: সঠিক সংখ্যা দিন`);
-          return;
-        }
-        if (parsed < 0) {
-          nextFieldErrors[s.name] = "নম্বর ০-এর কম হতে পারবে না";
-          setFieldErrors(nextFieldErrors);
-          setError(`${s.name}: নম্বর ০-এর কম হতে পারবে না`);
-          return;
-        }
-        if (parsed > s.fullMarks) {
-          nextFieldErrors[s.name] =
-            `নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`;
-          setFieldErrors(nextFieldErrors);
-          setError(
-            `${s.name}: নম্বর পূর্ণমান ${s.fullMarks}-এর বেশি হতে পারবে না`,
-          );
-          return;
-        }
-        marks[s.name] = parsed;
-      }
-    }
-
-    const id = `${targetClassId}_${rollNum}`;
-    const clash = await db.students.get(id);
-    if (clash && clash.id !== modal.id) {
-      setError(
-        `রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId] ?? targetClassId})`,
-      );
-      return;
-    }
+    const { id, roll: rollNum, attendance, marks } = draft.value;
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
     const existing = await db.students.get(modal.id ?? id);
     const existingTermMarks = existing?.termMarks ?? {
@@ -438,59 +404,16 @@ export default function ClassRoster() {
     };
 
     try {
-      await db.transaction(
-        "rw",
-        [db.students, db.mtrRecords, db.flnPhases, db.attendance],
-        async () => {
-          if (modal.id && modal.id !== id) {
-            await db.students.delete(modal.id);
-            const oldMtrs = await db.mtrRecords
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldMtr of oldMtrs) {
-              await db.mtrRecords.delete(oldMtr.id);
-              await db.mtrRecords.put({
-                ...oldMtr,
-                id,
-                studentId: id,
-                classId: targetClassId,
-                roll: rollNum,
-              });
-            }
-            const oldFlns = await db.flnPhases
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldFln of oldFlns) {
-              const newFlnId = `${targetClassId}_${rollNum}_${oldFln.phase}_${oldFln.subject}`;
-              await db.flnPhases.delete(oldFln.id);
-              await db.flnPhases.put({
-                ...oldFln,
-                id: newFlnId,
-                studentId: id,
-                classId: targetClassId,
-                roll: rollNum,
-              });
-            }
-            const oldAtts = await db.attendance
-              .where("studentId")
-              .equals(modal.id)
-              .toArray();
-            for (const oldAtt of oldAtts) {
-              const newAttId = `${id}_${oldAtt.date}`;
-              await db.attendance.delete(oldAtt.id);
-              await db.attendance.put({
-                ...oldAtt,
-                id: newAttId,
-                studentId: id,
-                classId: targetClassId,
-              });
-            }
-          }
-          await db.students.put(student);
-        },
-      );
+      if (!verifiedActor) {
+        setError("সংরক্ষণের জন্য লগইন প্রয়োজন");
+        return;
+      }
+      await saveStudent(verifiedActor, student, {
+        previousId: modal.id ?? undefined,
+        expectedVersion: modal.version,
+        opId: modalOpIdRef.current ?? undefined,
+      });
+      modalOpIdRef.current = null;
       setModal(null);
       setError("");
       show(
@@ -501,7 +424,9 @@ export default function ClassRoster() {
       );
       if (targetClassId !== classId) setClassId(targetClassId);
     } catch (e) {
-      if (e instanceof Error && e.name === "ConstraintError") {
+      if (e instanceof ConflictError) {
+        setError(e.message);
+      } else if (e instanceof Error && e.name === "ConstraintError") {
         setError(
           `রোল ${rollNum} ইতিমধ্যে ব্যবহৃত (ক্লাস ${CLASS_NAMES[targetClassId]})`,
         );
@@ -509,33 +434,30 @@ export default function ClassRoster() {
         setError("সংরক্ষণে সমস্যা হয়েছে");
       }
     }
-  }
+  });
 
-  async function handleDelete(s: Student) {
+  const deleteStudentAction = useInFlightAction(async (s: Student) => {
+    if (!verifiedActor) return;
     if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
-    await captureSnapshot(`শিক্ষার্থী মুছে ফেলার আগে: ${s.name} (রোল ${s.roll})`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    const outcome = await deleteStudent(verifiedActor, s.id, {
+      expectedVersion: s.version,
+      captureUndoSnapshot: true,
+      opId: generateUuidV7(),
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-    await db.transaction(
-      "rw",
-      [db.students, db.mtrRecords, db.flnPhases, db.attendance],
-      async () => {
-        await db.students.delete(s.id);
-        await db.mtrRecords.where("studentId").equals(s.id).delete();
-        await db.flnPhases.where("studentId").equals(s.id).delete();
-        await db.attendance.where("studentId").equals(s.id).delete();
-      },
-    );
     if (snapId) {
       showUndo("শিক্ষার্থী মুছে ফেলা হয়েছে", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         show("মুছে ফেলা শিক্ষার্থী ফিরে আনা হয়েছে", "success");
       });
     } else {
       show("শিক্ষার্থী মুছে ফেলা হয়েছে", "info");
     }
-  }
+  });
+
+  const handleSave = () => saveStudentAction.run();
+  const handleDelete = (s: Student) => deleteStudentAction.run(s);
 
   function subjectCell(
     s: { name: string; fullMarks: number },
@@ -602,34 +524,20 @@ export default function ClassRoster() {
     }));
 
     const currentTerm: TermKey = term === "annual" ? "term1" : term;
-    const existing = await db.students.get(student.id);
-    const base = existing ?? student;
-    const existingTermMarks = base.termMarks ?? {
-      term1: base.marks ?? {},
-      term2: {},
-      term3: {},
-    };
-    const currentMarks = { ...(existingTermMarks[currentTerm] ?? {}) };
-
+    const rawMarks: Record<string, string> = {};
     for (const [subName, edit] of validEntries) {
-      const parsed =
-        edit.value.trim() === "" ? null : parseCellInput(edit.value);
-      currentMarks[subName] = parsed;
+      rawMarks[subName] = edit.value;
     }
 
-    const updatedTermMarks = {
-      ...existingTermMarks,
-      [currentTerm]: currentMarks,
-    };
-
-    const updatedStudent: Student = {
-      ...base,
-      marks: currentTerm === "term1" ? currentMarks : base.marks,
-      termMarks: updatedTermMarks,
-    };
-
     try {
-      await db.students.put(updatedStudent);
+      if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
+      await saveMarks(verifiedActor, {
+        studentId: student.id,
+        classConfig,
+        term: currentTerm,
+        rawMarks,
+        expectedVersion: student.version,
+      });
       setRowSaveStatus((prev) => ({
         ...prev,
         [studentId]: { state: "saved", lastSavedAt: new Date() },
@@ -685,7 +593,7 @@ export default function ClassRoster() {
           const student = filteredStudents[focusedCell.current.rowIndex];
           const subject = active[focusedCell.current.colIndex];
           if (student && subject) {
-            saveRowEdits(student.id);
+            void saveRowEdits(student.id);
           }
         }
       },
@@ -697,6 +605,7 @@ export default function ClassRoster() {
 
   async function copyFromPreviousTerm() {
     if (
+      !verifiedActor ||
       !classConfig ||
       term === "term1" ||
       term === "annual" ||
@@ -704,59 +613,22 @@ export default function ClassRoster() {
     )
       return;
     const prevTerm: TermKey = term === "term2" ? "term1" : "term2";
-    await captureSnapshot(`${term} এর আগে ${prevTerm} থেকে নম্বর কপি`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    if (snap) setLastSnapshotId(snap.id!);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const prevMarks =
-        existingTermMarks[prevTerm] ??
-        (prevTerm === "term1" ? base.marks : undefined);
-      if (!prevMarks) continue;
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: { ...prevMarks },
-      };
-
-      await db.students.put({
-        ...base,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prevEdits) => {
-        const next = { ...prevEdits };
-        next[s.id] = {};
-        for (const [subName, mark] of Object.entries(prevMarks)) {
-          if (mark != null) {
-            next[s.id]![subName] = {
-              value: String(mark),
-              isDirty: false,
-              validation: { isValid: true, severity: "info" },
-            };
-          }
-        }
-        return next;
-      });
-
-      setRowSaveStatus((prev) => ({
-        ...prev,
-        [s.id]: { state: "saved", lastSavedAt: new Date() },
-      }));
-    }
-    const snapId = snap?.id;
+    const outcome = await copyTermMarks(verifiedActor, {
+      classConfig,
+      fromTerm: prevTerm,
+      toTerm: term as TermKey,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
+    if (snapId) setLastSnapshotId(snapId);
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo(
         `${prevTerm === "term1" ? "১ম" : "২য়"} প্রান্তিক থেকে নম্বর কপি করা হয়েছে`,
         async () => {
-          await restoreSnapshot(snapId);
+          await restoreSnapshotById(verifiedActor, snapId);
           setCellEdits({});
           setRowSaveStatus({});
           show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -771,53 +643,26 @@ export default function ClassRoster() {
   }
 
   async function fillAbsentAsBlank() {
-    if (!classConfig || term === "annual" || !filteredStudents.length) return;
-    await captureSnapshot(`${term} অনুপস্থিত শিক্ষার্থীদের খালি চিহ্নিত`);
-    const snap = await db.snapshots.orderBy("createdAt").last();
-    const snapId = snap?.id;
+    if (
+      !verifiedActor ||
+      !classConfig ||
+      term === "annual" ||
+      !filteredStudents.length
+    )
+      return;
+    const outcome = await fillAbsentMarksAsBlank(verifiedActor, {
+      classConfig,
+      term: term as TermKey,
+      studentIds: filteredStudents.map((s) => s.id),
+      captureUndoSnapshot: true,
+    });
+    const snapId = outcome.snapshotId;
     if (snapId) setLastSnapshotId(snapId);
-
-    for (const s of filteredStudents) {
-      const existing = await db.students.get(s.id);
-      const base = existing ?? s;
-      const existingTermMarks = base.termMarks ?? {
-        term1: base.marks ?? {},
-        term2: {},
-        term3: {},
-      };
-      const currentMarks = { ...(existingTermMarks[term as TermKey] ?? {}) };
-
-      for (const sub of active) {
-        if (currentMarks[sub.name] != null) continue;
-        currentMarks[sub.name] = null;
-      }
-
-      const updatedTermMarks = {
-        ...existingTermMarks,
-        [term]: currentMarks,
-      };
-
-      await db.students.put({
-        ...base,
-        marks: term === "term1" ? currentMarks : base.marks,
-        termMarks: updatedTermMarks,
-      });
-
-      setCellEdits((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-
-      setRowSaveStatus((prev) => {
-        const next = { ...prev };
-        delete next[s.id];
-        return next;
-      });
-    }
+    setCellEdits({});
+    setRowSaveStatus({});
     if (snapId) {
       showUndo("অনুপস্থিত/খালি নম্বর সংরক্ষিত", async () => {
-        await restoreSnapshot(snapId);
+        await restoreSnapshotById(verifiedActor, snapId);
         setCellEdits({});
         setRowSaveStatus({});
         show("পরিবর্তন ফিরে আনা হয়েছে", "success");
@@ -828,12 +673,13 @@ export default function ClassRoster() {
   }
 
   async function handleUndo() {
-    if (!lastSnapshotId) return;
+    if (!lastSnapshotId || !verifiedActor) return;
     try {
-      await restoreSnapshot(lastSnapshotId);
+      await restoreSnapshotById(verifiedActor, lastSnapshotId);
       show("পরিবর্তন ফিরে আনা হয়েছে", "success");
       setLastSnapshotId(null);
-    } catch {
+    } catch (err) {
+      reportError(err, "ClassRoster.handleUndo");
       show("বাতিল করতে সমস্যা হয়েছে", "error");
     }
   }
@@ -987,7 +833,7 @@ export default function ClassRoster() {
               </button>
               <button
                 type="button"
-                onClick={copyFromPreviousTerm}
+                onClick={() => void copyFromPreviousTerm()}
                 disabled={term === "term1" || !filteredStudents.length}
                 className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
@@ -996,7 +842,7 @@ export default function ClassRoster() {
               </button>
               <button
                 type="button"
-                onClick={fillAbsentAsBlank}
+                onClick={() => void fillAbsentAsBlank()}
                 disabled={!filteredStudents.length}
                 className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
               >
@@ -1018,7 +864,7 @@ export default function ClassRoster() {
           {lastSnapshotId && (
             <button
               type="button"
-              onClick={handleUndo}
+              onClick={() => void handleUndo()}
               className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all whitespace-nowrap"
             >
               <UndoIcon size={14} className="shrink-0" />
@@ -1273,7 +1119,7 @@ export default function ClassRoster() {
                                 onKeyDown={(e) =>
                                   handleKeyDown(e, rowIndex, colIndex)
                                 }
-                                onBlur={() => saveRowEdits(s.id)}
+                                onBlur={() => void saveRowEdits(s.id)}
                                 onFocus={() => {
                                   focusedCell.current = { rowIndex, colIndex };
                                 }}
@@ -1369,8 +1215,10 @@ export default function ClassRoster() {
                           সম্পাদনা
                         </button>
                         <button
-                          onClick={() => handleDelete(s)}
-                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200"
+                          type="button"
+                          onClick={() => void handleDelete(s)}
+                          disabled={deleteStudentAction.inFlight}
+                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
                         >
                           মুছুন
                         </button>
@@ -1504,8 +1352,10 @@ export default function ClassRoster() {
                       সম্পাদনা
                     </button>
                     <button
-                      onClick={() => handleDelete(s)}
-                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200"
+                      type="button"
+                      onClick={() => void handleDelete(s)}
+                      disabled={deleteStudentAction.inFlight}
+                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200 disabled:opacity-50"
                     >
                       মুছুন
                     </button>
@@ -1534,11 +1384,13 @@ export default function ClassRoster() {
           setForm={setModal}
           active={active}
           onClose={() => {
+            modalOpIdRef.current = null;
             setModal(null);
             setError("");
             setFieldErrors({});
           }}
           onSave={handleSave}
+          saving={saveStudentAction.inFlight}
           error={error}
           fieldErrors={fieldErrors}
           classNames={CLASS_NAMES}

@@ -10,6 +10,7 @@ import {
   DEFAULT_GRADING_SCALE,
   DEFAULT_SCHOOL,
 } from "../db/seed";
+import { parseJsonBoundary } from "./boundarySchemas";
 import { parseLocalizedNumber } from "./numerals";
 import {
   normalizeAndValidateText,
@@ -187,12 +188,7 @@ export async function importJsonFile(file: File): Promise<ValidatedImport> {
       "JSON ফাইলে নিরাপদবিরোধী কী (__proto__, constructor, prototype) পাওয়া গেছে",
     );
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error("JSON ফাইল সঠিক নয় — পার্স করা যায়নি");
-  }
+  const parsed = parseJsonBoundary(text, "JSON ফাইল");
 
   if (containsPrototypePollution(parsed)) {
     throw new Error(

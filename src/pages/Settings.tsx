@@ -3,28 +3,35 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { useInFlightAction } from "../hooks/useInFlightAction";
 import type {
   School,
   ClassConfig,
   GradingScaleRow,
   SubjectSlot,
 } from "../types";
-import { DarkModeToggle } from "../components/DarkModeToggle";
-import { ChangePasswordCard } from "../components/ChangePasswordCard";
-import { stampSchoolId } from "../lib/schoolScope";
+import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
+import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
+import { can } from "../auth/policy";
+import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import {
-  clearBrowserCachePreservingData,
-  manualFactoryReset,
-} from "../lib/factoryReset";
+  runFactoryResetAuthorized,
+  saveClassesAuthorized,
+  saveGradingScaleAuthorized,
+  saveSchoolProfileAuthorized,
+} from "../services";
+import { stampSchoolId } from "../lib/schoolScope";
+import { clearBrowserCachePreservingData } from "../lib/factoryReset";
 import { downloadBackup } from "../lib/backup";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { normalizeClassSubjects } from "../lib/classes";
+import { validateClassConfig, validateGradingScale } from "../domain";
 import {
   MAX_LOGO_DATA_URL_LENGTH,
   validateLogoDataUrl,
 } from "../lib/sanitization";
-import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/Icons";
+import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/atoms";
 
 type ScaleRowLocal = GradingScaleRow & { _uid: string };
 
@@ -55,8 +62,34 @@ function Field({
 }
 
 export default function Settings() {
-  const { profile } = useAuth();
-  const schoolId = profile?.school?.id || profile?.school_id;
+  const { profile, actor } = useAuth();
+  const verifiedActor = resolveVerifiedActor(actor, profile);
+  const schoolId =
+    verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
+  const canResetSchool =
+    verifiedActor !== null &&
+    can(verifiedActor, "reset", {
+      type: "settings",
+      schoolId: verifiedActor.scope.schoolId,
+    }).allow;
+  const resetAction = useInFlightAction(async () => {
+    if (!verifiedActor) return;
+    const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
+    if (!first) return;
+    const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
+    if (second !== "RESET") {
+      alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
+      return;
+    }
+    try {
+      await runFactoryResetAuthorized(verifiedActor);
+    } catch (e) {
+      console.error(e);
+      alert(
+        "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
+      );
+    }
+  });
   const [savedAt, setSavedAt] = useState(0);
   const [storage, setStorage] = useState<{
     usage: number;
@@ -78,13 +111,17 @@ export default function Settings() {
   }, [schoolLive, school]);
 
   const saveSchool = useDebouncedCallback((s: School) => {
-    void db.school.put(s);
-    setSavedAt(Date.now());
-    // Also keep per-user school copy in sync (for multi-school local)
-    if (schoolId && s.id !== schoolId) {
-      // If user has separate schoolId, keep that one too
-      void db.school.put({ ...s, id: schoolId }).catch(() => {});
-    }
+    if (!verifiedActor) return;
+    void saveSchoolProfileAuthorized(verifiedActor, s, {
+      expectedVersion: s.version,
+    }).then((saved) => {
+      setSchool((prev) =>
+        prev
+          ? { ...prev, version: saved.version, updatedAt: saved.updatedAt }
+          : saved,
+      );
+      setSavedAt(Date.now());
+    });
   }, 600);
   const onSchool = (patch: Partial<School>) => {
     if (!school) return;
@@ -111,12 +148,11 @@ export default function Settings() {
   }, [scaleLive]);
 
   const saveScale = useDebouncedCallback((rows: ScaleRowLocal[]) => {
+    if (!verifiedActor) return;
     const clean = rows.map(({ _uid, ...r }) => r);
-    void db.transaction("rw", db.gradingScale, async () => {
-      await db.gradingScale.clear();
-      await db.gradingScale.bulkPut(stampSchoolId(clean));
+    void saveGradingScaleAuthorized(verifiedActor, clean).then(() => {
+      setSavedAt(Date.now());
     });
-    setSavedAt(Date.now());
   }, 600);
 
   const scaleDuplicate = (() => {
@@ -133,22 +169,8 @@ export default function Settings() {
   // closure that either blocks saving a just-fixed scale or saves a
   // just-broken one.
   function rowsValid(rows: ScaleRowLocal[]): boolean {
-    if (rows.length === 0) return false;
-    const seen = new Set<number>();
-    for (const r of rows) {
-      if (seen.has(r.minPercent)) return false;
-      seen.add(r.minPercent);
-      if (
-        r.minPercent < 0 ||
-        r.minPercent > 100 ||
-        Number.isNaN(r.minPercent) ||
-        Number.isNaN(r.gpa) ||
-        r.grade.trim() === ""
-      ) {
-        return false;
-      }
-    }
-    return true;
+    const clean = rows.map(({ _uid, ...r }) => r);
+    return validateGradingScale(stampSchoolId(clean)).ok;
   }
   const scaleValid = rowsValid(scale);
 
@@ -196,8 +218,13 @@ export default function Settings() {
   }, [classesLive, classes.length]);
 
   const saveClasses = useDebouncedCallback((all: ClassConfig[]) => {
-    void db.classes.bulkPut(stampSchoolId(all));
-    setSavedAt(Date.now());
+    if (!verifiedActor) return;
+    const stamped = stampSchoolId(all);
+    const allValid = stamped.every((cls) => validateClassConfig(cls).ok);
+    if (!allValid) return;
+    void saveClassesAuthorized(verifiedActor, all).then(() => {
+      setSavedAt(Date.now());
+    });
   }, 600);
 
   const updateClass = (classId: number, subjects: SubjectSlot[]) => {
@@ -888,10 +915,12 @@ export default function Settings() {
         </p>
         <button
           type="button"
-          onClick={async () => {
-            await clearBrowserCachePreservingData();
-            window.location.reload();
-          }}
+          onClick={() =>
+            void (async () => {
+              await clearBrowserCachePreservingData();
+              window.location.reload();
+            })()
+          }
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
         >
           <span>ব্রাউজার ক্যাশ পরিষ্কার ও রিফ্রেশ করুন</span>
@@ -917,29 +946,17 @@ export default function Settings() {
           >
             ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
           </button>
-          <button
-            onClick={async () => {
-              const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
-              if (!first) return;
-              const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
-              if (second !== "RESET") {
-                alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
-                return;
-              }
-              try {
-                await manualFactoryReset();
-              } catch (e) {
-                console.error(e);
-                alert(
-                  "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
-                );
-              }
-            }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm"
-          >
-            <TrashIcon size={16} />
-            <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
-          </button>
+          {canResetSchool && (
+            <button
+              type="button"
+              disabled={resetAction.inFlight}
+              onClick={() => void resetAction.run()}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm disabled:opacity-50"
+            >
+              <TrashIcon size={16} />
+              <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
+            </button>
+          )}
         </div>
         <p className="mt-3 text-xs text-slate-700 font-medium">
           টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক

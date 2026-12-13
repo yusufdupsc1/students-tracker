@@ -8,7 +8,7 @@ Offline-first PWA (React 18 + TS + Vite + Tailwind + Dexie/IndexedDB) for Bejkho
 |---|---|---|
 | Typecheck / static types | `npm run typecheck` | `tsc --noEmit` (strict) |
 | Unit + component tests | `npm run test` | vitest, jsdom + fake-indexeddb |
-| Tests with coverage | `npm run test:coverage` | 80% threshold on `src/lib` + `src/contexts` |
+| Tests with coverage | `npm run test:coverage` | 85% threshold on `src/lib` (see `vite.config.ts` coverage block) |
 | ESLint | `npm run lint:eslint` | `eslint src --ext .ts,.tsx` |
 | Prettier check | `npm run lint:prettier` | `prettier --check` on src |
 | Production build + PWA | `npm run build` | runs `prebuild` seed + `vite build` |
@@ -31,7 +31,7 @@ Offline-first PWA (React 18 + TS + Vite + Tailwind + Dexie/IndexedDB) for Bejkho
 ## Project structure
 
 - `src/lib/` — calculations, auth, backup, import (xlsx/json/csv), persistence, schoolScope, factoryReset, navigation, phone, encryptedBackup
-- `src/db/` — schema (Dexie v6), seed, snapshots, seedReal
+- `src/db/` — schema (Dexie v17, `APP_SUPPORTED_SCHEMA_VERSION` in `src/lib/bootPreflight.ts`), seed, snapshots, seedReal
 - `src/pages/` — route pages (Dashboard, Roster, ReportCard, MtrTracking, Settings, Import, Login, Signup, …)
 - `src/components/` — shared components (Layout, AppLogo, ProtectedRoute, ErrorBoundary, …)
 - `tests/e2e/` — Playwright smoke, release-gate, accessibility, print-parity, navigation

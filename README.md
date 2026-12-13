@@ -58,7 +58,7 @@ Running `npm ci` (via `prepare`) or `npm run prepare` configures `.githooks` as 
 ```
 Browser Runtime (100% Client-Side)
  ├── React 18 + React Router 6 (lazy route chunks)
- ├── Dexie.js v4 (IndexedDB `bejkhonda-school`, schema v13)
+ ├── Dexie.js v4 (IndexedDB `bejkhonda-school`, schema v17)
  │    ├── Transactional writes (`db.transaction("rw", ...)`)
  │    ├── Pre-destructive snapshots (last 5 retained)
  │    └── Web Locks (`navigator.locks`) + `BroadcastChannel("bejkhonda-db-sync")`
@@ -73,7 +73,7 @@ Browser Runtime (100% Client-Side)
 
 ---
 
-## IndexedDB Data Model (`src/db/schema.ts`, Schema v13)
+## IndexedDB Data Model (`src/db/schema.ts`, Schema v17)
 
 | Store           | Primary Key & Indexes                                                                   | Purpose                                                                                      |
 | --------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -95,7 +95,7 @@ Browser Runtime (100% Client-Side)
 
 1. **Additive Versioning Only:** Never modify a previously shipped `this.version(N).stores(...)` block in `src/db/schema.ts`. Always add a new `this.version(N + 1)` block with an `.upgrade(async (tx) => ...)` handler when transforming records.
 2. **Primary Key Changes Require Staging:** IndexedDB cannot change an object store's keyPath in place (as seen in `v10–v12` for `localProfiles`). Stage rows into a temporary `_mig_*` store, drop and recreate the target store, copy rows back, and delete the staging store.
-3. **Orphan & Data Integrity Repair:** Cascading deletes (`ClassRoster` student removal) and schema upgrades (`v13`) clean up orphaned rows across `mtrRecords`, `flnPhases`, and `attendance`.
+3. **Orphan & Data Integrity Repair:** Cascading deletes (`ClassRoster` student removal) and schema upgrades (through `v17`) clean up orphaned rows across `mtrRecords`, `flnPhases`, and `attendance`.
 4. **Non-Destructive Seeding:** `seedDatabase()` checks `db.meta` and existing counts and never overwrites user-entered school, student, or auth records.
 5. **Pre-Destructive Snapshots:** Bulk imports (`applyImport`) and resets capture a full JSON snapshot before mutating tables.
 

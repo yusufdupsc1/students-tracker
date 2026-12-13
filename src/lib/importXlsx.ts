@@ -1,4 +1,8 @@
-// SheetJS 0.20.3 (Apache-2.0 tarball) patches GHSA-4r6h & GHSA-5pgg; kept 10MB cap, key scrubbing, and schema validation
+// WARNING: package.json resolves vulnerable SheetJS 0.18.5 from npm (GHSA-4r6h
+// prototype pollution, GHSA-5pgg ReDoS). The patched 0.20.3 exists only as a
+// SheetJS CDN tarball, so `npm audit fix` cannot fix this. Mitigations below
+// (10MB cap, key scrubbing, schema validation) run AFTER parsing and are
+// defense-in-depth only. Pinning the patched tarball is plan item 1.3.
 import type { WorkBook, WorkSheet } from "xlsx";
 import { captureSnapshot } from "../db/snapshots";
 import { db } from "../db/schema";

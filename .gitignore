@@ -73,6 +73,13 @@ package-lock.json
 pnpm-lock.yaml
 yarn.lock
 
+# Real school data — NEVER commit (minors' PII). Root spreadsheets are the
+# seed script's source files; backups/encrypted exports are equally sensitive.
+# Synthetic fixtures belong under tests/ (subdirectories are not ignored).
+/*.xlsx
+/*.xls
+*.enc.json
+
 # Misc
 *.tgz
 *.tar.gz

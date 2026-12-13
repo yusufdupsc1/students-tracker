@@ -1,8 +1,8 @@
-// WARNING: package.json resolves vulnerable SheetJS 0.18.5 from npm (GHSA-4r6h
-// prototype pollution, GHSA-5pgg ReDoS). The patched 0.20.3 exists only as a
-// SheetJS CDN tarball, so `npm audit fix` cannot fix this. Mitigations below
-// (10MB cap, key scrubbing, schema validation) run AFTER parsing and are
-// defense-in-depth only. Pinning the patched tarball is plan item 1.3.
+// SheetJS is pinned to the patched 0.20.3 CDN tarball in package.json (the
+// npm-registry 0.18.5 line is vulnerable to GHSA-4r6h prototype pollution and
+// GHSA-5pgg ReDoS, and `npm audit fix` cannot reach the fix). The mitigations
+// below (10MB cap, key scrubbing, schema validation) remain as
+// defense-in-depth. Keep the tarball pin — do not revert to a registry range.
 import type { WorkBook, WorkSheet } from "xlsx";
 import { captureSnapshot } from "../db/snapshots";
 import { db } from "../db/schema";

@@ -54,7 +54,7 @@ Both `nginx.conf` (via `nginx-security-headers.conf`, copied to `/etc/nginx/snip
 
 ## Known Dependency Advisories
 
-- `xlsx`: `package.json` currently resolves **0.18.5 from npm, which is vulnerable** to GHSA-4r6h (prototype pollution) and GHSA-5pgg (ReDoS); the patched 0.20.x is published only as a SheetJS CDN tarball. Until it is pinned (tracked as plan item 1.3), treat imported workbooks as untrusted: parsing is client-side only for teacher-selected spreadsheets, with a 10 MB cap and post-parse key scrubbing (`__proto__`, `constructor`, `prototype`) — defense-in-depth, not a substitute for the patch.
+- `xlsx`: pinned to the patched SheetJS **0.20.3** CDN tarball in `package.json` (the npm-registry 0.18.5 line is vulnerable to GHSA-4r6h prototype pollution and GHSA-5pgg ReDoS, and registry fixes do not exist). Parsing remains client-side only for teacher-selected spreadsheets, with a 10 MB cap and post-parse key scrubbing (`__proto__`, `constructor`, `prototype`) as defense-in-depth.
 - `react-router`: client-side `BrowserRouter` SPA only (no SSR/RSC server runtime).
 
 ---

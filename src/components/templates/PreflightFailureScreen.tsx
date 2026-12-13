@@ -1,9 +1,14 @@
 import type { PreflightReport } from "../../lib/bootPreflight";
 import { Button } from "../atoms";
+import { SchemaRecoveryPanel } from "../organisms/SchemaRecoveryPanel";
 
 export interface PreflightFailureScreenProps {
   readonly report: PreflightReport;
   readonly onRetry?: (() => void) | undefined;
+  /** Download a raw rescue export of every local store (schema-failure recovery). */
+  readonly onDownloadRescueBackup?: (() => Promise<void>) | undefined;
+  /** Irreversibly delete the app database, then start fresh. */
+  readonly onClearDatabase?: (() => Promise<void>) | undefined;
 }
 
 /**
@@ -12,9 +17,14 @@ export interface PreflightFailureScreenProps {
 export function PreflightFailureScreen({
   report,
   onRetry,
+  onDownloadRescueBackup,
+  onClearDatabase,
 }: PreflightFailureScreenProps) {
   const failedChecks = report.checks.filter((c) => !c.ok);
   const primary = report.blockingFailure ?? failedChecks[0];
+  const showSchemaRecovery =
+    primary?.code === "PREFLIGHT_UNSUPPORTED_SCHEMA" &&
+    (onDownloadRescueBackup !== undefined || onClearDatabase !== undefined);
 
   const handleRetry = () => {
     if (onRetry) {
@@ -67,6 +77,13 @@ export function PreflightFailureScreen({
               </div>
             )}
           </div>
+        )}
+
+        {showSchemaRecovery && (
+          <SchemaRecoveryPanel
+            onDownloadRescueBackup={onDownloadRescueBackup}
+            onClearDatabase={onClearDatabase}
+          />
         )}
 
         <section aria-label="প্রিফ্লাইট চেক তালিকা" className="space-y-2">

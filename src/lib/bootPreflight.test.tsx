@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   APP_SUPPORTED_SCHEMA_VERSION,
+  exportRawIndexedDbBackup,
   runBootPreflight,
   type BootPreflightDeps,
 } from "./bootPreflight";
@@ -219,6 +221,91 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
       screen.getByRole("button", { name: /পুনরায় পরীক্ষা ও রিলোড করুন/ }),
     );
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers guided rescue-backup + confirmed wipe on unsupported schema (no console instructions)", async () => {
+    const report = await runBootPreflight(
+      makeHealthyDeps({
+        indexedDB: {
+          databases: async () => [{ name: "BejkhondaResultDB", version: 180 }],
+          open: (() => {
+            throw new Error("unused");
+          }) as unknown as IDBFactory["open"],
+        },
+      }),
+    );
+    expect(report.blockingFailure?.code).toBe("PREFLIGHT_UNSUPPORTED_SCHEMA");
+    expect(report.blockingFailure?.fixBn ?? "").not.toContain("কনসোলে");
+    expect(report.blockingFailure?.fixEn ?? "").not.toContain("console");
+
+    const onDownloadRescueBackup = vi.fn(async () => undefined);
+    const onClearDatabase = vi.fn(async () => undefined);
+    render(
+      <PreflightFailureScreen
+        report={report}
+        onDownloadRescueBackup={onDownloadRescueBackup}
+        onClearDatabase={onClearDatabase}
+      />,
+    );
+
+    // userEvent (not fireEvent): rescue click is async and disables the
+    // buttons while in flight; each click must settle before the next.
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: /উদ্ধার ব্যাকআপ ডাউনলোড করুন/ }),
+    );
+    expect(onDownloadRescueBackup).toHaveBeenCalledTimes(1);
+
+    // Destructive wipe requires an explicit confirmation step first.
+    await user.click(
+      screen.getByRole("button", { name: /ডেটাবেস মুছে নতুন করে শুরু করুন/ }),
+    );
+    expect(onClearDatabase).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole("button", { name: /হ্যাঁ, সব ডেটা মুছে ফেলুন/ }),
+    );
+    expect(onClearDatabase).toHaveBeenCalledTimes(1);
+  });
+
+  it("exports every store raw via exportRawIndexedDbBackup (works without Dexie)", async () => {
+    const dbName = "rescue-export-test-db";
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(dbName, 1);
+      req.onupgradeneeded = () => {
+        const rawDb = req.result;
+        rawDb.createObjectStore("students", { keyPath: "id" });
+        rawDb.createObjectStore("meta", { keyPath: "key" });
+      };
+      req.onsuccess = () => {
+        const rawDb = req.result;
+        const tx = rawDb.transaction(["students", "meta"], "readwrite");
+        tx.objectStore("students").put({ id: "s1", name: "Test Student" });
+        tx.objectStore("meta").put({ key: "k1", value: 42 });
+        tx.oncomplete = () => {
+          rawDb.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error ?? new Error("seed failed"));
+      };
+      req.onerror = () => reject(req.error ?? new Error("open failed"));
+    });
+
+    try {
+      const rescue = await exportRawIndexedDbBackup(dbName);
+      expect(rescue.database).toBe(dbName);
+      expect(rescue.stores.students).toEqual([
+        { id: "s1", name: "Test Student" },
+      ]);
+      expect(rescue.stores.meta).toEqual([{ key: "k1", value: 42 }]);
+    } finally {
+      await new Promise<void>((resolve) => {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    }
   });
 
   it("handles idb.open probe fallback (onsuccess, onerror, throwing) and storage edge cases", async () => {

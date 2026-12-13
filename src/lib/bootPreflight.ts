@@ -352,10 +352,12 @@ export async function runBootPreflight(
           code: appErr.code,
           messageBn: appErr.userMessage.bn,
           messageEn: appErr.userMessage.en,
+          // Recovery is guided by the failure screen (rescue backup export
+          // + confirmed wipe). Never instruct a teacher to use the console.
           fixBn:
-            "কনসোলে `await clearAppIndexedDB()` চালানোর পর রিফ্রেশ করুন (Ctrl+Shift+R)।",
+            'নিচের "উদ্ধার ব্যাকআপ" বোতামে প্রথমে ব্যাকআপ নিন। তারপর চাইলে ডেটাবেস মুছে নতুন করে শুরু করতে পারেন — মুছে ফেলার পর এই ডিভাইসের ডেটা আর ফিরে পাওয়া যাবে না।',
           fixEn:
-            "Run `await clearAppIndexedDB()` in console, then reload (Ctrl+Shift+R).",
+            "Use the rescue backup button below first. You may then clear the database and start fresh — cleared data on this device cannot be recovered.",
           error: appErr,
         });
       } else {
@@ -542,9 +544,9 @@ export async function clearAppIndexedDB(): Promise<void> {
     const list = await indexedDB.databases();
     await Promise.all(
       list
-        .filter(
-          (entry) => typeof entry.name === "string" && entry.name.length > 0,
-        )
+        // Scope strictly to this app's database. Deleting every database
+        // on the origin could destroy unrelated apps' offline data.
+        .filter((entry) => entry.name === db.name)
         .map((entry) => {
           return new Promise<void>((resolve) => {
             const req = indexedDB.deleteDatabase(entry.name!);
@@ -556,5 +558,88 @@ export async function clearAppIndexedDB(): Promise<void> {
     );
   } catch {
     // Best effort cleanup
+  }
+}
+
+/**
+ * Raw rescue export of every object store in the app database, read through
+ * raw IndexedDB (no Dexie version negotiation). This works even when the
+ * on-device schema is NEWER than this build supports — exactly the
+ * preflight failure case — where Dexie itself cannot open the database.
+ * The result is raw salvage data for support/manual recovery, not a
+ * normal restorable backup.
+ */
+export interface RawIndexedDbRescueExport {
+  readonly exportedAt: string;
+  readonly database: string;
+  readonly version: number | null;
+  readonly stores: Readonly<Record<string, readonly unknown[]>>;
+}
+
+export async function exportRawIndexedDbBackup(
+  databaseName: string = db.name,
+  idb: IDBFactory | undefined = typeof indexedDB === "undefined"
+    ? undefined
+    : indexedDB,
+): Promise<RawIndexedDbRescueExport> {
+  if (!idb) {
+    throw new Error("IndexedDB is not available in this browser.");
+  }
+
+  const rawDb = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = idb.open(databaseName);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () =>
+      reject(
+        req.error ?? new Error("Failed to open database for rescue export."),
+      );
+  });
+
+  try {
+    const stores: Record<string, unknown[]> = {};
+    for (const storeName of Array.from(rawDb.objectStoreNames)) {
+      stores[storeName] = await new Promise<unknown[]>((resolve, reject) => {
+        const req = rawDb
+          .transaction(storeName, "readonly")
+          .objectStore(storeName)
+          .getAll();
+        req.onsuccess = () => resolve(req.result as unknown[]);
+        req.onerror = () =>
+          reject(
+            req.error ??
+              new Error(
+                `Failed to read store "${storeName}" for rescue export.`,
+              ),
+          );
+      });
+    }
+    return {
+      exportedAt: new Date().toISOString(),
+      database: databaseName,
+      version: rawDb.version,
+      stores,
+    };
+  } finally {
+    rawDb.close();
+  }
+}
+
+/** Export a raw rescue backup and download it as a JSON file. */
+export async function downloadRawRescueBackup(): Promise<void> {
+  const data = await exportRawIndexedDbBackup();
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const blob = new Blob([JSON.stringify(data)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `bejkhonda-rescue-backup-${stamp}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

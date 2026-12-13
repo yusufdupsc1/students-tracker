@@ -42,12 +42,12 @@ export function ReportCardPageTwo({
 }: ReportCardPageTwoProps) {
   return (
     <div className="report-page page-back p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
-      <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
-      <div className="text-center mb-3 pb-2 border-b-2 border-amber-400/50">
-        <div className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-950">
+      <div className="rc-top-strip h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
+      <div className="rc-back-header text-center mb-3 pb-2 border-b-2 border-amber-400/50">
+        <div className="rc-back-title text-xl sm:text-2xl font-heading font-extrabold text-bd-green-950">
           FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন
         </div>
-        <div className="text-sm font-bold text-slate-700 mt-0.5">
+        <div className="rc-back-student text-sm font-bold text-slate-700 mt-0.5">
           {student.name} • রোল: {student.roll} • শ্রেণি: {classConfig.name}
           {attendancePct != null ? ` • উপস্থিতি: ${attendancePct}%` : ""}
         </div>
@@ -62,10 +62,10 @@ export function ReportCardPageTwo({
         return (
           <div
             key={subject}
-            className="mb-3 border border-bd-green-200 rounded-lg bg-white overflow-hidden"
+            className="rc-fln-subject mb-3 border border-bd-green-200 rounded-lg bg-white overflow-hidden"
           >
             <div
-              className={`px-3 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-extrabold text-sm flex items-center gap-1.5`}
+              className={`rc-fln-subject-head px-3 py-1.5 ${headerTone} border-b border-bd-green-200 font-heading font-extrabold text-sm flex items-center gap-1.5`}
             >
               <SparklesIcon size={12} />
               <span>{label} — ১০টি দক্ষতা</span>
@@ -112,7 +112,7 @@ export function ReportCardPageTwo({
                         key={skill.key}
                         className="even:bg-slate-50/60 hover:bg-gray-50 transition-colors"
                       >
-                        <td className="px-3 py-1.5 text-left text-xs sm:text-sm font-bold text-gray-900 border-r border-slate-200">
+                        <td className="rc-fln-skill-cell px-3 py-1.5 text-left text-xs sm:text-sm font-bold text-gray-900 border-r border-slate-200">
                           {skill.label}
                         </td>
                         <td className="px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 border-r border-slate-200">
@@ -137,7 +137,7 @@ export function ReportCardPageTwo({
         );
       })}
 
-      <p className="mt-2.5 text-xs font-semibold text-gray-700 text-center">
+      <p className="rc-fln-note mt-2.5 text-xs font-semibold text-gray-700 text-center">
         লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত ত্রিবিধ নিরীক্ষা প্রয়োজন) • সবুজ → কাটঅফ
         উপরে
       </p>

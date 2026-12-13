@@ -67,7 +67,7 @@ export function ReportCardPageOne({
 }: ReportCardPageOneProps) {
   return (
     <div className="report-page page-front p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none">
-      <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
+      <div className="rc-top-strip h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
 
       <ReportStudentHeader
         school={school}
@@ -133,7 +133,7 @@ export function ReportCardPageOne({
 
       <ReportGradeLegend scale={scale} />
 
-      <div className="mt-2.5 text-xs sm:text-sm font-semibold border-t border-bd-green-200 pt-1.5">
+      <div className="rc-remark mt-2.5 text-xs sm:text-sm font-semibold border-t border-bd-green-200 pt-1.5">
         শিক্ষকের মূল্যায়ন ও পর্যবেক্ষণ:{" "}
         <b className="text-bd-green-950 font-extrabold">{autoRemark}</b>
       </div>

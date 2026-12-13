@@ -10,7 +10,7 @@ export function ReportAnnualSummaryStrip({
   readonly annualSummary: AnnualSummary;
 }) {
   return (
-    <div className="mt-2 p-2 bg-emerald-50/60 border border-emerald-200 rounded-lg text-xs">
+    <div className="rc-annual-strip mt-2 p-2 bg-emerald-50/60 border border-emerald-200 rounded-lg text-xs">
       <div className="font-bold text-emerald-950 flex items-center gap-1 mb-1.5 text-xs">
         <ProgressIcon size={12} className="text-emerald-800 shrink-0" />
         <span>

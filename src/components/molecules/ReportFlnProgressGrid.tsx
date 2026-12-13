@@ -33,7 +33,7 @@ export function ReportFlnProgressGrid({
   flnPhaseAvgs,
 }: ReportFlnProgressGridProps) {
   return (
-    <div className="mt-3 border border-bd-green-200 rounded-xl p-3 bg-bd-green-50/30">
+    <div className="rc-fln-progress mt-3 border border-bd-green-200 rounded-xl p-3 bg-bd-green-50/30">
       <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-2 text-sm sm:text-base">
         <SparklesIcon
           size={14}
@@ -41,7 +41,7 @@ export function ReportFlnProgressGrid({
         />
         <span>FLN অগ্রগতি সমাবেশ (৩ ফেজ)</span>
       </div>
-      <div className="space-y-2">
+      <div className="rc-fln-phases space-y-2">
         {PHASES.map(({ phase, label, color }) => {
           const overall = getOverallPhaseAvg(flnPhaseAvgs, phase);
           const { bangla, math, english } = flnPhaseAvgs[phase];
@@ -69,7 +69,7 @@ export function ReportFlnProgressGrid({
                   {overall != null ? `${overall.toFixed(1)}%` : "ডেটা নেই"}
                 </span>
               </div>
-              <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+              <div className="rc-fln-bar h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${color}`}
                   style={{
@@ -77,7 +77,7 @@ export function ReportFlnProgressGrid({
                   }}
                 />
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-700">
+              <div className="rc-fln-stats mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-700">
                 <span>
                   বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}
                 </span>

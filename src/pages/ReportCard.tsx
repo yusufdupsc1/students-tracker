@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import "../print.css";
 import { PageLoader } from "../components/atoms";
 import { EmptyState } from "../components/molecules/EmptyState";
 import { PrintPreflightModal } from "../components/organisms/PrintPreflightModal";

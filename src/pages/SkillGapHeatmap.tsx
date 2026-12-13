@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import "../print.css";
 import { Link, useSearchParams } from "react-router-dom";
 import { parseAppSearchParams } from "../lib/boundarySchemas";
 import { useLiveQuery } from "dexie-react-hooks";

@@ -11,11 +11,11 @@ export function ReportGradeLegend({ scale }: ReportGradeLegendProps) {
   const sorted = [...scale].sort((a, b) => b.minPercent - a.minPercent);
 
   return (
-    <div className="mt-2.5 border border-bd-green-200 rounded-lg p-2 bg-bd-green-50/40 text-xs">
+    <div className="rc-grade-legend mt-2.5 border border-bd-green-200 rounded-lg p-2 bg-bd-green-50/40 text-xs">
       <div className="font-heading font-extrabold text-bd-green-950 mb-1">
         গ্রেডিং স্কেল নির্দেশিকা (Grading Scale):
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1 print:grid-cols-7">
+      <div className="rc-scale-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1 print:grid-cols-7">
         {sorted.map((row, idx) => {
           const prev = idx > 0 ? sorted[idx - 1] : undefined;
           const upper = prev ? prev.minPercent - 1 : 100;

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import "../print.css";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";

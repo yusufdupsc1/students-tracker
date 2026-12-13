@@ -9,8 +9,8 @@ export interface ReportMarksTableProps {
  */
 export function ReportMarksTable({ rows }: ReportMarksTableProps) {
   return (
-    <div className="mt-3">
-      <div className="text-sm sm:text-base font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-1.5">
+    <div className="rc-marks mt-3">
+      <div className="rc-marks-title text-sm sm:text-base font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-1.5">
         <span className="text-bd-green-700">■</span>
         <span>SCHOLASTIC AREA / শিক্ষাক্রমিক বিষয়ভিত্তিক মূল্যায়ন</span>
       </div>
@@ -99,7 +99,7 @@ export function ReportMarksTable({ rows }: ReportMarksTableProps) {
                 </td>
                 <td className="border border-bd-green-200 px-2 py-1.5 text-center">
                   <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${
+                    className={`rc-marks-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${
                       r.status === "Pass"
                         ? "bg-bd-green-100 text-bd-green-900 border-bd-green-300"
                         : r.status === "Fail"

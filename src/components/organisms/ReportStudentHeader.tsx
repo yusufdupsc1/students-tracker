@@ -40,24 +40,24 @@ export function ReportStudentHeader({
 
   return (
     <>
-      <div className="text-center relative pb-2.5 border-b-2 border-amber-400/60">
+      <div className="rc-header text-center relative pb-2.5 border-b-2 border-amber-400/60">
         {safeLogoUrl && (
           <img
             src={safeLogoUrl}
             alt={`School crest: ${school.name}`}
-            className="mx-auto h-12 sm:h-14 w-auto object-contain mb-1.5 print:h-11 print:w-auto"
+            className="rc-crest mx-auto h-12 sm:h-14 w-auto object-contain mb-1.5 print:h-11 print:w-auto"
           />
         )}
-        <div className="text-2xl sm:text-3xl font-heading font-extrabold text-bd-green-950 tracking-tight">
+        <div className="rc-school-name text-2xl sm:text-3xl font-heading font-extrabold text-bd-green-950 tracking-tight">
           {school.name}
         </div>
-        <div className="text-sm sm:text-base font-semibold text-slate-700 mt-0.5">
+        <div className="rc-school-address text-sm sm:text-base font-semibold text-slate-700 mt-0.5">
           {school.village ? `গ্রাম: ${school.village}` : ""}
           {school.postOffice ? `, পোস্ট: ${school.postOffice}` : ""}
           {school.upazila ? `, উপজেলা: ${school.upazila}` : ""}
           {school.district ? `, জেলা: ${school.district}` : ""}
         </div>
-        <div className="text-sm text-slate-700 font-semibold mt-0.5 flex items-center justify-center gap-3 flex-wrap">
+        <div className="rc-school-meta text-sm text-slate-700 font-semibold mt-0.5 flex items-center justify-center gap-3 flex-wrap">
           <span>
             EIIN:{" "}
             <b className="text-bd-green-900 font-extrabold">
@@ -81,7 +81,7 @@ export function ReportStudentHeader({
         </div>
         <div
           lang="en"
-          className="mt-2 inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm sm:text-base font-extrabold tracking-wider shadow-sm border border-amber-400/40"
+          className="rc-title-pill mt-2 inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-bd-green-900 text-gold font-heading text-sm sm:text-base font-extrabold tracking-wider shadow-sm border border-amber-400/40"
         >
           <span>◆</span>
           <span>
@@ -91,7 +91,7 @@ export function ReportStudentHeader({
           </span>
           <span>◆</span>
         </div>
-        <div className="mt-2 text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 flex-wrap">
+        <div className="rc-class-line mt-2 text-sm sm:text-base font-bold flex items-center justify-center gap-2.5 flex-wrap">
           <span
             className={`px-3 py-0.5 rounded-lg border font-extrabold text-xs sm:text-sm ${
               isAnnual
@@ -174,7 +174,7 @@ export function ReportStudentHeader({
             </b>
           </div>
         </div>
-        <div className="w-full lg:w-[180px] print:w-[180px] shrink-0 flex flex-col items-center justify-center p-2 pt-3 lg:pt-2 border-t lg:border-t-0 lg:border-l print:border-t-0 print:border-l border-bd-green-100 text-center">
+        <div className="rc-achievement w-full lg:w-[180px] print:w-[180px] shrink-0 flex flex-col items-center justify-center p-2 pt-3 lg:pt-2 border-t lg:border-t-0 lg:border-l print:border-t-0 print:border-l border-bd-green-100 text-center">
           <span className="text-xs sm:text-sm text-slate-700 font-bold mb-1.5">
             অ্যাকাডেমিক সম্মাননা
           </span>

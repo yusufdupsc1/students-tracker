@@ -65,6 +65,14 @@ describe("flnSkills", () => {
     expect(CLASS_NAMES_FLN[5]).toBe("পঞ্চম");
   });
 
+  it("re-exports the domain rubric tables (single source of truth)", async () => {
+    const domain = await import("../domain/flnRubrics");
+    expect(FLN_SKILLS_BANGLA).toBe(domain.FLN_SKILLS_BANGLA);
+    expect(FLN_SKILLS_MATH).toBe(domain.FLN_SKILLS_MATH);
+    expect(FLN_SKILLS_ENGLISH).toBe(domain.FLN_SKILLS_ENGLISH);
+    expect(getFLSkills("bangla")).toBe(domain.getFlnSkills("bangla"));
+  });
+
   it("uses updated Bangla rubric scores and labels for bn_1, bn_8, and bn_10", () => {
     const byKey = new Map(FLN_SKILLS_BANGLA.map((s) => [s.key, s]));
     expect(byKey.get("bn_1")?.maxScore).toBe(30);

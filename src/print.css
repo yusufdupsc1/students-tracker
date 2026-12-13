@@ -1,592 +1,597 @@
-/* Print stylesheet for students-tracker — exactly 2 A4 pages per report card, high readability */
+/* Print stylesheet for students-tracker — exactly 2 A4 pages per report card, high readability.
+ *
+ * CONTRACT: selectors target SEMANTIC rc-* classes added to the report-card
+ * organisms (rc-header, rc-marks, rc-fln-subject, ...), never Tailwind
+ * utility-class combinations. Utility-coupled selectors silently stop
+ * matching when a class is renamed — two rules had already rotted that way
+ * (grade legend border, rc-scale-grid) before this migration.
+ * NOTE: fixed 288mm page geometry + overflow:hidden is retained for now —
+ * replacing silent clipping with true pagination needs print-parity e2e
+ * verification (CI-only) before it is safe to change.
+ */
 
 @media print {
+  /* Enforce exact color rendering for print (prevent stripped backgrounds / badges / medals) */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
 
-/* Enforce exact color rendering for print (prevent stripped backgrounds / badges / medals) */
-*,
-*::before,
-*::after {
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-  color-adjust: exact !important;
-}
+  .no-print {
+    display: none !important;
+  }
 
-.no-print {
-  display: none !important;
-}
+  /* Hide app navigation chrome so only document prints */
+  .app-sidebar,
+  .app-topbar,
+  .app-bottomnav,
+  footer {
+    display: none !important;
+  }
 
-/* Hide app navigation chrome so only document prints */
-.app-sidebar,
-.app-topbar,
-.app-bottomnav,
-footer {
-  display: none !important;
-}
+  .app-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
 
-.app-main {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-width: none !important;
-  height: auto !important;
-  min-height: 0 !important;
-  overflow: visible !important;
-  display: block !important;
-}
+  /* Ensure all ancestor containers allow multi-page document pagination */
+  html,
+  body,
+  #root,
+  .min-h-full,
+  .min-h-screen,
+  .fln-root {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family:
+      var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+      "Nirmala UI", "Kohinoor Bangla", sans-serif !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    display: block !important;
+    position: static !important;
+    font-size: clamp(13px, 1.5vw + 5px, 17px) !important;
+    line-height: 1.65 !important;
+    font-weight: 600 !important;
+  }
 
-/* Ensure all ancestor containers allow multi-page document pagination */
-html,
-body,
-#root,
-.min-h-full,
-.min-h-screen,
-.fln-root {
-  background: #ffffff !important;
-  color: #000000 !important;
-  font-family: var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: visible !important;
-  overflow-x: visible !important;
-  overflow-y: visible !important;
-  display: block !important;
-  position: static !important;
-  font-size: clamp(13px, 1.5vw + 5px, 17px) !important;
-  line-height: 1.65 !important;
-  font-weight: 600 !important;
-}
+  @page {
+    size: A4 portrait;
+    margin: 4mm 5mm;
+  }
 
-@page {
-  size: A4 portrait;
-  margin: 4mm 5mm;
-}
+  /* Universal SVG protection in print */
+  svg {
+    max-width: 100%;
+    vertical-align: middle;
+  }
 
-/* Universal SVG protection in print */
-svg {
-  max-width: 100%;
-  vertical-align: middle;
-}
-
-/* ============================================================================
+  /* ============================================================================
    TWO-PAGE REPORT CARD — strictly exactly 2 A4 pages per student
    Front: Scholastic Academic Results (Page 1)
    Back:  FLN Foundational Learning Rubrics (Page 2)
    ============================================================================ */
 
-/* Outer wrapper — exactly one 2-page report card per student */
-.report-card-two-page {
-  width: 100% !important;
-  max-width: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  box-sizing: border-box !important;
-  display: block !important;
-  height: auto !important;
-  background: #ffffff !important;
-  overflow: visible !important;
-}
+  /* Outer wrapper — exactly one 2-page report card per student */
+  .report-card-two-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    height: auto !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
 
-/* First card starts on page 1 without leading blank page */
-.report-card-two-page:first-of-type {
-  break-before: auto !important;
-  page-break-before: auto !important;
-}
+  /* First card starts on page 1 without leading blank page */
+  .report-card-two-page:first-of-type {
+    break-before: auto !important;
+    page-break-before: auto !important;
+  }
 
-/* Every subsequent card in batch mode starts cleanly on a fresh odd page */
-.report-card-two-page:not(:first-of-type),
-.batch-report-card:not(:first-child) {
-  break-before: page !important;
-  page-break-before: page !important;
-}
+  /* Every subsequent card in batch mode starts cleanly on a fresh odd page */
+  .report-card-two-page:not(:first-of-type),
+  .batch-report-card:not(:first-child) {
+    break-before: page !important;
+    page-break-before: page !important;
+  }
 
-/* Universal report page geometry — strictly fits A4 printable boundary */
-.report-page {
-  width: 100% !important;
-  max-width: 100% !important;
-  height: 288mm !important;
-  max-height: 288mm !important;
-  padding: 2.8mm 3.8mm !important;
-  margin: 0 !important;
-  border: 1.2pt solid #065f46 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  box-sizing: border-box !important;
-  font-size: 9.5pt !important;
-  line-height: 1.28 !important;
-  font-weight: 600 !important;
-  color: #0f172a !important;
-  background: #ffffff !important;
-  display: block !important;
-  overflow: hidden !important;
-  page-break-inside: avoid !important;
-  break-inside: avoid !important;
-}
+  /* Universal report page geometry — strictly fits A4 printable boundary */
+  .report-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 288mm !important;
+    max-height: 288mm !important;
+    padding: 2.8mm 3.8mm !important;
+    margin: 0 !important;
+    border: 1.2pt solid #065f46 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    font-size: 9.5pt !important;
+    line-height: 1.28 !important;
+    font-weight: 600 !important;
+    color: #0f172a !important;
+    background: #ffffff !important;
+    display: block !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 
-/* ============================================================================
+  /* ============================================================================
    PAGE 1 — FRONT: Scholastic Academic Results
    ============================================================================ */
-.page-front {
-  break-before: auto !important;
-  page-break-before: auto !important;
-  break-after: page !important;
-  page-break-after: always !important;
-}
+  .page-front {
+    break-before: auto !important;
+    page-break-before: auto !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
 
-/* Header section on Front Page */
-.page-front .text-center.relative {
-  padding-bottom: 1.2mm !important;
-  border-bottom-width: 1.5pt !important;
-  border-color: #d97706 !important;
-}
+  /* Header section on Front Page */
+  .page-front .rc-header {
+    padding-bottom: 1.2mm !important;
+    border-bottom-width: 1.5pt !important;
+    border-color: #d97706 !important;
+  }
 
-.page-front img {
-  max-height: 10mm !important;
-  width: auto !important;
-  margin-bottom: 0.5mm !important;
-}
+  .page-front .rc-crest {
+    max-height: 10mm !important;
+    width: auto !important;
+    margin-bottom: 0.5mm !important;
+  }
 
-.page-front .font-heading.font-extrabold,
-.page-front .font-heading.font-bold.text-bd-green-900 {
-  font-size: 16.5pt !important;
-  font-weight: 800 !important;
-  line-height: 1.15 !important;
-  margin-bottom: 0.4mm !important;
-}
+  .page-front .rc-school-name {
+    font-size: 16.5pt !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    margin-bottom: 0.4mm !important;
+  }
 
-.page-front .text-sm.sm\:text-base.font-semibold {
-  font-size: 8.5pt !important;
-  font-weight: 600 !important;
-  line-height: 1.18 !important;
-}
+  .page-front .rc-school-address {
+    font-size: 8.5pt !important;
+    font-weight: 600 !important;
+    line-height: 1.18 !important;
+  }
 
-.page-front .text-sm.text-slate-700.font-semibold {
-  font-size: 8.2pt !important;
-  font-weight: 600 !important;
-  line-height: 1.18 !important;
-}
+  .page-front .rc-school-meta {
+    font-size: 8.2pt !important;
+    font-weight: 600 !important;
+    line-height: 1.18 !important;
+  }
 
-.page-front .rounded-full.bg-gradient-to-r {
-  font-size: 8.5pt !important;
-  font-weight: 800 !important;
-  padding: 0.5mm 3mm !important;
-  margin-top: 1mm !important;
-}
+  .page-front .rc-title-pill {
+    font-size: 8.5pt !important;
+    font-weight: 800 !important;
+    padding: 0.5mm 3mm !important;
+    margin-top: 1mm !important;
+  }
 
-.page-front .mt-2.text-sm {
-  font-size: 8.8pt !important;
-  font-weight: 700 !important;
-  margin-top: 0.8mm !important;
-}
+  .page-front .rc-class-line {
+    font-size: 8.8pt !important;
+    font-weight: 700 !important;
+    margin-top: 0.8mm !important;
+  }
 
-/* Student Demographic Info Grid */
-.page-front .rc-info-card {
-  margin-top: 1.2mm !important;
-  padding: 1.2mm 1.5mm !important;
-  gap: 1.5mm !important;
-  border-width: 1pt !important;
-}
+  /* Student Demographic Info Grid */
+  .page-front .rc-info-card {
+    margin-top: 1.2mm !important;
+    padding: 1.2mm 1.5mm !important;
+    gap: 1.5mm !important;
+    border-width: 1pt !important;
+  }
 
-.page-front .rc-info-grid {
-  gap: 1.2mm !important;
-}
+  .page-front .rc-info-grid {
+    gap: 1.2mm !important;
+  }
 
-.page-front .rc-info-grid > div {
-  padding: 0.8mm 1.4mm !important;
-}
+  .page-front .rc-info-grid > div {
+    padding: 0.8mm 1.4mm !important;
+  }
 
-.page-front .rc-info-grid span {
-  font-size: 7.5pt !important;
-  font-weight: 700 !important;
-  line-height: 1.12 !important;
-}
+  .page-front .rc-info-grid span {
+    font-size: 7.5pt !important;
+    font-weight: 700 !important;
+    line-height: 1.12 !important;
+  }
 
-.page-front .rc-info-grid b {
-  font-size: 9pt !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-}
+  .page-front .rc-info-grid b {
+    font-size: 9pt !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+  }
 
-.page-front .w-\[180px\],
-.page-front .w-160px {
-  width: 40mm !important;
-  min-width: 40mm !important;
-  padding: 0.5mm !important;
-}
+  .page-front .rc-achievement {
+    width: 40mm !important;
+    min-width: 40mm !important;
+    padding: 0.5mm !important;
+  }
 
-.page-front .inline-flex.items-center.gap-1\.5 {
-  font-size: 8pt !important;
-  font-weight: 700 !important;
-  padding: 0.5mm 1.8mm !important;
-}
+  .page-front .rc-marks-badge {
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+    padding: 0.5mm 1.8mm !important;
+  }
 
-/* Annual 3-Term Comparison Bar (if present) */
-.page-front .bg-emerald-50\/60 {
-  margin-top: 1.2mm !important;
-  padding: 1mm !important;
-  font-size: 8pt !important;
-  font-weight: 700 !important;
-}
+  /* Annual 3-Term Comparison Bar (if present) */
+  .page-front .rc-annual-strip {
+    margin-top: 1.2mm !important;
+    padding: 1mm !important;
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+  }
 
-/* Scholastic Results Table */
-.page-front .mt-3 {
-  margin-top: 1.4mm !important;
-}
+  /* Scholastic Results Table */
+  .page-front .rc-marks {
+    margin-top: 1.4mm !important;
+  }
 
-.page-front .text-sm.sm\:text-base.font-heading.font-extrabold,
-.page-front .text-sm.font-heading.font-bold {
-  font-size: 8.8pt !important;
-  font-weight: 800 !important;
-  margin-bottom: 0.8mm !important;
-}
+  .page-front .rc-marks-title {
+    font-size: 8.8pt !important;
+    font-weight: 800 !important;
+    margin-bottom: 0.8mm !important;
+  }
 
-.page-front table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  font-size: 8.5pt !important;
-  line-height: 1.2 !important;
-  table-layout: fixed !important;
-}
+  .page-front table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 8.5pt !important;
+    line-height: 1.2 !important;
+    table-layout: fixed !important;
+  }
 
-.page-front th,
-.page-front td {
-  padding: 0.85mm 1.1mm !important;
-  font-size: 8.4pt !important;
-  font-weight: 600 !important;
-  border: 0.5pt solid #64748b !important;
-  vertical-align: middle !important;
-}
+  .page-front th,
+  .page-front td {
+    padding: 0.85mm 1.1mm !important;
+    font-size: 8.4pt !important;
+    font-weight: 600 !important;
+    border: 0.5pt solid #64748b !important;
+    vertical-align: middle !important;
+  }
 
-.page-front th {
-  background: #064e3b !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-}
+  .page-front th {
+    background: #064e3b !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+  }
 
-.page-front td:first-child,
-.page-front td b,
-.page-front td span {
-  font-size: 8.4pt !important;
-  font-weight: 700 !important;
-}
+  .page-front td:first-child,
+  .page-front td b,
+  .page-front td span {
+    font-size: 8.4pt !important;
+    font-weight: 700 !important;
+  }
 
-/* Summary Chips (6 columns) */
-.page-front .rc-summary-grid {
-  margin-top: 1.3mm !important;
-  gap: 1mm !important;
-}
+  /* Summary Chips (6 columns) */
+  .page-front .rc-summary-grid {
+    margin-top: 1.3mm !important;
+    gap: 1mm !important;
+  }
 
-.page-front .rc-summary-grid > div {
-  padding: 0.9mm 1mm !important;
-}
+  .page-front .rc-summary-grid > div {
+    padding: 0.9mm 1mm !important;
+  }
 
-.page-front .rc-summary-grid span {
-  font-size: 7.5pt !important;
-  font-weight: 700 !important;
-}
+  .page-front .rc-summary-grid span {
+    font-size: 7.5pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-front .rc-summary-grid b {
-  font-size: 9.2pt !important;
-  font-weight: 800 !important;
-}
+  .page-front .rc-summary-grid b {
+    font-size: 9.2pt !important;
+    font-weight: 800 !important;
+  }
 
-/* FLN Progress Bars (3 phases) on Front Page */
-.page-front .mt-3.border.border-bd-green-200 {
-  margin-top: 1.3mm !important;
-  padding: 1.1mm 1.5mm !important;
-}
+  /* FLN Progress Bars (3 phases) on Front Page */
+  .page-front .rc-fln-progress {
+    margin-top: 1.3mm !important;
+    padding: 1.1mm 1.5mm !important;
+  }
 
-.page-front .space-y-2 {
-  margin-top: 0.5mm !important;
-}
+  .page-front .rc-fln-phases {
+    margin-top: 0.5mm !important;
+  }
 
-.page-front .space-y-2 > div {
-  padding: 0.8mm 1.2mm !important;
-  margin-bottom: 0.7mm !important;
-}
+  .page-front .rc-fln-phases > div {
+    padding: 0.8mm 1.2mm !important;
+    margin-bottom: 0.7mm !important;
+  }
 
-.page-front .space-y-2 span {
-  font-size: 8pt !important;
-  font-weight: 700 !important;
-}
+  .page-front .rc-fln-phases span {
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-front .space-y-2 .h-2\.5 {
-  height: 2mm !important;
-  margin-top: 0.3mm !important;
-  margin-bottom: 0.3mm !important;
-}
+  .page-front .rc-fln-phases .rc-fln-bar {
+    height: 2mm !important;
+    margin-top: 0.3mm !important;
+    margin-bottom: 0.3mm !important;
+  }
 
-.page-front .space-y-2 .text-xs {
-  font-size: 7.4pt !important;
-  font-weight: 600 !important;
-  margin-top: 0.3mm !important;
-  gap: 2.5mm !important;
-}
+  .page-front .rc-fln-phases .rc-fln-stats {
+    font-size: 7.4pt !important;
+    font-weight: 600 !important;
+    margin-top: 0.3mm !important;
+    gap: 2.5mm !important;
+  }
 
-/* Co-Scholastic & Discipline */
-.page-front .rc-coscholastic-grid {
-  margin-top: 1.2mm !important;
-  gap: 1.5mm !important;
-}
+  /* Co-Scholastic & Discipline */
+  .page-front .rc-coscholastic-grid {
+    margin-top: 1.2mm !important;
+    gap: 1.5mm !important;
+  }
 
-.page-front .rc-coscholastic-grid > div {
-  padding: 0.9mm 1.2mm !important;
-}
+  .page-front .rc-coscholastic-grid > div {
+    padding: 0.9mm 1.2mm !important;
+  }
 
-.page-front .rc-coscholastic-grid .font-heading {
-  font-size: 8pt !important;
-  font-weight: 800 !important;
-}
+  .page-front .rc-coscholastic-grid .rc-coscholastic-title {
+    font-size: 8pt !important;
+    font-weight: 800 !important;
+  }
 
-.page-front .rc-coscholastic-grid .space-y-1 > div {
-  font-size: 7.6pt !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-}
+  .page-front .rc-coscholastic-grid .rc-coscholastic-rows > div {
+    font-size: 7.6pt !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+  }
 
-.page-front .rc-coscholastic-grid span.rounded {
-  font-size: 7.2pt !important;
-  font-weight: 700 !important;
-  padding: 0.2mm 1mm !important;
-}
+  .page-front .rc-coscholastic-grid .rc-coscholastic-chip {
+    font-size: 7.2pt !important;
+    font-weight: 700 !important;
+    padding: 0.2mm 1mm !important;
+  }
 
-/* Grading Scale Legend */
-.page-front .mt-2\.5.border.border-gray-200 {
-  margin-top: 1.2mm !important;
-  padding: 0.8mm 1.2mm !important;
-  font-size: 7.4pt !important;
-  font-weight: 600 !important;
-}
+  /* Grading Scale Legend */
+  .page-front .rc-grade-legend {
+    margin-top: 1.2mm !important;
+    padding: 0.8mm 1.2mm !important;
+    font-size: 7.4pt !important;
+    font-weight: 600 !important;
+  }
 
-.page-front .rc-scale-grid {
-  gap: 0.8mm !important;
-}
+  .page-front .rc-scale-grid {
+    gap: 0.8mm !important;
+  }
 
-.page-front .rc-scale-grid > div {
-  padding: 0.45mm 0.6mm !important;
-  font-size: 7.2pt !important;
-  font-weight: 700 !important;
-}
+  .page-front .rc-scale-grid > div {
+    padding: 0.45mm 0.6mm !important;
+    font-size: 7.2pt !important;
+    font-weight: 700 !important;
+  }
 
-/* Auto Remark */
-.page-front .mt-2\.5.text-xs.sm\:text-sm {
-  margin-top: 1.2mm !important;
-  padding-top: 0.8mm !important;
-  font-size: 8.2pt !important;
-  font-weight: 700 !important;
-  line-height: 1.2 !important;
-}
+  /* Auto Remark */
+  .page-front .rc-remark {
+    margin-top: 1.2mm !important;
+    padding-top: 0.8mm !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+  }
 
-/* Signatures on Front Page */
-.page-front .rc-signatures {
-  margin-top: 2.2mm !important;
-  font-size: 8.2pt !important;
-  font-weight: 700 !important;
-}
+  /* Signatures on Front Page */
+  .page-front .rc-signatures {
+    margin-top: 2.2mm !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-front .border-t-2.border-slate-500 {
-  padding-top: 0.8mm !important;
-  font-size: 8.2pt !important;
-  font-weight: 700 !important;
-}
+  .page-front .rc-signatures .rc-signature-cell {
+    padding-top: 0.8mm !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-front .border-t-2.border-slate-500 span {
-  font-size: 7.2pt !important;
-  font-weight: 600 !important;
-  margin-top: 0.3mm !important;
-}
+  .page-front .rc-signatures .rc-signature-cell span {
+    font-size: 7.2pt !important;
+    font-weight: 600 !important;
+    margin-top: 0.3mm !important;
+  }
 
-/* ============================================================================
+  /* ============================================================================
    PAGE 2 — BACK: FLN Foundational Learning Rubrics
    ============================================================================ */
-.page-back {
-  break-before: page !important;
-  page-break-before: page !important;
-  break-after: page !important;
-  page-break-after: always !important;
-}
+  .page-back {
+    break-before: page !important;
+    page-break-before: page !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
 
-/* Last card in batch does not produce trailing page break */
-.report-card-two-page:last-child .page-back,
-.batch-report-card:last-child .page-back {
-  break-after: auto !important;
-  page-break-after: auto !important;
-}
+  /* Last card in batch does not produce trailing page break */
+  .report-card-two-page:last-child .page-back,
+  .batch-report-card:last-child .page-back {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
 
-/* Back page Header */
-.page-back .text-center.mb-3 {
-  margin-bottom: 1.5mm !important;
-  padding-bottom: 1mm !important;
-}
+  /* Back page Header */
+  .page-back .rc-back-header {
+    margin-bottom: 1.5mm !important;
+    padding-bottom: 1mm !important;
+  }
 
-.page-back .text-xl.sm\:text-2xl.font-heading,
-.page-back .text-lg.font-heading.font-bold {
-  font-size: 13.5pt !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-  color: #064e3b !important;
-}
+  .page-back .rc-back-title {
+    font-size: 13.5pt !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    color: #064e3b !important;
+  }
 
-.page-back .text-sm.font-bold.text-slate-700,
-.page-back .text-xs.text-slate-700 {
-  font-size: 8.6pt !important;
-  font-weight: 700 !important;
-  margin-top: 0.4mm !important;
-}
+  .page-back .rc-back-student {
+    font-size: 8.6pt !important;
+    font-weight: 700 !important;
+    margin-top: 0.4mm !important;
+  }
 
-/* 3 Subject blocks (Bangla, Math, English) */
-.page-back .mb-3.border.border-bd-green-200 {
-  margin-bottom: 1.4mm !important;
-  border-radius: 1mm !important;
-  border: 0.8pt solid #94a3b8 !important;
-  break-inside: avoid !important;
-  page-break-inside: avoid !important;
-}
+  /* 3 Subject blocks (Bangla, Math, English) */
+  .page-back .rc-fln-subject {
+    margin-bottom: 1.4mm !important;
+    border-radius: 1mm !important;
+    border: 0.8pt solid #94a3b8 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 
-.page-back .mb-3 > div:first-child {
-  padding: 0.8mm 1.5mm !important;
-  font-size: 8.8pt !important;
-  font-weight: 800 !important;
-}
+  .page-back .rc-fln-subject > .rc-fln-subject-head {
+    padding: 0.8mm 1.5mm !important;
+    font-size: 8.8pt !important;
+    font-weight: 800 !important;
+  }
 
-.page-back table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  font-size: 7.8pt !important;
-  line-height: 1.2 !important;
-  table-layout: fixed !important;
-}
+  .page-back table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 7.8pt !important;
+    line-height: 1.2 !important;
+    table-layout: fixed !important;
+  }
 
-.page-back th,
-.page-back td {
-  padding: 0.65mm 0.9mm !important;
-  font-size: 7.8pt !important;
-  font-weight: 600 !important;
-  border: 0.4pt solid #cbd5e1 !important;
-  vertical-align: middle !important;
-}
+  .page-back th,
+  .page-back td {
+    padding: 0.65mm 0.9mm !important;
+    font-size: 7.8pt !important;
+    font-weight: 600 !important;
+    border: 0.4pt solid #cbd5e1 !important;
+    vertical-align: middle !important;
+  }
 
-.page-back th {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
-  font-weight: 800 !important;
-}
+  .page-back th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+  }
 
-.page-back td.text-left {
-  font-size: 7.8pt !important;
-  font-weight: 700 !important;
-  color: #0f172a !important;
-}
+  .page-back td.rc-fln-skill-cell {
+    font-size: 7.8pt !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+  }
 
-.page-back td span {
-  font-size: 7.8pt !important;
-  font-weight: 700 !important;
-}
+  .page-back td span {
+    font-size: 7.8pt !important;
+    font-weight: 700 !important;
+  }
 
-/* Legend note */
-.page-back p.mt-2\.5 {
-  margin-top: 1.2mm !important;
-  margin-bottom: 1.2mm !important;
-  font-size: 7.6pt !important;
-  font-weight: 700 !important;
-  color: #334155 !important;
-}
+  /* Legend note */
+  .page-back .rc-fln-note {
+    margin-top: 1.2mm !important;
+    margin-bottom: 1.2mm !important;
+    font-size: 7.6pt !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+  }
 
-/* Signatures on Back Page */
-.page-back .rc-signatures {
-  margin-top: 2mm !important;
-  font-size: 8.2pt !important;
-  font-weight: 700 !important;
-}
+  /* Signatures on Back Page */
+  .page-back .rc-signatures {
+    margin-top: 2mm !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-back .border-t-2.border-slate-500 {
-  padding-top: 0.8mm !important;
-  font-size: 8.2pt !important;
-  font-weight: 700 !important;
-}
+  .page-back .rc-signatures .rc-signature-cell {
+    padding-top: 0.8mm !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+  }
 
-.page-back .border-t-2.border-slate-500 span {
-  font-size: 7.2pt !important;
-  font-weight: 600 !important;
-  margin-top: 0.3mm !important;
-}
+  .page-back .rc-signatures .rc-signature-cell span {
+    font-size: 7.2pt !important;
+    font-weight: 600 !important;
+    margin-top: 0.3mm !important;
+  }
 
-/* ============================================================================
+  /* ============================================================================
    Universal Safety Limits — No accidental 3rd+ pages
    ============================================================================ */
-.report-card-two-page > .report-page:nth-child(n+3) {
-  display: none !important;
-}
+  .report-card-two-page > .report-page:nth-child(n + 3) {
+    display: none !important;
+  }
 
-/* WhatsApp, toolbars and screen buttons strictly hidden */
-.report-page .no-print,
-.report-page .print-hidden,
-.no-print {
-  display: none !important;
-}
+  /* WhatsApp, toolbars and screen buttons strictly hidden */
+  .report-page .no-print,
+  .report-page .print-hidden,
+  .no-print {
+    display: none !important;
+  }
 
-/* ============================================================================
+  /* ============================================================================
    Other print layouts (QR IDs, Skill-Gap, Official Print)
    ============================================================================ */
 
-.skill-gap-print-page {
-  page-break-after: auto !important;
-  break-after: auto !important;
-  page-break-inside: avoid !important;
-  break-inside: avoid !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-}
+  .skill-gap-print-page {
+    page-break-after: auto !important;
+    break-after: auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
 
-.skill-gap-print-page .glass-card {
-  border: 1px solid #d1d5db !important;
-  box-shadow: none !important;
-  background: #ffffff !important;
-}
+  .skill-gap-print-page .glass-card {
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
 
-.glass-card {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
+  .glass-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 
-/* QR IDs print layout */
-.qr-id-card,
-.page-qr-card {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
+  /* QR IDs print layout */
+  .qr-id-card,
+  .page-qr-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 
-.print-only-sheet {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
+  .print-only-sheet {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 
-/* Official print wrapper — page break after each */
-.official-print {
-  page-break-after: always;
-  break-after: page;
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-.official-print:last-child {
-  page-break-after: auto;
-  break-after: auto;
-}
+  /* Official print wrapper — page break after each */
+  .official-print {
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .official-print:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
 
-/* Batch report cards: each .report-card-two-page gets exactly 2 pages */
-.batch-report-card {
-  page-break-before: always !important;
-  break-before: page !important;
-}
-.batch-report-card:first-child {
-  page-break-before: auto !important;
-  break-before: auto !important;
-}
-
+  /* Batch report cards: each .report-card-two-page gets exactly 2 pages */
+  .batch-report-card {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+  .batch-report-card:first-child {
+    page-break-before: auto !important;
+    break-before: auto !important;
+  }
 }

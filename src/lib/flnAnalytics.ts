@@ -129,7 +129,7 @@ export interface VulnerableSkillItem {
 }
 
 export interface SkillGapMatrixResult {
-  skills: FLNSkillDef[];
+  skills: readonly FLNSkillDef[];
   rows: SkillGapClassRow[];
   schoolTasks: Record<
     string,

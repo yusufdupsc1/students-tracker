@@ -55,7 +55,7 @@ Both `nginx.conf` (via `nginx-security-headers.conf`, copied to `/etc/nginx/snip
 ## Known Dependency Advisories
 
 - `xlsx`: pinned to the patched SheetJS **0.20.3** CDN tarball in `package.json` (the npm-registry 0.18.5 line is vulnerable to GHSA-4r6h prototype pollution and GHSA-5pgg ReDoS, and registry fixes do not exist). Parsing remains client-side only for teacher-selected spreadsheets, with a 10 MB cap and post-parse key scrubbing (`__proto__`, `constructor`, `prototype`) as defense-in-depth.
-- `react-router`: client-side `BrowserRouter` SPA only (no SSR/RSC server runtime).
+- `react-router` (6.30.x): current v6 line carries open-redirect/ReDoS advisories whose fixes require the v7+ major (tracked migration). Applicability here is limited: client-side `BrowserRouter` SPA only (no SSR/RSC server runtime, so the `deserializeErrors` hydration advisories do not apply), all navigation targets are internal static routes, and post-login return URLs are allowlist-sanitized (`sanitizeReturnUrl`).
 
 ---
 

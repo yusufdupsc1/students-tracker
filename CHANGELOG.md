@@ -4,6 +4,21 @@ All notable changes to the Bejkhonda School Student Tracker are documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] — 2026-12-13
+
+### Fixed
+
+- **Dependency hardening:** pinned SheetJS `xlsx` to the patched 0.20.3 CDN tarball (registry 0.18.5 was vulnerable to GHSA-4r6h/GHSA-5pgg); updated `react-router`/`react-router-dom` 6.26 → 6.30.6 and applied non-breaking `npm audit fix` updates (30 → 21 advisories; remainder require major upgrades and are tracked in `SECURITY.md`).
+- **Version consistency:** `package.json`, PWA manifest, and git tag now agree (`1.5.1`); previously the manifest hardcoded `2.1.0` while `package.json` said `1.4.1`.
+
+### Changed
+
+- **Service worker:** shell-only precache (13 entries, 29 KiB, was 75/~2.3 MB) with runtime CacheFirst for hashed chunks; prompt-style updates — a waiting SW no longer swaps chunks under an open data-entry session, and the Bengali update prompt defers while unsaved work exists.
+- **Schema recovery:** unsupported-schema failure now offers a guided rescue backup (raw export of every store) followed by a confirmed wipe, replacing console instructions.
+- **Print:** report-card styles target semantic `rc-*` classes instead of Tailwind utility combinations (two rules had silently stopped matching); `print.css` loads only on print-using routes.
+- **FLN rubrics:** single source of truth in `src/domain/flnRubrics.ts` (domain values are authoritative); the divergent lib copy was removed.
+- **CSP:** `connect-src` allows `https://*.supabase.co`/`wss://*.supabase.co` in both Vercel and nginx configs (parity-tested), unblocking the outbox sync transport in production.
+
 ## [1.4.0] — 2026-11-24
 
 ### Added

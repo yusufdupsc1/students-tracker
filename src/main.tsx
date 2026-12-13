@@ -5,7 +5,6 @@ import App from "./App";
 import { PreflightFailureScreen } from "./components/templates/PreflightFailureScreen";
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
-import "./print.css";
 import {
   db,
   DB_INIT_TIMEOUT_MS,
@@ -13,7 +12,11 @@ import {
   type SafeDbOpenResult,
 } from "./db/schema";
 import { seedDatabase } from "./db/seed";
-import { runBootPreflight } from "./lib/bootPreflight";
+import {
+  clearAppIndexedDB,
+  downloadRawRescueBackup,
+  runBootPreflight,
+} from "./lib/bootPreflight";
 import { installGlobalErrorHandlers, reportError } from "./lib/errorReporter";
 import {
   requestPersistentStorage,
@@ -21,6 +24,7 @@ import {
 } from "./lib/persistence";
 import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
+import { notifySwNeedRefresh } from "./lib/swUpdate";
 
 // Install global structured error & unhandledrejection handlers immediately.
 installGlobalErrorHandlers();
@@ -113,8 +117,15 @@ function registerServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
   import("virtual:pwa-register")
     .then(({ registerSW }) => {
-      registerSW({
+      const updateSW = registerSW({
         immediate: true,
+        // registerType: 'prompt' — a new SW is waiting. Never auto-apply;
+        // SwUpdatePrompt asks the user (deferred during unsaved work).
+        onNeedRefresh() {
+          notifySwNeedRefresh(() => {
+            void updateSW(true);
+          });
+        },
         onRegisteredSW(_swUrl, registration) {
           if (!registration) return;
           const checkForUpdate = () => {
@@ -158,6 +169,8 @@ async function bootstrapApplication(): Promise<void> {
         <PreflightFailureScreen
           report={preflight}
           onRetry={() => window.location.reload()}
+          onDownloadRescueBackup={() => downloadRawRescueBackup()}
+          onClearDatabase={() => clearAppIndexedDB()}
         />
       </React.StrictMode>,
     );

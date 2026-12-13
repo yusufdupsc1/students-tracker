@@ -1,6 +1,9 @@
-import { cacheNames } from "workbox-core";
+import { cacheNames, type WorkboxPlugin } from "workbox-core";
+import { ExpirationPlugin } from "workbox-expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
-import { NavigationRoute, registerRoute } from "workbox-routing";
+import { registerRoute, NavigationRoute } from "workbox-routing";
+import { CacheFirst } from "workbox-strategies";
+import { CacheableResponsePlugin } from "workbox-cacheable-response";
 
 interface PrecacheEntry {
   url: string;
@@ -49,12 +52,13 @@ interface SWGlobalScope {
 declare const self: SWGlobalScope;
 
 const HTML_CACHE_NAME = "bejkhonda-html-v1";
+const RUNTIME_CACHE_NAME = "bejkhonda-runtime-v1";
 const INDEX_URL = "/index.html";
 const NETWORK_TIMEOUT_MS = 5000;
 
-// Precache static hashed assets, fonts, icons, and webmanifest.
-// index.html is intentionally excluded from precacheAndRoute so navigations
-// always use Network-First and never serve stale HTML from precache.
+// Precache contains only the app shell (HTML + webmanifest + icons — see
+// injectManifest globPatterns in vite.config.ts). Hashed JS/CSS/font chunks
+// are immutable and runtime-cached below on first use.
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
@@ -72,7 +76,11 @@ async function warmHtmlCache(): Promise<void> {
 }
 
 async function cleanupLegacyCaches(): Promise<void> {
-  const activeCaches = new Set<string>([cacheNames.precache, HTML_CACHE_NAME]);
+  const activeCaches = new Set<string>([
+    cacheNames.precache,
+    HTML_CACHE_NAME,
+    RUNTIME_CACHE_NAME,
+  ]);
   const keys = await caches.keys();
   await Promise.all(
     keys.map((key) => {
@@ -131,8 +139,10 @@ async function networkFirstHtml(request: Request): Promise<Response> {
 }
 
 self.addEventListener("install", (event) => {
-  // Warm HTML shell first, then skipWaiting() so `registerType: 'autoUpdate'` activates cleanly.
-  event.waitUntil(warmHtmlCache().then(() => self.skipWaiting()));
+  // registerType: 'prompt' — do NOT skipWaiting here. The new SW waits
+  // until the user confirms the update (SKIP_WAITING message below), so a
+  // deploy never swaps hashed chunks under an in-progress entry session.
+  event.waitUntil(warmHtmlCache());
 });
 
 self.addEventListener("activate", (event) => {
@@ -160,4 +170,31 @@ registerRoute(
     request.method === "GET" &&
     (url.pathname === INDEX_URL || url.pathname === "/"),
   ({ request }) => networkFirstHtml(request),
+);
+
+// Runtime-cache hashed static assets (JS/CSS chunks, fonts, images) on
+// first use. Filenames contain content hashes, so CacheFirst is safe:
+// a new deploy gets new filenames and never serves a stale chunk.
+registerRoute(
+  ({ request }) =>
+    request.method === "GET" &&
+    request.mode !== "navigate" &&
+    ["script", "style", "font", "image", "worker"].includes(
+      request.destination,
+    ),
+  new CacheFirst({
+    cacheName: RUNTIME_CACHE_NAME,
+    // Workbox plugin types predate exactOptionalPropertyTypes; the runtime
+    // shapes are compatible, so narrow through unknown at this boundary.
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }) as unknown as WorkboxPlugin,
+      new ExpirationPlugin({
+        maxEntries: 300,
+        maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+        purgeOnQuotaError: true,
+      }) as unknown as WorkboxPlugin,
+    ],
+  }),
 );

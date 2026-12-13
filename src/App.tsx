@@ -5,6 +5,7 @@ import ErrorBoundary, {
   RouteErrorBoundary,
 } from "./components/organisms/ErrorBoundary";
 import { OfflineStatusBanner } from "./components/organisms/OfflineStatusBanner";
+import { SwUpdatePrompt } from "./components/organisms/SwUpdatePrompt";
 import PageLoader from "./components/atoms/PageLoader";
 import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
 import { ToastProvider } from "./contexts/ToastContext";
@@ -210,6 +211,7 @@ export default function App({
   return (
     <ToastProvider>
       <SyncedOfflineBanner />
+      <SwUpdatePrompt />
       {initError && (
         <div
           role="alert"

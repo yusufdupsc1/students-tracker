@@ -111,8 +111,32 @@ describe("HTTP security, caching, and robots header configs", () => {
     }
   });
 
-  it("disables duplicate registerSW injection in vite.config.ts", () => {
-    expect(viteConfig).toContain("registerType: 'autoUpdate'");
+  it("keeps Content-Security-Policy identical across vercel.json and nginx snippet, and allows Supabase sync origins", () => {
+    const vercelCsp = vercelJson.headers
+      .find((entry) => entry.source === "/(.*)")
+      ?.headers.find(
+        (h) => h.key.toLowerCase() === "content-security-policy",
+      )?.value;
+    const nginxCsp = snippetConf.match(
+      /Content-Security-Policy "([^"]+)"/,
+    )?.[1];
+
+    expect(vercelCsp).toBeTruthy();
+    expect(nginxCsp).toBe(vercelCsp);
+    // Outbox sync talks to PostgREST/Realtime of the configured Supabase
+    // project; 'self' alone CSP-blocked every sync fetch in production.
+    expect(vercelCsp).toContain("https://*.supabase.co");
+    expect(vercelCsp).toContain("wss://*.supabase.co");
+  });
+
+  it("disables duplicate registerSW injection in vite.config.ts and uses prompt updates", () => {
+    // 'prompt': updating must never swap chunks under an open entry session.
+    expect(viteConfig).toContain("registerType: 'prompt'");
+    expect(viteConfig).not.toContain("registerType: 'autoUpdate'");
     expect(viteConfig).toContain("injectRegister: false");
+    // Precache is shell-only; lazy chunks are runtime-cached by sw.ts.
+    expect(viteConfig).toContain(
+      "globPatterns: ['**/*.{html,webmanifest,png,svg,ico}']",
+    );
   });
 });

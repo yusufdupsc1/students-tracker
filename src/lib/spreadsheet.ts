@@ -226,6 +226,17 @@ export function useDirtyTracking(
   };
 }
 
+/**
+ * Count of currently-active unsaved-work guards. Lets the service-worker
+ * update prompt defer itself while any grid has unsaved edits, instead of
+ * inviting a reload that would strand them.
+ */
+let activeUnsavedWorkGuards = 0;
+
+export function hasActiveUnsavedWorkGuard(): boolean {
+  return activeUnsavedWorkGuards > 0;
+}
+
 export function setupBeforeUnloadWarning(
   isDirty: boolean,
   message = "আপনার অনসংরক্ষিত পরিবর্তন রয়েছে। পৃষ্ঠা ছেড়ে যেতে চান?",
@@ -240,7 +251,13 @@ export function setupBeforeUnloadWarning(
 
   if (isDirty) {
     window.addEventListener("beforeunload", handler);
+    activeUnsavedWorkGuards += 1;
   }
 
-  return () => window.removeEventListener("beforeunload", handler);
+  return () => {
+    window.removeEventListener("beforeunload", handler);
+    if (isDirty) {
+      activeUnsavedWorkGuards = Math.max(0, activeUnsavedWorkGuards - 1);
+    }
+  };
 }

@@ -49,6 +49,25 @@ if (fs.existsSync(path.join(distFontsDir, "NotoSansBengali-Variable.woff2"))) {
   regularFontRaw = fs.readFileSync(path.join(distFontsDir, "NotoSansBengali-Variable.woff2")).length;
 }
 
+// Precache size: sum the dist files the built service worker precaches.
+// The precache manifest must stay shell-only (HTML/icons/manifest); lazy
+// JS/CSS/font chunks are runtime-cached by sw.ts on first use.
+let precacheRawBytes = 0;
+const swPath = path.join(rootDir, "dist", "sw.js");
+if (fs.existsSync(swPath)) {
+  const swContent = fs.readFileSync(swPath, "utf8");
+  const precacheUrls = new Set(
+    [...swContent.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]),
+  );
+  for (const precacheUrl of precacheUrls) {
+    const cleanUrl = precacheUrl.split("?")[0].replace(/^\//, "");
+    const precacheFilePath = path.join(rootDir, "dist", cleanUrl);
+    if (fs.existsSync(precacheFilePath)) {
+      precacheRawBytes += fs.statSync(precacheFilePath).size;
+    }
+  }
+}
+
 const initialJsGzipTotal = indexJsGzip + vendorJsGzip;
 
 const BUDGETS = {
@@ -66,6 +85,11 @@ const BUDGETS = {
     name: "Preloaded Bengali Variable Font (Unsplit)",
     budgetKb: 260,
     actualKb: regularFontRaw / 1024,
+  },
+  precacheRaw: {
+    name: "SW Precache Shell (raw)",
+    budgetKb: 600,
+    actualKb: precacheRawBytes / 1024,
   },
 };
 

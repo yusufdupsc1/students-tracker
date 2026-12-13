@@ -6,6 +6,7 @@ import {
   clearBrowserCachePreservingData,
   manualFactoryReset,
 } from "./factoryReset";
+import pkg from "../../package.json";
 
 const versionKey = "bejkhonda-app-version";
 
@@ -37,7 +38,7 @@ describe("factoryReset", () => {
   });
 
   it("APP_VERSION matches package.json version", () => {
-    expect(APP_VERSION).toBe("1.4.1");
+    expect(APP_VERSION).toBe((pkg as { version?: string }).version ?? "0.0.0");
   });
 
   it("clearBrowserCachePreservingData clears caches and unregisters workers without deleting IndexedDB data", async () => {

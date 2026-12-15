@@ -2,6 +2,7 @@
 # MCP setup for students-tracker — run from the project root:
 #   ./scripts/mcp-setup.sh           prompt for tokens, install/check servers, verify
 #   ./scripts/mcp-setup.sh --check   only verify current configuration
+#   ./scripts/mcp-setup.sh --rotate-github  force-prompt for a fresh GitHub PAT
 #
 # Tokens are read silently (no echo), stored in ~/.students-tracker-mcp.env
 # (chmod 600, outside the repo) and copied into the gitignored
@@ -134,6 +135,9 @@ load_env_file
 if [ "$MODE" = "--check" ]; then
   verify
   exit 0
+fi
+if [ "$MODE" = "--rotate-github" ]; then
+  unset GITHUB_PERSONAL_ACCESS_TOKEN
 fi
 
 # GitHub PAT scope: THIS repo only — Contents (push) + Pull requests write,

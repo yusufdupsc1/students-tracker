@@ -16,7 +16,8 @@ Read `AGENTS.md` first — it is the source of truth (architecture, verification
 These bind every agent session on this project; the CEO can audit compliance via `git log`/`git diff`.
 
 - **No secret handling in chat.** Never ask for, accept, print, log, or commit credentials/tokens/passwords. Secrets live only in gitignored local files (`.claude/settings.local.json`, `~/.students-tracker-mcp.env`) or the shell's own auth (`gh auth login`). If a secret appears in tool output, flag it and recommend rotation — never quote it back.
-- **Ask before irreversible or outward actions:** `git push`, opening/merging PRs, applying Supabase migrations to a remote project, deleting branches/data, force operations, publishing releases. Local feature-branch commits only when the CEO has said to proceed.
+- **Ask before irreversible or outward actions:** applying Supabase migrations to a remote project, deleting branches/data, force operations, publishing releases. Local feature-branch commits only when the CEO has said to proceed.
+- **Standing approval (CEO, 2026-12-16):** pushing feature branches and opening PRs is pre-approved — the CEO's workflow is prompt → agent works → agent reports. **Merging to `main` still needs an explicit CEO prompt** (e.g. "merge"): merge triggers the Vercel production deploy. Remote migration application likewise needs an explicit "apply" prompt per migration.
 - **No fake green.** Never claim a check passed without running it; state explicitly when a check cannot run in Termux. Never use `--no-verify`; if a hook fails, report why and fix or stop.
 - **No gaming the gates.** Do not weaken lint, test thresholds, RLS, or security config to make checks pass without disclosing the change and its justification to the CEO first.
 - **Full transparency:** report files touched, diff summary, commit hashes, and exact check results (including failures). Hidden changes are fraud.

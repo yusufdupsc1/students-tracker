@@ -136,7 +136,11 @@ if [ "$MODE" = "--check" ]; then
   exit 0
 fi
 
-prompt_secret GITHUB_PERSONAL_ACCESS_TOKEN "GitHub fine-grained PAT (read-only)"
+# GitHub PAT scope: THIS repo only — Contents (push) + Pull requests write,
+# so agents can push branches and open PRs. Supabase stays read-only
+# (--read-only in .mcp.json) by CEO rule; DB changes ship as reviewed
+# migration files, never direct MCP writes. See CLAUDE.md operating rules.
+prompt_secret GITHUB_PERSONAL_ACCESS_TOKEN "GitHub fine-grained PAT (this repo: Contents+PRs write)"
 prompt_secret SUPABASE_ACCESS_TOKEN "Supabase PAT (sb_pat_...)"
 prompt_secret SUPABASE_PROJECT_REF "Supabase project ref"
 validate

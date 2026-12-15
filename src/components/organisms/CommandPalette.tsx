@@ -124,7 +124,7 @@ export function CommandPalette() {
       }}
       onActiveChange={setActive}
       onSelectPath={(path) => {
-        navigate(path);
+        void navigate(path);
         close();
       }}
       onClose={close}

@@ -63,7 +63,7 @@ export default function Login() {
       setError(error.message || "লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।");
       setBusy(false);
     } else {
-      navigate(destination, { replace: true });
+      void navigate(destination, { replace: true });
     }
   }
 

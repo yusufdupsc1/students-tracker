@@ -235,7 +235,9 @@ export default function AdminDashboard() {
         </p>
         <button
           type="button"
-          onClick={() => navigate("/app")}
+          onClick={() => {
+            void navigate("/app");
+          }}
           className="px-4 py-2 rounded-xl bg-rose-800 text-white text-sm font-semibold hover:bg-rose-900 transition-colors"
         >
           ড্যাশবোর্ডে ফেরতে যান

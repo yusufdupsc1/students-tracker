@@ -111,20 +111,18 @@ export default function Signup() {
       setSuccess(
         "শিক্ষক অ্যাকাউন্ট তৈরি হয়েছে! অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।",
       );
-      timer.current = setTimeout(
-        () => navigate("/login", { replace: true }),
-        1500,
-      );
+      timer.current = setTimeout(() => {
+        void navigate("/login", { replace: true });
+      }, 1500);
     } else {
       setSuccess(
         firstRunSetup
           ? "প্রধান অ্যাডমিন সেটআপ সম্পন্ন! ড্যাশবোর্ডে নিয়ে যাচ্ছি…"
           : "রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…",
       );
-      timer.current = setTimeout(
-        () => navigate(destination, { replace: true }),
-        800,
-      );
+      timer.current = setTimeout(() => {
+        void navigate(destination, { replace: true });
+      }, 800);
     }
   }
 

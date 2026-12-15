@@ -1,7 +1,12 @@
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/dom";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// Default asyncUtilTimeout is 1s; raise it so waitFor/findBy do not expire
+// purely from parallel-worker CPU contention on low-power ARM (Termux).
+configure({ asyncUtilTimeout: 30_000 });
 
 afterEach(() => {
   cleanup();

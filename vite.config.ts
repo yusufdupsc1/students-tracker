@@ -88,6 +88,11 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{js,ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // 91 jsdom files run in parallel workers; on low-power ARM (Termux) the 5s
+    // default testTimeout expires under contention even though each file passes
+    // individually. This is environment headroom, not assertion slack.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       enabled: true,
       provider: 'v8',

@@ -1,0 +1,18 @@
+{
+  "enableAllProjectMcpServers": true,
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(sed -n 's/.*\"file_path\":\"\\([^\"]*\\)\".*/\\1/p' | head -1); case \"$f\" in *.ts|*.tsx) d=.; [ -f students-tracker/package.json ] && d=students-tracker; if [ -x \"$d/node_modules/.bin/tsc\" ]; then (cd \"$d\" && npm run typecheck); fi;; esac",
+            "timeout": 180,
+            "statusMessage": "Typechecking (skipped if deps not installed)..."
+          }
+        ]
+      }
+    ]
+  }
+}

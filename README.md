@@ -7,7 +7,7 @@
 [![Dexie](https://img.shields.io/badge/Dexie-4.0-ff6b6b?logo=sqlite)](https://dexie.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Offline-first Progressive Web App for primary school result management, daily attendance, FLN/MTR diagnostic monitoring, A4 two-page report card printing, and QR ID generation. Built with React 18, TypeScript, Tailwind CSS, Vite, Workbox PWA, and local IndexedDB via Dexie.js — **no backend or cloud database required**.
+Offline-first Progressive Web App for primary school result management, daily attendance, FLN/MTR diagnostic monitoring, A4 two-page report card printing, and QR ID generation. Built with React 18, TypeScript, Tailwind CSS, Vite, Workbox PWA, and local IndexedDB via Dexie.js — **no backend required to run**. An optional Supabase sync (see [SUPABASE_SETUP.md](SUPABASE_SETUP.md)) replicates outbox mutations when `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` are set; without them the app is fully local/offline. ⚠️ Sync auth caveat: app login is local PBKDF2 (`localAuth.ts`), while the Supabase RPC/RLS require Supabase Auth (`auth.uid()`) — see `AGENTS.md` "Known critical issues" before enabling sync with real student data.
 
 ---
 

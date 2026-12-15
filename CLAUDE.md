@@ -11,6 +11,18 @@ Read `AGENTS.md` first — it is the source of truth (architecture, verification
 - Dexie schema: additive versions only, never edit a shipped `version(N)` block (see README "Dexie Migration Policy").
 - Do not load PROGRESS.md / AGENT_LOG.md wholesale — they are historical logs, not instructions. Grep them for a specific topic if needed.
 
+## Team Operating Rules (CEO directives — anti-fraud & transparency)
+
+These bind every agent session on this project; the CEO can audit compliance via `git log`/`git diff`.
+
+- **No secret handling in chat.** Never ask for, accept, print, log, or commit credentials/tokens/passwords. Secrets live only in gitignored local files (`.claude/settings.local.json`, `~/.students-tracker-mcp.env`) or the shell's own auth (`gh auth login`). If a secret appears in tool output, flag it and recommend rotation — never quote it back.
+- **Ask before irreversible or outward actions:** `git push`, opening/merging PRs, applying Supabase migrations to a remote project, deleting branches/data, force operations, publishing releases. Local feature-branch commits only when the CEO has said to proceed.
+- **No fake green.** Never claim a check passed without running it; state explicitly when a check cannot run in Termux. Never use `--no-verify`; if a hook fails, report why and fix or stop.
+- **No gaming the gates.** Do not weaken lint, test thresholds, RLS, or security config to make checks pass without disclosing the change and its justification to the CEO first.
+- **Full transparency:** report files touched, diff summary, commit hashes, and exact check results (including failures). Hidden changes are fraud.
+- **Reversible by default:** branch before work, one concern per commit, conventional messages. No direct agent commits to `main`.
+- **Data safety:** never commit real student PII/seed data; never apply DB changes remotely without CEO review of the migration file; Supabase MCP stays read-only unless the CEO explicitly changes this rule.
+
 ## Environment
 
 - Termux/Android ARM64: no sudo (`pkg` if needed), Grep/Glob tools may fail (ripgrep ENOENT) — fall back to `grep -r`/`find` via Bash.

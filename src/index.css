@@ -413,70 +413,40 @@ body,
 
 /* ==========================================================================
    Fluid / Responsive Typography — clamp() based, scales across all viewports
+   (text-* sizes live in tailwind.config.js fontSize so responsive variants
+   like md:text-lg keep working; these element rules stay in @layer base)
    ========================================================================== */
-h1 {
-  font-size: clamp(1.5rem, 1rem + 3vw, 2.5rem);
-  line-height: 1.2;
-  font-weight: 700;
-}
-h2 {
-  font-size: clamp(1.25rem, 0.9rem + 2vw, 2rem);
-  line-height: 1.25;
-  font-weight: 600;
-}
-h3 {
-  font-size: clamp(1.125rem, 0.8rem + 1.5vw, 1.5rem);
-  line-height: 1.3;
-  font-weight: 600;
-}
-h4 {
-  font-size: clamp(1rem, 0.75rem + 1vw, 1.25rem);
-  line-height: 1.4;
-  font-weight: 600;
-}
-h5 {
-  font-size: clamp(0.95rem, 0.7rem + 0.8vw, 1.1rem);
-  line-height: 1.45;
-  font-weight: 600;
-}
-h6 {
-  font-size: clamp(0.9rem, 0.65rem + 0.6vw, 1rem);
-  line-height: 1.5;
-  font-weight: 600;
-}
-.text-xs {
-  font-size: clamp(0.72rem, 0.68rem + 0.3vw, 0.75rem);
-  line-height: 1.25rem;
-}
-.text-sm {
-  font-size: clamp(0.84rem, 0.78rem + 0.4vw, 0.875rem);
-  line-height: 1.25rem;
-}
-.text-base {
-  font-size: clamp(0.96rem, 0.88rem + 0.5vw, 1rem);
-  line-height: 1.5rem;
-}
-.text-lg {
-  font-size: clamp(1.08rem, 0.96rem + 0.6vw, 1.125rem);
-  line-height: 1.75rem;
-}
-.text-xl {
-  font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.25rem);
-  line-height: 1.75rem;
-}
-.text-2xl {
-  font-size: clamp(1.4rem, 1.15rem + 1vw, 1.5rem);
-  line-height: 2rem;
-}
-.text-3xl {
-  font-size: clamp(1.65rem, 1.3rem + 1.4vw, 1.75rem);
-  line-height: 2.25rem;
-}
-.font-semibold {
-  font-weight: 600;
-}
-.font-bold {
-  font-weight: 700;
+@layer base {
+  h1 {
+    font-size: clamp(1.5rem, 1rem + 3vw, 2.5rem);
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: clamp(1.25rem, 0.9rem + 2vw, 2rem);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  h3 {
+    font-size: clamp(1.125rem, 0.8rem + 1.5vw, 1.5rem);
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  h4 {
+    font-size: clamp(1rem, 0.75rem + 1vw, 1.25rem);
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  h5 {
+    font-size: clamp(0.95rem, 0.7rem + 0.8vw, 1.1rem);
+    line-height: 1.45;
+    font-weight: 600;
+  }
+  h6 {
+    font-size: clamp(0.9rem, 0.65rem + 0.6vw, 1rem);
+    line-height: 1.5;
+    font-weight: 600;
+  }
 }
 
 /* ==========================================================================
@@ -487,10 +457,6 @@ picture {
   max-width: 100%;
   height: auto;
   display: block;
-}
-img {
-  object-fit: cover;
-  object-position: center;
 }
 svg {
   max-width: 100%;
@@ -724,7 +690,7 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: 14px;
+  font-size: 1rem;
   background-color: var(--color-surface);
   color: var(--color-text-primary);
 }

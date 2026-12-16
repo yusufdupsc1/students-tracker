@@ -46,7 +46,7 @@ describe("Signup first-run admin setup vs teacher signup", () => {
     fireEvent.change(screen.getByLabelText(/ইমেইল/), {
       target: { value: "admin@ideal.edu.bd" },
     });
-    fireEvent.change(screen.getByLabelText(/পাসওয়ার্ড/), {
+    fireEvent.change(screen.getByLabelText(/পাসওয়ার্ড/, { selector: "input" }), {
       target: { value: "secret123" },
     });
 
@@ -89,7 +89,7 @@ describe("Signup first-run admin setup vs teacher signup", () => {
     fireEvent.change(screen.getByLabelText(/ইমেইল/), {
       target: { value: "teacher2@ideal.edu.bd" },
     });
-    fireEvent.change(screen.getByLabelText(/পাসওয়ার্ড/), {
+    fireEvent.change(screen.getByLabelText(/পাসওয়ার্ড/, { selector: "input" }), {
       target: { value: "teacher123" },
     });
 

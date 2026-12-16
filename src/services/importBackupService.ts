@@ -3,7 +3,12 @@ import { applyValidatedDemoSeed, loadValidatedDemoSeed } from "../db/seedReal";
 import { captureSnapshotInTx } from "../db/snapshots";
 import { assertCan, type Actor } from "../auth/policy";
 import { generateUuidV7 } from "../domain";
-import { applyBackup, buildBackup, type Backup } from "../lib/backup";
+import {
+  applyParsedBackup,
+  buildBackup,
+  parseBackup,
+  type Backup,
+} from "../lib/backup";
 import { validateImportResult, type ImportResult } from "../lib/importSchema";
 import {
   applyImport,
@@ -121,6 +126,9 @@ export async function restoreBackup(
       });
 
       let snapshotId: number | undefined;
+      // Parse before opening the tx: parseBackup awaits a lazy import,
+      // which would kill the Dexie transaction if done inside it.
+      const parsedBackup = await parseBackup(json);
       await db.transaction(
         "rw",
         [
@@ -154,7 +162,7 @@ export async function restoreBackup(
                   actor.scope.schoolId,
                 );
               }
-              await applyBackup(json);
+              await applyParsedBackup(parsedBackup);
               await db.meta.delete(`lastImportHash:${actor.scope.schoolId}`);
               await appendAuditEntry({
                 actor,
@@ -730,6 +738,19 @@ export async function restoreSnapshotById(
       });
 
       const repo = createScopedRepositories(actor.scope);
+      const snap = await repo.snapshots.get(snapshotId);
+      if (!snap) {
+        throw new NotFoundError({
+          code: "SNAPSHOT_NOT_FOUND",
+          userMessage: {
+            bn: "স্ন্যাপশট খুঁজে পাওয়া যায়নি",
+            en: `Snapshot ${snapshotId} not found`,
+          },
+          context: { snapshotId },
+        });
+      }
+      // Parse before opening the tx (lazy-import await would kill it).
+      const parsedBackup = await parseBackup(snap.json);
       await db.transaction(
         "rw",
         [
@@ -753,22 +774,11 @@ export async function restoreSnapshotById(
             operation: "restoreSnapshotById",
             payload: { snapshotId },
             fn: async ({ opId }) => {
-              const snap = await repo.snapshots.get(snapshotId);
-              if (!snap) {
-                throw new NotFoundError({
-                  code: "SNAPSHOT_NOT_FOUND",
-                  userMessage: {
-                    bn: "স্ন্যাপশট খুঁজে পাওয়া যায়নি",
-                    en: `Snapshot ${snapshotId} not found`,
-                  },
-                  context: { snapshotId },
-                });
-              }
               await captureSnapshotInTx(
                 "স্ন্যাপশট পুনরুদ্ধারের পূর্বে",
                 actor.scope.schoolId,
               );
-              await applyBackup(snap.json);
+              await applyParsedBackup(parsedBackup);
               await db.meta.delete(`lastImportHash:${actor.scope.schoolId}`);
               await appendAuditEntry({
                 actor,

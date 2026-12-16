@@ -4,7 +4,7 @@ import {
   openDatabaseSafely,
   type SafeDbOpenResult,
 } from "../db/schema";
-import { validateEnvVars, type ValidatedEnvConfig } from "./boundarySchemas";
+import type { ValidatedEnvConfig } from "./boundarySchemas";
 import { reportError } from "./errorReporter";
 import {
   FatalError,
@@ -186,6 +186,8 @@ export async function runBootPreflight(
   // 1. Environment variables validation (Zod)
   let envConfig: ValidatedEnvConfig | null = null;
   try {
+    // Lazy: keeps zod/boundarySchemas out of the initial bundle (budget guard).
+    const { validateEnvVars } = await import("./boundarySchemas");
     envConfig = validateEnvVars(rawEnv);
     checks.push({
       id: "env",

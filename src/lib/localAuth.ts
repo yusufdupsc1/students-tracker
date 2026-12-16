@@ -8,11 +8,7 @@
 
 import { db, type LocalUser } from "../db/schema";
 import { AuthzError } from "../auth/policy";
-import {
-  LoginAttemptRecordSchema,
-  readValidatedStorageValue,
-  StoredSessionSchema,
-} from "./boundarySchemas";
+import { ValidationError } from "./errors";
 import { reportError } from "./errorReporter";
 import type { LocalProfile, School } from "../types";
 
@@ -300,17 +296,112 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+// Hand-rolled storage validators (mirroring the former zod schemas in
+// boundarySchemas) so localAuth stays out of the zod initial-bundle graph.
+function removeStorageKey(key: string, source: string, op: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch (rmErr) {
+    reportError(rmErr, `${source}.${op}`, { key });
+  }
+}
+
+function readJsonStorageRecord(
+  key: string,
+  source: string,
+): Record<string, unknown> | null {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch (err) {
+    reportError(err, `${source}.getItem`, { key });
+    return null;
+  }
+  if (raw === null) return null;
+  let candidate: unknown;
+  try {
+    candidate = JSON.parse(raw) as unknown;
+  } catch (err) {
+    reportError(
+      new ValidationError({
+        code: "INVALID_STORAGE_JSON",
+        userMessage: {
+          bn: `লোকাল স্টোরেজে সংরক্ষিত ${key} তথ্য বিকৃত`,
+          en: `Corrupted JSON in storage key "${key}"`,
+        },
+        cause: err,
+      }),
+      `${source}.jsonParse`,
+      { key },
+    );
+    removeStorageKey(key, source, "removeCorrupt");
+    return null;
+  }
+  if (
+    typeof candidate !== "object" ||
+    candidate === null ||
+    Array.isArray(candidate)
+  ) {
+    return invalidStorageValue(key, source);
+  }
+  return candidate as Record<string, unknown>;
+}
+
+function invalidStorageValue(key: string, source: string): null {
+  reportError(
+    new ValidationError({
+      code: "SCHEMA_VALIDATION_ERROR",
+      userMessage: {
+        bn: `লোকাল স্টোরেজ ডেটা সঠিক নয় (${key})`,
+        en: `Invalid stored data for "${key}"`,
+      },
+    }),
+    `${source}.schemaValidate`,
+    { key },
+  );
+  removeStorageKey(key, source, "removeInvalid");
+  return null;
+}
+
+function parseLoginAttemptRecord(
+  rec: Record<string, unknown>,
+): LoginAttemptRecord | null {
+  const { count, lockUntil } = rec;
+  if (
+    typeof count !== "number" ||
+    !Number.isInteger(count) ||
+    count < 0 ||
+    typeof lockUntil !== "number" ||
+    !Number.isFinite(lockUntil) ||
+    lockUntil < 0
+  ) {
+    return null;
+  }
+  return { count, lockUntil };
+}
+
+function parseStoredSession(
+  rec: Record<string, unknown>,
+): LocalAuthUser | null {
+  const id = typeof rec.id === "string" ? rec.id.trim() : "";
+  const email = typeof rec.email === "string" ? rec.email.trim() : "";
+  if (!id || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  if (rec.lastAuth !== undefined) {
+    if (typeof rec.lastAuth !== "string" || !rec.lastAuth.trim()) return null;
+    return { id, email, lastAuth: rec.lastAuth.trim() };
+  }
+  return { id, email };
+}
+
 function getStoredLockout(key: string): LoginAttemptRecord | undefined {
   if (typeof localStorage === "undefined") return undefined;
-  const validated = readValidatedStorageValue({
-    storage: localStorage,
-    key: LOCKOUT_STORAGE_PREFIX + key,
-    schema: LoginAttemptRecordSchema,
-    parseAsJson: true,
-    source: "localAuth.getStoredLockout",
-    removeOnInvalid: true,
-  });
-  return validated ?? undefined;
+  const storageKey = LOCKOUT_STORAGE_PREFIX + key;
+  const rec = readJsonStorageRecord(storageKey, "localAuth.getStoredLockout");
+  if (rec === null) return undefined;
+  return (
+    parseLoginAttemptRecord(rec) ??
+    (invalidStorageValue(storageKey, "localAuth.getStoredLockout"), undefined)
+  );
 }
 
 function setStoredLockout(key: string, rec: LoginAttemptRecord): void {
@@ -420,14 +511,11 @@ export function isSessionExpired(
 // ---------- session ----------
 export function getStoredSession(): LocalAuthUser | null {
   if (typeof localStorage === "undefined") return null;
-  const parsed = readValidatedStorageValue({
-    storage: localStorage,
-    key: SESSION_KEY,
-    schema: StoredSessionSchema,
-    parseAsJson: true,
-    source: "localAuth.getStoredSession",
-    removeOnInvalid: true,
-  });
+  const rec = readJsonStorageRecord(SESSION_KEY, "localAuth.getStoredSession");
+  if (rec === null) return null;
+  const parsed =
+    parseStoredSession(rec) ??
+    invalidStorageValue(SESSION_KEY, "localAuth.getStoredSession");
   if (!parsed) return null;
   if (isSessionExpired(parsed)) {
     try {

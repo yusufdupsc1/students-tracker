@@ -1,10 +1,6 @@
 import { db } from "../db/schema";
 import { validateClassConfig } from "../domain";
-import {
-  BackupTimestampSchema,
-  parseBackupJsonBoundary,
-  readValidatedStorageValue,
-} from "./boundarySchemas";
+import { ValidationError } from "./errors";
 import { reportError } from "./errorReporter";
 import { SCHOOL_ID, stampSchoolId } from "./schoolScope";
 import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
@@ -90,14 +86,31 @@ export function recordLastBackupTime(): void {
 
 export function getLastBackupTime(): string | null {
   if (typeof localStorage === "undefined") return null;
-  return readValidatedStorageValue({
-    storage: localStorage,
-    key: LAST_BACKUP_STORAGE_KEY,
-    schema: BackupTimestampSchema,
-    parseAsJson: false,
-    source: "backup.getLastBackupTime",
-    removeOnInvalid: false,
-  });
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
+  } catch (err) {
+    reportError(err, "backup.getLastBackupTime.getItem", {
+      key: LAST_BACKUP_STORAGE_KEY,
+    });
+    return null;
+  }
+  if (raw === null) return null;
+  if (Number.isNaN(new Date(raw).getTime())) {
+    reportError(
+      new ValidationError({
+        code: "SCHEMA_VALIDATION_ERROR",
+        userMessage: {
+          bn: `লোকাল স্টোরেজ ডেটা সঠিক নয় (${LAST_BACKUP_STORAGE_KEY})`,
+          en: "Invalid ISO timestamp",
+        },
+      }),
+      "backup.getLastBackupTime.schemaValidate",
+      { key: LAST_BACKUP_STORAGE_KEY },
+    );
+    return null;
+  }
+  return raw;
 }
 
 export function getBackupFreshness(): {
@@ -176,6 +189,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /** Replace all app data with the contents of a JSON backup (atomic). */
 export async function applyBackup(json: string): Promise<void> {
+  // Lazy: keeps zod/boundarySchemas out of the initial bundle (budget guard).
+  const { parseBackupJsonBoundary } = await import("./boundarySchemas");
   const parsed = parseBackupJsonBoundary(json) as unknown as Record<
     string,
     unknown

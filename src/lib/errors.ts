@@ -1,4 +1,23 @@
-import { ZodError } from "zod";
+// Structural handle on Zod validation errors so this eager module does not
+// pull the full zod runtime into the initial bundle (budget guard).
+export interface ZodIssueLike {
+  readonly path: readonly PropertyKey[];
+  readonly code: string;
+  readonly message: string;
+}
+
+export interface ZodLikeError {
+  readonly issues: readonly ZodIssueLike[];
+}
+
+export function isZodLikeError(err: unknown): err is ZodLikeError {
+  return (
+    err instanceof Error &&
+    err.name === "ZodError" &&
+    Array.isArray((err as { issues?: unknown }).issues)
+  );
+}
+
 import {
   ConflictError as DomainConflictError,
   InvariantError,
@@ -123,12 +142,12 @@ export class ValidationError extends InvariantError {
   }
 
   static fromZodError(
-    error: ZodError,
+    error: ZodLikeError,
     labelBn = "ইনপুট তথ্য সঠিক নয়",
     context?: Readonly<Record<string, unknown>>,
   ): ValidationError {
     const firstIssue = error.issues[0];
-    const path = firstIssue?.path?.join(".") || "input";
+    const path = firstIssue?.path?.map(String).join(".") || "input";
     const issueMsg = firstIssue?.message ?? "Schema validation failed";
     return new ValidationError({
       code: "SCHEMA_VALIDATION_ERROR",
@@ -140,7 +159,7 @@ export class ValidationError extends InvariantError {
         issueCount: error.issues.length,
         path,
         issues: error.issues.slice(0, 5).map((i) => ({
-          path: i.path.join("."),
+          path: i.path.map(String).join("."),
           code: i.code,
           message: i.message,
         })),
@@ -288,7 +307,7 @@ export function normalizeToAppError(
     });
   }
 
-  if (err instanceof ZodError) {
+  if (isZodLikeError(err)) {
     return ValidationError.fromZodError(
       err,
       fallback?.userMessage?.bn ?? "তথ্য যাচাই ব্যর্থ হয়েছে",

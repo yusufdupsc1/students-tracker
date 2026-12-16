@@ -79,6 +79,9 @@ export default defineConfig({
           if (id.includes('xlsx') || id.includes('codepage')) return 'xlsx'
           if (id.includes('qrcode')) return 'qrcode'
           if (id.includes('dexie')) return 'dexie'
+          // zod is only reached via lazy boundary validation; keep it out of
+          // the vendor chunk that the initial route downloads.
+          if (id.includes('/zod/')) return 'zod'
           return 'vendor'
         }
       }

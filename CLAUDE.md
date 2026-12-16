@@ -24,6 +24,26 @@ These bind every agent session on this project; the CEO can audit compliance via
 - **Reversible by default:** branch before work, one concern per commit, conventional messages. No direct agent commits to `main`.
 - **Data safety:** never commit real student PII/seed data; never apply DB changes remotely without CEO review of the migration file; Supabase MCP stays read-only unless the CEO explicitly changes this rule.
 
+## Design & Frontend Skills — STRICT (CEO, 2026-12-16)
+
+Every new feature or UI change MUST follow the installed top-tier skills in `.claude/skills/` — invoke them, do not improvise:
+
+- `frontend-design` (anthropics/skills) — visual direction, typography, distinctive-but-on-brand design.
+- `impeccable` (pbakaus/impeccable) — UX audit/critique/harden/adapt/polish. Run its `context` once per session; read `reference/craft-floor.md` before any UI edit; verify with `impeccable detect` after edits when available. Narrow refinements preserve the incumbent theme.
+- `web-design-guidelines` (vercel-labs/agent-skills) — Web Interface Guidelines compliance review for every UI change.
+- `vercel-react-best-practices` (vercel-labs/agent-skills) — React performance/bundle rules (also enforced by the bundle budget guard).
+
+Non-negotiable theme rules (single source: `src/styles/tokens.css` + `tailwind.config.js`):
+
+- **Colors:** BD bottle-green (`bd-green-*`, accent ≈ #006a4e family) + BD red (`bd-red-*`) semantic tokens only. No ad-hoc `gray-900`/`emerald-*` one-offs in new code — use `bd-green-*`, `text-text-primary/secondary`, `bg-surface`, `border-border`, `accent`, `danger` tokens. Dark mode must keep WCAG 2.2 AA (run `npm run verify:contrast`).
+- **Typography:** fluid token sizes (`text-body`, `text-h1`… or Tailwind `text-sm/base/lg…` clamps in config) — never unlayered `.text-*` CSS overrides (they defeat responsive `md:text-*` variants). Bengali rules: line-height ≥1.65, no letter-spacing/uppercase/italic (`:lang(bn)` guards in `src/index.css`). Inputs ≥16px font (no iOS focus zoom).
+- **Icons:** only the project icon set in `src/components/atoms/icons/` (consistent stroke/weight, `aria-hidden` decorative + labeled controls). No emoji/unicode stand-ins, no new icon libraries without CEO approval.
+- **Responsive hardening (320px → 2XL):** mobile-first; no horizontal scroll (`verify:overflow`); touch targets ≥44px; tables inside `.table-responsive`; content capped at `max-w-6xl` in the shell; test mentally at 320 / 375 / 768 / 1024 / 1440 / 1920.
+- **Fonts:** self-hosted variable fonts only (Inter + Noto Sans Bengali + JetBrains Mono, offline PWA) — no webfont CDNs.
+- **Motion/a11y:** `prefers-reduced-motion` respected; visible `:focus-visible` rings; every interactive control labeled.
+
+Before shipping any UI change run: `npm run lint:tokens && npm run verify:contrast && npm run verify:overflow && npm run verify:text-overlap` (+ bundle budget via `npm run build && npm run verify:budget`).
+
 ## Environment
 
 - Termux/Android ARM64: no sudo (`pkg` if needed), Grep/Glob tools may fail (ripgrep ENOENT) — fall back to `grep -r`/`find` via Bash.

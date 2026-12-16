@@ -45,6 +45,10 @@ Rules: GitHub writes only when explicitly asked (and only after removing `--read
 | Full verify gate | `npm run verify` | typecheck + test + build |
 | Full QC gate | `npm run qc` | lint + test + build + e2e |
 
+## Design system & frontend skills (strict)
+
+Installed skills (`.claude/skills/`, locked in `skills-lock.json`): `frontend-design`, `impeccable`, `web-design-guidelines`, `vercel-react-best-practices`. **All new features/UI work must follow them** (full rules in CLAUDE.md "Design & Frontend Skills — STRICT"). Theme single-source: `src/styles/tokens.css` (BD green/red OKLCH tokens, dark mode) + fluid type in `tailwind.config.js`. Guards: `lint:tokens`, `verify:contrast`, `verify:overflow` (320–1280px), `verify:text-overlap`, `verify:budget` (initial JS ≤170KB gzip — keep heavy deps like zod/xlsx/recharts out of the initial chunk; see `manualChunks` in `vite.config.ts`).
+
 ## Constraints
 
 - **E2E (Playwright)** and **Lighthouse CI** run in GitHub Actions only (`.github/workflows/ci.yml`). Playwright browsers cannot be installed in this sandbox, so `npm run e2e` / `npm run gate` are not locally runnable here.

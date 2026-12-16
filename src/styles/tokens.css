@@ -1,0 +1,425 @@
+/* ==========================================================================
+   FLAGSHIP DESIGN SYSTEM TOKENS (OKLCH, 4px Grid, Fluid Typography)
+   Adheres to ADR 0003 & The Flagship Design Constitution
+   ========================================================================== */
+
+:root {
+  /* Color Scheme declaration */
+  color-scheme: light;
+
+  /* 4px Base Spacing Scale */
+  --space-0: 0px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --layout-max-width: 1280px;
+
+  /* Viewport, Layout & Safe Area Dimensions (dv/svh, safe-area-inset) */
+  --viewport-dvh: 100dvh;
+  --viewport-svh: 100svh;
+  --header-height: 56px;
+  --bottom-nav-height: 60px;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+
+  /* Touch & Ergonomics (WCAG 2.2 AA / AAA thumb-zone targets) */
+  --touch-target-min: 44px;
+  --touch-target-ideal: 48px;
+  --touch-target-gap: 8px;
+
+  /* Density System: Comfortable (Default) */
+  --density-input-py: 12px;
+  --density-input-px: 16px;
+  --density-btn-py: 10px;
+  --density-btn-px: 16px;
+  --density-table-cell-py: 12px;
+  --density-table-cell-px: 12px;
+  --density-touch-min: 44px;
+  --density-touch-gap: 8px;
+
+  /* Shape & Radius Tokens */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* Elevation System (Light Mode Shadows) */
+  --elevation-0: none;
+  --elevation-1: var(--shadow-xs);
+  --elevation-2: var(--shadow-md);
+  --elevation-3: var(--shadow-lg);
+  --elevation-4: var(--shadow-xl);
+  --elevation-5:
+    0 25px 30px -5px oklch(15% 0.01 150 / 0.2),
+    0 10px 15px -5px oklch(15% 0.01 150 / 0.15);
+
+  /* Motion Timing & Curves */
+  --duration-fast: 90ms;
+  --duration-normal: 150ms;
+  --duration-slow: 220ms;
+  --duration-deliberate: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Fluid Typography Scale (clamp() modular ratio: 1.200 mobile → 1.250 desktop) */
+  --font-size-display: clamp(2.25rem, 1.8rem + 2.25vw, 3.5rem);
+  --font-size-h1: clamp(1.75rem, 1.45rem + 1.5vw, 2.5rem);
+  --font-size-h2: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
+  --font-size-h3: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --font-size-title: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --font-size-body-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --font-size-body: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  --font-size-body-sm: clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+  --font-size-caption: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
+  --font-size-overline: clamp(0.6875rem, 0.65rem + 0.1vw, 0.75rem);
+
+  /* Line Heights: Bangla conjunct safety requires 1.7 */
+  --line-height-body-latin: 1.5;
+  --line-height-body-bangla: 1.7;
+  --line-height-heading: 1.25;
+
+  /* Font Family Stacks — Noto Sans Bengali (Variable 100-900) + Inter (Variable 100-900) + JetBrains Mono */
+  --font-latin:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display:
+    "Noto Sans Bengali", "Inter", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-bangla:
+    "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-family-bilingual:
+    var(--font-latin), var(--font-bangla), system-ui, "Noto Sans Bengali",
+    "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  --font-family-english: var(--font-latin), sans-serif;
+  --font-family-bangla:
+    var(--font-bangla), "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla",
+    sans-serif;
+  --font-family-mono: var(--font-mono), monospace;
+
+  /* ========================================================================
+     Light Mode Semantic Colors (OKLCH, AAA text contrast target)
+     ======================================================================== */
+  --color-surface: oklch(100% 0 0);
+  --color-surface-raised: oklch(98.5% 0.005 150);
+  --color-surface-sunlight: oklch(100% 0 0);
+  --color-bg: oklch(98.5% 0.004 150);
+  --color-bg-secondary: oklch(96% 0.006 150);
+  --color-bg-tertiary: oklch(93% 0.008 150);
+
+  --color-border: oklch(88% 0.01 150);
+  --color-border-hairline: oklch(92% 0.006 150);
+  --color-border-hover: oklch(75% 0.02 150);
+
+  --color-text-primary: oklch(18% 0.015 150); /* Contrast ~16.5:1 (AAA) */
+  --color-text-secondary: oklch(40% 0.02 150); /* Contrast ~8.4:1 (AAA) */
+  --color-text-tertiary: oklch(
+    47% 0.02 150
+  ); /* Contrast ~6.5:1 on surface, >4.7:1 on all bg (AA) */
+  --color-text-inverse: oklch(99% 0 0);
+
+  /* Authentic Bangladesh Flag Accents */
+  --color-accent: oklch(44% 0.14 152); /* #047857 Bottle Green */
+  --color-accent-hover: oklch(39% 0.14 152);
+  --color-accent-subtle: oklch(96% 0.04 152);
+
+  --color-success: oklch(55% 0.16 148);
+  --color-success-subtle: oklch(96% 0.04 148);
+  --color-warning: oklch(52% 0.16 75);
+  --color-warning-subtle: oklch(96% 0.05 75);
+  --color-danger: oklch(52% 0.22 28); /* #dc2626 National Red */
+  --color-danger-subtle: oklch(96% 0.05 28);
+  --color-info: oklch(50% 0.15 245);
+  --color-info-subtle: oklch(96% 0.04 245);
+
+  --color-focus-ring: oklch(44% 0.14 152 / 0.45);
+  --color-focus-outline: oklch(44% 0.14 152);
+
+  /* Brand & Domain Palette Tokens (Single Source of Truth) */
+  --color-whatsapp-lch: 53% 0.195 150;
+  --color-whatsapp: oklch(var(--color-whatsapp-lch));
+  --color-gold-lch: 72% 0.13 85;
+  --color-gold-light-lch: 88% 0.11 92;
+  --color-gold-dark-lch: 61% 0.12 85;
+  --color-gold: oklch(var(--color-gold-lch));
+  --color-gold-light: oklch(var(--color-gold-light-lch));
+  --color-gold-dark: oklch(var(--color-gold-dark-lch));
+
+  --color-bd-green-50-lch: 97.5% 0.02 155;
+  --color-bd-green-100-lch: 95% 0.04 156;
+  --color-bd-green-200-lch: 90% 0.075 158;
+  --color-bd-green-300-lch: 83% 0.115 160;
+  --color-bd-green-400-lch: 75% 0.14 160;
+  --color-bd-green-500-lch: 67% 0.155 160;
+  --color-bd-green-600-lch: 59% 0.145 160;
+  --color-bd-green-700-lch: 50% 0.12 162;
+  --color-bd-green-800-lch: 43% 0.1 164;
+  --color-bd-green-900-lch: 37% 0.085 166;
+  --color-bd-green-950-lch: 25% 0.06 168;
+
+  --color-bd-green-50: oklch(var(--color-bd-green-50-lch));
+  --color-bd-green-100: oklch(var(--color-bd-green-100-lch));
+  --color-bd-green-200: oklch(var(--color-bd-green-200-lch));
+  --color-bd-green-300: oklch(var(--color-bd-green-300-lch));
+  --color-bd-green-400: oklch(var(--color-bd-green-400-lch));
+  --color-bd-green-500: oklch(var(--color-bd-green-500-lch));
+  --color-bd-green-600: oklch(var(--color-bd-green-600-lch));
+  --color-bd-green-700: oklch(var(--color-bd-green-700-lch));
+  --color-bd-green-800: oklch(var(--color-bd-green-800-lch));
+  --color-bd-green-900: oklch(var(--color-bd-green-900-lch));
+  --color-bd-green-950: oklch(var(--color-bd-green-950-lch));
+
+  --color-bd-red-50-lch: 97% 0.015 20;
+  --color-bd-red-100-lch: 93% 0.035 20;
+  --color-bd-red-200-lch: 88% 0.06 20;
+  --color-bd-red-300-lch: 79% 0.11 22;
+  --color-bd-red-400-lch: 70% 0.17 24;
+  --color-bd-red-500-lch: 63% 0.215 26;
+  --color-bd-red-600-lch: 57% 0.22 27;
+  --color-bd-red-700-lch: 50% 0.195 27;
+  --color-bd-red-800-lch: 43% 0.165 27;
+  --color-bd-red-900-lch: 38% 0.13 27;
+
+  --color-bd-red-50: oklch(var(--color-bd-red-50-lch));
+  --color-bd-red-100: oklch(var(--color-bd-red-100-lch));
+  --color-bd-red-200: oklch(var(--color-bd-red-200-lch));
+  --color-bd-red-300: oklch(var(--color-bd-red-300-lch));
+  --color-bd-red-400: oklch(var(--color-bd-red-400-lch));
+  --color-bd-red-500: oklch(var(--color-bd-red-500-lch));
+  --color-bd-red-600: oklch(var(--color-bd-red-600-lch));
+  --color-bd-red-700: oklch(var(--color-bd-red-700-lch));
+  --color-bd-red-800: oklch(var(--color-bd-red-800-lch));
+  --color-bd-red-900: oklch(var(--color-bd-red-900-lch));
+
+  /* Brand Emblem & Empty Illustration Tokens */
+  --color-logo-emerald-start: var(--color-bd-green-800);
+  --color-logo-emerald-mid: var(--color-bd-green-700);
+  --color-logo-emerald-end: var(--color-bd-green-950);
+  --color-logo-shadow: var(--color-bd-green-700);
+  --color-logo-gold-1: oklch(94% 0.11 98);
+  --color-logo-gold-2: oklch(85% 0.16 88);
+  --color-logo-gold-3: oklch(78% 0.165 82);
+  --color-logo-gold-4: var(--color-gold-dark);
+  --color-logo-gold-stroke: oklch(38% 0.1 60);
+  --color-logo-pages-start: oklch(100% 0 0);
+  --color-logo-pages-end: var(--color-bd-green-100);
+  --color-logo-star: oklch(100% 0 0);
+  --color-logo-red-start: var(--color-bd-red-500);
+  --color-logo-red-end: var(--color-bd-red-600);
+
+  --color-illustration-card: var(--color-bd-green-50);
+  --color-illustration-border: var(--color-bd-green-200);
+  --color-illustration-bar: var(--color-bd-green-300);
+  --color-illustration-line: var(--color-bd-green-100);
+  --color-illustration-accent: var(--color-bd-green-500);
+  --color-illustration-check: var(--color-bd-green-600);
+
+  /* Shadows (Light Mode) */
+  --shadow-xs: 0 1px 2px 0 oklch(15% 0.01 150 / 0.05);
+  --shadow-sm:
+    0 1px 3px 0 oklch(15% 0.01 150 / 0.08),
+    0 1px 2px -1px oklch(15% 0.01 150 / 0.08);
+  --shadow-md:
+    0 4px 6px -1px oklch(15% 0.01 150 / 0.08),
+    0 2px 4px -2px oklch(15% 0.01 150 / 0.08);
+  --shadow-lg:
+    0 10px 15px -3px oklch(15% 0.01 150 / 0.1),
+    0 4px 6px -4px oklch(15% 0.01 150 / 0.08);
+  --shadow-xl:
+    0 20px 25px -5px oklch(15% 0.01 150 / 0.12),
+    0 8px 10px -6px oklch(15% 0.01 150 / 0.08);
+  --shadow-soft:
+    0 2px 15px -3px oklch(37% 0.085 166 / 0.08),
+    0 10px 20px -2px oklch(37% 0.085 166 / 0.04);
+  --shadow-soft-lg:
+    0 10px 25px -5px oklch(37% 0.085 166 / 0.1),
+    0 8px 10px -6px oklch(37% 0.085 166 / 0.04);
+}
+
+/* ==========================================================================
+   Dark Mode Semantic Colors (Elevation Model: Higher Elevation = Lighter Surface)
+   ========================================================================== */
+.dark {
+  color-scheme: dark;
+  --color-bg: oklch(13% 0.012 150);
+  --color-surface: oklch(17% 0.014 150);
+  --color-surface-raised: oklch(22% 0.016 150);
+  --color-surface-sunlight: oklch(22% 0.016 150);
+  --color-bg-secondary: oklch(15% 0.013 150);
+  --color-bg-tertiary: oklch(20% 0.015 150);
+
+  --color-border: oklch(28% 0.018 150);
+  --color-border-hairline: oklch(24% 0.015 150);
+  --color-border-hover: oklch(38% 0.02 150);
+
+  --color-text-primary: oklch(96% 0.005 150); /* Contrast ~15.3:1 (AAA) */
+  --color-text-secondary: oklch(80% 0.01 150); /* Contrast ~10.8:1 (AAA) */
+  --color-text-tertiary: oklch(64% 0.012 150); /* Contrast ~6.6:1 (AA) */
+  --color-text-inverse: oklch(14% 0.01 150);
+
+  /* Accents Desaturated for Reduced Glare */
+  --color-accent: oklch(62% 0.13 152);
+  --color-accent-hover: oklch(67% 0.13 152);
+  --color-accent-subtle: oklch(24% 0.06 152);
+
+  --color-success: oklch(66% 0.14 148);
+  --color-success-subtle: oklch(24% 0.05 148);
+  --color-warning: oklch(74% 0.15 75);
+  --color-warning-subtle: oklch(25% 0.06 75);
+  --color-danger: oklch(64% 0.2 28);
+  --color-danger-subtle: oklch(24% 0.06 28);
+  --color-info: oklch(68% 0.13 245);
+  --color-info-subtle: oklch(24% 0.05 245);
+
+  --color-focus-ring: oklch(62% 0.13 152 / 0.5);
+  --color-focus-outline: oklch(62% 0.13 152);
+
+  --color-illustration-card: oklch(24% 0.04 160);
+  --color-illustration-border: oklch(34% 0.06 160);
+  --color-illustration-bar: oklch(48% 0.11 160);
+  --color-illustration-line: oklch(30% 0.05 160);
+  --color-illustration-accent: oklch(62% 0.13 152);
+  --color-illustration-check: oklch(68% 0.14 152);
+
+  /* Shadows (Dark Mode Elevation & Deep Occlusion) */
+  --shadow-xs: 0 1px 2px 0 oklch(0% 0 0 / 0.35);
+  --shadow-sm: 0 1px 3px 0 oklch(0% 0 0 / 0.45);
+  --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.5);
+  --shadow-lg: 0 10px 15px -3px oklch(0% 0 0 / 0.6);
+  --shadow-xl: 0 20px 25px -5px oklch(0% 0 0 / 0.7);
+
+  /* Elevation System (Dark Mode: Lighter Surfaces = Higher Elevation) */
+  --elevation-0: none;
+  --elevation-1: var(--shadow-xs);
+  --elevation-2: var(--shadow-md);
+  --elevation-3: var(--shadow-lg);
+  --elevation-4: var(--shadow-xl);
+  --elevation-5: 0 25px 30px -5px oklch(0% 0 0 / 0.85);
+}
+
+/* ==========================================================================
+   Density System: Compact Mode
+   Maintains strict WCAG 2.2 44px minimum touch targets on mobile viewports.
+   ========================================================================== */
+[data-density="compact"],
+.density-compact {
+  --density-input-py: 8px;
+  --density-input-px: 12px;
+  --density-btn-py: 6px;
+  --density-btn-px: 12px;
+  --density-table-cell-py: 6px;
+  --density-table-cell-px: 8px;
+  --density-touch-min: 44px;
+}
+
+/* Ensure mobile touch targets never shrink below 44px regardless of density */
+@media (max-width: 600px) {
+  button,
+  a[role="button"],
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  [role="button"] {
+    min-height: max(var(--density-touch-min), 44px);
+  }
+}
+
+/* Metric-matched Bengali fallback to eliminate CLS */
+@font-face {
+  font-family: "NotoSansBengali-Fallback";
+  src: local("Arial"), local("sans-serif");
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+/* Tabular numerals for academic calculations & MTR tables */
+.tabular-nums,
+table,
+input[inputmode="decimal"],
+.mono-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reduced Motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High Contrast & Forced Colors Support */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: oklch(35% 0.02 150);
+    --color-text-secondary: oklch(20% 0.02 150);
+  }
+  .dark {
+    --color-border: oklch(85% 0.01 150);
+    --color-text-secondary: oklch(95% 0.01 150);
+  }
+}
+
+/* Fluid Layout & Container Query Primitives */
+html {
+  min-height: 100dvh;
+  scrollbar-gutter: stable;
+  scroll-padding-top: calc(var(--header-height, 56px) + var(--space-16, 16px));
+  overscroll-behavior-y: contain;
+}
+
+body {
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+}
+
+/* Keyframes for Level 4/5 Motion Contract */
+@keyframes shrink-line {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-shrink-line {
+  animation: shrink-line linear forwards;
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in var(--duration-slow, 220ms)
+    var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)) forwards;
+}

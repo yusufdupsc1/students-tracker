@@ -55,10 +55,7 @@ function Wrapper({
   initialEntry?: string;
 }) {
   return (
-    <MemoryRouter
-      initialEntries={[initialEntry]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={[initialEntry]}>
       <AuthProvider>
         <ToastProvider>{children}</ToastProvider>
       </AuthProvider>
@@ -220,7 +217,7 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
     await waitFor(() => {
       expect(screen.getByText("2 (7%)")).toBeInTheDocument();
     });
-  }, 10000);
+  }, 30000);
 
   it("flushes rapid edit on subject switch and unmount without overwriting sibling DB scores", async () => {
     await seedFLNCockpitData();
@@ -275,7 +272,7 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
         .first();
       expect(recMath?.scores?.math_1).toBe(3);
     });
-  }, 10000);
+  }, 30000);
 
   it("isolates 1-second LiveClock ticks so FLNCommandCenter grid stays stable across seconds", async () => {
     await seedFLNCockpitData();

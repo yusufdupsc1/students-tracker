@@ -108,12 +108,8 @@
     page-break-before: auto !important;
   }
 
-  /* Every subsequent card in batch mode starts cleanly on a fresh odd page */
-  .report-card-two-page:not(:first-of-type),
-  .batch-report-card:not(:first-child) {
-    break-before: page !important;
-    page-break-before: page !important;
-  }
+  /* Subsequent batch cards separate via the previous card's back-page
+     break-after — a second break-before here would insert a blank page. */
 
   /* Universal report page geometry — strictly fits A4 printable boundary */
   .report-page {
@@ -411,9 +407,9 @@
   /* ============================================================================
    PAGE 2 — BACK: FLN Foundational Learning Rubrics
    ============================================================================ */
+  /* No break-before: .page-front already breaks after itself. Pairing
+     break-after + break-before makes Chromium emit a blank page. */
   .page-back {
-    break-before: page !important;
-    page-break-before: page !important;
     break-after: page !important;
     page-break-after: always !important;
   }

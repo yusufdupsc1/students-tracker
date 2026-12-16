@@ -180,9 +180,7 @@ async function bootstrapApplication(): Promise<void> {
   const initPromise = initializeApp();
   root.render(
     <React.StrictMode>
-      <BrowserRouter
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <BrowserRouter>
         <AuthProvider dbInitPromise={initPromise}>
           <App initPromise={initPromise} />
         </AuthProvider>

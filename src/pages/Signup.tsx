@@ -111,20 +111,18 @@ export default function Signup() {
       setSuccess(
         "শিক্ষক অ্যাকাউন্ট তৈরি হয়েছে! অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।",
       );
-      timer.current = setTimeout(
-        () => navigate("/login", { replace: true }),
-        1500,
-      );
+      timer.current = setTimeout(() => {
+        void navigate("/login", { replace: true });
+      }, 1500);
     } else {
       setSuccess(
         firstRunSetup
           ? "প্রধান অ্যাডমিন সেটআপ সম্পন্ন! ড্যাশবোর্ডে নিয়ে যাচ্ছি…"
           : "রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…",
       );
-      timer.current = setTimeout(
-        () => navigate(destination, { replace: true }),
-        800,
-      );
+      timer.current = setTimeout(() => {
+        void navigate(destination, { replace: true });
+      }, 800);
     }
   }
 
@@ -168,7 +166,7 @@ export default function Signup() {
             )}
 
             <div className="mt-6 rounded-2xl bg-gray-900 dark:bg-slate-800 text-white p-4 flex gap-3">
-              <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-bd-green-700 flex items-center justify-center shrink-0">
                 <CheckIcon size={16} className="text-emerald-400" />
               </div>
               <div className="text-sm">
@@ -212,7 +210,7 @@ export default function Signup() {
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
                     required={firstRunSetup}
-                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
+                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                     placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
                   />
                 )}
@@ -232,7 +230,7 @@ export default function Signup() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
+                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                   placeholder="মোঃ কামরুল হাসান"
                 />
               </div>
@@ -250,7 +248,7 @@ export default function Signup() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
+                  className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                   placeholder="admin@school.edu.bd"
                 />
               </div>
@@ -270,13 +268,16 @@ export default function Signup() {
                     required
                     minLength={6}
                     autoComplete="new-password"
-                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 pr-12 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 transition-all"
+                    className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 px-3.5 py-3 pr-12 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                     placeholder="কমপক্ষে ৬ অক্ষর"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-400 text-xs font-medium"
+                    aria-label={
+                      showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
+                    }
+                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-400 text-xs font-medium"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
                   </button>
@@ -288,7 +289,7 @@ export default function Signup() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 dark:bg-emerald-700 text-white py-3.5 text-sm font-semibold hover:bg-black dark:hover:bg-emerald-800 disabled:opacity-50 transition-colors shadow-lg shadow-gray-900/10"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3.5 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10"
               >
                 {busy ? (
                   <>
@@ -341,10 +342,10 @@ export default function Signup() {
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-600 rounded-full blur-[100px] opacity-20" />
         <div className="relative flex flex-col justify-center p-12 max-w-xl">
           <h2 className="text-4xl font-heading font-bold leading-tight">
-            ১২ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
+            ৫ ক্লাস, <span className="text-emerald-200">এক অ্যাপ</span>
           </h2>
           <p className="text-white/70 mt-4 leading-relaxed">
-            ১ম থেকে ১২শ — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে।
+            ১ম থেকে ৫ম — সব ক্লাস, সব বিষয়, সব শিক্ষার্থী — এক ক্লিকে।
             CSV/Excel/JSON থেকে ইমপোর্ট বা হাতে লিখুন।
           </p>
           <div className="mt-8 space-y-3">

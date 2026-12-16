@@ -67,6 +67,7 @@ logs/
 # AI / tooling artifacts
 audit/
 audit-results/
+.claude/settings.local.json
 
 # Package managers
 package-lock.json

@@ -16,10 +16,7 @@ import * as localAuth from "../lib/localAuth";
 
 function TestWrapper({ children }: { children: import("react").ReactNode }) {
   return (
-    <MemoryRouter
-      initialEntries={["/app/data-entry"]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={["/app/data-entry"]}>
       <AuthProvider>
         <ToastProvider>{children}</ToastProvider>
       </AuthProvider>

@@ -166,14 +166,14 @@ describe("Dashboard page", () => {
       {
         name: "গ্রেড বণ্টন তালিকা",
       },
-      { timeout: 5000 },
+      { timeout: 30000 },
     );
     expect(within(gradeList).getByText("A+")).toBeInTheDocument();
     expect(within(gradeList).getByText("৮০%+")).toBeInTheDocument();
     expect(within(gradeList).getByText("অসম্পূর্ণ")).toBeInTheDocument();
     expect(within(gradeList).getAllByText("১ জন").length).toBe(2);
     expect(within(gradeList).getAllByText("৫০%").length).toBe(2);
-  }, 10000);
+  }, 30000);
 
   it("displays configured school.academicYear and uses dynamic passThreshold from gradingScale", async () => {
     await db.school.put({

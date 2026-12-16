@@ -72,7 +72,7 @@ export function FLNMarkEntryModal(props: FLNMarkEntryModalProps) {
           onModeChange={ctrl.setEntryMode}
           onOpenReportCard={(student) => {
             onClose();
-            navigate(
+            void navigate(
               `/app/report-card?classId=${student.classId}&studentId=${encodeURIComponent(student.id)}`,
             );
           }}

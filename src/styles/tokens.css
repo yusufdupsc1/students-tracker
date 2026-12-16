@@ -139,18 +139,18 @@
 
   --color-success: oklch(55% 0.16 148);
   --color-success-subtle: oklch(96% 0.04 148);
-  --color-warning: oklch(65% 0.16 75);
+  --color-warning: oklch(52% 0.16 75);
   --color-warning-subtle: oklch(96% 0.05 75);
   --color-danger: oklch(52% 0.22 28); /* #dc2626 National Red */
   --color-danger-subtle: oklch(96% 0.05 28);
-  --color-info: oklch(55% 0.15 245);
+  --color-info: oklch(50% 0.15 245);
   --color-info-subtle: oklch(96% 0.04 245);
 
   --color-focus-ring: oklch(44% 0.14 152 / 0.45);
   --color-focus-outline: oklch(44% 0.14 152);
 
   /* Brand & Domain Palette Tokens (Single Source of Truth) */
-  --color-whatsapp-lch: 74% 0.195 150;
+  --color-whatsapp-lch: 53% 0.195 150;
   --color-whatsapp: oklch(var(--color-whatsapp-lch));
   --color-gold-lch: 72% 0.13 85;
   --color-gold-light-lch: 88% 0.11 92;

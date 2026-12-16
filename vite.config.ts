@@ -79,6 +79,9 @@ export default defineConfig({
           if (id.includes('xlsx') || id.includes('codepage')) return 'xlsx'
           if (id.includes('qrcode')) return 'qrcode'
           if (id.includes('dexie')) return 'dexie'
+          // zod is only reached via lazy boundary validation; keep it out of
+          // the vendor chunk that the initial route downloads.
+          if (id.includes('/zod/')) return 'zod'
           return 'vendor'
         }
       }
@@ -88,6 +91,11 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{js,ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // 91 jsdom files run in parallel workers; on low-power ARM (Termux) the 5s
+    // default testTimeout expires under contention even though each file passes
+    // individually. This is environment headroom, not assertion slack.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       enabled: true,
       provider: 'v8',

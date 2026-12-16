@@ -63,7 +63,7 @@ export default function Login() {
       setError(error.message || "লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।");
       setBusy(false);
     } else {
-      navigate(destination, { replace: true });
+      void navigate(destination, { replace: true });
     }
   }
 
@@ -159,7 +159,7 @@ export default function Login() {
                     aria-label={
                       showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
                     }
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
                   </button>

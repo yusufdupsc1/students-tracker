@@ -3,13 +3,12 @@ import {
   type SyncEntity,
   type SyncOutboxRecord,
 } from "../domain";
-import {
-  parseSupabaseErrorBody,
-  parseSupabasePushResponse,
-  parseSupabaseRemoteRows,
-  validateEnvVars,
-} from "../lib/boundarySchemas";
+import { ValidationError } from "../lib/errors";
 import { reportError } from "../lib/errorReporter";
+
+// boundarySchemas (zod) is loaded lazily inside async sync paths so the
+// eager sync-status graph stays within the initial-bundle budget.
+const loadBoundarySchemas = () => import("../lib/boundarySchemas");
 
 export class SyncTransportError extends Error {
   readonly status?: number | undefined;
@@ -100,7 +99,43 @@ export function readSupabaseEnvConfig(): {
 } | null {
   try {
     const env = (import.meta as { env?: Record<string, unknown> }).env ?? {};
-    return validateEnvVars(env).supabase;
+    const url =
+      typeof env.VITE_SUPABASE_URL === "string"
+        ? env.VITE_SUPABASE_URL.trim().replace(/\/+$/, "")
+        : "";
+    const anonKey =
+      typeof env.VITE_SUPABASE_ANON_KEY === "string"
+        ? env.VITE_SUPABASE_ANON_KEY.trim()
+        : "";
+    if (!url && !anonKey) return null;
+    const invalid = (msg: string) =>
+      new ValidationError({
+        code: "SCHEMA_VALIDATION_ERROR",
+        userMessage: {
+          bn: "পরিবেশ ভেরিয়েবল (Env Vars) সঠিক নয়",
+          en: msg,
+        },
+      });
+    if (url && !anonKey) {
+      throw invalid(
+        "VITE_SUPABASE_ANON_KEY must be set when VITE_SUPABASE_URL is configured",
+      );
+    }
+    if (!url && anonKey) {
+      throw invalid(
+        "VITE_SUPABASE_URL must be set when VITE_SUPABASE_ANON_KEY is configured",
+      );
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw invalid("VITE_SUPABASE_URL is not a valid URL");
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw invalid("VITE_SUPABASE_URL must use http:// or https://");
+    }
+    return { baseUrl: url, anonKey };
   } catch (err) {
     reportError(err, "supabaseSyncGateway.readEnv");
     return null;
@@ -165,6 +200,7 @@ async function fetchWithTimeout(params: {
 
 async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
   const retryAfterHeader = res.headers?.get?.("Retry-After") ?? null;
+  const { parseSupabaseErrorBody } = await loadBoundarySchemas();
   let body: ReturnType<typeof parseSupabaseErrorBody> = {};
   try {
     const parsed = (await res.json()) as unknown;
@@ -258,6 +294,7 @@ export function createSupabaseHttpTransport(
       }
 
       const rawData: unknown = await res.json();
+      const { parseSupabasePushResponse } = await loadBoundarySchemas();
       return parseSupabasePushResponse(rawData);
     },
 
@@ -301,6 +338,7 @@ export function createSupabaseHttpTransport(
       }
 
       const rawRows: unknown = await res.json();
+      const { parseSupabaseRemoteRows } = await loadBoundarySchemas();
       const rows = parseSupabaseRemoteRows(rawRows);
       const first = rows[0];
       if (!first) return { found: false };

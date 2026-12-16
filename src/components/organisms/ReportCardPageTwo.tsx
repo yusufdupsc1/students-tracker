@@ -70,7 +70,12 @@ export function ReportCardPageTwo({
               <SparklesIcon size={12} />
               <span>{label} — ১০টি দক্ষতা</span>
             </div>
-            <div className="overflow-x-auto print:block print:overflow-visible">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={`${label} এফএলএন দক্ষতা মূল্যায়ন টেবিল`}
+              className="overflow-x-auto print:block print:overflow-visible"
+            >
               <table className="w-full min-w-[520px] print:min-w-0 table-fixed text-center border-collapse text-xs sm:text-sm">
                 <thead className="bg-bd-green-50 border-b border-bd-green-200">
                   <tr>

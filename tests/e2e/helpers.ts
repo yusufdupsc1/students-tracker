@@ -1,10 +1,10 @@
-import { expect, Page, Locator } from "@playwright/test"
+import { expect, Page, Locator } from "@playwright/test";
 
 export interface SignUpTestUserOptions {
-  email?: string
-  password?: string
-  fullName?: string
-  schoolName?: string
+  email?: string;
+  password?: string;
+  fullName?: string;
+  schoolName?: string;
 }
 
 /**
@@ -17,38 +17,46 @@ export async function signUpTestUser(
   page: Page,
   options: SignUpTestUserOptions = {},
 ): Promise<string> {
-  const email = options.email ?? `golden-${Date.now()}@school.edu.bd`
+  const email = options.email ?? `golden-${Date.now()}@school.edu.bd`;
 
-  await page.goto("/signup")
-  await page.waitForLoadState("domcontentloaded")
+  await page.goto("/signup");
+  await page.waitForLoadState("domcontentloaded");
 
-  await page.getByLabel(/স্কুলের নাম/).fill(options.schoolName ?? "স্বর্ণ ট্রাকিং স্কুল")
-  await page.getByLabel(/প্রধান শিক্ষক/).fill(options.fullName ?? "স্বর্ণ শিক্ষক")
-  await page.getByLabel(/ইমেইল/).fill(email)
-  await page.getByLabel(/পাসওয়ার্ড/).fill(options.password ?? "golden-pass-123")
+  await page
+    .getByLabel(/স্কুলের নাম/)
+    .fill(options.schoolName ?? "স্বর্ণ ট্রাকিং স্কুল");
+  await page.getByLabel(/প্রধান শিক্ষক/).fill(options.fullName ?? "স্বর্ণ শিক্ষক");
+  await page.getByLabel(/ইমেইল/).fill(email);
+  // By ID: the show-password toggle's aria-label also contains "পাসওয়ার্ড",
+  // which would make getByLabel(/পাসওয়ার্ড/) ambiguous (strict-mode error).
+  await page
+    .locator("#signup-password")
+    .fill(options.password ?? "golden-pass-123");
 
-  await page.getByRole("button", { name: /অ্যাকাউন্ট তৈরি/ }).click()
-  await expect(page).toHaveURL(/\/app/, { timeout: 20000 })
-  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: /অ্যাকাউন্ট তৈরি/ }).click();
+  await expect(page).toHaveURL(/\/app/, { timeout: 20000 });
+  await page.waitForLoadState("networkidle");
 
-  return email
+  return email;
 }
 
 /**
  * First-run admin setup login helper for authenticated route tests.
  */
 export async function loginAsUser(page: Page) {
-  await signUpTestUser(page)
+  await signUpTestUser(page);
 }
 
 /**
  * Loads synthetic demo data explicitly from the authenticated Import page.
  */
 export async function loadDemoData(page: Page) {
-  await page.goto('/app/import')
-  await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'নমুনা (Demo) ডেটা লোড করুন' }).click()
-  await expect(page.getByText(/নমুনা \(Demo\) ডেটা লোড হয়েছে/)).toBeVisible({ timeout: 15000 })
+  await page.goto("/app/import");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "নমুনা (Demo) ডেটা লোড করুন" }).click();
+  await expect(page.getByText(/নমুনা \(Demo\) ডেটা লোড হয়েছে/)).toBeVisible({
+    timeout: 15000,
+  });
 }
 
 /**
@@ -58,13 +66,13 @@ export async function loadDemoData(page: Page) {
  */
 export function getDynamicContentMasks(page: Page): Locator[] {
   return [
-    page.locator('.tabular-nums'),
+    page.locator(".tabular-nums"),
     page.locator('[data-testid="live-clock"]'),
-    page.locator('.clock-indicator'),
-    page.locator('time'),
-    page.locator('.animate-pulse'),
-    page.locator('.sync-pulse'),
+    page.locator(".clock-indicator"),
+    page.locator("time"),
+    page.locator(".animate-pulse"),
+    page.locator(".sync-pulse"),
     page.locator('[data-dynamic="true"]'),
     page.locator('img[src*="avatar"]'),
-  ]
+  ];
 }

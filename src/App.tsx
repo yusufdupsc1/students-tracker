@@ -53,6 +53,7 @@ function SyncedOfflineBanner() {
             deadItems={sync.deadItems}
             conflicts={sync.conflicts}
             onRetrySync={sync.retryNow}
+            onBackfillLocal={sync.backfillLocalToCloud}
             onReplayDead={sync.replayDead}
             onExportDeadJson={sync.exportDeadJson}
             onResolveConflict={sync.resolveConflict}

@@ -38,6 +38,14 @@ describe("src/domain/sync.ts pure domain rules", () => {
 
     expect(classifySyncError({ status: 409 }).category).toBe("conflict");
     expect(classifySyncError({ sqlState: "23505" }).category).toBe("conflict");
+    const fkErr = classifySyncError({
+      status: 409,
+      sqlState: "23503",
+      message:
+        'insert or update on table "attendance" violates foreign key constraint',
+    });
+    expect(fkErr.category).toBe("permanent");
+    expect(fkErr.code).toBe("SQL_23503");
   });
 
   it("parses Retry-After seconds and HTTP-date headers safely", () => {

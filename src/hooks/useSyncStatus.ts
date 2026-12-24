@@ -5,6 +5,7 @@ import type { SyncConflictRecord, SyncOutboxRecord } from "../domain";
 import type { OutboxCounts } from "../repositories/outboxRepo";
 import {
   defaultSyncCoordinator,
+  type SyncBackfillResult,
   type SyncDrainSummary,
   type SyncRuntimeState,
 } from "../services/syncService";
@@ -30,6 +31,7 @@ export interface UseSyncStatusResult {
   readonly deadItems: readonly SyncOutboxRecord[];
   readonly conflicts: readonly SyncConflictRecord[];
   readonly retryNow: () => Promise<SyncDrainSummary | null>;
+  readonly backfillLocalToCloud: () => Promise<SyncBackfillResult | null>;
   readonly replayDead: (
     opId: string,
     patchedPayload?: Record<string, unknown>,
@@ -136,6 +138,11 @@ export function useSyncStatus(
     return coordinator.drainOnce(actor);
   }, [actor, coordinator]);
 
+  const backfillLocalToCloud = useCallback(async () => {
+    if (!actor) return null;
+    return coordinator.backfillLocalToCloud(actor);
+  }, [actor, coordinator]);
+
   const replayDead = useCallback(
     async (opId: string, patchedPayload?: Record<string, unknown>) => {
       if (!actor) return null;
@@ -176,6 +183,7 @@ export function useSyncStatus(
     deadItems,
     conflicts,
     retryNow,
+    backfillLocalToCloud,
     replayDead,
     resolveConflict,
     exportDeadJson,

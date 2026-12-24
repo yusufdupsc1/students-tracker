@@ -15,6 +15,7 @@ export interface SyncTelemetryOverviewProps {
   readonly runtime: SyncRuntimeState;
   readonly busyAction: string | null;
   readonly onRetry: () => void;
+  readonly onBackfill?: (() => void) | undefined;
   readonly onExportDead: () => void;
 }
 
@@ -28,6 +29,7 @@ export function SyncTelemetryOverview({
   runtime,
   busyAction,
   onRetry,
+  onBackfill,
   onExportDead,
 }: SyncTelemetryOverviewProps) {
   return (
@@ -66,7 +68,14 @@ export function SyncTelemetryOverview({
             <strong>{CIRCUIT_LABELS[runtime.circuit.state]}</strong>
           </span>
           <span className="text-text-secondary">
-            সংযোগ: <strong>{runtime.online ? "অনলাইন" : "অফলাইন"}</strong>
+            সংযোগ:{" "}
+            <strong>
+              {runtime.online
+                ? runtime.realtimeConnected
+                  ? "অনলাইন • লাইভ স্ট্রিমিং"
+                  : "অনলাইন"
+                : "অফলাইন"}
+            </strong>
           </span>
         </div>
         {!runtime.configured && (
@@ -84,20 +93,41 @@ export function SyncTelemetryOverview({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          size="sm"
-          disabled={
-            busyAction === "retry" ||
-            runtime.draining ||
-            !runtime.online ||
-            !runtime.configured
-          }
-          onClick={onRetry}
-        >
-          {runtime.draining || busyAction === "retry"
-            ? "সিঙ্ক হচ্ছে…"
-            : "এখনই সিঙ্ক চেষ্টা করুন"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            disabled={
+              busyAction === "retry" ||
+              busyAction === "backfill" ||
+              runtime.draining ||
+              !runtime.online ||
+              !runtime.configured
+            }
+            onClick={onRetry}
+          >
+            {runtime.draining || busyAction === "retry"
+              ? "সিঙ্ক হচ্ছে…"
+              : "এখনই সিঙ্ক চেষ্টা করুন"}
+          </Button>
+          {onBackfill && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={
+                busyAction === "backfill" ||
+                busyAction === "retry" ||
+                runtime.draining ||
+                !runtime.online ||
+                !runtime.configured
+              }
+              onClick={onBackfill}
+            >
+              {busyAction === "backfill"
+                ? "ক্লাউডে পাঠানো হচ্ছে…"
+                : "লোকাল ডেটা ক্লাউডে পাঠান"}
+            </Button>
+          )}
+        </div>
         {deadCount > 0 && (
           <Button
             size="sm"

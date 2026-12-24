@@ -24,6 +24,7 @@ export interface SyncStatusModalProps {
   readonly deadItems: readonly SyncOutboxRecord[];
   readonly conflicts: readonly SyncConflictRecord[];
   readonly onRetrySync: () => Promise<unknown> | void;
+  readonly onBackfillLocal?: (() => Promise<unknown> | void) | undefined;
   readonly onReplayDead: (
     opId: string,
     patchedPayload?: Record<string, unknown>,
@@ -54,6 +55,7 @@ export function SyncStatusModal({
   deadItems,
   conflicts,
   onRetrySync,
+  onBackfillLocal,
   onReplayDead,
   onExportDeadJson,
   onResolveConflict,
@@ -126,6 +128,11 @@ export function SyncStatusModal({
               runtime={runtime}
               busyAction={busyAction}
               onRetry={() => void runAction("retry", () => onRetrySync())}
+              onBackfill={
+                onBackfillLocal
+                  ? () => void runAction("backfill", () => onBackfillLocal())
+                  : undefined
+              }
               onExportDead={() =>
                 void runAction("export", async () => {
                   const json = await onExportDeadJson();

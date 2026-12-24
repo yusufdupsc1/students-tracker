@@ -59,6 +59,14 @@ export interface SyncRemoteFetchResult {
   readonly record?: Record<string, unknown> | undefined;
 }
 
+export interface SyncRemoteSnapshot {
+  readonly schools: readonly Record<string, unknown>[];
+  readonly students: readonly Record<string, unknown>[];
+  readonly attendance: readonly Record<string, unknown>[];
+  readonly flnPhases: readonly Record<string, unknown>[];
+  readonly mtrRecords: readonly Record<string, unknown>[];
+}
+
 export interface SyncTransport {
   push: (
     item: SyncOutboxRecord,
@@ -70,6 +78,10 @@ export interface SyncTransport {
     entityId: string,
     opts: { signal: AbortSignal },
   ) => Promise<SyncRemoteFetchResult>;
+  pullSchoolSnapshot?: (
+    schoolId: string,
+    opts: { signal: AbortSignal },
+  ) => Promise<SyncRemoteSnapshot>;
 }
 
 export interface SupabaseSyncGatewayConfig {
@@ -408,6 +420,50 @@ export function createSupabaseHttpTransport(
         serverVersion: first.version,
         record: first,
       };
+    },
+
+    async pullSchoolSnapshot(
+      schoolId: string,
+      opts: { signal: AbortSignal },
+    ): Promise<SyncRemoteSnapshot> {
+      const headers = await buildHeaders();
+      const fetchTable = async (
+        table: string,
+        filterKey: "school_id" | "id" = "school_id",
+      ): Promise<Record<string, unknown>[]> => {
+        const params = new URLSearchParams({
+          [filterKey]: `eq.${schoolId}`,
+          select: "*",
+        });
+        const res = await fetchWithTimeout({
+          fetchImpl,
+          url: `${baseUrl}/rest/v1/${table}?${params.toString()}`,
+          timeoutMs: defaultTimeoutMs,
+          externalSignal: opts.signal,
+          init: { method: "GET", headers },
+        });
+        if (!res.ok) {
+          throw await parseErrorResponse(res);
+        }
+        const raw: unknown = await res.json();
+        if (!Array.isArray(raw)) return [];
+        return raw
+          .filter(
+            (r): r is Record<string, unknown> =>
+              typeof r === "object" && r !== null,
+          )
+          .map((r) => normalizeServerRecord(r) ?? r);
+      };
+
+      const [schools, students, attendance, flnPhases, mtrRecords] =
+        await Promise.all([
+          fetchTable("schools", "id"),
+          fetchTable("students"),
+          fetchTable("attendance"),
+          fetchTable("fln_phases"),
+          fetchTable("mtr_records"),
+        ]);
+      return { schools, students, attendance, flnPhases, mtrRecords };
     },
   };
 }

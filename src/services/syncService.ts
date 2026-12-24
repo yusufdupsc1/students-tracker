@@ -30,7 +30,15 @@ import {
   hasStoredCloudSession,
   subscribeCloudAuth,
 } from "../lib/supabaseAuth";
-import { outboxRepo, type OutboxCounts } from "../repositories/outboxRepo";
+import {
+  outboxRepo,
+  subscribeLocalOutboxEnqueued,
+  type OutboxCounts,
+} from "../repositories/outboxRepo";
+import {
+  createSupabaseRealtimeClient,
+  type RealtimeChangeEvent,
+} from "../repositories/supabaseRealtimeClient";
 import { runLoggedServiceCall } from "./serviceLogger";
 import {
   createSupabaseHttpTransport,
@@ -63,11 +71,21 @@ export interface SyncDrainSummary {
   readonly circuit: CircuitBreakerSnapshot;
 }
 
+export interface SyncBackfillResult {
+  readonly queuedSchool: number;
+  readonly queuedStudents: number;
+  readonly queuedDependent: number;
+  readonly clearedDead: number;
+  readonly clearedConflicts: number;
+  readonly synced: number;
+}
+
 export interface SyncRuntimeState {
   readonly online: boolean;
   readonly draining: boolean;
   readonly configured: boolean;
   readonly envConfigured?: boolean;
+  readonly realtimeConnected?: boolean;
   readonly circuit: CircuitBreakerSnapshot;
   readonly lastSyncAttemptAt: string | null;
   readonly lastSyncError: string | null;
@@ -204,6 +222,8 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     (() => (typeof navigator !== "undefined" ? navigator.onLine : true));
 
   let draining = false;
+  let pulling = false;
+  let realtimeConnected = false;
   let recoveredOnce = false;
   let lastSyncAttemptAt: string | null = null;
   let lastSyncError: string | null = null;
@@ -866,6 +886,224 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     });
   }
 
+  async function drainUntilSettled(
+    actor: Actor,
+    maxPasses = 20,
+  ): Promise<number> {
+    let totalSynced = 0;
+    for (let pass = 0; pass < maxPasses; pass += 1) {
+      const summary = await drainOnce(actor);
+      totalSynced += summary.synced;
+      if (summary.status !== "completed" || summary.synced === 0) {
+        break;
+      }
+    }
+    return totalSynced;
+  }
+
+  async function backfillLocalToCloud(
+    actor: Actor,
+  ): Promise<SyncBackfillResult> {
+    return runLoggedServiceCall({
+      actor,
+      operation: "sync.backfillLocalToCloud",
+      fn: async () => {
+        assertCan(actor, "update", {
+          type: "student",
+          schoolId: actor.scope.schoolId,
+          resourceId: "backfill",
+        });
+        const schoolId = actor.scope.schoolId;
+        const baseMs = nowMs();
+        let seq = 0;
+        let queuedSchool = 0;
+        let queuedStudents = 0;
+        let queuedDependent = 0;
+        let clearedDead = 0;
+        let clearedConflicts = 0;
+        const activeStudentIds = new Set<string>();
+
+        // Phase 1: Clear stale dead-letter items & unresolved conflicts for this school,
+        // then enqueue school + all active local students so parent rows exist in cloud first.
+        await db.transaction(
+          "rw",
+          [db.school, db.students, db.syncOutbox, db.syncConflicts],
+          async () => {
+            const existingOutbox = await db.syncOutbox
+              .where("schoolId")
+              .equals(schoolId)
+              .toArray();
+            for (const row of existingOutbox) {
+              if (row.status === "dead" || row.status === "failed") {
+                await db.syncOutbox.delete(row.opId);
+                clearedDead += 1;
+              }
+            }
+
+            const existingConflicts = await db.syncConflicts
+              .where("schoolId")
+              .equals(schoolId)
+              .toArray();
+            for (const conflict of existingConflicts) {
+              if (conflict.status === "unresolved") {
+                await db.syncConflicts.delete(conflict.id);
+                clearedConflicts += 1;
+              }
+            }
+
+            const schoolRow = await db.school.get(schoolId);
+            if (schoolRow) {
+              const ts = baseMs + seq++;
+              const iso = new Date(ts).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(ts),
+                schoolId,
+                actorId: actor.userId,
+                entity: "school",
+                entityId: schoolRow.id,
+                operation: "upsert",
+                payload: { ...schoolRow } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: iso,
+                updatedAt: iso,
+              });
+              queuedSchool += 1;
+            }
+
+            const localStudents = await db.students.toArray();
+            for (const student of localStudents) {
+              if (student.schoolId && student.schoolId !== schoolId) continue;
+              activeStudentIds.add(student.id);
+              const ts = baseMs + seq++;
+              const iso = new Date(ts).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(ts),
+                schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: student.id,
+                classId: student.classId,
+                operation: "upsert",
+                payload: { ...student } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: iso,
+                updatedAt: iso,
+              });
+              queuedStudents += 1;
+            }
+          },
+        );
+
+        notify();
+        const phase1Synced = await drainUntilSettled(actor);
+
+        // Phase 2: Enqueue dependent child records (attendance, FLN, MTR) only for active students,
+        // after parent students have been drained to Supabase.
+        const phase2BaseMs = nowMs();
+        let phase2Seq = 0;
+        await db.transaction(
+          "rw",
+          [db.attendance, db.flnPhases, db.mtrRecords, db.syncOutbox],
+          async () => {
+            const [attendanceRows, flnRows, mtrRows] = await Promise.all([
+              db.attendance.toArray(),
+              db.flnPhases.toArray(),
+              db.mtrRecords.toArray(),
+            ]);
+
+            for (const row of attendanceRows) {
+              if (row.schoolId && row.schoolId !== schoolId) continue;
+              if (!activeStudentIds.has(row.studentId)) continue;
+              const ts = phase2BaseMs + phase2Seq++;
+              const iso = new Date(ts).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(ts),
+                schoolId,
+                actorId: actor.userId,
+                entity: "attendance",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "upsert",
+                payload: { ...row } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: iso,
+                updatedAt: iso,
+              });
+              queuedDependent += 1;
+            }
+
+            for (const row of flnRows) {
+              if (row.schoolId && row.schoolId !== schoolId) continue;
+              if (!activeStudentIds.has(row.studentId)) continue;
+              const ts = phase2BaseMs + phase2Seq++;
+              const iso = new Date(ts).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(ts),
+                schoolId,
+                actorId: actor.userId,
+                entity: "fln",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "upsert",
+                payload: { ...row } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: iso,
+                updatedAt: iso,
+              });
+              queuedDependent += 1;
+            }
+
+            for (const row of mtrRows) {
+              if (row.schoolId && row.schoolId !== schoolId) continue;
+              if (!activeStudentIds.has(row.studentId)) continue;
+              const ts = phase2BaseMs + phase2Seq++;
+              const iso = new Date(ts).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(ts),
+                schoolId,
+                actorId: actor.userId,
+                entity: "mtr",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "upsert",
+                payload: { ...row } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: iso,
+                updatedAt: iso,
+              });
+              queuedDependent += 1;
+            }
+          },
+        );
+
+        notify();
+        const phase2Synced =
+          queuedDependent > 0 ? await drainUntilSettled(actor) : 0;
+
+        notifyCrossTabMutation("sync_backfill", { schoolId });
+        notify();
+        return {
+          queuedSchool,
+          queuedStudents,
+          queuedDependent,
+          clearedDead,
+          clearedConflicts,
+          synced: phase1Synced + phase2Synced,
+        };
+      },
+    });
+  }
+
   async function exportDeadLetterJson(actor: Actor): Promise<string> {
     return runLoggedServiceCall({
       actor,
@@ -891,12 +1129,151 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     });
   }
 
+  async function applyRealtimeChange(
+    schoolId: string,
+    event: RealtimeChangeEvent,
+  ): Promise<void> {
+    const row = event.record ?? event.oldRecord;
+    const entityId = typeof row?.id === "string" ? row.id : "";
+    if (!entityId) return;
+
+    const entityMap: Record<RealtimeChangeEvent["table"], SyncEntity> = {
+      schools: "school",
+      students: "student",
+      attendance: "attendance",
+      fln_phases: "fln",
+      mtr_records: "mtr",
+    };
+    const entity = entityMap[event.table];
+
+    // Never clobber an entity that has an unsent local outbox edit waiting to push.
+    const pendingForSchool = await db.syncOutbox
+      .where("schoolId")
+      .equals(schoolId)
+      .toArray();
+    const hasPendingLocal = pendingForSchool.some(
+      (o) =>
+        o.entityId === entityId &&
+        (o.status === "pending" ||
+          o.status === "inflight" ||
+          o.status === "failed") &&
+        (o.entity === entity || (entity === "student" && o.entity === "marks")),
+    );
+    if (hasPendingLocal) return;
+
+    const nowIso = new Date(nowMs()).toISOString();
+    await db.transaction(
+      "rw",
+      [db.school, db.students, db.attendance, db.flnPhases, db.mtrRecords],
+      async () => {
+        const isDeleted =
+          event.eventType === "DELETE" || Boolean(event.record?.deletedAt);
+        if (isDeleted) {
+          if (entity === "student") await db.students.delete(entityId);
+          else if (entity === "attendance")
+            await db.attendance.delete(entityId);
+          else if (entity === "fln") await db.flnPhases.delete(entityId);
+          else if (entity === "mtr") await db.mtrRecords.delete(entityId);
+          return;
+        }
+        if (event.record) {
+          await applyRemoteEntityLocallyInTx({
+            schoolId,
+            entity,
+            entityId,
+            remoteRecord: event.record,
+            nowIso,
+          });
+        }
+      },
+    );
+  }
+
+  async function pullRemoteSnapshot(actor: Actor): Promise<number> {
+    if (pulling || !isOnline()) return 0;
+    const transport = resolveTransport();
+    if (!transport?.pullSchoolSnapshot) return 0;
+
+    pulling = true;
+    try {
+      const schoolId = actor.scope.schoolId;
+      const snapshot = await runBounded((signal) =>
+        transport.pullSchoolSnapshot!(schoolId, { signal }),
+      );
+      const pendingOutbox = await db.syncOutbox
+        .where("schoolId")
+        .equals(schoolId)
+        .toArray();
+      const protectedIds = new Set<string>();
+      for (const item of pendingOutbox) {
+        if (
+          item.status === "pending" ||
+          item.status === "inflight" ||
+          item.status === "failed"
+        ) {
+          protectedIds.add(`${item.entity}:${item.entityId}`);
+          if (item.entity === "marks") {
+            protectedIds.add(`student:${item.entityId}`);
+          }
+        }
+      }
+
+      let applied = 0;
+      const nowIso = new Date(nowMs()).toISOString();
+      await db.transaction(
+        "rw",
+        [db.school, db.students, db.attendance, db.flnPhases, db.mtrRecords],
+        async () => {
+          const mergeList = async (
+            entity: SyncEntity,
+            rows: readonly Record<string, unknown>[],
+          ) => {
+            for (const row of rows) {
+              const id = typeof row.id === "string" ? row.id : "";
+              if (!id || protectedIds.has(`${entity}:${id}`)) continue;
+              if (row.deletedAt) {
+                if (entity === "student") await db.students.delete(id);
+                else if (entity === "attendance")
+                  await db.attendance.delete(id);
+                else if (entity === "fln") await db.flnPhases.delete(id);
+                else if (entity === "mtr") await db.mtrRecords.delete(id);
+                applied += 1;
+                continue;
+              }
+              await applyRemoteEntityLocallyInTx({
+                schoolId,
+                entity,
+                entityId: id,
+                remoteRecord: row,
+                nowIso,
+              });
+              applied += 1;
+            }
+          };
+
+          await mergeList("school", snapshot.schools);
+          await mergeList("student", snapshot.students);
+          await mergeList("attendance", snapshot.attendance);
+          await mergeList("fln", snapshot.flnPhases);
+          await mergeList("mtr", snapshot.mtrRecords);
+        },
+      );
+      return applied;
+    } catch (err) {
+      reportError(err, "syncService.pullRemoteSnapshot");
+      return 0;
+    } finally {
+      pulling = false;
+    }
+  }
+
   function getState(): SyncRuntimeState {
     return {
       online: isOnline(),
       draining,
       configured: resolveTransport() !== null,
       envConfigured: readSupabaseEnvConfig() !== null,
+      realtimeConnected,
       circuit: circuitBreaker.getSnapshot(nowMs()),
       lastSyncAttemptAt,
       lastSyncError,
@@ -913,6 +1290,8 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   return {
     recoverInterrupted,
     drainOnce,
+    pullRemoteSnapshot,
+    backfillLocalToCloud,
     replayDeadItem,
     resolveConflict,
     exportDeadLetterJson,
@@ -936,46 +1315,118 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     },
     startWorker(actor: Actor, intervalMs = 30_000): () => void {
       let stopped = false;
-      void recoverInterrupted(actor).then(() => {
-        if (!stopped) void drainOnce(actor);
+      let instantPushTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const scheduleInstantPush = () => {
+        if (stopped || !isOnline()) return;
+        if (instantPushTimer !== null) {
+          clearTimeout(instantPushTimer);
+        }
+        instantPushTimer = setTimeout(() => {
+          instantPushTimer = null;
+          if (!stopped && isOnline()) {
+            void drainOnce(actor);
+          }
+        }, 80);
+      };
+
+      // Live Supabase Realtime WebSocket stream (only when env + auth token provider are active)
+      const env = readSupabaseEnvConfig();
+      const realtime =
+        env && deps.getAccessToken && deps.transport === undefined
+          ? createSupabaseRealtimeClient({
+              baseUrl: env.baseUrl,
+              anonKey: env.anonKey,
+              schoolId: actor.scope.schoolId,
+              getAccessToken: deps.getAccessToken,
+              onChange: (event) => {
+                if (!stopped) {
+                  void applyRealtimeChange(actor.scope.schoolId, event);
+                }
+              },
+              onStatusChange: (isConn) => {
+                realtimeConnected = isConn;
+                notify();
+              },
+            })
+          : null;
+
+      void recoverInterrupted(actor).then(async () => {
+        if (stopped) return;
+        await drainOnce(actor);
+        if (stopped) return;
+        await pullRemoteSnapshot(actor);
+        if (
+          !stopped &&
+          realtime &&
+          (!deps.hasAccessToken || deps.hasAccessToken())
+        ) {
+          void realtime.connect();
+        }
       });
 
       const onOnline = () => {
         if (!stopped) {
-          const jitter = computeReconnectDrainJitterMs(
-            retryPolicy.reconnectJitterMaxMs,
-            random,
-          );
-          setTimeout(() => {
-            if (!stopped) void drainOnce(actor);
-          }, jitter);
+          notify();
+          void drainOnce(actor).then(() => {
+            if (!stopped) {
+              void pullRemoteSnapshot(actor);
+              realtime?.reconnectNow();
+            }
+          });
         }
+      };
+      const onOffline = () => {
+        realtimeConnected = false;
+        notify();
       };
       if (typeof window !== "undefined") {
         window.addEventListener("online", onOnline);
-        window.addEventListener("offline", notify);
+        window.addEventListener("offline", onOffline);
       }
+      const unsubLocalEnqueue = subscribeLocalOutboxEnqueued((schoolId) => {
+        if (!stopped && schoolId === actor.scope.schoolId) {
+          scheduleInstantPush();
+        }
+      });
       const unsubTab = subscribeCrossTabSync(() => {
-        if (!stopped) void drainOnce(actor);
+        if (!stopped) scheduleInstantPush();
       });
       const unsubCloudAuth = subscribeCloudAuth(() => {
         notify();
         if (!stopped && hasStoredCloudSession()) {
-          void drainOnce(actor);
+          void drainOnce(actor).then(() => {
+            if (!stopped) {
+              void pullRemoteSnapshot(actor);
+              void realtime?.refreshToken();
+            }
+          });
         }
       });
       const timer = setInterval(() => {
-        if (!stopped) void drainOnce(actor);
+        if (!stopped) {
+          void drainOnce(actor);
+          if (!realtimeConnected) {
+            void pullRemoteSnapshot(actor);
+          }
+        }
       }, intervalMs);
 
       return () => {
         stopped = true;
+        if (instantPushTimer !== null) {
+          clearTimeout(instantPushTimer);
+          instantPushTimer = null;
+        }
         clearInterval(timer);
+        realtime?.disconnect();
+        realtimeConnected = false;
+        unsubLocalEnqueue();
         unsubTab();
         unsubCloudAuth();
         if (typeof window !== "undefined") {
           window.removeEventListener("online", onOnline);
-          window.removeEventListener("offline", notify);
+          window.removeEventListener("offline", onOffline);
         }
       };
     },

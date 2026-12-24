@@ -111,6 +111,7 @@ export default function AppShellTemplate() {
         deadItems={shell.sync.deadItems}
         conflicts={shell.sync.conflicts}
         onRetrySync={shell.sync.retryNow}
+        onBackfillLocal={shell.sync.backfillLocalToCloud}
         onReplayDead={shell.sync.replayDead}
         onExportDeadJson={shell.sync.exportDeadJson}
         onResolveConflict={shell.sync.resolveConflict}

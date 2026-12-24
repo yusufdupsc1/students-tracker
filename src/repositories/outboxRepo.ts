@@ -46,6 +46,39 @@ function assertValidSchoolScope(scope: Scope): string {
   return res.value;
 }
 
+const localEnqueueListeners = new Set<(schoolId: string) => void>();
+
+/**
+ * Subscribe to same-tab outbox enqueue events so the sync worker can push
+ * immediately (live-chat speed) when online instead of waiting for the 30s poll.
+ */
+export function subscribeLocalOutboxEnqueued(
+  cb: (schoolId: string) => void,
+): () => void {
+  localEnqueueListeners.add(cb);
+  return () => {
+    localEnqueueListeners.delete(cb);
+  };
+}
+
+function notifyLocalOutboxEnqueued(schoolId: string): void {
+  if (localEnqueueListeners.size === 0) return;
+  const emit = () => {
+    for (const cb of localEnqueueListeners) {
+      try {
+        cb(schoolId);
+      } catch {
+        // never let a listener break a Dexie write
+      }
+    }
+  };
+  if (typeof queueMicrotask === "function") {
+    queueMicrotask(emit);
+  } else {
+    setTimeout(emit, 0);
+  }
+}
+
 function entityKey(entity: SyncEntity, entityId: string): string {
   // Serialize student profile mutations and marks mutations for the same row in one FIFO queue.
   const logicalGroup =
@@ -103,6 +136,7 @@ export async function enqueueOutboxInTx(
     updatedAt: nowIso,
   };
   await db.syncOutbox.put(record);
+  notifyLocalOutboxEnqueued(schoolId);
   logger.info("sync.transition", {
     opId: record.opId,
     actorId: record.actorId,

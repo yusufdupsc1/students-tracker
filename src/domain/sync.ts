@@ -394,12 +394,15 @@ export function classifySyncError(
     (status ? `HTTP ${status}` : "Unknown sync error");
   const retryAfterMs = parseRetryAfterMs(input.retryAfterHeader, nowMs);
 
-  // Explicit Conflict (HTTP 409, version conflict, or SQL unique constraint 23505)
+  // Explicit Conflict (HTTP 409, version conflict, or SQL unique constraint 23505).
+  // Postgres 23503 (foreign_key_violation) is also returned as HTTP 409 by PostgREST
+  // but is a missing parent dependency (permanent), NOT a version conflict.
   if (
-    status === 409 ||
-    code === "VERSION_CONFLICT" ||
-    code === "CONFLICT" ||
-    sqlState === "23505"
+    sqlState !== "23503" &&
+    (status === 409 ||
+      code === "VERSION_CONFLICT" ||
+      code === "CONFLICT" ||
+      sqlState === "23505")
   ) {
     return {
       category: "conflict",

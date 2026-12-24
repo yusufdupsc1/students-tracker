@@ -8,6 +8,7 @@ import {
   DEFAULT_CIRCUIT_BREAKER_CONFIG,
   DEFAULT_RETRY_POLICY,
   generateUuidV7,
+  isRemoteSyncEntity,
   resolveSyncConflictPolicy,
   type CircuitBreakerConfig,
   type CircuitBreakerSnapshot,
@@ -422,6 +423,10 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   ): Promise<
     "synced" | "retried" | "dead" | "conflict_manual" | "auto_merged"
   > {
+    if (!isRemoteSyncEntity(item.entity)) {
+      await outboxRepo.markSynced(actor.scope, item.opId, nowMs());
+      return "synced";
+    }
     try {
       await runBounded((signal) => transport.push(item, { signal }));
       await outboxRepo.markSynced(actor.scope, item.opId, nowMs());

@@ -331,12 +331,13 @@ export function parseBackupJsonBoundary(
 
 export const SupabaseErrorBodySchema = z
   .object({
-    message: z.string().optional(),
-    error: z.string().optional(),
-    code: z.string().optional(),
-    details: z.string().optional(),
-    serverVersion: z.number().optional(),
-    serverRecord: z.record(z.string(), z.unknown()).optional(),
+    message: z.string().nullish(),
+    error: z.string().nullish(),
+    code: z.string().nullish(),
+    details: z.string().nullish(),
+    hint: z.string().nullish(),
+    serverVersion: z.number().nullish(),
+    serverRecord: z.record(z.string(), z.unknown()).nullish(),
   })
   .passthrough();
 

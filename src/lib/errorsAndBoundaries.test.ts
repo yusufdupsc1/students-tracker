@@ -463,6 +463,17 @@ describe("error taxonomy, global reporter, and boundary schemas", () => {
       expect(parseSupabaseErrorBody({ message: "denied" }).message).toBe(
         "denied",
       );
+      expect(
+        parseSupabaseErrorBody({
+          code: "42501",
+          details: null,
+          hint: null,
+          message: "permission denied for schema app",
+        }),
+      ).toMatchObject({
+        code: "42501",
+        message: "permission denied for schema app",
+      });
       expect(parseSupabaseErrorBody("non-object")).toEqual({});
     });
   });

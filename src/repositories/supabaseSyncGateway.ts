@@ -259,7 +259,7 @@ async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
     details === "VERSION_CONFLICT" || message.includes("VERSION_CONFLICT")
       ? "VERSION_CONFLICT"
       : sqlState;
-  const serverRecord = normalizeServerRecord(body.serverRecord);
+  const serverRecord = normalizeServerRecord(body.serverRecord ?? undefined);
   const serverVersion =
     typeof body.serverVersion === "number"
       ? body.serverVersion

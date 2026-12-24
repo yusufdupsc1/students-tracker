@@ -24,6 +24,11 @@ import {
 import { reportError } from "../lib/errorReporter";
 import { NotFoundError } from "../lib/errors";
 import { logger } from "../lib/logger";
+import {
+  getValidCloudAccessToken,
+  hasStoredCloudSession,
+  subscribeCloudAuth,
+} from "../lib/supabaseAuth";
 import { outboxRepo, type OutboxCounts } from "../repositories/outboxRepo";
 import { runLoggedServiceCall } from "./serviceLogger";
 import {
@@ -61,6 +66,7 @@ export interface SyncRuntimeState {
   readonly online: boolean;
   readonly draining: boolean;
   readonly configured: boolean;
+  readonly envConfigured?: boolean;
   readonly circuit: CircuitBreakerSnapshot;
   readonly lastSyncAttemptAt: string | null;
   readonly lastSyncError: string | null;
@@ -70,6 +76,7 @@ export interface SyncCoordinatorDeps {
   readonly transport?: SyncTransport | null;
   readonly getAccessToken?: () =>
     Promise<string | undefined> | string | undefined;
+  readonly hasAccessToken?: () => boolean;
   readonly concurrencyCap?: number;
   readonly timeoutMs?: number;
   readonly retryPolicy?: Partial<RetryPolicyConfig>;
@@ -217,9 +224,10 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     }
     const env = readSupabaseEnvConfig();
     if (!env) return null;
-    // Fail closed when no authenticated Supabase JWT provider is wired:
+    // Fail closed when no authenticated Supabase JWT provider or active cloud session is available:
     // sending the public anon key causes auth.uid() to be null (42501).
     if (!deps.getAccessToken) return null;
+    if (deps.hasAccessToken && !deps.hasAccessToken()) return null;
     return createSupabaseHttpTransport({
       baseUrl: env.baseUrl,
       anonKey: env.anonKey,
@@ -883,6 +891,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       online: isOnline(),
       draining,
       configured: resolveTransport() !== null,
+      envConfigured: readSupabaseEnvConfig() !== null,
       circuit: circuitBreaker.getSnapshot(nowMs()),
       lastSyncAttemptAt,
       lastSyncError,
@@ -944,6 +953,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       const unsubTab = subscribeCrossTabSync(() => {
         if (!stopped) void drainOnce(actor);
       });
+      const unsubCloudAuth = subscribeCloudAuth(() => {
+        notify();
+        if (!stopped && hasStoredCloudSession()) {
+          void drainOnce(actor);
+        }
+      });
       const timer = setInterval(() => {
         if (!stopped) void drainOnce(actor);
       }, intervalMs);
@@ -952,6 +967,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         stopped = true;
         clearInterval(timer);
         unsubTab();
+        unsubCloudAuth();
         if (typeof window !== "undefined") {
           window.removeEventListener("online", onOnline);
           window.removeEventListener("offline", notify);
@@ -961,4 +977,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   };
 }
 
-export const defaultSyncCoordinator = createSyncCoordinator();
+export const defaultSyncCoordinator = createSyncCoordinator({
+  getAccessToken: () => getValidCloudAccessToken(),
+  hasAccessToken: () => hasStoredCloudSession(),
+});

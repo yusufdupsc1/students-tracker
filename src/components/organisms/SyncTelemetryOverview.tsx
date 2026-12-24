@@ -71,8 +71,9 @@ export function SyncTelemetryOverview({
         </div>
         {!runtime.configured && (
           <p className="text-warning">
-            সার্ভার এন্ডপয়েন্ট এখনো যুক্ত নয় — পরিবর্তনগুলো লোকাল আউটবক্সে নিরাপদে জমা
-            আছে।
+            {runtime.envConfigured
+              ? "সার্ভার যুক্ত আছে — ক্লাউড সিঙ্ক চালু করতে অনলাইনে পুনরায় লগইন করুন।"
+              : "সার্ভার এন্ডপয়েন্ট এখনো যুক্ত নয় — পরিবর্তনগুলো লোকাল আউটবক্সে নিরাপদে জমা আছে।"}
           </p>
         )}
         {runtime.lastSyncError && (

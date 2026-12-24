@@ -22,6 +22,12 @@ import {
   type LocalAuthUser,
   type LocalProfile,
 } from "../lib/localAuth";
+import {
+  isSupabaseEnvConfigured,
+  signInSupabase,
+  signOutSupabase,
+  signUpSupabase,
+} from "../lib/supabaseAuth";
 
 // Keep same export names so Login/Signup/ProtectedRoute don't need to change
 interface AuthContextType {
@@ -226,6 +232,18 @@ export function AuthProvider({
       setUser(u);
       setProfile(p);
       setStoredSession(u);
+      // Best-effort cloud auth acquisition so outbox mutations sync with a valid Supabase JWT.
+      // Never blocks or fails local offline-first login if the network or Supabase is unreachable.
+      if (
+        isSupabaseEnvConfigured() &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
+        const cloudRes = await signInSupabase(email, password);
+        if (!cloudRes.ok && cloudRes.status === 400) {
+          // Pre-existing local-only user: transparently provision their Supabase Auth account.
+          await signUpSupabase(email, password, p.full_name, "");
+        }
+      }
       return { error: null };
     } catch (e) {
       const err = e as Error;
@@ -253,6 +271,12 @@ export function AuthProvider({
         setProfile(p);
         setStoredSession(u);
       }
+      if (
+        isSupabaseEnvConfigured() &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
+        await signUpSupabase(email, password, fullName, schoolName);
+      }
       return { error: null, pendingApproval };
     } catch (e) {
       const err = e as Error;
@@ -264,6 +288,7 @@ export function AuthProvider({
 
   async function signOut() {
     await signOutLocal();
+    await signOutSupabase();
     setUser(null);
     setProfile(null);
   }
@@ -274,6 +299,7 @@ export function AuthProvider({
     newPassword: string,
   ) {
     await changePassword(email, currentPassword, newPassword);
+    await signOutSupabase();
     setUser(null);
     setProfile(null);
   }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { can, type Actor } from "../../auth/policy";
 import { useToast } from "../../contexts/ToastContext";
 import { useClassAttendanceRegister } from "../../hooks/useAttendanceData";
@@ -24,7 +24,8 @@ export interface AttendanceWidgetProps {
 }
 
 /**
- * Daily class attendance register organism delegating DB/service work to useClassAttendanceRegister.
+ * Daily class attendance register organism with instant auto-save & live sync
+ * (no manual Save button required).
  */
 export function AttendanceWidget({
   classes,
@@ -39,7 +40,7 @@ export function AttendanceWidget({
   const [draftStatuses, setDraftStatuses] = useState<
     Record<string, AttendanceStatus | undefined>
   >({});
-  const [saving, setSaving] = useState(false);
+  const [savingCount, setSavingCount] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -77,9 +78,7 @@ export function AttendanceWidget({
     if (savedRecords === undefined) return;
     const next: Record<string, AttendanceStatus | undefined> = {};
     for (const r of savedRecords) next[r.studentId] = r.status;
-    setDraftStatuses((prev) =>
-      savedRecords.length === 0 && Object.keys(prev).length > 0 ? prev : next,
-    );
+    setDraftStatuses(next);
     setError("");
   }, [savedRecords]);
 
@@ -95,30 +94,58 @@ export function AttendanceWidget({
       }).allow
     : false;
 
+  const persistStatuses = useCallback(
+    async (
+      statuses: Record<string, AttendanceStatus | undefined>,
+      toastMessage?: string,
+    ) => {
+      setError("");
+      if (!verifiedActor) {
+        setError("উপস্থিতি সংরক্ষণের জন্য লগইন প্রয়োজন");
+        return;
+      }
+      if (!canSaveAttendance) {
+        setError("এই শ্রেণির উপস্থিতি পরিবর্তনের অনুমতি নেই");
+        return;
+      }
+      setSavingCount((c) => c + 1);
+      try {
+        await saveDailyAttendance(verifiedActor, {
+          classId,
+          date,
+          statuses,
+        });
+        if (toastMessage) show(toastMessage, "success");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
+      } finally {
+        setSavingCount((c) => Math.max(0, c - 1));
+      }
+    },
+    [
+      verifiedActor,
+      canSaveAttendance,
+      saveDailyAttendance,
+      classId,
+      date,
+      show,
+    ],
+  );
+
   const markAllPresent = () => {
+    if (classStudents.length === 0) return;
     setError("");
     const next: Record<string, AttendanceStatus> = {};
     for (const s of classStudents) next[s.id] = "present";
     setDraftStatuses(next);
+    void persistStatuses(next, "সবার উপস্থিতি সংরক্ষিত হয়েছে ✓");
   };
 
-  async function handleSave() {
+  const handleSelectStatus = (studentId: string, next: AttendanceStatus) => {
     setError("");
-    if (!verifiedActor) return setError("উপস্থিতি সংরক্ষণের জন্য লগইন প্রয়োজন");
-    setSaving(true);
-    try {
-      await saveDailyAttendance(verifiedActor, {
-        classId,
-        date,
-        statuses: draftStatuses,
-      });
-      show("দৈনিক উপস্থিতি সংরক্ষিত হয়েছে ✓", "success");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
-    } finally {
-      setSaving(false);
-    }
-  }
+    setDraftStatuses((prev) => ({ ...prev, [studentId]: next }));
+    void persistStatuses({ [studentId]: next });
+  };
 
   return (
     <section
@@ -156,11 +183,10 @@ export function AttendanceWidget({
         date={date}
         classStudentsCount={classStudents.length}
         canSaveAttendance={canSaveAttendance}
-        saving={saving}
+        saving={savingCount > 0}
         onClassChange={setClassId}
         onDateChange={setDate}
         onMarkAllPresent={markAllPresent}
-        onSave={() => void handleSave()}
       />
 
       {error && (
@@ -185,10 +211,7 @@ export function AttendanceWidget({
               student={s}
               studentRecords={recordsByStudent.get(s.id)}
               status={draftStatuses[s.id]}
-              onSelect={(next) => {
-                setError("");
-                setDraftStatuses((prev) => ({ ...prev, [s.id]: next }));
-              }}
+              onSelect={(next) => handleSelectStatus(s.id, next)}
             />
           ))}
         </div>

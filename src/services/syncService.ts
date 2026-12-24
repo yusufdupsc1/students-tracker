@@ -134,20 +134,48 @@ async function applyRemoteEntityLocallyInTx(params: {
           ? remoteRecord.updatedAt
           : nowIso,
     } as Student;
+    if (typeof merged.classId === "number" && typeof merged.roll === "number") {
+      const colliding = await db.students
+        .where("[schoolId+classId+roll]")
+        .equals([schoolId, merged.classId, merged.roll])
+        .first();
+      if (colliding && colliding.id !== entityId) {
+        await db.students.delete(colliding.id);
+      }
+    }
     await db.students.put(merged);
   } else if (entity === "attendance") {
     const existing = await db.attendance.get(entityId);
+    const rawDate =
+      typeof remoteRecord.date === "string"
+        ? remoteRecord.date.slice(0, 10)
+        : existing?.date;
+    const rawClassId =
+      remoteRecord.classId !== undefined
+        ? Number(remoteRecord.classId)
+        : existing?.classId;
     const merged: AttendanceRecord = {
       ...(existing ?? {}),
       ...(remoteRecord as Partial<AttendanceRecord>),
       id: entityId,
       schoolId,
+      ...(rawDate ? { date: rawDate } : {}),
+      ...(Number.isFinite(rawClassId) ? { classId: rawClassId } : {}),
       version: serverVersion,
       updatedAt:
         typeof remoteRecord.updatedAt === "string"
           ? remoteRecord.updatedAt
           : nowIso,
     } as AttendanceRecord;
+    if (merged.studentId && merged.date) {
+      const colliding = await db.attendance
+        .where("[schoolId+studentId+date]")
+        .equals([schoolId, merged.studentId, merged.date])
+        .first();
+      if (colliding && colliding.id !== entityId) {
+        await db.attendance.delete(colliding.id);
+      }
+    }
     await db.attendance.put(merged);
   } else if (entity === "fln") {
     const existing = await db.flnPhases.get(entityId);
@@ -162,6 +190,15 @@ async function applyRemoteEntityLocallyInTx(params: {
           ? remoteRecord.updatedAt
           : nowIso,
     } as FLNPhaseRecord;
+    if (merged.studentId && merged.phase && merged.subject) {
+      const colliding = await db.flnPhases
+        .where("[schoolId+studentId+phase+subject]")
+        .equals([schoolId, merged.studentId, merged.phase, merged.subject])
+        .first();
+      if (colliding && colliding.id !== entityId) {
+        await db.flnPhases.delete(colliding.id);
+      }
+    }
     await db.flnPhases.put(merged);
   } else if (entity === "mtr") {
     const existing = await db.mtrRecords.get(entityId);
@@ -176,6 +213,15 @@ async function applyRemoteEntityLocallyInTx(params: {
           ? remoteRecord.updatedAt
           : nowIso,
     } as MTRRecord;
+    if (merged.studentId && merged.phase) {
+      const colliding = await db.mtrRecords
+        .where("[schoolId+studentId+phase]")
+        .equals([schoolId, merged.studentId, merged.phase])
+        .first();
+      if (colliding && colliding.id !== entityId) {
+        await db.mtrRecords.delete(colliding.id);
+      }
+    }
     await db.mtrRecords.put(merged);
   } else if (entity === "school") {
     const existing = await db.school.get(schoolId);

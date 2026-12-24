@@ -143,9 +143,6 @@ describe("DailyAttendance page", () => {
       within(meghnaGroup).getByRole("button", { name: "উপস্থিত" }),
     );
     fireEvent.click(within(riyaGroup).getByRole("button", { name: "অনুপস্থিত" }));
-    fireEvent.click(
-      within(attSection).getByRole("button", { name: /সংরক্ষণ করুন/ }),
-    );
 
     await waitFor(async () => {
       const saved = await db.attendance.toArray();

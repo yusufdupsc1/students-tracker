@@ -13,11 +13,10 @@ export interface AttendanceControlBarProps {
   readonly onClassChange: (id: number) => void;
   readonly onDateChange: (date: string) => void;
   readonly onMarkAllPresent: () => void;
-  readonly onSave: () => void;
 }
 
 /**
- * Class selector tabs, date picker, mark-all-present, and save bar for AttendanceWidget.
+ * Class selector tabs, date picker, mark-all-present, and live auto-save status bar for AttendanceWidget.
  */
 export function AttendanceControlBar({
   classes,
@@ -30,7 +29,6 @@ export function AttendanceControlBar({
   onClassChange,
   onDateChange,
   onMarkAllPresent,
-  onSave,
 }: AttendanceControlBarProps) {
   return (
     <>
@@ -96,21 +94,25 @@ export function AttendanceControlBar({
         <button
           type="button"
           onClick={onMarkAllPresent}
-          disabled={classStudentsCount === 0}
+          disabled={!canSaveAttendance || saving || classStudentsCount === 0}
           className="rounded-xl border border-border bg-surface-raised hover:bg-bg-secondary text-text-primary min-h-[44px] py-2.5 px-4 text-sm font-semibold transition-colors disabled:opacity-50"
         >
           সবাই উপস্থিত
         </button>
 
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!canSaveAttendance || saving || classStudentsCount === 0}
-          className="rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white min-h-[44px] py-2.5 px-4 text-sm font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+        <div
+          aria-live="polite"
+          className="rounded-xl border border-success/40 bg-success-subtle text-success min-h-[44px] py-2.5 px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
         >
-          <CheckIcon size={16} className="text-white" />
-          <span>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}</span>
-        </button>
+          <CheckIcon size={15} className="text-success" />
+          <span>
+            {saving
+              ? "অটো-সেভ হচ্ছে…"
+              : canSaveAttendance
+                ? "অটো-সেভ ও লাইভ সিঙ্ক চালু"
+                : "শুধু দেখার অনুমতি"}
+          </span>
+        </div>
       </div>
     </>
   );

@@ -86,7 +86,10 @@ export function SyncTelemetryOverview({
         <Button
           size="sm"
           disabled={
-            busyAction === "retry" || runtime.draining || !runtime.online
+            busyAction === "retry" ||
+            runtime.draining ||
+            !runtime.online ||
+            !runtime.configured
           }
           onClick={onRetry}
         >

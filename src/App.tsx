@@ -31,6 +31,7 @@ function SyncedOfflineBanner() {
   return (
     <>
       <OfflineStatusBanner
+        syncConfigured={sync.runtime.configured}
         pendingOutboxCount={sync.counts.pending + sync.counts.inflight}
         failedOutboxCount={sync.counts.failed}
         deadLetterCount={sync.counts.dead}

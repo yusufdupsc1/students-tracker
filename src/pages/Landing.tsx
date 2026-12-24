@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import {
   AppLogo,
   DashboardIcon,
@@ -110,6 +111,7 @@ export default function Landing() {
           <nav className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 py-4 md:py-6">
             <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <DarkModeToggle />
               <Link
                 to="/login"
                 className="px-3 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white transition-colors whitespace-nowrap"
@@ -254,7 +256,9 @@ export default function Landing() {
                     ? "md:col-span-2 bg-gradient-to-br from-bd-green-50 to-emerald-50/50 dark:from-emerald-950/40 dark:to-teal-950/30 border-emerald-100 dark:border-emerald-800/40"
                     : i === 3
                       ? "md:col-span-2 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-950/30 dark:to-orange-950/20 border-amber-100 dark:border-amber-800/40"
-                      : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
+                      : i === 7
+                        ? "lg:col-span-3 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 dark:from-emerald-950/35 dark:to-teal-950/25 border-emerald-100 dark:border-emerald-800/40"
+                        : "border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-800/60 dark:hover:border-slate-700"
                 }`}
               >
                 <div className="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-lg mb-4 group-hover:scale-110 transition-transform">

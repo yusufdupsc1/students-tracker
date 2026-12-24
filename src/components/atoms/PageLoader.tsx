@@ -8,7 +8,7 @@ export interface PageLoaderProps {
 export default function PageLoader({ text }: PageLoaderProps) {
   return (
     <div
-      className="flex flex-col items-center justify-center py-16"
+      className="min-h-[60vh] flex flex-col items-center justify-center py-16"
       role="status"
       aria-label={text || "লোড হচ্ছে"}
     >

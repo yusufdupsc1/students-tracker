@@ -6,6 +6,7 @@ export interface OfflineBannerProps {
   readonly justReconnected?: boolean | undefined;
   readonly dismissed?: boolean | undefined;
   readonly onDismiss?: (() => void) | undefined;
+  readonly syncConfigured?: boolean | undefined;
   readonly pendingOutboxCount?: number | undefined;
   readonly failedOutboxCount?: number | undefined;
   readonly deadLetterCount?: number | undefined;
@@ -23,6 +24,7 @@ export function OfflineBanner({
   justReconnected = false,
   dismissed = false,
   onDismiss,
+  syncConfigured = true,
   pendingOutboxCount = 0,
   failedOutboxCount = 0,
   deadLetterCount = 0,
@@ -36,7 +38,8 @@ export function OfflineBanner({
     failedOutboxCount > 0 ||
     conflictCount > 0 ||
     Boolean(errorMessage);
-  const hasTelemetry = !isOffline && (hasSyncError || pendingOutboxCount > 0);
+  const hasTelemetry =
+    !isOffline && (hasSyncError || (syncConfigured && pendingOutboxCount > 0));
 
   if (dismissed && !hasTelemetry) return null;
   if (!isOffline && !justReconnected && !hasTelemetry) return null;

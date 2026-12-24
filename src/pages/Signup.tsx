@@ -10,6 +10,7 @@ import { db } from "../db/schema";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
 import { AppLogo } from "../components/atoms";
+import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { AlertCircleIcon, CheckIcon } from "../components/atoms";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
@@ -130,11 +131,12 @@ export default function Signup() {
     <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-2">
       <main className="flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
-          <div className="mb-5">
+          <div className="flex items-center justify-between gap-3 mb-4">
             <AppLogo size={40} theme="dark" subtitle="১-৫ শ্রেণি • স্কুল পোর্টাল" />
+            <DarkModeToggle />
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-5 sm:p-6">
+          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-4 sm:p-5">
             <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
               {firstRunSetup ? "প্রথমবার অ্যাডমিন সেটআপ" : "শিক্ষক অ্যাকাউন্ট তৈরি"}
             </h1>
@@ -165,7 +167,7 @@ export default function Signup() {
               </div>
             )}
 
-            <div className="mt-4 rounded-2xl bg-gray-900 dark:bg-slate-800 text-white p-3.5 flex gap-3 items-start">
+            <div className="mt-3 rounded-2xl bg-gray-900 dark:bg-slate-800 text-white p-3 flex gap-3 items-start">
               <div className="w-8 h-8 rounded-xl bg-bd-green-700 flex items-center justify-center shrink-0">
                 <CheckIcon size={16} className="text-white" />
               </div>
@@ -185,7 +187,7 @@ export default function Signup() {
 
             <form
               onSubmit={(e) => void onSubmit(e)}
-              className="mt-4 space-y-3"
+              className="mt-3 space-y-2.5"
               noValidate
             >
               <div>

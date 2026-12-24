@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { AppLogo } from "../components/atoms";
+import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { AlertCircleIcon } from "../components/atoms";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
@@ -73,8 +74,9 @@ export default function Login() {
       <main className="flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
           {/* Logo */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between gap-3 mb-6">
             <AppLogo size={40} theme="dark" subtitle="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" />
+            <DarkModeToggle />
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-5 sm:p-7">

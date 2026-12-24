@@ -30,6 +30,37 @@ describe("Sync telemetry UI components", () => {
     vi.clearAllMocks();
   });
 
+  it("disables manual sync retry button when server endpoint is not configured", () => {
+    render(
+      <SyncStatusModal
+        isOpen
+        onClose={vi.fn()}
+        status="pending"
+        counts={{
+          pending: 1,
+          inflight: 0,
+          failed: 0,
+          dead: 0,
+          unresolvedConflicts: 0,
+        }}
+        runtime={{
+          ...EMPTY_RUNTIME,
+          configured: false,
+        }}
+        deadItems={[]}
+        conflicts={[]}
+        onRetrySync={vi.fn().mockResolvedValue(undefined)}
+        onReplayDead={vi.fn().mockResolvedValue(null)}
+        onExportDeadJson={vi.fn().mockResolvedValue("{}")}
+        onResolveConflict={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "এখনই সিঙ্ক চেষ্টা করুন" }),
+    ).toBeDisabled();
+  });
+
   it("shows error telemetry with Retry and Inspect buttons on OfflineBanner when online with dead-letter items", () => {
     Object.defineProperty(navigator, "onLine", {
       value: true,

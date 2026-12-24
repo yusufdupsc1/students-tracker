@@ -45,6 +45,18 @@ describe("OfflineStatusBanner", () => {
     expect(handleRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("suppresses pending-sync banner in local-only mode when sync endpoint is not configured", () => {
+    Object.defineProperty(navigator, "onLine", {
+      value: true,
+      configurable: true,
+    });
+
+    const { container } = render(
+      <OfflineStatusBanner syncConfigured={false} pendingOutboxCount={2} />,
+    );
+    expect(container.firstChild).toBeNull();
+  });
+
   it("allows dismiss button click to hide the banner", () => {
     Object.defineProperty(navigator, "onLine", {
       value: false,

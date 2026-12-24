@@ -849,35 +849,51 @@ export default function DataEntryConsole({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 shadow-soft">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-soft">
           <table
-            className="w-full text-center border-collapse text-sm border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden"
+            className="w-full text-center border-collapse text-sm"
             role="grid"
             aria-label={`${classConfig.name} — ${currentTermLabel} নম্বর এন্ট্রি টেবিল`}
           >
             <caption className="sr-only">
               {classConfig.name} — {currentTermLabel} নম্বর এন্ট্রি
             </caption>
-            <thead className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white sticky top-0 z-10">
+            <thead className="bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-emerald-800 text-white sticky top-0 z-20">
               <tr>
-                <th className="px-3 py-2 text-left">রোল</th>
-                <th className="px-3 py-2 text-left">নাম</th>
+                <th className="px-3 py-3 text-center font-heading font-semibold text-xs sm:text-sm whitespace-nowrap w-20">
+                  রোল
+                </th>
+                <th className="sticky left-0 z-20 bg-bd-green-900 px-3.5 py-3 text-left font-heading font-semibold text-xs sm:text-sm whitespace-nowrap min-w-32 sm:min-w-44 border-r border-white/10">
+                  নাম
+                </th>
                 {active.map((sub) => (
-                  <th key={sub.name} className="px-3 py-2 text-center">
-                    <div className="font-semibold">{sub.name}</div>
-                    <div className="text-micro font-medium opacity-90">
+                  <th
+                    key={sub.name}
+                    className="px-2.5 py-3 text-center align-middle w-24 min-w-24 sm:w-28 sm:min-w-28"
+                  >
+                    <div
+                      title={sub.name}
+                      className="font-heading font-semibold text-xs sm:text-sm leading-tight truncate max-w-24 sm:max-w-28 mx-auto"
+                    >
+                      {sub.name}
+                    </div>
+                    <div className="mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-white/15 text-micro font-medium tabular-nums">
                       / {sub.fullMarks}
                     </div>
                   </th>
                 ))}
-                <th className="px-3 py-2 text-center font-bold">মোট</th>
-                <th className="px-3 py-2 text-center font-bold">ফলাফল</th>
-                <th className="no-print px-3 py-2 text-center font-bold">
+                <th className="px-3.5 py-3 text-center font-heading font-bold text-xs sm:text-sm whitespace-nowrap w-20">
+                  মোট
+                </th>
+                <th className="px-3.5 py-3 text-center font-heading font-bold text-xs sm:text-sm whitespace-nowrap w-24">
+                  ফলাফল
+                </th>
+                <th className="no-print px-3.5 py-3 text-center font-heading font-bold text-xs sm:text-sm whitespace-nowrap w-28">
                   স্ট্যাটাস
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800/90">
               {filteredStudents.map((s, rowIndex) => {
                 const studentMarks = getStudentTermMarks(s, term);
                 const studentEdits = cellEdits[s.id] ?? {};
@@ -900,12 +916,14 @@ export default function DataEntryConsole({
                 return (
                   <tr
                     key={s.id}
-                    className="hover:bg-gray-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                    className="group hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors"
                   >
-                    <td className="px-3 py-2 text-left text-gray-700 dark:text-slate-300">
-                      রোল {s.roll}
+                    <td className="px-3 py-3 text-center align-middle whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-bd-green-50 dark:bg-slate-800 border border-bd-green-200/70 dark:border-slate-700 text-bd-green-900 dark:text-emerald-300 font-heading font-semibold text-xs tabular-nums">
+                        রোল {s.roll}
+                      </span>
                     </td>
-                    <td className="px-3 py-2 text-left font-medium text-gray-900 dark:text-slate-100">
+                    <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-3.5 py-3 text-left align-middle font-heading font-semibold text-sm text-gray-900 dark:text-slate-100 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
                       {s.name}
                     </td>
                     {active.map((sub, colIndex) => {
@@ -924,7 +942,7 @@ export default function DataEntryConsole({
                       return (
                         <td
                           key={sub.name}
-                          className="px-3 py-2 text-center relative"
+                          className="px-2 py-2.5 text-center align-middle relative w-24 min-w-24 sm:w-28 sm:min-w-28"
                         >
                           <input
                             ref={(el) => {
@@ -933,6 +951,7 @@ export default function DataEntryConsole({
                             type="text"
                             inputMode="decimal"
                             value={displayValue}
+                            placeholder="—"
                             onChange={(e) =>
                               handleCellChange(
                                 s.id,
@@ -951,19 +970,19 @@ export default function DataEntryConsole({
                                 colIndex,
                               };
                             }}
-                            className={`w-full px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
+                            className={`w-16 sm:w-20 h-11 mx-auto block px-2 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                               validation.isError
-                                ? "border-red-500 dark:border-rose-700 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
+                                ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
                                 : edit != null && edit.value !== ""
-                                  ? "border-bd-green-400 dark:border-emerald-700 bg-bd-green-50 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-200"
-                                  : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
+                                  ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
+                                  : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                             }`}
                             aria-label={`${s.name} — ${sub.name}`}
                             aria-invalid={validation.isError}
                           />
                           {validation.isError && edit != null && (
                             <div
-                              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-micro text-rose-600 dark:text-rose-400 whitespace-nowrap"
+                              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded bg-red-600 text-white text-micro font-medium whitespace-nowrap shadow-sm z-30"
                               role="alert"
                             >
                               {validation.message}
@@ -972,27 +991,27 @@ export default function DataEntryConsole({
                         </td>
                       );
                     })}
-                    <td className="px-3 py-2 font-semibold text-gray-900 dark:text-slate-100">
+                    <td className="px-3.5 py-3 align-middle whitespace-nowrap font-heading font-bold text-sm text-gray-900 dark:text-slate-100 tabular-nums">
                       {toBn(rowTotal)}
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3.5 py-3 text-center align-middle whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${RESULT_STYLE[result]}`}
+                        className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-heading font-semibold border ${RESULT_STYLE[result]}`}
                       >
                         {RESULT_LABEL[result]}
                       </span>
                     </td>
-                    <td className="no-print px-3 py-2 text-center">
+                    <td className="no-print px-3.5 py-3 text-center align-middle whitespace-nowrap">
                       {rowStatus.state !== "idle" && (
                         <div
                           className={`inline-flex items-center gap-1 text-micro font-medium ${
                             rowStatus.state === "saving"
-                              ? "text-blue-600"
+                              ? "text-blue-600 dark:text-blue-400"
                               : rowStatus.state === "saved"
-                                ? "text-emerald-600"
+                                ? "text-emerald-600 dark:text-emerald-400"
                                 : rowStatus.state === "dirty"
-                                  ? "text-amber-600"
-                                  : "text-rose-600"
+                                  ? "text-amber-600 dark:text-amber-400"
+                                  : "text-rose-600 dark:text-rose-400"
                           }`}
                           aria-live="polite"
                         >

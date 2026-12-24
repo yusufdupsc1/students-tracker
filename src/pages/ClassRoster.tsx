@@ -33,6 +33,7 @@ import { reportError } from "../lib/errorReporter";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import { useInFlightAction } from "../hooks/useInFlightAction";
 import { generateUuidV7 } from "../domain/ids";
+import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import {
   ConflictError,
   copyTermMarks,
@@ -436,9 +437,11 @@ export default function ClassRoster() {
     }
   });
 
+  const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
+
   const deleteStudentAction = useInFlightAction(async (s: Student) => {
     if (!verifiedActor) return;
-    if (!window.confirm(`রোল ${s.roll} — ${s.name} মুছে ফেলবেন?`)) return;
+    setDeleteTarget(null);
     const outcome = await deleteStudent(verifiedActor, s.id, {
       expectedVersion: s.version,
       captureUndoSnapshot: true,
@@ -457,7 +460,7 @@ export default function ClassRoster() {
   });
 
   const handleSave = () => saveStudentAction.run();
-  const handleDelete = (s: Student) => deleteStudentAction.run(s);
+  const handleDelete = (s: Student) => setDeleteTarget(s);
 
   function subjectCell(
     s: { name: string; fullMarks: number },
@@ -1396,6 +1399,22 @@ export default function ClassRoster() {
           classNames={CLASS_NAMES}
         />
       )}
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        title="শিক্ষার্থী মুছে ফেলুন"
+        message={
+          deleteTarget
+            ? `রোল ${deleteTarget.roll} — ${deleteTarget.name} মুছে ফেলবেন?`
+            : ""
+        }
+        detail="এই শিক্ষার্থীর নম্বর, হাজিরা, FLN ও MTR রেকর্ডসহ সব তথ্য মুছে যাবে (Undo দিয়ে পুনরুদ্ধার করা যাবে)।"
+        confirmLabel="মুছে ফেলুন"
+        isBusy={deleteStudentAction.inFlight}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void deleteStudentAction.run(deleteTarget);
+        }}
+      />
     </section>
   );
 }

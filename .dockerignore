@@ -42,3 +42,15 @@ audit/
 .kilo/
 .kilocode/
 .playwright-mcp/
+# Exclude non-runtime assets and tooling from Docker build context
+.git
+docs
+tests
+.claude
+.agents
+.github
+.storybook
+playwright-report
+test-results
+coverage
+*.md

@@ -395,19 +395,47 @@ export async function applyParsedBackup(data: ParsedBackupData): Promise<void> {
       db.attendance,
     ],
     async () => {
-      if (school) await db.school.put({ ...school, id: school.id ?? "school" });
-      await db.gradingScale.clear();
-      await db.gradingScale.bulkPut(stampSchoolId(gradingScale));
-      await db.classes.clear();
-      await db.classes.bulkPut(stampSchoolId(classes));
-      await db.students.clear();
-      await db.students.bulkPut(stampSchoolId(students));
-      await db.mtrRecords.clear();
-      await db.mtrRecords.bulkPut(stampSchoolId(mtrRecords));
-      await db.flnPhases.clear();
-      await db.flnPhases.bulkPut(stampSchoolId(flnPhases));
-      await db.attendance.clear();
-      await db.attendance.bulkPut(stampSchoolId(attendance));
+      const targetSchoolId = school?.id ?? "school";
+      if (school) await db.school.put({ ...school, id: targetSchoolId });
+      await db.gradingScale.where("schoolId").equals(targetSchoolId).delete();
+      await db.gradingScale.bulkPut(
+        stampSchoolId(gradingScale).map((r) => ({
+          ...r,
+          schoolId: targetSchoolId,
+        })),
+      );
+      await db.classes.where("schoolId").equals(targetSchoolId).delete();
+      await db.classes.bulkPut(
+        stampSchoolId(classes).map((r) => ({ ...r, schoolId: targetSchoolId })),
+      );
+      await db.students.where("schoolId").equals(targetSchoolId).delete();
+      await db.students.bulkPut(
+        stampSchoolId(students).map((r) => ({
+          ...r,
+          schoolId: targetSchoolId,
+        })),
+      );
+      await db.mtrRecords.where("schoolId").equals(targetSchoolId).delete();
+      await db.mtrRecords.bulkPut(
+        stampSchoolId(mtrRecords).map((r) => ({
+          ...r,
+          schoolId: targetSchoolId,
+        })),
+      );
+      await db.flnPhases.where("schoolId").equals(targetSchoolId).delete();
+      await db.flnPhases.bulkPut(
+        stampSchoolId(flnPhases).map((r) => ({
+          ...r,
+          schoolId: targetSchoolId,
+        })),
+      );
+      await db.attendance.where("schoolId").equals(targetSchoolId).delete();
+      await db.attendance.bulkPut(
+        stampSchoolId(attendance).map((r) => ({
+          ...r,
+          schoolId: targetSchoolId,
+        })),
+      );
     },
   );
 }

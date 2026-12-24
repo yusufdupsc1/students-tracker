@@ -1,5 +1,6 @@
 import {
   classifySyncError,
+  isRemoteSyncEntity,
   type SyncEntity,
   type SyncOutboxRecord,
 } from "../domain";
@@ -79,6 +80,42 @@ export interface SupabaseSyncGatewayConfig {
   readonly requireAccessToken?: boolean;
   readonly fetchImpl?: typeof fetch;
   readonly defaultTimeoutMs?: number;
+}
+
+const SERVER_TO_CAMEL_KEY: Record<string, string> = {
+  school_id: "schoolId",
+  class_id: "classId",
+  student_id: "studentId",
+  term_marks: "termMarks",
+  updated_at: "updatedAt",
+  created_at: "createdAt",
+  deleted_at: "deletedAt",
+  bangla_reading: "banglaReading",
+  math_four_rules: "mathFourRules",
+  english_reading: "englishReading",
+  post_office: "postOffice",
+  term_weights: "termWeights",
+  at_risk_cutoff: "atRiskCutoff",
+  on_track_cutoff: "onTrackCutoff",
+  blood_group: "bloodGroup",
+  logo_data_url: "logoDataUrl",
+  head_teacher: "headTeacher",
+  class_teacher: "classTeacher",
+};
+
+/**
+ * Normalizes snake_case columns returned by Postgres `to_jsonb(...)` / PostgREST
+ * into the camelCase keys expected by Dexie and ADR-003 conflict resolution.
+ */
+export function normalizeServerRecord(
+  raw: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!raw) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    out[SERVER_TO_CAMEL_KEY[k] ?? k] = v;
+  }
+  return out;
 }
 
 const ENTITY_TO_TABLE: Record<SyncEntity, string> = {
@@ -222,7 +259,7 @@ async function parseErrorResponse(res: Response): Promise<SyncTransportError> {
     details === "VERSION_CONFLICT" || message.includes("VERSION_CONFLICT")
       ? "VERSION_CONFLICT"
       : sqlState;
-  const serverRecord = body.serverRecord;
+  const serverRecord = normalizeServerRecord(body.serverRecord);
   const serverVersion =
     typeof body.serverVersion === "number"
       ? body.serverVersion
@@ -251,11 +288,15 @@ export function createSupabaseHttpTransport(
   const fetchImpl = config.fetchImpl ?? globalThis.fetch;
   const defaultTimeoutMs = config.defaultTimeoutMs ?? 10_000;
 
+  // Fail closed by default: require an authenticated Supabase JWT unless
+  // explicitly opted out (e.g., in targeted unit tests).
+  const requireAccessToken = config.requireAccessToken ?? true;
+
   async function buildHeaders(): Promise<Record<string, string>> {
     const token = config.getAccessToken
       ? await config.getAccessToken()
       : undefined;
-    if (config.requireAccessToken && !token) {
+    if (requireAccessToken && !token) {
       throw new SyncTransportError(
         "Supabase Auth access token is required for sync (refusing anonymous Bearer fallback).",
         {
@@ -276,6 +317,16 @@ export function createSupabaseHttpTransport(
       item: SyncOutboxRecord,
       opts: { signal: AbortSignal },
     ): Promise<SyncPushResult> {
+      if (!isRemoteSyncEntity(item.entity)) {
+        throw new SyncTransportError(
+          `Unsupported remote sync entity: ${item.entity}`,
+          {
+            status: 400,
+            code: "UNSUPPORTED_SYNC_ENTITY",
+            sqlState: "0A000",
+          },
+        );
+      }
       const headers = await buildHeaders();
       const url = `${baseUrl}/rest/v1/rpc/apply_sync_mutation`;
       const res = await fetchWithTimeout({

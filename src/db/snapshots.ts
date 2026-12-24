@@ -28,7 +28,9 @@ export async function captureSnapshotInTx(
     reason,
     json,
   });
-  const all = await db.snapshots.orderBy("createdAt").toArray();
+  const all = (await db.snapshots.orderBy("createdAt").toArray()).filter(
+    (s) => s.schoolId === effectiveSchool,
+  );
   if (all.length > MAX_SNAPSHOTS) {
     const excess = all.slice(0, all.length - MAX_SNAPSHOTS);
     await db.snapshots.bulkDelete(excess.map((s) => s.id!));

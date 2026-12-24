@@ -285,6 +285,12 @@ export function calculateSubjectAnnualMark(
 /**
  * Calculates annual merit ranks for students based on weighted average percentage.
  */
+const ANNUAL_RESULT_PRIORITY: Record<AnnualSummary["result"], number> = {
+  Pass: 2,
+  Incomplete: 1,
+  Fail: 0,
+};
+
 export function calculateAnnualMeritRank(
   students: Student[],
   classConfig: ClassConfig,
@@ -298,6 +304,10 @@ export function calculateAnnualMeritRank(
       attendance: s.attendance ?? 0,
     }))
     .sort((a, b) => {
+      const prioDiff =
+        ANNUAL_RESULT_PRIORITY[b.summary.result] -
+        ANNUAL_RESULT_PRIORITY[a.summary.result];
+      if (prioDiff !== 0) return prioDiff;
       if (b.summary.weightedAvgPct !== a.summary.weightedAvgPct) {
         return b.summary.weightedAvgPct - a.summary.weightedAvgPct;
       }
@@ -310,7 +320,11 @@ export function calculateAnnualMeritRank(
     const curr = ranked[i];
     if (!curr) continue;
     const prev = i > 0 ? ranked[i - 1] : undefined;
-    if (prev && curr.summary.weightedAvgPct !== prev.summary.weightedAvgPct) {
+    if (
+      prev &&
+      (curr.summary.result !== prev.summary.result ||
+        curr.summary.weightedAvgPct !== prev.summary.weightedAvgPct)
+    ) {
       rank = i + 1;
     }
     ranks[curr.id] = rank;

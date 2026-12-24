@@ -2,6 +2,7 @@ import { db } from "../db/schema";
 import { AuthzError, type Actor, type Scope } from "../auth/policy";
 import {
   generateUuidV7,
+  isRemoteSyncEntity,
   parseSchoolId,
   type SyncConflictRecord,
   type SyncEntity,
@@ -58,8 +59,15 @@ function entityKey(entity: SyncEntity, entityId: string): string {
  */
 export async function enqueueOutboxInTx(
   params: EnqueueOutboxParams,
-): Promise<SyncOutboxRecord> {
+): Promise<SyncOutboxRecord | null> {
   assertInsideRwTransaction(`outbox.enqueue(${params.entity})`);
+  if (!isRemoteSyncEntity(params.entity)) {
+    logger.debug("outbox.skip_local_only_entity", {
+      entity: params.entity,
+      entityId: params.entityId,
+    });
+    return null;
+  }
   const schoolId = assertValidSchoolScope(params.actor.scope);
   const existing = await db.syncOutbox.get(params.opId);
   if (existing) {
@@ -351,6 +359,7 @@ export const outboxRepo = {
   async updatePayloadAndRequeue(params: {
     scope: Scope;
     opId: string;
+    nextOpId?: string | undefined;
     payload: Record<string, unknown>;
     baseVersion?: number | undefined;
     status?: SyncOutboxStatus | undefined;
@@ -363,8 +372,10 @@ export const outboxRepo = {
     await db.transaction("rw", [db.syncOutbox], async () => {
       const existing = await db.syncOutbox.get(params.opId);
       if (!existing || existing.schoolId !== schoolId) return;
+      const targetOpId = params.nextOpId || existing.opId;
       updated = {
         ...existing,
+        opId: targetOpId,
         payload: params.payload,
         baseVersion:
           params.baseVersion !== undefined
@@ -377,6 +388,9 @@ export const outboxRepo = {
         lastErrorCode: undefined,
         updatedAt: nowIso,
       };
+      if (targetOpId !== existing.opId) {
+        await db.syncOutbox.delete(existing.opId);
+      }
       await db.syncOutbox.put(updated);
       logger.info("sync.transition", {
         opId: updated.opId,

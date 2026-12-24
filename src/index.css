@@ -550,7 +550,9 @@ svg {
   position: fixed;
   left: 0;
   bottom: 0;
-  width: 100vw;
+  left: 0;
+  right: 0;
+  width: 100%;
   max-width: none;
   z-index: 40;
   display: none; /* hidden on desktop by default */

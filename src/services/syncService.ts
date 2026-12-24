@@ -381,6 +381,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       await outboxRepo.updatePayloadAndRequeue({
         scope: actor.scope,
         opId: item.opId,
+        nextOpId: generateUuidV7(nowMs()),
         payload: nextPayload,
         baseVersion: decision.serverVersion,
         status: "pending",

@@ -118,8 +118,13 @@ describe("localAuth first-run setup, approval, and session lifecycle", () => {
     );
     expect(approvedLogin.profile.role).toBe("teacher");
 
-    // Reject removes user
-    await rejectUserLocal(teacherRes.user.id);
+    // Logged-in teacher cannot reject users (SEC-07)
+    await expect(rejectUserLocal(teacherRes.user.id)).rejects.toThrow(
+      /শুধুমাত্র প্রধান শিক্ষক/,
+    );
+
+    // Admin reject removes user
+    await rejectUserLocal(teacherRes.user.id, { role: "admin" });
     expect(await db.users.get(teacherRes.user.id)).toBeUndefined();
   });
 

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
@@ -149,8 +149,6 @@ describe("ClassRoster responsive tabs and toolbar", () => {
       updatedAt: "2026-03-10T08:00:00.000Z",
     });
 
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-
     render(
       <MemoryRouter>
         <AuthProvider>
@@ -171,6 +169,10 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     const firstDeleteBtn = deleteButtons[0];
     if (!firstDeleteBtn) throw new Error("Expected delete button");
     fireEvent.click(firstDeleteBtn);
+    const confirmDeleteBtn = await screen.findByRole("button", {
+      name: "মুছে ফেলুন",
+    });
+    fireEvent.click(confirmDeleteBtn);
 
     await waitFor(async () => {
       expect(await db.students.get("1_1")).toBeUndefined();
@@ -201,8 +203,6 @@ describe("ClassRoster responsive tabs and toolbar", () => {
     expect(await db.mtrRecords.where("studentId").equals("1_1").count()).toBe(
       0,
     );
-
-    confirmSpy.mockRestore();
   });
 
   it("validates localized Bengali digits and shows field-level error on invalid subject mark", async () => {

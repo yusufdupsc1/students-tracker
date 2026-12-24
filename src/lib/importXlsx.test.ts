@@ -186,9 +186,9 @@ describe("importXlsx", () => {
         SheetNames: ["Settings", "প্রথম"],
       };
       const result = await parseWorkbook(wb);
-      expect(result.school.name).toBe("টেস্ট বিদ্যালয়");
-      expect(result.school.village).toBe("বেজখণ্ড");
-      expect(result.school.district).toBe("জয়পুরহাট");
+      expect(result.school.name).toBe("টেস্ট বিদ্যালয়".normalize("NFC"));
+      expect(result.school.village).toBe("বেজখণ্ড".normalize("NFC"));
+      expect(result.school.district).toBe("জয়পুরহাট".normalize("NFC"));
       expect(result.gradingScale.length).toBe(1);
       expect(result.gradingScale[0]?.grade).toBe("A+");
     });

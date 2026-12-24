@@ -11,6 +11,7 @@ import type {
   SubjectSlot,
 } from "../types";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
+import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
 import { can } from "../auth/policy";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
@@ -23,6 +24,7 @@ import {
 import { stampSchoolId } from "../lib/schoolScope";
 import { clearBrowserCachePreservingData } from "../lib/factoryReset";
 import { downloadBackup } from "../lib/backup";
+import { reportError } from "../lib/errorReporter";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { normalizeClassSubjects } from "../lib/classes";
@@ -72,20 +74,18 @@ export default function Settings() {
       type: "settings",
       schoolId: verifiedActor.scope.schoolId,
     }).allow;
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const resetAction = useInFlightAction(async () => {
     if (!verifiedActor) return;
-    const first = window.confirm("সব লোকাল ডেটা মুছে যাবে! নিশ্চিত?");
-    if (!first) return;
-    const second = window.prompt("নিশ্চিত করতে লিখুন: RESET");
-    if (second !== "RESET") {
-      alert("বাতিল করা হয়েছে। RESET লিখতে হয়।");
-      return;
-    }
+    setResetError(null);
     try {
       await runFactoryResetAuthorized(verifiedActor);
+      setResetDialogOpen(false);
     } catch (e) {
-      console.error(e);
-      alert(
+      reportError(e, "Settings.factoryReset");
+      setResetDialogOpen(false);
+      setResetError(
         "রিসেট করতে সমস্যা হয়েছে। DevTools → Application → Clear Storage চেষ্টা করুন।",
       );
     }
@@ -950,7 +950,7 @@ export default function Settings() {
             <button
               type="button"
               disabled={resetAction.inFlight}
-              onClick={() => void resetAction.run()}
+              onClick={() => setResetDialogOpen(true)}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm disabled:opacity-50"
             >
               <TrashIcon size={16} />
@@ -973,8 +973,48 @@ export default function Settings() {
         >
           <CheckIcon size={14} />
           <span>সংরক্ষিত</span>
+          {resetError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-danger bg-surface p-3 text-xs font-medium text-danger"
+            >
+              {resetError}
+            </div>
+          )}
+          <ConfirmDialog
+            isOpen={resetDialogOpen}
+            title="সব ডেটা মুছে ফেলুন (Factory Reset)"
+            message="সব লোকাল ডেটা, শিক্ষার্থী, নম্বর এবং ব্যাকআপ স্ন্যাপশট স্থায়ীভাবে মুছে যাবে! নিশ্চিত?"
+            detail="চালিয়ে যাওয়ার আগে উপরে থেকে একটি ব্যাকআপ ডাউনলোড করে রাখা সুপারিশকৃত।"
+            confirmLabel="সব ডেটা মুছে ফেলুন"
+            requiredInput="RESET"
+            requiredInputLabel="নিশ্চিত করতে বড় হাতের অক্ষরে লিখুন: RESET"
+            isBusy={resetAction.inFlight}
+            onCancel={() => setResetDialogOpen(false)}
+            onConfirm={() => void resetAction.run()}
+          />
         </div>
       )}
+      {resetError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-danger bg-surface p-3 text-xs font-medium text-danger"
+        >
+          {resetError}
+        </div>
+      )}
+      <ConfirmDialog
+        isOpen={resetDialogOpen}
+        title="সব ডেটা মুছে ফেলুন (Factory Reset)"
+        message="সব লোকাল ডেটা, শিক্ষার্থী, নম্বর এবং ব্যাকআপ স্ন্যাপশট স্থায়ীভাবে মুছে যাবে! নিশ্চিত?"
+        detail="চালিয়ে যাওয়ার আগে উপরে থেকে একটি ব্যাকআপ ডাউনলোড করে রাখা সুপারিশকৃত।"
+        confirmLabel="সব ডেটা মুছে ফেলুন"
+        requiredInput="RESET"
+        requiredInputLabel="নিশ্চিত করতে বড় হাতের অক্ষরে লিখুন: RESET"
+        isBusy={resetAction.inFlight}
+        onCancel={() => setResetDialogOpen(false)}
+        onConfirm={() => void resetAction.run()}
+      />
     </div>
   );
 }

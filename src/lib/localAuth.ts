@@ -554,8 +554,24 @@ export async function changePassword(
     throw new Error("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে");
   }
 
+  const lockout = isLockedOut(trimmedEmail);
+  if (lockout.locked) {
+    const mins = Math.max(
+      1,
+      Math.ceil(
+        ((lockout.lockUntil ?? Date.now() + 60_000) - Date.now()) / 60_000,
+      ),
+    );
+    throw new Error(
+      `অনেকবার ভুল চেষ্টার কারণে অ্যাকাউন্ট সাময়িকভাবে লক করা হয়েছে। ${mins} মিনিট পর আবার চেষ্টা করুন।`,
+    );
+  }
+
   const stored = await findUserByEmail(trimmedEmail);
-  if (!stored) throw new Error("অ্যাকাউন্ট পাওয়া যায়নি।");
+  if (!stored) {
+    recordFailedAttempt(trimmedEmail);
+    throw new Error("অ্যাকাউন্ট পাওয়া যায়নি।");
+  }
 
   // Verify current password supporting both PBKDF2 and legacy formats
   const { valid } = await verifyPassword(
@@ -564,8 +580,10 @@ export async function changePassword(
     stored.passwordHash,
   );
   if (!valid) {
+    recordFailedAttempt(trimmedEmail);
     throw new Error("বর্তমান পাসওয়ার্ড ভুল হয়েছে।");
   }
+  recordSuccessfulLogin(trimmedEmail);
 
   // Hash new password using random-salt PBKDF2 v2 and invalidate sessions via passwordChangedAt
   const newHash = await hashPassword(newPassword);
@@ -626,7 +644,29 @@ export async function isFirstRunSetup(): Promise<boolean> {
   return !(await hasAnyAdmin());
 }
 
-export async function approveUserLocal(userId: string): Promise<void> {
+async function assertAdminForUserApproval(actor?: {
+  role: string;
+}): Promise<void> {
+  if (actor) {
+    if (actor.role !== "admin") {
+      throw new Error("শুধুমাত্র প্রধান শিক্ষক এই কাজটি করতে পারবেন।");
+    }
+    return;
+  }
+  const session = getStoredSession();
+  if (session) {
+    const profile = await loadProfileLocal(session.id);
+    if (profile && profile.role !== "admin") {
+      throw new Error("শুধুমাত্র প্রধান শিক্ষক এই কাজটি করতে পারবেন।");
+    }
+  }
+}
+
+export async function approveUserLocal(
+  userId: string,
+  actor?: { role: string },
+): Promise<void> {
+  await assertAdminForUserApproval(actor);
   const users = await listLocalUsers();
   const target = users.find((u) => u.id === userId);
   if (!target) throw new Error("ব্যবহারকারী পাওয়া যায়নি");
@@ -637,7 +677,11 @@ export async function approveUserLocal(userId: string): Promise<void> {
   });
 }
 
-export async function rejectUserLocal(userId: string): Promise<void> {
+export async function rejectUserLocal(
+  userId: string,
+  actor?: { role: string },
+): Promise<void> {
+  await assertAdminForUserApproval(actor);
   try {
     await db.users.delete(userId);
   } catch (err) {

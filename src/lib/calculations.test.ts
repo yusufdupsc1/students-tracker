@@ -262,6 +262,44 @@ describe("calculateAnnualMeritRank", () => {
     expect(ranks["1_1"]).toBe(1);
     expect(ranks["1_2"]).toBe(2);
   });
+
+  it("ranks passing students strictly above failing students even with lower average", () => {
+    const passing: Student = {
+      schoolId: "test",
+      id: "1_pass",
+      classId: 1,
+      roll: 1,
+      name: "Passing",
+      marks: {},
+      termMarks: { term1: { বাংলা: 35, গণিত: 35 } }, // 70% Pass
+    };
+    const failing: Student = {
+      schoolId: "test",
+      id: "1_fail",
+      classId: 1,
+      roll: 2,
+      name: "Failing",
+      marks: {},
+      termMarks: { term1: { বাংলা: 50, গণিত: 10 } }, // 60% avg, failed গণিত (<33%)
+    };
+    const failingHighAvg: Student = {
+      schoolId: "test",
+      id: "1_fail_hi",
+      classId: 1,
+      roll: 3,
+      name: "Failing High Avg",
+      marks: {},
+      termMarks: { term1: { বাংলা: 50, গণিত: 16 } }, // 66% avg, failed গণিত (32%)
+    };
+    const ranks = calculateAnnualMeritRank(
+      [failing, failingHighAvg, passing],
+      cc,
+      SCALE,
+    );
+    expect(ranks["1_pass"]).toBe(1);
+    expect(ranks["1_fail_hi"]).toBe(2);
+    expect(ranks["1_fail"]).toBe(3);
+  });
 });
 
 describe("generateAutoRemarks", () => {

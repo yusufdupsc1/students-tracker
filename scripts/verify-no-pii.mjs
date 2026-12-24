@@ -48,7 +48,7 @@ function collectFiles(dir) {
 
 const LEGACY_SEVEN_SKILL_MARKERS = [
   "নন-ওয়ার্ড/ডিকোডিং",
-  "বেজখন্ড",
+  "বেজখন্ড", "বেজখণ্ড",
 ];
 
 const denylistPath =

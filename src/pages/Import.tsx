@@ -24,6 +24,7 @@ import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { useVerifiedActor } from "../hooks/useVerifiedActor";
 import { useInFlightAction } from "../hooks/useInFlightAction";
 import { generateUuidV7 } from "../domain/ids";
+import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import {
   authorizeExportAction,
   exportBackup,
@@ -242,21 +243,17 @@ export default function Import() {
     }
   }
 
+  type PendingImportConfirm =
+    | { kind: "commit" }
+    | { kind: "backup" }
+    | { kind: "demo" }
+    | { kind: "snapshot"; snapId: number };
+  const [pendingConfirm, setPendingConfirm] =
+    useState<PendingImportConfirm | null>(null);
+
   const commitAction = useInFlightAction(async () => {
     if (!result) return;
-    const typeLabel =
-      fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট";
-    if (
-      !window.confirm(
-        `${typeLabel} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`,
-      ) ||
-      (diff &&
-        !window.confirm(
-          `পার্থক্য সারಾಂশ: নতুন ${diff.added.length}, আপডেট ${diff.updated.length}, অপরিবর্তিত ${diff.unchanged}, বাদ ${diff.skipped}। লিখন পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে। চালিয়ে যাবেন?`,
-        ))
-    ) {
-      return;
-    }
+    setPendingConfirm(null);
     setBusy(true);
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
@@ -289,7 +286,6 @@ export default function Import() {
       setBusy(false);
     }
   });
-  const onCommit = () => void commitAction.run();
 
   const diffRunRef = useRef(0);
   async function onEncryptedExport() {
@@ -514,13 +510,7 @@ export default function Import() {
 
   const backupAction = useInFlightAction(async () => {
     if (!backupFile) return;
-    if (
-      !window.confirm(
-        "আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?",
-      )
-    ) {
-      return;
-    }
+    setPendingConfirm(null);
     setBackupBusy(true);
     setBackupError("");
     try {
@@ -542,18 +532,13 @@ export default function Import() {
       setBackupBusy(false);
     }
   });
-  const onCommitBackup = () => void backupAction.run();
+  const onCommitBackup = () => {
+    if (backupFile) setPendingConfirm({ kind: "backup" });
+  };
 
   const demoAction = useInFlightAction(async () => {
     if (!verifiedActor) return;
-    if (
-      studentCount > 0 &&
-      !window.confirm(
-        "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)",
-      )
-    ) {
-      return;
-    }
+    setPendingConfirm(null);
     const ok = await loadDemoData(verifiedActor, {
       replace: studentCount > 0,
       opId: generateUuidV7(),
@@ -564,11 +549,7 @@ export default function Import() {
   });
 
   const restoreSnapshotAction = useInFlightAction(async (snapId: number) => {
-    if (
-      !window.confirm("এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?")
-    ) {
-      return;
-    }
+    setPendingConfirm(null);
     try {
       if (!verifiedActor) return;
       await restoreSnapshotById(verifiedActor, snapId, {
@@ -947,7 +928,7 @@ export default function Import() {
             )}
 
             <button
-              onClick={onCommit}
+              onClick={() => setPendingConfirm({ kind: "commit" })}
               disabled={busy || commitAction.inFlight}
               className="btn-primary mt-4 w-full"
             >
@@ -987,7 +968,10 @@ export default function Import() {
           <button
             type="button"
             disabled={demoAction.inFlight}
-            onClick={() => void demoAction.run()}
+            onClick={() => {
+              if (studentCount > 0) setPendingConfirm({ kind: "demo" });
+              else void demoAction.run();
+            }}
             className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 bg-white dark:bg-slate-800 text-bd-green-800 dark:text-emerald-300 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
           >
             {demoAction.inFlight ? "লোড হচ্ছে…" : "নমুনা (Demo) ডেটা লোড করুন"}
@@ -1194,7 +1178,11 @@ export default function Import() {
                   <button
                     type="button"
                     disabled={restoreSnapshotAction.inFlight}
-                    onClick={() => void restoreSnapshotAction.run(s.id!)}
+                    onClick={() => {
+                      const id = s.id!;
+                      if (id !== undefined)
+                        setPendingConfirm({ kind: "snapshot", snapId: id });
+                    }}
                     className="shrink-0 rounded-xl border border-bd-green-700 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-all disabled:opacity-50"
                   >
                     পুনরুদ্ধার
@@ -1298,6 +1286,48 @@ export default function Import() {
           classNames={CLASS_NAMES}
         />
       )}
+      <ConfirmDialog
+        isOpen={pendingConfirm !== null}
+        title={
+          pendingConfirm?.kind === "commit"
+            ? "ডেটা ইমপোর্ট নিশ্চিত করুন"
+            : pendingConfirm?.kind === "backup"
+              ? "ব্যাকআপ পুনরুদ্ধার নিশ্চিত করুন"
+              : pendingConfirm?.kind === "demo"
+                ? "নমুনা ডেটা লোড নিশ্চিত করুন"
+                : "স্ন্যাপশট পুনরুদ্ধার নিশ্চিত করুন"
+        }
+        message={
+          pendingConfirm?.kind === "commit" && result
+            ? `${fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট"} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`
+            : pendingConfirm?.kind === "backup"
+              ? "আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?"
+              : pendingConfirm?.kind === "demo"
+                ? "ইতিমধ্যে শিক্ষার্থী ডেটা রয়েছে। নমুনা ডেটা দিয়ে প্রতিস্থাপন করতে চান? (পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে)"
+                : "এই স্ন্যাপশট থেকে ডেটা পুনরুদ্ধার করা হবে। চালিয়ে যাবেন?"
+        }
+        detail={
+          pendingConfirm?.kind === "commit" && diff
+            ? `পার্থক্য সারসংক্ষেপ: নতুন ${diff.added.length}, আপডেট ${diff.updated.length}, অপরিবর্তিত ${diff.unchanged}, বাদ ${diff.skipped}। লিখন পূর্বে স্বয়ংক্রিয় স্ন্যাপশট নেওয়া হবে।`
+            : undefined
+        }
+        confirmLabel="নিশ্চিত করুন"
+        isBusy={
+          commitAction.inFlight ||
+          backupAction.inFlight ||
+          demoAction.inFlight ||
+          restoreSnapshotAction.inFlight
+        }
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          if (!pendingConfirm) return;
+          if (pendingConfirm.kind === "commit") void commitAction.run();
+          else if (pendingConfirm.kind === "backup") void backupAction.run();
+          else if (pendingConfirm.kind === "demo") void demoAction.run();
+          else if (pendingConfirm.kind === "snapshot")
+            void restoreSnapshotAction.run(pendingConfirm.snapId);
+        }}
+      />
     </section>
   );
 }

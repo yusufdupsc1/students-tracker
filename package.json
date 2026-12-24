@@ -1,6 +1,6 @@
 {
   "name": "students-tracker",
-  "private": false,
+  "private": true,
   "version": "1.5.1",
   "type": "module",
   "description": "Offline-first PWA for student result cards, MTR, and QR IDs (Bejkhonda school) — local IndexedDB source of truth, optional Supabase sync when VITE_SUPABASE_* configured",
@@ -114,10 +114,12 @@
     "url": "https://github.com/yusufdupsc1/students-tracker/issues"
   },
   "homepage": "https://github.com/yusufdupsc1/students-tracker#readme",
-  "main": "eslint.config.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
   },
-  "author": ""
+  "author": "Yusuf Ali",
+  "engines": {
+    "node": ">=22 <23"
+  }
 }

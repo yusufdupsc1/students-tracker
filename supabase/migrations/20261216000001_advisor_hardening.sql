@@ -26,7 +26,7 @@ ALTER FUNCTION app.upsert_student_idempotent(
 ) SET search_path = public, app, auth;
 
 ALTER FUNCTION app.upsert_attendance_idempotent(
-  uuid, text, text, integer, date, text, text
+  uuid, text, text, text, integer, date, text, text
 ) SET search_path = public, app, auth;
 
 ALTER FUNCTION public.apply_sync_mutation(

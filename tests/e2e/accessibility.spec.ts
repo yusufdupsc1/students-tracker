@@ -96,9 +96,12 @@ test.describe("Automated WCAG 2.1 AA Audits on Key Routes", () => {
 
   test("5. Marks Entry Console Route A11y Audit", async ({ page }) => {
     await loginAsUser(page);
-    await page.goto("/app/marks-entry");
+    await page.goto("/app/data-entry?classId=1&term=term1");
     await page.waitForLoadState("networkidle");
-    const { serious } = await logViolations("/app/marks-entry", page);
+    const { serious } = await logViolations(
+      "/app/data-entry?classId=1&term=term1",
+      page,
+    );
     expect(serious).toEqual([]);
   });
 

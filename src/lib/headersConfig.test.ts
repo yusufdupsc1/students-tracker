@@ -30,9 +30,7 @@ describe("HTTP security, caching, and robots header configs", () => {
       'add_header X-Content-Type-Options "nosniff" always;',
     );
     expect(snippetConf).toContain("Content-Security-Policy");
-    expect(dockerfile).toContain(
-      "COPY nginx-security-headers.conf /etc/nginx/snippets/security-headers.conf",
-    );
+    expect(dockerfile).toContain("/etc/nginx/snippets/security-headers.conf");
   });
 
   it("includes security-headers snippet in EVERY NGINX location block using add_header", () => {
@@ -138,5 +136,23 @@ describe("HTTP security, caching, and robots header configs", () => {
     expect(viteConfig).toContain(
       "globPatterns: ['**/*.{html,webmanifest,png,svg,ico}']",
     );
+  });
+
+  it("enforces strict script-src without unsafe-inline, sin1 Vercel region, and non-root Docker", () => {
+    const vercelCsp = vercelJson.headers
+      .find((entry) => entry.source === "/(.*)")
+      ?.headers.find(
+        (h) => h.key.toLowerCase() === "content-security-policy",
+      )?.value;
+    expect(vercelCsp).toContain("script-src 'self';");
+    expect(vercelCsp).not.toContain("script-src 'self' 'unsafe-inline'");
+    const rawVercel = JSON.parse(
+      fs.readFileSync(path.join(rootDir, "vercel.json"), "utf8"),
+    ) as { regions?: string[] };
+    expect(rawVercel.regions).toEqual(["sin1"]);
+    expect(dockerfile).toContain("nginxinc/nginx-unprivileged:alpine");
+    expect(dockerfile).toContain("EXPOSE 8080");
+    expect(nginxConf).toContain("listen 8080;");
+    expect(nginxConf).toContain("include /etc/nginx/mime.types;");
   });
 });

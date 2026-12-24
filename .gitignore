@@ -70,7 +70,6 @@ audit-results/
 .claude/settings.local.json
 
 # Package managers
-package-lock.json
 pnpm-lock.yaml
 yarn.lock
 
@@ -94,3 +93,4 @@ yarn.lock
 .vercel
 .env*.local
 .env*
+!.env.example

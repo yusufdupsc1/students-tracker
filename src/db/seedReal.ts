@@ -89,9 +89,10 @@ export async function applyValidatedDemoSeed(
     db.students,
     db.flnPhases,
     async () => {
+      const targetSchoolId = seed.school.id || "school";
       if (options?.replace) {
-        await db.students.clear();
-        await db.flnPhases.clear();
+        await db.students.where("schoolId").equals(targetSchoolId).delete();
+        await db.flnPhases.where("schoolId").equals(targetSchoolId).delete();
       }
       await db.school.put(seed.school);
       await db.gradingScale.bulkPut(stampSchoolId(seed.gradingScale));

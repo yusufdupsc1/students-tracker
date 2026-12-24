@@ -8,6 +8,7 @@ export interface ModalDialogProps {
   readonly title?: ReactNode | undefined;
   readonly maxWidthClass?: string | undefined;
   readonly closeAriaLabel?: string | undefined;
+  readonly role?: "dialog" | "alertdialog" | undefined;
   readonly children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function ModalDialog({
   title,
   maxWidthClass = "max-w-lg",
   closeAriaLabel = "বন্ধ করুন",
+  role = "dialog",
   children,
 }: ModalDialogProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -33,6 +35,8 @@ export function ModalDialog({
   useEffect(() => {
     if (!isOpen) return;
     const prevFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const getFocusable = () =>
       containerRef.current
         ? Array.from(
@@ -41,7 +45,7 @@ export function ModalDialog({
             ),
           )
         : [];
-    getFocusable()[0]?.focus();
+    (getFocusable()[0] ?? containerRef.current)?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -67,6 +71,7 @@ export function ModalDialog({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
       prevFocused?.focus();
     };
   }, [isOpen]);
@@ -76,13 +81,14 @@ export function ModalDialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-950/60 backdrop-blur-sm no-print"
-      role="dialog"
+      role={role}
       aria-modal="true"
       aria-labelledby={labelledBy}
     >
       <div
         ref={containerRef}
-        className={`w-full ${maxWidthClass} rounded-2xl border border-border bg-surface shadow-xl p-5 sm:p-6 animate-scale-in max-h-[90vh] overflow-y-auto`}
+        tabIndex={-1}
+        className={`w-full ${maxWidthClass} rounded-2xl border border-border bg-surface shadow-xl p-5 sm:p-6 animate-scale-in max-h-[90dvh] overflow-y-auto focus:outline-none`}
       >
         {title !== undefined && (
           <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-border-hairline">

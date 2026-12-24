@@ -94,8 +94,6 @@ describe("Import page", () => {
   });
 
   it("validates CSV preview diff and commits validated import transaction", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-
     render(
       <MemoryRouter>
         <ToastProvider>
@@ -125,6 +123,10 @@ describe("Import page", () => {
       name: /সব ডেটা প্রতিস্থাপন করুন/,
     });
     fireEvent.click(commitBtn);
+    const confirmCommitBtn = await screen.findByRole("button", {
+      name: "নিশ্চিত করুন",
+    });
+    fireEvent.click(confirmCommitBtn);
 
     await waitFor(async () => {
       const students = await db.students.toArray();

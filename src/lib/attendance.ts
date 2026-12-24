@@ -89,10 +89,9 @@ export async function saveClassAttendance({
 
     // Recompute each affected student's cumulative attendance % from daily logs
     // so ReportCard, StudentSearch, ClassRoster, and Analytics stay synced.
-    const classLogs = await db.attendance
-      .where("classId")
-      .equals(classId)
-      .toArray();
+    const classLogs = (
+      await db.attendance.where("classId").equals(classId).toArray()
+    ).filter((r) => r.schoolId === effectiveSchoolId);
     const byStudent = new Map<string, { present: number; total: number }>();
     for (const log of classLogs) {
       const curr = byStudent.get(log.studentId) ?? { present: 0, total: 0 };

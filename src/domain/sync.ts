@@ -86,6 +86,25 @@ const VALID_ENTITIES: ReadonlySet<string> = new Set([
   "batch_import",
 ]);
 
+/**
+ * Entities supported by the Supabase `public.apply_sync_mutation` RPC.
+ * Local-only entities (`grading_scale`, `classes`, `user`, `batch_import`)
+ * must not be pushed to the RPC (which rejects them with SQLSTATE 0A000).
+ */
+export const REMOTE_SYNC_ENTITIES: ReadonlySet<SyncEntity> =
+  new Set<SyncEntity>([
+    "student",
+    "marks",
+    "attendance",
+    "fln",
+    "mtr",
+    "school",
+  ]);
+
+export function isRemoteSyncEntity(entity: SyncEntity): boolean {
+  return REMOTE_SYNC_ENTITIES.has(entity);
+}
+
 const VALID_OPERATIONS: ReadonlySet<string> = new Set([
   "upsert",
   "delete",
@@ -335,6 +354,7 @@ export interface SyncErrorClassification {
 }
 
 const PERMANENT_SQL_STATES = new Set([
+  "0A000", // feature_not_supported (unsupported sync entity)
   "42501", // insufficient_privilege / RLS
   "22P02", // invalid_text_representation
   "23502", // not_null_violation
@@ -425,7 +445,8 @@ export function classifySyncError(
     code === "INVALID_PAYLOAD" ||
     code === "AUTHZ_ERROR" ||
     code === "PERMANENT_VALIDATION" ||
-    code === "CONFIG_ERROR"
+    code === "CONFIG_ERROR" ||
+    code === "UNSUPPORTED_SYNC_ENTITY"
   ) {
     return {
       category: "permanent",

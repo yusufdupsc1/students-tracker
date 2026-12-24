@@ -297,6 +297,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const blockTransport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       fetchImpl: async (_url, init) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as {
           p_op_id?: string;
@@ -350,6 +351,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const transport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       fetchImpl: async (_url, init) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as {
           p_op_id?: string;
@@ -394,6 +396,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const transport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       fetchImpl: async (_url, init) => {
         pushCalls += 1;
         const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -466,6 +469,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const transport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       defaultTimeoutMs: 60,
       fetchImpl: (_url, init) =>
         new Promise<Response>((resolve, reject) => {
@@ -557,6 +561,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const transport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       fetchImpl: async () => {
         fetchHits += 1;
         if (!serverHealthy) {
@@ -633,6 +638,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const chaosTransport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       defaultTimeoutMs: 50,
       fetchImpl: async (_url, init) => {
         callIdx += 1;
@@ -749,6 +755,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     const mergeTransport = createSupabaseHttpTransport({
       baseUrl: "https://example.supabase.co",
       anonKey: "anon",
+      getAccessToken: () => "test-jwt",
       fetchImpl: async (url, init) => {
         if (String(url).includes("/rpc/")) {
           const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -934,6 +941,71 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
         { signal: controller.signal },
       ),
     ).rejects.toMatchObject({ status: 401, code: "AUTH_REQUIRED" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("defaults to fail-closed auth even when requireAccessToken is omitted", async () => {
+    const fetchSpy = vi.fn();
+    const transport = createSupabaseHttpTransport({
+      baseUrl: "https://example.supabase.co",
+      anonKey: "anon-key",
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+    const controller = new AbortController();
+    await expect(
+      transport.push(
+        {
+          opId: generateUuidV7(),
+          schoolId: SCHOOL_ID,
+          actorId: "admin-1",
+          entity: "student",
+          entityId: "s-auth-default",
+          operation: "upsert",
+          payload: { id: "s-auth-default", name: "Test" },
+          status: "inflight",
+          attempts: 0,
+          nextAttemptAt: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        { signal: controller.signal },
+      ),
+    ).rejects.toMatchObject({ status: 401, code: "AUTH_REQUIRED" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsupported local-only sync entities immediately with SQLSTATE 0A000", async () => {
+    const fetchSpy = vi.fn();
+    const transport = createSupabaseHttpTransport({
+      baseUrl: "https://example.supabase.co",
+      anonKey: "anon-key",
+      getAccessToken: () => "test-jwt",
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+    const controller = new AbortController();
+    await expect(
+      transport.push(
+        {
+          opId: generateUuidV7(),
+          schoolId: SCHOOL_ID,
+          actorId: "admin-1",
+          entity: "grading_scale",
+          entityId: "grading_scale",
+          operation: "upsert",
+          payload: {},
+          status: "inflight",
+          attempts: 0,
+          nextAttemptAt: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        { signal: controller.signal },
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "UNSUPPORTED_SYNC_ENTITY",
+      sqlState: "0A000",
+    });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -76,6 +76,7 @@ export interface SupabaseSyncGatewayConfig {
   readonly anonKey: string;
   readonly getAccessToken?: () =>
     Promise<string | undefined> | string | undefined;
+  readonly requireAccessToken?: boolean;
   readonly fetchImpl?: typeof fetch;
   readonly defaultTimeoutMs?: number;
 }
@@ -254,6 +255,15 @@ export function createSupabaseHttpTransport(
     const token = config.getAccessToken
       ? await config.getAccessToken()
       : undefined;
+    if (config.requireAccessToken && !token) {
+      throw new SyncTransportError(
+        "Supabase Auth access token is required for sync (refusing anonymous Bearer fallback).",
+        {
+          status: 401,
+          code: "AUTH_REQUIRED",
+        },
+      );
+    }
     return {
       "Content-Type": "application/json",
       apikey: config.anonKey,

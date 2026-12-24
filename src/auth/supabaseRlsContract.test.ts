@@ -23,6 +23,10 @@ const SYNC_MIGRATION_PATH = path.resolve(
   __dirname,
   "../../supabase/migrations/20261129000003_sync_outbox_rpc.sql",
 );
+const SYNC_REJECT_UNKNOWN_MIGRATION_PATH = path.resolve(
+  __dirname,
+  "../../supabase/migrations/20261224000001_sync_rpc_reject_unknown_entity.sql",
+);
 const SYNC_PGTAP_PATH = path.resolve(
   __dirname,
   "../../supabase/tests/outbox_sync_test.sql",
@@ -124,5 +128,17 @@ describe("Supabase RLS & Idempotency migration + pgTAP contract tests", () => {
     expect(syncSql).toContain("app.has_class_access");
     expect(syncPgTap).toContain("SELECT plan(3);");
     expect(syncPgTap).toContain("apply_sync_mutation");
+  });
+
+  it("rejects unsupported sync entities instead of silently acknowledging them in migration 20261224000001", () => {
+    const fixSql = fs.readFileSync(SYNC_REJECT_UNKNOWN_MIGRATION_PATH, "utf8");
+    expect(fixSql).toContain("SET search_path = public, app, auth");
+    expect(fixSql).toContain("UNSUPPORTED_SYNC_ENTITY");
+    expect(fixSql).toContain("ERRCODE = '0A000'");
+    expect(fixSql).not.toContain("'status', 'acknowledged'");
+    expect(fixSql).toMatch(
+      /GRANT EXECUTE ON FUNCTION public\.apply_sync_mutation.*TO authenticated/i,
+    );
+    expect(fixSql).not.toMatch(/TO\s+anon\b/i);
   });
 });

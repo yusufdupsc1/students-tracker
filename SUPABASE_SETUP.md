@@ -90,13 +90,13 @@ You can confirm in the browser console: look for `[log] sync.transition` events 
 
 ## How offline-first sync works
 
-| Scenario | Behavior |
-|---|---|
-| Device offline | All writes go to IndexedDB outbox (`status: "pending"`). App works normally. |
-| Device comes online | `window.online` triggers a jittered drain. Outbox items are pushed to Supabase via `apply_sync_mutation` RPC. |
-| Conflict (same row edited on two devices) | Server wins/loses per `resolveSyncConflictPolicy`. Unresolvable conflicts go to `syncConflicts` for manual resolution in the UI. |
-| Network failure | Circuit breaker backs off; failed items retry with exponential backoff + jitter. After max attempts, items go to `dead` and can be replayed manually. |
-| Tab crash mid-sync | `recoverInflight()` moves stuck `inflight` items back to `pending` on next start. |
+| Scenario                                  | Behavior                                                                                                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device offline                            | All writes go to IndexedDB outbox (`status: "pending"`). App works normally.                                                                          |
+| Device comes online                       | `window.online` triggers a jittered drain. Outbox items are pushed to Supabase via `apply_sync_mutation` RPC.                                         |
+| Conflict (same row edited on two devices) | Server wins/loses per `resolveSyncConflictPolicy`. Unresolvable conflicts go to `syncConflicts` for manual resolution in the UI.                      |
+| Network failure                           | Circuit breaker backs off; failed items retry with exponential backoff + jitter. After max attempts, items go to `dead` and can be replayed manually. |
+| Tab crash mid-sync                        | `recoverInflight()` moves stuck `inflight` items back to `pending` on next start.                                                                     |
 
 ---
 
@@ -104,9 +104,9 @@ You can confirm in the browser console: look for `[log] sync.transition` events 
 
 The app uses **local-only authentication** (PBKDF2 hashes in IndexedDB via `localAuth.ts`), not Supabase Auth. Supabase sync replicates data only — it does not handle login.
 
-The `apply_sync_mutation` RPC uses `auth.uid()` for RLS. If you want Supabase Auth users to map to your local users, create matching rows in `public.profiles` (with `id` = Supabase `auth.users.id`) and pass the user's JWT via the transport's `getAccessToken` callback in `src/repositories/supabaseSyncGateway.ts`. Without this, the transport sends the anon key and `auth.uid()` is null, so RLS will reject writes unless you adjust the RPC/RLS to authorize by `school_id` alone.
+The `apply_sync_mutation` RPC uses `auth.uid()` for RLS (`SECURITY INVOKER`, granted to `authenticated` only). You must wire a real Supabase Auth session and pass the user's JWT via `getAccessToken` into `createSyncCoordinator` / `createSupabaseHttpTransport`. Without `getAccessToken`, the sync coordinator intentionally stays unconfigured (fail-closed) rather than sending the public anon key as a Bearer token.
 
-For a simple "same school, shared data" setup, you can insert one `profiles` row per local user into Supabase and use the anon key — the RPC checks `app.is_approved_member(school_id)` against that profile.
+**Never** weaken RLS to grant `anon` write access or authorize by a client-supplied `school_id` alone — that would allow anyone with the public anon key to modify any school's data.
 
 ---
 
@@ -122,9 +122,9 @@ For a simple "same school, shared data" setup, you can insert one `profiles` row
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| `configured: false` in sync state | Env vars missing or wrong prefix | Ensure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` start with `VITE_` and are set in Vercel + redeployed |
-| `42501 Unauthorized school scope` from RPC | `auth.uid()` is null (no Supabase Auth session) | Create a `public.profiles` row with `id` matching a Supabase Auth user, or pass a JWT via `getAccessToken` |
-| Items stay `pending` / `failed` | Network or Supabase unreachable | Check URL/key, Supabase project status, and browser console for `sync.transition` error logs |
-| `VERSION_CONFLICT` | Same row edited on two devices | Resolve in the SyncStatusModal conflict UI (choose local or remote) |
+| Symptom                                    | Likely cause                                    | Fix                                                                                                           |
+| ------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `configured: false` in sync state          | Env vars missing or wrong prefix                | Ensure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` start with `VITE_` and are set in Vercel + redeployed |
+| `42501 Unauthorized school scope` from RPC | `auth.uid()` is null (no Supabase Auth session) | Create a `public.profiles` row with `id` matching a Supabase Auth user, or pass a JWT via `getAccessToken`    |
+| Items stay `pending` / `failed`            | Network or Supabase unreachable                 | Check URL/key, Supabase project status, and browser console for `sync.transition` error logs                  |
+| `VERSION_CONFLICT`                         | Same row edited on two devices                  | Resolve in the SyncStatusModal conflict UI (choose local or remote)                                           |

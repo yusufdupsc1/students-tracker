@@ -68,6 +68,8 @@ export interface SyncRuntimeState {
 
 export interface SyncCoordinatorDeps {
   readonly transport?: SyncTransport | null;
+  readonly getAccessToken?: () =>
+    Promise<string | undefined> | string | undefined;
   readonly concurrencyCap?: number;
   readonly timeoutMs?: number;
   readonly retryPolicy?: Partial<RetryPolicyConfig>;
@@ -215,9 +217,14 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     }
     const env = readSupabaseEnvConfig();
     if (!env) return null;
+    // Fail closed when no authenticated Supabase JWT provider is wired:
+    // sending the public anon key causes auth.uid() to be null (42501).
+    if (!deps.getAccessToken) return null;
     return createSupabaseHttpTransport({
       baseUrl: env.baseUrl,
       anonKey: env.anonKey,
+      getAccessToken: deps.getAccessToken,
+      requireAccessToken: true,
       defaultTimeoutMs: timeoutMs,
     });
   }

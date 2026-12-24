@@ -904,4 +904,36 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
       85,
     );
   });
+
+  it("refuses anonymous Bearer fallback when requireAccessToken is true", async () => {
+    const fetchSpy = vi.fn();
+    const transport = createSupabaseHttpTransport({
+      baseUrl: "https://example.supabase.co",
+      anonKey: "anon-key",
+      requireAccessToken: true,
+      getAccessToken: () => undefined,
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+    const controller = new AbortController();
+    await expect(
+      transport.push(
+        {
+          opId: generateUuidV7(),
+          schoolId: SCHOOL_ID,
+          actorId: "admin-1",
+          entity: "student",
+          entityId: "s-auth-1",
+          operation: "upsert",
+          payload: { id: "s-auth-1", name: "Test" },
+          status: "inflight",
+          attempts: 0,
+          nextAttemptAt: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        { signal: controller.signal },
+      ),
+    ).rejects.toMatchObject({ status: 401, code: "AUTH_REQUIRED" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

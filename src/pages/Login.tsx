@@ -6,9 +6,21 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { AppLogo } from "../components/atoms";
+import {
+  AlertCircleIcon,
+  AppLogo,
+  AppLogoMark,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+  MailIcon,
+  PrinterIcon,
+  ShieldCheckIcon,
+  SyncLiveIcon,
+} from "../components/atoms";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
-import { AlertCircleIcon } from "../components/atoms";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
@@ -69,199 +81,298 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-2">
-      {/* Left — form */}
-      <main className="flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
-        <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex items-center justify-between gap-3 mb-6">
-            <AppLogo size={40} theme="dark" subtitle="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" />
-            <DarkModeToggle />
+    <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-surface dark:bg-slate-950">
+      {/* Left — Flagship Auth Stage */}
+      <main className="relative flex flex-col justify-between p-4 sm:p-6 lg:p-10 bg-gradient-to-br from-bd-green-50/40 via-white to-bd-red-50/20 dark:from-slate-950 dark:via-slate-950 dark:to-bd-green-950/25">
+        {/* Top Utility Bar */}
+        <div className="w-full max-w-md mx-auto flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-text-secondary hover:text-bd-green-800 dark:hover:text-emerald-300 transition-colors py-2"
+          >
+            <ArrowLeftIcon size={15} />
+            <span>হোম</span>
+          </Link>
+          <DarkModeToggle />
+        </div>
+
+        {/* Center Card */}
+        <div className="w-full max-w-md mx-auto my-6">
+          <div className="mb-5">
+            <AppLogo
+              size={44}
+              theme="dark"
+              subtitle="সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল"
+            />
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-5 sm:p-7">
-            <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
-              স্বাগতম
-            </h1>
-            <p className="text-sm text-slate-700 dark:text-slate-300 mt-2">
-              আপনার স্কুল অ্যাকাউন্টে প্রবেশ করুন
-            </p>
+          <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/90 dark:border-slate-800 shadow-xl shadow-bd-green-900/5 dark:shadow-black/30">
+            {/* BD National Flag Accent Bar */}
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full bg-bd-green-800 flex items-center justify-center"
+            >
+              <div className="h-full w-16 bg-bd-red-500 rounded-full" />
+            </div>
 
-            {needsFirstRunSetup && (
-              <div className="mt-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200 text-xs sm:text-sm px-4 py-3 space-y-1.5">
-                <p className="font-semibold">
-                  প্রথমবার ব্যবহার? কোনো অ্যাডমিন অ্যাকাউন্ট তৈরি করা হয়নি।
-                </p>
+            <div className="p-6 sm:p-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-800 dark:text-emerald-300 text-xs font-heading font-semibold mb-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-bd-red-500" />
+                <span>শিক্ষক ও অ্যাডমিন পোর্টাল</span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
+                স্বাগতম
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5">
+                আপনার বিদ্যালয়ের ডিজিটাল অ্যাকাউন্টে প্রবেশ করুন
+              </p>
+
+              {needsFirstRunSetup && (
+                <div className="mt-5 rounded-2xl bg-bd-green-50 dark:bg-emerald-950/40 border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-950 dark:text-emerald-200 text-xs sm:text-sm px-4 py-3.5 space-y-1.5">
+                  <p className="font-semibold">
+                    প্রথমবার ব্যবহার? কোনো অ্যাডমিন অ্যাকাউন্ট তৈরি করা হয়নি।
+                  </p>
+                  <Link
+                    to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
+                    className="inline-flex items-center gap-1 font-heading font-bold underline text-bd-green-800 dark:text-emerald-300"
+                  >
+                    <span>প্রধান অ্যাডমিন সেটআপ শুরু করুন</span>
+                    <ArrowRightIcon size={14} />
+                  </Link>
+                </div>
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="mt-5 rounded-2xl bg-red-50 dark:bg-rose-950/40 border border-red-300 dark:border-rose-900/60 text-red-900 dark:text-rose-200 text-sm px-4 py-3 flex items-center gap-2.5"
+                >
+                  <AlertCircleIcon
+                    size={16}
+                    className="text-bd-red-600 dark:text-rose-400 shrink-0"
+                  />
+                  <span className="font-medium">{error}</span>
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => void onSubmit(e)}
+                className="mt-6 space-y-4"
+                noValidate
+              >
+                <div>
+                  <label
+                    htmlFor="login-email"
+                    className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
+                  >
+                    ইমেইল
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                      <MailIcon size={17} />
+                    </span>
+                    <input
+                      id="login-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 pl-10 pr-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                      placeholder="admin@school.edu.bd"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
+                  >
+                    পাসওয়ার্ড
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                      <LockIcon size={17} />
+                    </span>
+                    <input
+                      id="login-password"
+                      type={showPass ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 pl-10 pr-24 py-2.5 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass(!showPass)}
+                      aria-label={
+                        showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
+                      }
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-11 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 text-xs font-semibold transition-colors"
+                    >
+                      {showPass ? (
+                        <EyeOffIcon size={15} />
+                      ) : (
+                        <EyeIcon size={15} />
+                      )}
+                      <span>{showPass ? "লুকান" : "দেখুন"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3 text-sm sm:text-base font-heading font-bold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-bd-green-900/15"
+                >
+                  {busy ? (
+                    <>
+                      <svg
+                        className="animate-spin h-4 w-4 text-white"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                        />
+                      </svg>
+                      <span>লগইন হচ্ছে…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>লগইন</span>
+                      <ArrowRightIcon size={16} />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="mt-6 flex items-center gap-3">
+                <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+                <span className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
+                  অথবা
+                </span>
+                <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+              </div>
+
+              <p className="mt-5 text-center text-sm text-gray-700 dark:text-slate-300">
+                নতুন অ্যাকাউন্ট প্রয়োজন?{" "}
                 <Link
                   to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
-                  className="inline-block font-bold underline text-bd-green-800 dark:text-emerald-300"
+                  className="font-heading font-bold text-bd-green-800 dark:text-emerald-400 underline hover:text-bd-green-900 dark:hover:text-emerald-300"
                 >
-                  প্রধান অ্যাডমিন সেটআপ শুরু করুন →
+                  সাইন আপ করুন
                 </Link>
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-6 rounded-2xl bg-red-50 dark:bg-rose-950/30 border border-red-300 dark:border-rose-900/50 text-red-900 dark:text-rose-200 text-sm px-4 py-3 flex items-center gap-2.5"
-              >
-                <AlertCircleIcon
-                  size={16}
-                  className="text-red-700 dark:text-rose-400 shrink-0"
-                />
-                <span className="font-medium">{error}</span>
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => void onSubmit(e)}
-              className="mt-6 space-y-4"
-              noValidate
-            >
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-sm font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
-                >
-                  ইমেইল
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                  className="w-full min-h-[44px] rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
-                  placeholder="admin@school.edu.bd"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-sm font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
-                >
-                  পাসওয়ার্ড
-                </label>
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    type={showPass ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    className="w-full min-h-[44px] rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 pr-20 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass(!showPass)}
-                    aria-label={
-                      showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
-                    }
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[48px] min-h-[44px] inline-flex items-center justify-center px-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-semibold"
-                  >
-                    {showPass ? "লুকান" : "দেখুন"}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10"
-              >
-                {busy ? (
-                  <>
-                    <svg
-                      className="animate-spin h-4 w-4 text-white"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                      />
-                    </svg>
-                    <span>লগইন হচ্ছে…</span>
-                  </>
-                ) : (
-                  <span>লগইন →</span>
-                )}
-              </button>
-            </form>
-
-            <div className="mt-6 flex items-center gap-3">
-              <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
-              <span className="text-xs text-gray-700 dark:text-slate-400 font-bold">
-                বা
-              </span>
-              <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+              </p>
             </div>
-
-            <p className="mt-6 text-center text-sm text-gray-700 dark:text-slate-300">
-              অ্যাকাউন্ট নেই?{" "}
-              <Link
-                to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
-                className="font-bold text-gray-950 dark:text-emerald-400 underline hover:text-bd-green-800 dark:hover:text-emerald-300"
-              >
-                সাইন আপ করুন
-              </Link>
-            </p>
           </div>
-
-          <p className="mt-5 text-center text-xs text-slate-700 dark:text-slate-300 font-medium">
-            নিরাপদ অফলাইন স্কুল পোর্টাল
-          </p>
         </div>
+
+        {/* Bottom Trust Note */}
+        <p className="w-full max-w-md mx-auto text-center text-xs text-slate-600 dark:text-slate-400 font-medium inline-flex items-center justify-center gap-1.5">
+          <ShieldCheckIcon
+            size={14}
+            className="text-bd-green-700 dark:text-emerald-400 shrink-0"
+          />
+          <span>নিরাপদ অফলাইন ও লাইভ সিঙ্ক স্কুল পোর্টাল</span>
+        </p>
       </main>
 
-      {/* Right — branding (hidden on mobile) */}
-      <div className="hidden lg:flex items-center justify-center bg-gray-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-900 via-gray-900 to-teal-900" />
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-600 rounded-full blur-[100px] opacity-20" />
-        <div className="absolute -bottom-24 -left-24 w-[500px] h-[500px] bg-teal-600 rounded-full blur-[120px] opacity-15" />
-        <div className="relative flex flex-col justify-center p-12 max-w-lg w-full">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium w-fit">
-            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            ১-৫ ক্লাস • ১০০% অফলাইন
+      {/* Right — Bangladesh National Heritage Showcase (Desktop) */}
+      <aside className="hidden lg:flex items-center justify-center bg-bd-green-950 text-white relative overflow-hidden p-12">
+        <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-bd-green-950 to-emerald-950" />
+        {/* National Flag Rising Sun Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-20 w-96 h-96 bg-bd-red-600/25 rounded-full blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 bg-bd-green-500/20 rounded-full blur-3xl"
+        />
+
+        <div className="relative flex flex-col justify-center max-w-lg w-full">
+          <div className="mb-6">
+            <AppLogoMark size={64} />
           </div>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium w-fit">
+            <span className="w-2 h-2 bg-bd-red-500 rounded-full animate-pulse" />
+            <span>১ম–৫ম শ্রেণি • ১০০% অফলাইন ও লাইভ সিঙ্ক</span>
+          </div>
+
           <h2 className="text-4xl font-heading font-bold mt-6 leading-tight">
-            স্কুল ম্যানেজমেন্ট
-            <br />
-            <span className="text-emerald-200">সহজ, দ্রুত, নির্ভরযোগ্য</span>
+            প্রাথমিক শিক্ষা ব্যবস্থাপনা
+            <span className="block text-emerald-200 mt-1">
+              সহজ, দ্রুত ও নির্ভরযোগ্য
+            </span>
           </h2>
-          <p className="text-white/70 mt-4 leading-relaxed">
-            হাজিরা, নম্বর, ফলাফল কার্ড, MTR — সব এক জায়গায়। Excel/CSV/JSON থেকে
-            ইমপোর্ট, এক ক্লিকে প্রিন্ট।
+
+          <p className="text-white/75 mt-4 leading-relaxed">
+            হাজিরা, নম্বর এন্ট্রি, FLN, MTR এবং সরকারি A4 ফলাফল কার্ড — সব এক
+            প্ল্যাটফর্মে। মোবাইল ও কম্পিউটারে তাৎক্ষণিক ডেটা সিঙ্ক।
           </p>
-          <div className="mt-8 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-              <div className="text-xl font-bold">৫</div>
-              <div className="text-xs text-white/70">ক্লাস</div>
+
+          <div className="mt-8 space-y-3">
+            <div className="flex items-center gap-3.5 rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <div className="w-9 h-9 rounded-xl bg-bd-red-500/25 border border-bd-red-400/30 flex items-center justify-center shrink-0">
+                <SyncLiveIcon size={18} className="text-rose-200" />
+              </div>
+              <div>
+                <p className="font-heading font-bold text-sm text-white">
+                  তাৎক্ষণিক অটো-সিঙ্ক
+                </p>
+                <p className="text-xs text-white/70">
+                  কোনো সেভ বাটন ছাড়াই মোবাইল ও পিসিতে রিয়েলটাইম আপডেট
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-              <div className="text-xl font-bold">∞</div>
+
+            <div className="flex items-center gap-3.5 rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center shrink-0">
+                <PrinterIcon size={18} className="text-emerald-200" />
+              </div>
+              <div>
+                <p className="font-heading font-bold text-sm text-white">
+                  সরকারি A4 প্রিন্ট ও Excel ইমপোর্ট
+                </p>
+                <p className="text-xs text-white/70">
+                  ৩ প্রান্তিকের সমন্বিত ফলাফল কার্ড ও এক ক্লিকে প্রিন্ট
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <div className="text-xl font-heading font-bold">৫টি</div>
+              <div className="text-xs text-white/70">শ্রেণি</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <div className="text-xl font-heading font-bold">∞</div>
               <div className="text-xs text-white/70">শিক্ষার্থী</div>
             </div>
-            <div className="rounded-2xl bg-white/10 border border-white/15 p-4">
-              <div className="text-xl font-bold">০৳</div>
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5">
+              <div className="text-xl font-heading font-bold">০৳</div>
               <div className="text-xs text-white/70">আজীবন ফ্রি</div>
             </div>
           </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

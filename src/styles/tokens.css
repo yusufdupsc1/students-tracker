@@ -99,6 +99,9 @@
   --font-latin:
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --font-display:
+    "Hind Siliguri", "Noto Sans Bengali", "Inter", "Nirmala UI",
+    "Kohinoor Bangla", sans-serif;
   --font-bangla:
     "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -218,6 +221,8 @@
   --color-logo-pages-start: oklch(100% 0 0);
   --color-logo-pages-end: var(--color-bd-green-100);
   --color-logo-star: oklch(100% 0 0);
+  --color-logo-red-start: var(--color-bd-red-500);
+  --color-logo-red-end: var(--color-bd-red-600);
 
   --color-illustration-card: var(--color-bd-green-50);
   --color-illustration-border: var(--color-bd-green-200);

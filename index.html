@@ -6,16 +6,23 @@
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#047857" />
+    <meta name="theme-color" content="#006A4E" />
     <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="বেজখণ্ড" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>বেজখণ্ড সঃ প্রাঃ বিদ্যালয়</title>
-    <meta name="description" content="অফলাইন স্কুল রেজাল্ট ও ট্র্যাকিং PWA — ফলাফল কার্ড, MTR, QR আইডি। সব ডেটা আপনার ব্রাউজারে।" />
+    <title>বেজখণ্ড সঃ প্রাঃ বিদ্যালয় — সরকারি প্রাথমিক শিক্ষা পোর্টাল</title>
+    <meta name="description" content="সরকারি প্রাথমিক বিদ্যালয় (১ম–৫ম শ্রেণি) ডিজিটাল ব্যবস্থাপনা — লাইভ সিঙ্ক, ১০০% অফলাইন PWA, ফলাফল কার্ড, FLN, MTR ও QR হাজিরা।" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Hind Siliguri for Display Titles & Headings (gracefully falls back to self-hosted Noto Sans Bengali offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap"
+    />
     <!-- Self-hosted Inter & Noto Sans Bengali Variable — 100% offline, zero cloud font dependency -->
     <link
       rel="preload"
@@ -35,8 +42,8 @@
   </head>
   <body>
     <div id="root">
-      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background-color:#f8fafc;font-family:var(--font-latin),var(--font-bangla),system-ui,'Noto Sans Bengali','Nirmala UI',sans-serif;">
-        <div style="width:36px;height:36px;border:3px solid #d1fae5;border-top-color:#047857;border-radius:50%;animation:pre-spin 0.8s linear infinite;"></div>
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background-color:#f8fafc;font-family:'Hind Siliguri',var(--font-latin),var(--font-bangla),system-ui,'Noto Sans Bengali','Nirmala UI',sans-serif;">
+        <div style="width:36px;height:36px;border:3px solid #d1fae5;border-top-color:#006A4E;border-radius:50%;animation:pre-spin 0.8s linear infinite;"></div>
         <p style="margin-top:12px;font-size:13px;color:#64748b;font-weight:500;">লোড হচ্ছে…</p>
       </div>
       <style>@keyframes pre-spin{to{transform:rotate(360deg)}}</style>

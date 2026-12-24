@@ -14,13 +14,13 @@ export interface AppLogoProps {
 }
 
 /**
- * Brand lockup atom combining AppLogoMark + bilingual title/subtitle.
+ * Brand lockup atom combining the Government Primary Education crest + bilingual Hind Siliguri title/subtitle.
  */
 export function AppLogo({
-  size = 38,
+  size = 40,
   theme = "light",
   title = "Students Management System",
-  subtitle = "ডিজিটাল রেজাল্ট ও FLN সিস্টেম",
+  subtitle = "সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল",
   showSubtitle = true,
   className = "",
   onClick,
@@ -57,7 +57,7 @@ export function AppLogo({
           <p
             className={`truncate app-logo-subtitle ${
               isLightText
-                ? "text-emerald-200/80"
+                ? "text-emerald-200/90"
                 : "text-bd-green-800 dark:text-emerald-300"
             }`}
           >

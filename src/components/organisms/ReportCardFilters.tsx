@@ -36,14 +36,14 @@ export function ReportCardFilters({
   batch,
 }: ReportCardFiltersProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-3 border-t border-border">
       <label className="block">
         <span className="text-xs font-semibold text-text-secondary">শ্রেণি</span>
         <select
           aria-label="শ্রেণি বাছুন"
           value={classId}
           onChange={(e) => onClassChange(Number(e.target.value))}
-          className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-[44px] text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
         >
           {allClasses.map((c) => (
             <option key={c.id} value={c.id}>
@@ -62,7 +62,7 @@ export function ReportCardFilters({
             aria-label="শিক্ষার্থী বাছুন"
             value={selectedStudent?.id ?? ""}
             onChange={(e) => onStudentChange(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-[44px] text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
           >
             {sortedStudents.map((s) => (
               <option key={s.id} value={s.id}>
@@ -77,13 +77,13 @@ export function ReportCardFilters({
         <span className="text-xs font-semibold text-text-secondary block mb-1">
           মূল্যায়ন প্রান্তিক
         </span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {TERMS.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => onTermChange(t.key)}
-              className={`flex-1 min-w-fit px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold transition-all ${
+              className={`w-full px-2.5 py-2 min-h-11 rounded-xl text-xs font-heading font-semibold transition-all whitespace-nowrap flex items-center justify-center ${
                 term === t.key
                   ? "bg-bd-green-800 text-white shadow-xs"
                   : "border border-border bg-surface-raised text-text-secondary hover:bg-bg-secondary"

@@ -6,6 +6,7 @@ import {
   AlertCircleIcon,
   PrinterIcon,
   ReportCardIcon,
+  SmsIcon,
   WhatsAppIcon,
 } from "../atoms";
 import { ReportCardFilters } from "./ReportCardFilters";
@@ -27,10 +28,13 @@ export interface ReportCardToolbarProps {
   readonly onPrint: () => void;
   readonly waTriggerRef: RefObject<HTMLButtonElement>;
   readonly onOpenWhatsApp: () => void;
+  readonly smsTriggerRef: RefObject<HTMLButtonElement>;
+  readonly onOpenSms: () => void;
 }
 
 /**
- * Print toolbar, term switcher, student picker, and batch alert organism for ReportCard.
+ * Print toolbar, term switcher, student picker, WhatsApp/SMS dispatch actions,
+ * and batch alert organism for ReportCard — homogeneously aligned across all viewports.
  */
 export function ReportCardToolbar({
   allClasses,
@@ -49,79 +53,101 @@ export function ReportCardToolbar({
   onPrint,
   waTriggerRef,
   onOpenWhatsApp,
+  smsTriggerRef,
+  onOpenSms,
 }: ReportCardToolbarProps) {
+  const showWhatsApp = Boolean(selectedStudent && !batch);
+
   return (
     <div className="no-print space-y-3">
       <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-              <ReportCardIcon size={18} />
+        {/* Top Row: Title + Print Mode Segmented Switcher */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+              <ReportCardIcon size={20} />
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-heading font-extrabold text-text-primary">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-heading font-extrabold text-text-primary leading-tight">
                 ফলাফল কার্ড (Report Card)
               </h1>
-              <p className="text-xs text-text-secondary">
-                A4 প্রিন্ট ও অভিভাবক WhatsApp প্রগ্রেস রিপোর্ট
+              <p className="text-xs text-text-secondary mt-0.5">
+                A4 প্রিন্ট, WhatsApp ও SMS অভিভাবক প্রগ্রেস রিপোর্ট
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex rounded-xl bg-surface-raised p-1 border border-border text-xs font-semibold"
-              role="group"
-              aria-label="প্রিন্ট মোড"
-            >
-              <button
-                type="button"
-                onClick={() => onBatchChange(false)}
-                className={`px-3 py-1.5 min-h-[44px] rounded-lg transition-all ${
-                  !batch
-                    ? "bg-surface text-accent shadow-xs font-bold"
-                    : "text-text-secondary"
-                }`}
-              >
-                একজন শিক্ষার্থী
-              </button>
-              <button
-                type="button"
-                onClick={() => onBatchChange(true)}
-                aria-label="পুরো শ্রেণি প্রিন্ট"
-                className={`px-3 py-1.5 min-h-[44px] rounded-lg transition-all ${
-                  batch
-                    ? "bg-bd-green-800 text-white shadow-xs font-bold"
-                    : "text-text-secondary"
-                }`}
-              >
-                পুরো শ্রেণি প্রিন্ট ({toBn(sortedStudents.length)})
-              </button>
-            </div>
-
-            {selectedStudent && !batch && (
-              <button
-                ref={waTriggerRef}
-                type="button"
-                onClick={onOpenWhatsApp}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all"
-              >
-                <WhatsAppIcon size={15} />
-                <span>অভিভাবক বার্তা (WhatsApp)</span>
-              </button>
-            )}
-
+          <div
+            className="grid grid-cols-2 lg:inline-grid w-full lg:w-auto rounded-xl bg-surface-raised p-1 border border-border text-xs sm:text-sm font-heading font-semibold gap-1 shrink-0"
+            role="group"
+            aria-label="প্রিন্ট মোড"
+          >
             <button
               type="button"
-              disabled={printInFlight || targetsCount === 0}
-              onClick={onPrint}
-              aria-label="প্রিন্ট করুন"
-              className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl disabled:opacity-50"
+              onClick={() => onBatchChange(false)}
+              className={`px-3.5 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+                !batch
+                  ? "bg-surface text-accent shadow-xs font-bold"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
             >
-              <PrinterIcon size={15} />
-              <span>{printInFlight ? "প্রস্তুত হচ্ছে…" : "প্রিন্ট করুন"}</span>
+              একজন শিক্ষার্থী
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchChange(true)}
+              aria-label="পুরো শ্রেণি প্রিন্ট"
+              className={`px-3.5 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+                batch
+                  ? "bg-bd-green-800 text-white shadow-xs font-bold"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              পুরো শ্রেণি প্রিন্ট ({toBn(sortedStudents.length)})
             </button>
           </div>
+        </div>
+
+        {/* Homogeneous Action Bar: Equal-height, equal-width grid on mobile/tablet, balanced row on desktop */}
+        <div
+          className={`grid grid-cols-1 gap-2.5 pt-3 border-t border-border ${
+            showWhatsApp ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          }`}
+        >
+          {showWhatsApp && (
+            <button
+              ref={waTriggerRef}
+              type="button"
+              onClick={onOpenWhatsApp}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-heading font-semibold shadow-sm transition-all whitespace-nowrap"
+            >
+              <WhatsAppIcon size={16} className="shrink-0" />
+              <span>অভিভাবক বার্তা (WhatsApp)</span>
+            </button>
+          )}
+
+          <button
+            ref={smsTriggerRef}
+            type="button"
+            disabled={sortedStudents.length === 0}
+            onClick={onOpenSms}
+            aria-label={batch ? "বাল্ক SMS পাঠান" : "SMS পাঠান"}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl border border-bd-green-700/30 bg-accent-subtle hover:bg-bd-green-100 text-accent text-xs sm:text-sm font-heading font-semibold shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+          >
+            <SmsIcon size={16} className="shrink-0" />
+            <span>{batch ? "বাল্ক SMS পাঠান" : "SMS পাঠান (একক / বাল্ক)"}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={printInFlight || targetsCount === 0}
+            onClick={onPrint}
+            aria-label="প্রিন্ট করুন"
+            className="btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 text-xs sm:text-sm font-heading font-semibold rounded-xl disabled:opacity-50 whitespace-nowrap"
+          >
+            <PrinterIcon size={16} className="shrink-0" />
+            <span>{printInFlight ? "প্রস্তুত হচ্ছে…" : "প্রিন্ট করুন"}</span>
+          </button>
         </div>
 
         <ReportCardFilters

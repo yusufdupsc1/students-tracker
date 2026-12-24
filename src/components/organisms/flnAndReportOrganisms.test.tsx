@@ -131,6 +131,7 @@ describe("Extracted FLN Cockpit & ReportCard organisms (mocked props/hooks)", ()
     const onOpenWa = vi.fn();
     const onPrintAnyway = vi.fn();
     const waRef = createRef<HTMLButtonElement>();
+    const smsRef = createRef<HTMLButtonElement>();
 
     render(
       <MemoryRouter>
@@ -151,6 +152,8 @@ describe("Extracted FLN Cockpit & ReportCard organisms (mocked props/hooks)", ()
           onPrint={onPrint}
           waTriggerRef={waRef}
           onOpenWhatsApp={onOpenWa}
+          smsTriggerRef={smsRef}
+          onOpenSms={vi.fn()}
         />
         <ReportCardSheet
           student={STUDENT}

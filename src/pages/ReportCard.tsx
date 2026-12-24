@@ -5,6 +5,7 @@ import { EmptyState } from "../components/molecules/EmptyState";
 import { PrintPreflightModal } from "../components/organisms/PrintPreflightModal";
 import { ReportCardSheet } from "../components/organisms/ReportCardSheet";
 import { ReportCardToolbar } from "../components/organisms/ReportCardToolbar";
+import { SmsShareModal } from "../components/organisms/SmsShareModal";
 import { WhatsAppShareModal } from "../components/organisms/WhatsAppShareModal";
 import { usePrintAction } from "../hooks/useInFlightAction";
 import { useReportCardData } from "../hooks/useReportCardData";
@@ -17,7 +18,9 @@ export default function ReportCard() {
   const rc = useReportCardData();
   const printAction = usePrintAction();
   const waTriggerRef = useRef<HTMLButtonElement>(null);
+  const smsTriggerRef = useRef<HTMLButtonElement>(null);
   const [showWaModal, setShowWaModal] = useState(false);
+  const [showSmsModal, setShowSmsModal] = useState(false);
   const [waDraftMessage, setWaDraftMessage] = useState("");
   const [preflightIncomplete, setPreflightIncomplete] = useState<
     IncompleteStudentSummary[] | null
@@ -69,6 +72,8 @@ export default function ReportCard() {
         onPrint={handlePrint}
         waTriggerRef={waTriggerRef}
         onOpenWhatsApp={handleOpenWhatsApp}
+        smsTriggerRef={smsTriggerRef}
+        onOpenSms={() => setShowSmsModal(true)}
       />
 
       {rc.targets.length === 0 ? (
@@ -99,6 +104,20 @@ export default function ReportCard() {
           onClose={() => {
             setShowWaModal(false);
             waTriggerRef.current?.focus();
+          }}
+        />
+      )}
+
+      {showSmsModal && (
+        <SmsShareModal
+          isOpen={showSmsModal}
+          sortedStudents={rc.sorted}
+          selectedStudent={rc.selected}
+          defaultMode={rc.batch ? "bulk" : "single"}
+          buildMessageForStudent={rc.buildGuardianWhatsAppDraft}
+          onClose={() => {
+            setShowSmsModal(false);
+            smsTriggerRef.current?.focus();
           }}
         />
       )}

@@ -1041,7 +1041,29 @@ export function resolveSyncConflictPolicy(params: {
     };
   }
 
-  // Attendance / MTR / Classes / GradingScale / User: disjoint field merge or manual queue
+  // Attendance: Last-Write-Wins (LWW) by timestamp so multi-device same-day taps converge seamlessly
+  if (entity === "attendance") {
+    if (localPayload.status === remoteRecord.status) {
+      return { kind: "converged", resolvedPayload: remoteRecord };
+    }
+    const remoteTs = remoteTimestamp ? Date.parse(remoteTimestamp) : 0;
+    const localTs = Date.parse(localTimestamp) || 0;
+    if (remoteTs > localTs) {
+      return { kind: "lww_remote", remoteRecord };
+    }
+    return {
+      kind: "lww_local",
+      resolvedPayload: {
+        ...remoteRecord,
+        ...localPayload,
+        id: remoteRecord.id ?? localPayload.id,
+        version: serverVersion,
+      },
+      serverVersion,
+    };
+  }
+
+  // MTR / Classes / GradingScale / User: disjoint field merge or manual queue
   const ignore = new Set(["version", "updatedAt", "createdAt", "opId"]);
   const allFields = new Set([
     ...Object.keys(localPayload),

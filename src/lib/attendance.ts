@@ -1,7 +1,8 @@
 import { db } from "../db/schema";
 import {
-  formatIsoDateLocal,
+  formatIsoDateDhaka,
   generateUuidV7,
+  getMaxAllowedAttendanceDate,
   makeAttendanceRecordId,
   parseIsoDate,
   validateAttendanceRecord,
@@ -10,7 +11,7 @@ import { SCHOOL_ID } from "./schoolScope";
 import type { AttendanceRecord, AttendanceStatus, Student } from "../types";
 
 export function getTodayIsoDate(now = new Date()): string {
-  return formatIsoDateLocal(now);
+  return formatIsoDateDhaka(now);
 }
 
 export function makeAttendanceId(studentId: string, date: string): string {
@@ -38,7 +39,7 @@ export async function saveClassAttendance({
   if (!dateRes.ok) {
     throw new Error(dateRes.error.messageBn);
   }
-  const todayIso = formatIsoDateLocal();
+  const todayIso = getMaxAllowedAttendanceDate();
   if (dateRes.value > todayIso) {
     throw new Error("ভবিষ্যতের তারিখে হাজিরা দেওয়া যাবে না");
   }

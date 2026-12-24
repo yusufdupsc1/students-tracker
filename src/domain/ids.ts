@@ -202,6 +202,42 @@ export function formatIsoDateLocal(now: Date = new Date()): IsoDateString {
   return `${yyyy}-${mm}-${dd}` as IsoDateString;
 }
 
+/**
+ * Formats a Date as YYYY-MM-DD in Bangladesh Standard Time (Asia/Dhaka, UTC+6)
+ * so PCs in UTC and phones in BST always share the same school calendar date.
+ */
+export function formatIsoDateDhaka(now: Date = new Date()): IsoDateString {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const yyyy = parts.find((p) => p.type === "year")?.value;
+    const mm = parts.find((p) => p.type === "month")?.value;
+    const dd = parts.find((p) => p.type === "day")?.value;
+    if (yyyy && mm && dd) {
+      return `${yyyy}-${mm}-${dd}` as IsoDateString;
+    }
+  } catch {
+    // fallback to device local date if Intl timeZone is unavailable
+  }
+  return formatIsoDateLocal(now);
+}
+
+/**
+ * Returns the latest of device-local and Asia/Dhaka dates so cross-timezone
+ * Realtime/snapshot attendance sync never trips FUTURE_DATE on a UTC device.
+ */
+export function getMaxAllowedAttendanceDate(
+  now: Date = new Date(),
+): IsoDateString {
+  const local = formatIsoDateLocal(now);
+  const dhaka = formatIsoDateDhaka(now);
+  return dhaka > local ? dhaka : local;
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

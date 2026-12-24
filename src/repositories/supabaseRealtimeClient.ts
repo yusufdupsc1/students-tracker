@@ -81,6 +81,44 @@ export function parsePostgresChangeMessage(
 }
 
 /**
+ * Parses a Supabase Realtime Broadcast `sync_ping` frame sent immediately after
+ * a device commits a mutation to Postgres (<50ms cross-device delivery).
+ */
+export function parseBroadcastSyncMessage(
+  msg: PhoenixMessage,
+): RealtimeChangeEvent | null {
+  if (msg.event !== "broadcast" || !msg.payload) return null;
+  if (msg.payload.event !== "sync_ping") return null;
+  const inner = msg.payload.payload as Record<string, unknown> | undefined;
+  if (!inner || typeof inner !== "object") return null;
+
+  const table = typeof inner.table === "string" ? inner.table : "";
+  if (!VALID_TABLES.has(table)) return null;
+
+  const rawType =
+    typeof inner.eventType === "string" ? inner.eventType.toUpperCase() : "";
+  if (rawType !== "INSERT" && rawType !== "UPDATE" && rawType !== "DELETE") {
+    return null;
+  }
+
+  const rawRecord =
+    inner.record && typeof inner.record === "object"
+      ? (inner.record as Record<string, unknown>)
+      : undefined;
+  const rawOld =
+    inner.oldRecord && typeof inner.oldRecord === "object"
+      ? (inner.oldRecord as Record<string, unknown>)
+      : undefined;
+
+  return {
+    table: table as RealtimeTable,
+    eventType: rawType,
+    record: normalizeServerRecord(rawRecord),
+    oldRecord: normalizeServerRecord(rawOld),
+  };
+}
+
+/**
  * Lightweight, zero-dependency WebSocket client for Supabase Realtime (Postgres Changes).
  * Streams cross-device INSERT/UPDATE/DELETE events in real time using the authenticated JWT
  * so Postgres RLS policies remain strictly enforced.
@@ -240,7 +278,8 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
             setConnected(true);
             return;
           }
-          const change = parsePostgresChangeMessage(msg);
+          const change =
+            parsePostgresChangeMessage(msg) ?? parseBroadcastSyncMessage(msg);
           if (change) {
             config.onChange(change);
           }
@@ -308,11 +347,26 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
     void connect();
   }
 
+  function sendBroadcast(event: RealtimeChangeEvent): void {
+    if (stopped || !socket || socket.readyState !== 1) return;
+    sendJson({
+      topic,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: "sync_ping",
+        payload: event,
+      },
+      ref: nextRef(),
+    });
+  }
+
   return {
     connect,
     disconnect,
     refreshToken,
     reconnectNow,
+    sendBroadcast,
     isConnected: () => connected,
   };
 }

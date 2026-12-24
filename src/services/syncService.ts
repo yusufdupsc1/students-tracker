@@ -291,6 +291,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   let draining = false;
   let pulling = false;
   let realtimeConnected = false;
+  let broadcastFn: ((event: RealtimeChangeEvent) => void) | null = null;
   let recoveredOnce = false;
   let lastSyncAttemptAt: string | null = null;
   let lastSyncError: string | null = null;
@@ -569,6 +570,42 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               reportError(reconcileErr, "syncService.reconcilePushResult");
             }
           }
+        }
+      }
+      if (broadcastFn) {
+        const entityToTable: Partial<
+          Record<SyncEntity, RealtimeChangeEvent["table"]>
+        > = {
+          school: "schools",
+          student: "students",
+          marks: "students",
+          attendance: "attendance",
+          fln: "fln_phases",
+          mtr: "mtr_records",
+        };
+        const table = entityToTable[item.entity];
+        if (table) {
+          const normalizedRec = pushRes?.serverRecord
+            ? normalizeServerRecord(pushRes.serverRecord)
+            : undefined;
+          const recordPayload: Record<string, unknown> = {
+            ...item.payload,
+            ...(normalizedRec ?? {}),
+            id:
+              typeof normalizedRec?.id === "string" && normalizedRec.id
+                ? normalizedRec.id
+                : item.entityId,
+            schoolId: item.schoolId,
+            ...(typeof pushRes?.serverVersion === "number"
+              ? { version: pushRes.serverVersion }
+              : {}),
+          };
+          broadcastFn({
+            table,
+            eventType: item.operation === "delete" ? "DELETE" : "UPDATE",
+            record: item.operation === "delete" ? undefined : recordPayload,
+            oldRecord: item.operation === "delete" ? recordPayload : undefined,
+          });
         }
       }
       circuitBreaker.recordSuccess();
@@ -1490,6 +1527,8 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             })
           : null;
 
+      broadcastFn = realtime ? (ev) => realtime.sendBroadcast(ev) : null;
+
       void recoverInterrupted(actor).then(async () => {
         if (stopped) return;
         await drainOnce(actor);
@@ -1568,11 +1607,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         }
       });
       const timer = setInterval(() => {
-        if (!stopped) {
-          void drainOnce(actor);
-          if (!realtimeConnected) {
-            void pullRemoteSnapshot(actor);
-          }
+        if (!stopped && isOnline()) {
+          void drainOnce(actor).then(() => {
+            if (!stopped) {
+              void pullRemoteSnapshot(actor);
+            }
+          });
         }
       }, intervalMs);
 
@@ -1583,6 +1623,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           instantPushTimer = null;
         }
         clearInterval(timer);
+        broadcastFn = null;
         realtime?.disconnect();
         realtimeConnected = false;
         unsubLocalEnqueue();

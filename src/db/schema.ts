@@ -1,6 +1,7 @@
 import Dexie, { type PromiseExtended, type Table } from "dexie";
 import { normalizeClassSubjects } from "../lib/classes";
 import {
+  getMaxAllowedAttendanceDate,
   unwrapResult,
   validateAttendanceRecord,
   validateAuditLogRecord,
@@ -625,7 +626,7 @@ export class AppDB extends Dexie {
     attachRowValidation(
       this.attendance,
       "attendance",
-      (row) => validateAttendanceRecord(row),
+      (row) => validateAttendanceRecord(row, getMaxAllowedAttendanceDate()),
       { ensureOcc: true },
     );
     attachRowValidation(this.users, "users", validateUserRecord, {

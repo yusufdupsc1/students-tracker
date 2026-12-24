@@ -68,17 +68,17 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-2">
       {/* Left — form */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
+      <main className="flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/20">
         <div className="w-full max-w-md">
           {/* Logo */}
-          <div className="flex items-center justify-between mb-8">
-            <AppLogo size={42} theme="dark" subtitle="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" />
+          <div className="flex items-center justify-between mb-6">
+            <AppLogo size={40} theme="dark" subtitle="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়" />
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-6 sm:p-8">
-            <h1 className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-gray-200 dark:border-slate-800 shadow-xl shadow-gray-900/5 dark:shadow-black/20 p-5 sm:p-7">
+            <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
               স্বাগতম
             </h1>
             <p className="text-sm text-slate-700 dark:text-slate-300 mt-2">
@@ -131,7 +131,7 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
+                  className="w-full min-h-[44px] rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                   placeholder="admin@school.edu.bd"
                 />
               </div>
@@ -150,7 +150,7 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 pr-12 text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
+                    className="w-full min-h-[44px] rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 pr-20 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/20 transition-all"
                     placeholder="••••••••"
                   />
                   <button
@@ -159,7 +159,7 @@ export default function Login() {
                     aria-label={
                       showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
                     }
-                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 text-xs font-semibold"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[48px] min-h-[44px] inline-flex items-center justify-center px-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-semibold"
                   >
                     {showPass ? "লুকান" : "দেখুন"}
                   </button>
@@ -169,7 +169,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3.5 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-bd-green-800 text-white py-3 text-sm font-semibold hover:bg-bd-green-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-bd-green-900/10"
               >
                 {busy ? (
                   <>
@@ -219,18 +219,18 @@ export default function Login() {
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-700 dark:text-slate-400 font-medium">
+          <p className="mt-5 text-center text-xs text-slate-700 dark:text-slate-300 font-medium">
             নিরাপদ অফলাইন স্কুল পোর্টাল
           </p>
         </div>
       </main>
 
       {/* Right — branding (hidden on mobile) */}
-      <div className="hidden lg:flex flex-1 bg-gray-900 text-white relative overflow-hidden">
+      <div className="hidden lg:flex items-center justify-center bg-gray-900 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-900 via-gray-900 to-teal-900" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-600 rounded-full blur-[100px] opacity-20" />
         <div className="absolute -bottom-24 -left-24 w-[500px] h-[500px] bg-teal-600 rounded-full blur-[120px] opacity-15" />
-        <div className="relative flex flex-col justify-center p-12 max-w-xl">
+        <div className="relative flex flex-col justify-center p-12 max-w-lg w-full">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium w-fit">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
             ১-৫ ক্লাস • ১০০% অফলাইন

@@ -410,16 +410,16 @@ export default function Dashboard() {
       </div>
 
       {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme (Dashboard Only) */}
-      <div className="rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
+      <div className="relative isolate overflow-hidden rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
         <div className="flex flex-col items-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
             <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
             <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • সার্বিক মূল্যায়ন মানদণ্ড</span>
           </div>
 
-          <div className="relative w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group">
+          <div className="relative isolate w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group overflow-visible">
             <svg
-              className="w-full h-full transform -rotate-90 relative z-10"
+              className="w-full h-full transform -rotate-90 relative z-0 overflow-visible"
               viewBox="0 0 200 200"
             >
               <defs>
@@ -494,7 +494,7 @@ export default function Dashboard() {
               )}
             </svg>
 
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-4 select-none">
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-4 select-none">
               {assessedMetrics.pct != null ? (
                 <>
                   <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] tabular-nums">
@@ -520,43 +520,43 @@ export default function Dashboard() {
           </div>
 
           <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
-            <div className="rounded-xl border border-white/15 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/30 transition-all shadow-sm">
+            <div className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/35 transition-all shadow-sm">
               <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
                 {toBn(totalStudents)}
               </div>
-              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
+              <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
                 মোট শিক্ষার্থী
               </div>
             </div>
-            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/25 hover:border-emerald-400/50 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-200 tabular-nums">
+            <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/35 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-950/50 hover:border-emerald-400/55 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
                 {toBn(activeClassCount)}
               </div>
-              <div className="text-xs font-medium text-emerald-100/90 mt-1 leading-snug">
+              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
                 সক্রিয় শ্রেণি
               </div>
             </div>
-            <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/25 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-500/35 transition-all shadow-sm">
+            <div className="rounded-xl border border-emerald-300/45 bg-emerald-900/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-900/55 transition-all shadow-sm">
               <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
                 {toBn(assessedMetrics.achieved)}
               </div>
-              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
+              <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
                 অর্জিত (৮০%+)
               </div>
             </div>
-            <div className="rounded-xl border border-rose-400/40 bg-rose-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-500/30 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-200 tabular-nums">
+            <div className="rounded-xl border border-rose-300/45 bg-rose-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-950/55 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-100 tabular-nums">
                 {toBn(assessedMetrics.atRisk)}
               </div>
-              <div className="text-xs font-medium text-rose-100 mt-1 leading-snug">
+              <div className="text-xs font-medium text-rose-50 mt-1 leading-snug">
                 ঝুঁকিপূর্ণ (&lt;৫০%)
               </div>
             </div>
-            <div className="rounded-xl border border-amber-400/40 bg-amber-500/20 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-500/30 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-200 tabular-nums">
+            <div className="rounded-xl border border-amber-300/45 bg-amber-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-950/55 transition-all shadow-sm">
+              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-100 tabular-nums">
                 {toBn(incomplete)}
               </div>
-              <div className="text-xs font-medium text-amber-100 mt-1 leading-snug">
+              <div className="text-xs font-medium text-amber-50 mt-1 leading-snug">
                 মূল্যায়ন বাকি
               </div>
             </div>

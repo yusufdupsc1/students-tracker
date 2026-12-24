@@ -56,8 +56,8 @@ export function AppTopHeader({
 
   return (
     <>
-      <header className="app-topbar md:hidden sticky top-0 z-10 bg-surface/90 backdrop-blur-xl border-b border-border px-4 py-2.5 flex items-center justify-between no-print">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="app-topbar md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-xl border-b border-border px-3 sm:px-4 py-2 flex items-center justify-between gap-2 no-print">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <AppLogoMark size={32} />
           <div className="min-w-0">
             <h1 className="font-heading font-bold text-text-primary truncate text-sm leading-tight">
@@ -69,23 +69,23 @@ export function AppTopHeader({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <NavLink
             to="/app/attendance"
             aria-label="দৈনিক উপস্থিতি নিন"
             className={({ isActive }) =>
-              `inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[44px] rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
+              `inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 min-w-[44px] min-h-[44px] rounded-xl text-xs font-semibold border transition-colors shrink-0 ${
                 isActive
                   ? "bg-bd-green-800 text-white border-bd-green-800"
-                  : "bg-accent-subtle text-accent border-border hover:bg-bg-secondary"
+                  : "bg-accent-subtle text-accent border-accent/30 hover:bg-bg-secondary"
               }`
             }
           >
-            <CalendarIcon className="w-3.5 h-3.5" />
-            <span>উপস্থিতি</span>
+            <CalendarIcon className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline whitespace-nowrap">উপস্থিতি</span>
           </NavLink>
           <div
-            className={`w-2.5 h-2.5 rounded-full ${persistedStorage ? "bg-emerald-600" : "bg-amber-600"}`}
+            className={`hidden sm:block w-2.5 h-2.5 rounded-full shrink-0 ${persistedStorage ? "bg-emerald-600" : "bg-amber-600"}`}
             title={
               persistedStorage ? "স্থায়ী স্টোরেজ সক্রিয়" : "স্টোরেজ সক্রিয় হচ্ছে"
             }
@@ -94,17 +94,17 @@ export function AppTopHeader({
             type="button"
             onClick={onOpenSyncModal}
             aria-label={`সিঙ্ক অবস্থা: ${syncPillLabel}`}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] rounded-full text-xs font-semibold border transition-colors ${pillStyle}`}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] max-w-[128px] sm:max-w-none rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${pillStyle}`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${dotStyle}`} />
-            <span>{syncPillLabel}</span>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotStyle}`} />
+            <span className="truncate">{syncPillLabel}</span>
           </button>
           <button
             type="button"
             onClick={onToggleUserMenu}
             aria-label="ব্যবহারকারী মেনু"
             aria-expanded={userMenuOpen}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-gray-900 text-white flex items-center justify-center text-sm font-bold shadow-xs"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-gray-900 dark:bg-slate-800 border border-border text-white flex items-center justify-center text-sm font-bold shadow-xs shrink-0"
           >
             {profile?.full_name?.[0] || "অ"}
           </button>
@@ -112,7 +112,7 @@ export function AppTopHeader({
       </header>
 
       {userMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-20" onClick={onCloseUserMenu}>
+        <div className="md:hidden fixed inset-0 z-40" onClick={onCloseUserMenu}>
           <div
             className="absolute top-14 right-4 w-64 bg-surface rounded-2xl shadow-xl border border-border p-2"
             onClick={(e) => e.stopPropagation()}

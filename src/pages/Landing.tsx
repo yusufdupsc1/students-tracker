@@ -117,14 +117,6 @@ const PREVIEW_CLASSES = [
 export default function Landing() {
   return (
     <div className="min-h-full w-full max-w-full overflow-x-hidden bg-surface dark:bg-slate-950 text-text-primary">
-      {/* Bangladesh National Flag Heritage Top Bar */}
-      <div
-        aria-hidden="true"
-        className="h-1.5 w-full bg-bd-green-800 flex items-center justify-center"
-      >
-        <div className="h-full w-24 sm:w-36 bg-bd-red-500 rounded-full" />
-      </div>
-
       {/* Hero — Flagship Bangladesh Bottle-Green & Crimson Sun Editorial Layout */}
       <header className="relative overflow-hidden bg-bd-green-950 text-white">
         {/* Deep National Bottle-Green Gradient + Subtle Crimson Rising Sun Glow */}
@@ -238,12 +230,6 @@ export default function Landing() {
             {/* Right — Tactile Live School Telemetry Card */}
             <div className="lg:col-span-5">
               <div className="relative rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 p-5 sm:p-6 shadow-2xl">
-                {/* Crimson Sun Corner Accent */}
-                <div
-                  aria-hidden="true"
-                  className="absolute top-0 right-6 w-12 h-1 rounded-b-full bg-bd-red-500"
-                />
-
                 {/* Preview Card Header */}
                 <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
                   <div className="flex items-center gap-3 min-w-0">

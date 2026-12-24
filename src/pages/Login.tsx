@@ -107,14 +107,6 @@ export default function Login() {
           </div>
 
           <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/90 dark:border-slate-800 shadow-xl shadow-bd-green-900/5 dark:shadow-black/30">
-            {/* BD National Flag Accent Bar */}
-            <div
-              aria-hidden="true"
-              className="h-1.5 w-full bg-bd-green-800 flex items-center justify-center"
-            >
-              <div className="h-full w-16 bg-bd-red-500 rounded-full" />
-            </div>
-
             <div className="p-6 sm:p-8">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-800 dark:text-emerald-300 text-xs font-heading font-semibold mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-bd-red-500" />

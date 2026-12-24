@@ -125,6 +125,7 @@ export function normalizeServerRecord(
   if (!raw) return undefined;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {
+    if (v === null || v === undefined) continue;
     out[SERVER_TO_CAMEL_KEY[k] ?? k] = v;
   }
   return out;

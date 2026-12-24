@@ -125,17 +125,36 @@ async function applyRemoteEntityLocallyInTx(params: {
 
   if (entity === "student" || entity === "marks") {
     const existing = await db.students.get(entityId);
+    const rawClassId =
+      remoteRecord.classId !== undefined
+        ? Number(remoteRecord.classId)
+        : existing?.classId;
+    const rawRoll =
+      remoteRecord.roll !== undefined
+        ? Number(remoteRecord.roll)
+        : existing?.roll;
+    const rawAtt =
+      remoteRecord.attendance !== undefined && remoteRecord.attendance !== null
+        ? Number(remoteRecord.attendance)
+        : existing?.attendance;
     const merged: Student = {
       ...(existing ?? {}),
       ...(remoteRecord as Partial<Student>),
       id: entityId,
       schoolId,
+      ...(Number.isFinite(rawClassId) ? { classId: rawClassId } : {}),
+      ...(Number.isFinite(rawRoll) ? { roll: rawRoll } : {}),
       version: serverVersion,
       updatedAt:
         typeof remoteRecord.updatedAt === "string"
           ? remoteRecord.updatedAt
           : nowIso,
     } as Student;
+    if (rawAtt !== undefined && Number.isFinite(rawAtt)) {
+      merged.attendance = Math.round(rawAtt * 100) / 100;
+    } else {
+      delete (merged as unknown as Record<string, unknown>).attendance;
+    }
     if (typeof merged.classId === "number" && typeof merged.roll === "number") {
       const colliding = await db.students
         .where("[schoolId+classId+roll]")
@@ -246,7 +265,21 @@ async function applyRemoteEntityLocallyInTx(params: {
     await db.mtrRecords.put(merged);
   } else if (entity === "school") {
     const existing = await db.school.get(schoolId);
+    const rawAtRisk =
+      remoteRecord.atRiskCutoff !== undefined &&
+      remoteRecord.atRiskCutoff !== null
+        ? Number(remoteRecord.atRiskCutoff)
+        : existing?.atRiskCutoff;
+    const rawOnTrack =
+      remoteRecord.onTrackCutoff !== undefined &&
+      remoteRecord.onTrackCutoff !== null
+        ? Number(remoteRecord.onTrackCutoff)
+        : existing?.onTrackCutoff;
     const merged: School = {
+      village: "",
+      postOffice: "",
+      upazila: "",
+      district: "",
       ...(existing ?? {}),
       ...(remoteRecord as Partial<School>),
       id: schoolId,
@@ -256,6 +289,16 @@ async function applyRemoteEntityLocallyInTx(params: {
           ? remoteRecord.updatedAt
           : nowIso,
     } as School;
+    if (rawAtRisk !== undefined && Number.isFinite(rawAtRisk)) {
+      merged.atRiskCutoff = rawAtRisk;
+    } else {
+      delete (merged as unknown as Record<string, unknown>).atRiskCutoff;
+    }
+    if (rawOnTrack !== undefined && Number.isFinite(rawOnTrack)) {
+      merged.onTrackCutoff = rawOnTrack;
+    } else {
+      delete (merged as unknown as Record<string, unknown>).onTrackCutoff;
+    }
     await db.school.put(merged);
   }
 }
@@ -1378,44 +1421,85 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
       let applied = 0;
       const nowIso = new Date(nowMs()).toISOString();
-      await db.transaction(
-        "rw",
-        [db.school, db.students, db.attendance, db.flnPhases, db.mtrRecords],
-        async () => {
-          const mergeList = async (
-            entity: SyncEntity,
-            rows: readonly Record<string, unknown>[],
-          ) => {
-            for (const row of rows) {
-              const id = typeof row.id === "string" ? row.id : "";
-              if (!id || protectedIds.has(`${entity}:${id}`)) continue;
-              if (row.deletedAt) {
-                if (entity === "student") await db.students.delete(id);
-                else if (entity === "attendance")
-                  await db.attendance.delete(id);
-                else if (entity === "fln") await db.flnPhases.delete(id);
-                else if (entity === "mtr") await db.mtrRecords.delete(id);
-                applied += 1;
-                continue;
-              }
-              await applyRemoteEntityLocallyInTx({
-                schoolId,
-                entity,
-                entityId: id,
-                remoteRecord: row,
-                nowIso,
-              });
-              applied += 1;
-            }
-          };
+      const applyEntityRows = async (
+        entity: SyncEntity,
+        rows: readonly Record<string, unknown>[],
+      ) => {
+        if (rows.length === 0) return;
+        const applyRow = async (row: Record<string, unknown>) => {
+          const id = typeof row.id === "string" ? row.id : "";
+          if (!id || protectedIds.has(`${entity}:${id}`)) return;
+          if (row.deletedAt) {
+            if (entity === "student") await db.students.delete(id);
+            else if (entity === "attendance") await db.attendance.delete(id);
+            else if (entity === "fln") await db.flnPhases.delete(id);
+            else if (entity === "mtr") await db.mtrRecords.delete(id);
+            applied += 1;
+            return;
+          }
+          await applyRemoteEntityLocallyInTx({
+            schoolId,
+            entity,
+            entityId: id,
+            remoteRecord: row,
+            nowIso,
+          });
+          applied += 1;
+        };
 
-          await mergeList("school", snapshot.schools);
-          await mergeList("student", snapshot.students);
-          await mergeList("attendance", snapshot.attendance);
-          await mergeList("fln", snapshot.flnPhases);
-          await mergeList("mtr", snapshot.mtrRecords);
-        },
-      );
+        try {
+          await db.transaction(
+            "rw",
+            [
+              db.school,
+              db.students,
+              db.attendance,
+              db.flnPhases,
+              db.mtrRecords,
+            ],
+            async () => {
+              for (const row of rows) {
+                await applyRow(row);
+              }
+            },
+          );
+        } catch (batchErr) {
+          reportError(batchErr, `syncService.pullRemoteSnapshot.${entity}`);
+          // Fallback: isolate per-row so one malformed row never blocks valid rows.
+          for (const row of rows) {
+            try {
+              await db.transaction(
+                "rw",
+                [
+                  db.school,
+                  db.students,
+                  db.attendance,
+                  db.flnPhases,
+                  db.mtrRecords,
+                ],
+                async () => {
+                  await applyRow(row);
+                },
+              );
+            } catch (rowErr) {
+              reportError(
+                rowErr,
+                `syncService.pullRemoteSnapshot.${entity}.row`,
+              );
+            }
+          }
+        }
+      };
+
+      await applyEntityRows("school", snapshot.schools);
+      await applyEntityRows("student", snapshot.students);
+      await applyEntityRows("attendance", snapshot.attendance);
+      await applyEntityRows("fln", snapshot.flnPhases);
+      await applyEntityRows("mtr", snapshot.mtrRecords);
+
+      if (applied > 0) {
+        notify();
+      }
       return applied;
     } catch (err) {
       reportError(err, "syncService.pullRemoteSnapshot");
@@ -1471,7 +1555,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       }, jitterMs);
       return jitterMs;
     },
-    startWorker(actor: Actor, intervalMs = 30_000): () => void {
+    startWorker(actor: Actor, intervalMs = 5_000): () => void {
       let stopped = false;
       let instantPushTimer: ReturnType<typeof setTimeout> | null = null;
       let pendingDrainRequested = false;
@@ -1529,18 +1613,14 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
       broadcastFn = realtime ? (ev) => realtime.sendBroadcast(ev) : null;
 
+      if (realtime && (!deps.hasAccessToken || deps.hasAccessToken())) {
+        void realtime.connect();
+      }
       void recoverInterrupted(actor).then(async () => {
         if (stopped) return;
         await drainOnce(actor);
         if (stopped) return;
         await pullRemoteSnapshot(actor);
-        if (
-          !stopped &&
-          realtime &&
-          (!deps.hasAccessToken || deps.hasAccessToken())
-        ) {
-          void realtime.connect();
-        }
       });
 
       const onOnline = () => {
@@ -1607,7 +1687,10 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         }
       });
       const timer = setInterval(() => {
-        if (!stopped && isOnline()) {
+        const isHidden =
+          typeof document !== "undefined" &&
+          document.visibilityState === "hidden";
+        if (!stopped && isOnline() && !isHidden) {
           void drainOnce(actor).then(() => {
             if (!stopped) {
               void pullRemoteSnapshot(actor);

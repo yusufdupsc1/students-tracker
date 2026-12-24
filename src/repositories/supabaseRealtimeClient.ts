@@ -202,6 +202,7 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
       const wsUrl = toRealtimeWsUrl(config.baseUrl, config.anonKey);
       const ws = new WsCtor(wsUrl);
       socket = ws;
+      let broadcastOnlyFallbackSent = false;
 
       ws.onopen = () => {
         if (stopped || socket !== ws) {
@@ -215,7 +216,7 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
           event: "phx_join",
           payload: {
             config: {
-              broadcast: { self: false },
+              broadcast: { self: false, ack: false },
               presence: { key: "" },
               postgres_changes: [
                 {
@@ -270,13 +271,27 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
         if (stopped || typeof ev.data !== "string") return;
         try {
           const msg = JSON.parse(ev.data) as PhoenixMessage;
-          if (
-            msg.event === "phx_reply" &&
-            msg.topic === topic &&
-            msg.payload?.status === "ok"
-          ) {
-            setConnected(true);
-            return;
+          if (msg.event === "phx_reply" && msg.topic === topic) {
+            if (msg.payload?.status === "ok") {
+              setConnected(true);
+              return;
+            }
+            if (msg.payload?.status === "error" && !broadcastOnlyFallbackSent) {
+              broadcastOnlyFallbackSent = true;
+              sendJson({
+                topic,
+                event: "phx_join",
+                payload: {
+                  config: {
+                    broadcast: { self: false, ack: false },
+                    presence: { key: "" },
+                  },
+                  access_token: token,
+                },
+                ref: nextRef(),
+              });
+              return;
+            }
           }
           const change =
             parsePostgresChangeMessage(msg) ?? parseBroadcastSyncMessage(msg);

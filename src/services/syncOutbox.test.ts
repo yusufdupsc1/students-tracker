@@ -11,6 +11,7 @@ import { getFLSkills } from "../lib/flnSkills";
 import { outboxRepo } from "../repositories/outboxRepo";
 import {
   createSupabaseHttpTransport,
+  normalizeServerRecord,
   type SyncTransport,
 } from "../repositories/supabaseSyncGateway";
 import { resetTestDb } from "../test/dbHelper";
@@ -1007,5 +1008,86 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
       sqlState: "0A000",
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("pullRemoteSnapshot strips Postgres nulls and isolates invalid rows so attendance still syncs", async () => {
+    const admin = mustActor();
+    const sId = generateUuidV7();
+    const attId = generateUuidV7();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const normalizedSchool = normalizeServerRecord({
+      id: SCHOOL_ID,
+      name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "বেজখণ্ড",
+      post_office: "",
+      upazila: "",
+      district: "",
+      term_weights: null,
+      at_risk_cutoff: null,
+      on_track_cutoff: null,
+      version: 2,
+      updated_at: new Date().toISOString(),
+    });
+    expect(normalizedSchool).toBeDefined();
+    expect("termWeights" in (normalizedSchool ?? {})).toBe(false);
+    expect("atRiskCutoff" in (normalizedSchool ?? {})).toBe(false);
+
+    const normalizedStudent = normalizeServerRecord({
+      id: sId,
+      school_id: SCHOOL_ID,
+      class_id: 1,
+      roll: 1,
+      name: "মেঘনা",
+      attendance: null,
+      marks: {},
+      term_marks: {},
+      deleted_at: null,
+      version: 1,
+      updated_at: new Date().toISOString(),
+    });
+    expect("attendance" in (normalizedStudent ?? {})).toBe(false);
+
+    const coord = createSyncCoordinator({
+      transport: {
+        push: async () => ({ applied: true, serverVersion: 1 }),
+        fetchEntity: async () => ({ found: false }),
+        pullSchoolSnapshot: async () => ({
+          schools: [
+            normalizedSchool ?? {},
+            { id: "bad-school-row", name: null } as unknown as Record<
+              string,
+              unknown
+            >,
+          ],
+          students: [normalizedStudent ?? {}],
+          attendance: [
+            normalizeServerRecord({
+              id: attId,
+              school_id: SCHOOL_ID,
+              student_id: sId,
+              class_id: 1,
+              date: today,
+              status: "absent",
+              version: 1,
+              updated_at: new Date().toISOString(),
+            }) ?? {},
+          ],
+          flnPhases: [],
+          mtrRecords: [],
+        }),
+      },
+      isOnline: () => true,
+    });
+
+    const applied = await coord.pullRemoteSnapshot(admin);
+    expect(applied).toBeGreaterThanOrEqual(3);
+    const pulledAtt = await db.attendance
+      .where("[schoolId+studentId+date]")
+      .equals([SCHOOL_ID, sId, today])
+      .first();
+    expect(pulledAtt?.status).toBe("absent");
+    const pulledStudent = await db.students.get(sId);
+    expect(pulledStudent?.attendance).toBe(0);
   });
 });

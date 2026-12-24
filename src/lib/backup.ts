@@ -163,7 +163,8 @@ export async function downloadBackup(): Promise<string> {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Defer revoking the blob URL so mobile WebViews/Safari finish starting the download.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   recordLastBackupTime();
   return json;
 }

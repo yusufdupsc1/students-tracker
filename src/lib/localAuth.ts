@@ -752,7 +752,8 @@ export async function signUpLocal(
       if (!existingSchool || (!hasNamedSchool && trimmedSchool)) {
         await db.school.put(school);
       }
-      await saveUserToStore(user);
+      // Put directly inside the transaction so errors roll back cleanly instead of split-brain fallback.
+      await db.users.put(user);
     });
   } catch (txErr) {
     reportError(txErr, "localAuth.signUpLocal.txFallback");
@@ -917,10 +918,14 @@ export async function loadProfileLocal(
   } catch (err) {
     reportError(err, "localAuth.loadProfileLocal.idbFallback");
     // fallback scan
-    const raw = localStorage.getItem(USERS_KEY_FALLBACK);
-    if (raw) {
-      const arr: LocalUser[] = JSON.parse(raw);
-      user = arr.find((u) => u.id === userId);
+    try {
+      const raw = localStorage.getItem(USERS_KEY_FALLBACK);
+      if (raw) {
+        const arr: LocalUser[] = JSON.parse(raw);
+        user = arr.find((u) => u.id === userId);
+      }
+    } catch (fallbackErr) {
+      reportError(fallbackErr, "localAuth.loadProfileLocal.storageFallback");
     }
   }
   if (!user || user.approved === false) {
@@ -992,7 +997,12 @@ export async function listLocalUsers(): Promise<LocalUser[]> {
     return await db.users.toArray();
   } catch (err) {
     reportError(err, "localAuth.listLocalUsers.idbFallback");
-    const raw = localStorage.getItem(USERS_KEY_FALLBACK);
-    return raw ? JSON.parse(raw) : [];
+    try {
+      const raw = localStorage.getItem(USERS_KEY_FALLBACK);
+      return raw ? (JSON.parse(raw) as LocalUser[]) : [];
+    } catch (fallbackErr) {
+      reportError(fallbackErr, "localAuth.listLocalUsers.storageFallback");
+      return [];
+    }
   }
 }

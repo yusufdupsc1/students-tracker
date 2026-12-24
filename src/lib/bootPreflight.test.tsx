@@ -395,4 +395,29 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
     const defaultGlobals = await runBootPreflight();
     expect(defaultGlobals.checks.map((c) => c.id)).toContain("database_open");
   });
+
+  it("aborts phantom DB creation on onupgradeneeded during idb.open probe", async () => {
+    const abortSpy = vi.fn();
+    const report = await runBootPreflight(
+      makeHealthyDeps({
+        indexedDB: {
+          open: (() => {
+            const req = {
+              transaction: { abort: abortSpy },
+            } as unknown as IDBOpenDBRequest;
+            queueMicrotask(() => {
+              req.onupgradeneeded?.(
+                new Event("upgradeneeded") as IDBVersionChangeEvent,
+              );
+              req.onerror?.(new Event("error"));
+            });
+            return req;
+          }) as unknown as IDBFactory["open"],
+        },
+      }),
+    );
+    expect(report.ok).toBe(true);
+    expect(report.existingSchemaVersion).toBe(0);
+    expect(abortSpy).toHaveBeenCalledTimes(1);
+  });
 });

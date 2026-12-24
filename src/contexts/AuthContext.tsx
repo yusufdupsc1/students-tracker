@@ -189,12 +189,14 @@ export function AuthProvider({
     const onStorage = (e: StorageEvent) => {
       if (e.key === "bejkhonda-session") {
         const sess = getStoredSession();
-        if (!sess) {
+        if (!sess || isSessionExpired(sess)) {
+          if (sess) clearStoredSession();
           setUser(null);
           setProfile(null);
         } else {
           void loadProfileLocal(sess.id, sess.lastAuth)
             .then((p) => {
+              if (cancelled) return;
               if (!p) {
                 clearStoredSession();
                 setUser(null);

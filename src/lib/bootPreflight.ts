@@ -100,16 +100,26 @@ async function detectExistingSchemaVersion(
   }
 
   return new Promise((resolve) => {
+    let createdNew = false;
     try {
       const req = idb.open(dbName);
+      req.onupgradeneeded = () => {
+        // Database did not exist yet; abort so we do not leave an empty phantom DB behind.
+        createdNew = true;
+        try {
+          req.transaction?.abort();
+        } catch {
+          // Ignore abort errors and resolve version 0 below.
+        }
+      };
       req.onsuccess = () => {
         const conn = req.result;
         const nativeVersion = conn.version;
         // Dexie multiplies declared version by 10 for native IndexedDB.
         // Normalize to Dexie-level version for comparison.
-        const dexieVersion = Math.round(
-          nativeVersion / IDB_NATIVE_VERSION_MULTIPLIER,
-        );
+        const dexieVersion = createdNew
+          ? 0
+          : Math.round(nativeVersion / IDB_NATIVE_VERSION_MULTIPLIER);
         conn.close();
         resolve({ version: dexieVersion });
       };
@@ -126,6 +136,10 @@ async function detectExistingSchemaVersion(
         });
       };
       req.onerror = () => {
+        if (createdNew) {
+          resolve({ version: 0 });
+          return;
+        }
         resolve({
           version: null,
           probeError: req.error ?? new Error("IndexedDB probe failed"),

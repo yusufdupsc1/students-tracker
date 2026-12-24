@@ -29,12 +29,11 @@ import { notifySwNeedRefresh } from "./lib/swUpdate";
 // Install global structured error & unhandledrejection handlers immediately.
 installGlobalErrorHandlers();
 
-const upgradePromise = allyFactoryResetIfNeeded().catch((err: unknown) => {
-  reportError(err, "main.allyFactoryResetIfNeeded");
-  return false;
-});
-
 async function initializeAppCore(): Promise<SafeDbOpenResult> {
+  const upgradePromise = allyFactoryResetIfNeeded().catch((err: unknown) => {
+    reportError(err, "main.allyFactoryResetIfNeeded");
+    return false;
+  });
   await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {

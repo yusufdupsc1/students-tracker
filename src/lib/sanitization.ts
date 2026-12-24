@@ -64,7 +64,7 @@ export function normalizeAndValidateText(
       noCtrl += rawStr[i];
     }
   }
-  const cleaned = noCtrl.trim();
+  const cleaned = noCtrl.normalize("NFC").trim();
   if (!cleaned) return "";
   return cleaned.length > maxLength
     ? cleaned.slice(0, maxLength).trim()

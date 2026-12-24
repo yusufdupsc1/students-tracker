@@ -7,14 +7,15 @@ export interface AppLogoMarkProps extends React.ImgHTMLAttributes<HTMLImageEleme
 }
 
 /**
- * Official Directorate of Primary Education (প্রাথমিক শিক্ষা অধিদপ্তর) vector SVG emblem.
- * Served from /dpe-logo.svg so it stays crisp at every DPI and adds zero JS bundle weight.
+ * Sovereign Bangladesh Government Primary Education vector SVG emblem.
+ * Self-contained bottle-green squircle with crimson rising sun, architectural Shapla,
+ * open primary textbook, and golden institutional rim — served from /dpe-logo.svg.
  */
 export function AppLogoMark({
   size = 40,
   className = "",
   glow = true,
-  alt = "প্রাথমিক শিক্ষা অধিদপ্তর",
+  alt = "সরকারি প্রাথমিক শিক্ষা লোগো",
   ...props
 }: AppLogoMarkProps) {
   const min = Math.max(24, Math.round(size * 0.72));
@@ -22,25 +23,21 @@ export function AppLogoMark({
   const max = size;
 
   return (
-    <span
+    <img
+      src="/dpe-logo.svg"
+      alt={alt}
+      width={size}
+      height={size}
+      draggable={false}
+      decoding="async"
       style={{
         width: `clamp(${min}px, ${vw}vw, ${max}px)`,
         height: `clamp(${min}px, ${vw}vw, ${max}px)`,
       }}
-      className={`inline-flex items-center justify-center shrink-0 select-none rounded-xl bg-white/95 p-0.5 ring-1 ring-black/10 ${
-        glow ? "shadow-md shadow-bd-green-950/20" : ""
+      className={`shrink-0 select-none object-contain ${
+        glow ? "drop-shadow-md" : ""
       } ${className}`}
-    >
-      <img
-        src="/dpe-logo.svg"
-        alt={alt}
-        width={size}
-        height={size}
-        draggable={false}
-        decoding="async"
-        className="w-full h-full object-contain"
-        {...props}
-      />
-    </span>
+      {...props}
+    />
   );
 }

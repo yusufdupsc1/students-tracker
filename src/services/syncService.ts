@@ -32,6 +32,7 @@ import {
 } from "../lib/supabaseAuth";
 import {
   outboxRepo,
+  subscribeBulkLocalImport,
   subscribeLocalOutboxEnqueued,
   type OutboxCounts,
 } from "../repositories/outboxRepo";
@@ -42,6 +43,7 @@ import {
 import { runLoggedServiceCall } from "./serviceLogger";
 import {
   createSupabaseHttpTransport,
+  normalizeServerRecord,
   readSupabaseEnvConfig,
   SyncTransportError,
   type SyncTransport,
@@ -177,6 +179,25 @@ async function applyRemoteEntityLocallyInTx(params: {
       }
     }
     await db.attendance.put(merged);
+    if (merged.studentId) {
+      const studentLogs = (
+        await db.attendance
+          .where("studentId")
+          .equals(merged.studentId)
+          .toArray()
+      ).filter((r) => r.schoolId === schoolId);
+      if (studentLogs.length > 0) {
+        let present = 0;
+        for (const log of studentLogs) {
+          if (log.status === "present") present += 1;
+        }
+        const pct = Math.round((present / studentLogs.length) * 1000) / 10;
+        const st = await db.students.get(merged.studentId);
+        if (st && st.attendance !== pct) {
+          await db.students.put({ ...st, attendance: pct });
+        }
+      }
+    }
   } else if (entity === "fln") {
     const existing = await db.flnPhases.get(entityId);
     const merged: FLNPhaseRecord = {
@@ -494,8 +515,62 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       return "synced";
     }
     try {
-      await runBounded((signal) => transport.push(item, { signal }));
+      const pushRes = await runBounded((signal) =>
+        transport.push(item, { signal }),
+      );
       await outboxRepo.markSynced(actor.scope, item.opId, nowMs());
+      if (item.operation !== "delete" && pushRes?.serverRecord) {
+        const normalized = normalizeServerRecord(pushRes.serverRecord);
+        const canonicalId =
+          typeof normalized?.id === "string" && normalized.id
+            ? normalized.id
+            : item.entityId;
+        if (normalized && Object.keys(normalized).length > 0) {
+          const remaining = await db.syncOutbox
+            .where("schoolId")
+            .equals(item.schoolId)
+            .toArray();
+          const hasNewerLocal = remaining.some(
+            (o) =>
+              o.opId !== item.opId &&
+              (o.entityId === item.entityId || o.entityId === canonicalId) &&
+              (o.status === "pending" ||
+                o.status === "inflight" ||
+                o.status === "failed"),
+          );
+          if (!hasNewerLocal) {
+            const nowIso = new Date(nowMs()).toISOString();
+            try {
+              await db.transaction(
+                "rw",
+                [
+                  db.school,
+                  db.students,
+                  db.attendance,
+                  db.flnPhases,
+                  db.mtrRecords,
+                ],
+                async () => {
+                  await applyRemoteEntityLocallyInTx({
+                    schoolId: item.schoolId,
+                    entity: item.entity,
+                    entityId: canonicalId,
+                    remoteRecord: {
+                      ...normalized,
+                      ...(typeof pushRes.serverVersion === "number"
+                        ? { version: pushRes.serverVersion }
+                        : {}),
+                    },
+                    nowIso,
+                  });
+                },
+              );
+            } catch (reconcileErr) {
+              reportError(reconcileErr, "syncService.reconcilePushResult");
+            }
+          }
+        }
+      }
       circuitBreaker.recordSuccess();
       lastSyncError = null;
       return "synced";
@@ -1362,17 +1437,35 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     startWorker(actor: Actor, intervalMs = 30_000): () => void {
       let stopped = false;
       let instantPushTimer: ReturnType<typeof setTimeout> | null = null;
+      let pendingDrainRequested = false;
+
+      const runInstantDrain = () => {
+        if (stopped || !isOnline()) return;
+        if (draining) {
+          pendingDrainRequested = true;
+          return;
+        }
+        pendingDrainRequested = false;
+        void drainOnce(actor).finally(() => {
+          if (!stopped && pendingDrainRequested && isOnline()) {
+            pendingDrainRequested = false;
+            scheduleInstantPush();
+          }
+        });
+      };
 
       const scheduleInstantPush = () => {
         if (stopped || !isOnline()) return;
+        if (draining) {
+          pendingDrainRequested = true;
+          return;
+        }
         if (instantPushTimer !== null) {
           clearTimeout(instantPushTimer);
         }
         instantPushTimer = setTimeout(() => {
           instantPushTimer = null;
-          if (!stopped && isOnline()) {
-            void drainOnce(actor);
-          }
+          runInstantDrain();
         }, 80);
       };
 
@@ -1426,13 +1519,38 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         realtimeConnected = false;
         notify();
       };
+      const onVisibilityChange = () => {
+        if (
+          !stopped &&
+          typeof document !== "undefined" &&
+          document.visibilityState === "visible" &&
+          isOnline()
+        ) {
+          void drainOnce(actor).then(() => {
+            if (!stopped) {
+              void pullRemoteSnapshot(actor);
+              if (!realtimeConnected) {
+                realtime?.reconnectNow();
+              }
+            }
+          });
+        }
+      };
       if (typeof window !== "undefined") {
         window.addEventListener("online", onOnline);
         window.addEventListener("offline", onOffline);
       }
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", onVisibilityChange);
+      }
       const unsubLocalEnqueue = subscribeLocalOutboxEnqueued((schoolId) => {
         if (!stopped && schoolId === actor.scope.schoolId) {
           scheduleInstantPush();
+        }
+      });
+      const unsubBulkImport = subscribeBulkLocalImport((schoolId) => {
+        if (!stopped && schoolId === actor.scope.schoolId && isOnline()) {
+          void backfillLocalToCloud(actor);
         }
       });
       const unsubTab = subscribeCrossTabSync(() => {
@@ -1468,11 +1586,15 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         realtime?.disconnect();
         realtimeConnected = false;
         unsubLocalEnqueue();
+        unsubBulkImport();
         unsubTab();
         unsubCloudAuth();
         if (typeof window !== "undefined") {
           window.removeEventListener("online", onOnline);
           window.removeEventListener("offline", onOffline);
+        }
+        if (typeof document !== "undefined") {
+          document.removeEventListener("visibilitychange", onVisibilityChange);
         }
       };
     },

@@ -47,6 +47,7 @@ function assertValidSchoolScope(scope: Scope): string {
 }
 
 const localEnqueueListeners = new Set<(schoolId: string) => void>();
+const bulkImportListeners = new Set<(schoolId: string) => void>();
 
 /**
  * Subscribe to same-tab outbox enqueue events so the sync worker can push
@@ -61,10 +62,26 @@ export function subscribeLocalOutboxEnqueued(
   };
 }
 
-function notifyLocalOutboxEnqueued(schoolId: string): void {
-  if (localEnqueueListeners.size === 0) return;
+/**
+ * Subscribe to bulk local imports/restores so the sync worker can automatically
+ * backfill imported students/records to Supabase in the background.
+ */
+export function subscribeBulkLocalImport(
+  cb: (schoolId: string) => void,
+): () => void {
+  bulkImportListeners.add(cb);
+  return () => {
+    bulkImportListeners.delete(cb);
+  };
+}
+
+function emitSchoolListeners(
+  set: ReadonlySet<(schoolId: string) => void>,
+  schoolId: string,
+): void {
+  if (set.size === 0) return;
   const emit = () => {
-    for (const cb of localEnqueueListeners) {
+    for (const cb of set) {
       try {
         cb(schoolId);
       } catch {
@@ -77,6 +94,14 @@ function notifyLocalOutboxEnqueued(schoolId: string): void {
   } else {
     setTimeout(emit, 0);
   }
+}
+
+function notifyLocalOutboxEnqueued(schoolId: string): void {
+  emitSchoolListeners(localEnqueueListeners, schoolId);
+}
+
+function notifyBulkLocalImport(schoolId: string): void {
+  emitSchoolListeners(bulkImportListeners, schoolId);
 }
 
 function entityKey(entity: SyncEntity, entityId: string): string {
@@ -95,6 +120,9 @@ export async function enqueueOutboxInTx(
 ): Promise<SyncOutboxRecord | null> {
   assertInsideRwTransaction(`outbox.enqueue(${params.entity})`);
   if (!isRemoteSyncEntity(params.entity)) {
+    if (params.entity === "batch_import") {
+      notifyBulkLocalImport(params.actor.scope.schoolId);
+    }
     logger.debug("outbox.skip_local_only_entity", {
       entity: params.entity,
       entityId: params.entityId,

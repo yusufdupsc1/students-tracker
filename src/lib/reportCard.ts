@@ -3,7 +3,9 @@ import type {
   FLNPhaseRecord,
   GradingScaleRow,
   Student,
+  SubjectAssessmentSplit,
 } from "../types";
+import { getSubjectMarkSplit } from "./assessmentSplit";
 import {
   calculateSubjectAnnualMark,
   getActiveSubjects,
@@ -17,6 +19,10 @@ import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 export interface SubjectMarkRow {
   readonly name: string;
   readonly full: number;
+  readonly formativeFull: number;
+  readonly summativeFull: number;
+  readonly formative: string;
+  readonly summative: string;
   readonly obtained: string;
   readonly pct: string;
   readonly gpa: string;
@@ -55,11 +61,25 @@ export function subjectRow(
   full: number,
   obtained: number | null,
   scale: GradingScaleRow[],
+  options?: {
+    readonly classId?: number | undefined;
+    readonly split?: SubjectAssessmentSplit | undefined;
+  },
 ): SubjectMarkRow {
+  const limits = getSubjectMarkSplit(full, options?.classId ?? 1);
+  const formative =
+    options?.split?.formative != null ? String(options.split.formative) : "—";
+  const summative =
+    options?.split?.summative != null ? String(options.split.summative) : "—";
+
   if (obtained == null) {
     return {
       name,
       full,
+      formativeFull: limits.formativeFull,
+      summativeFull: limits.summativeFull,
+      formative,
+      summative,
       obtained: "—",
       pct: "—",
       gpa: "—",
@@ -74,6 +94,10 @@ export function subjectRow(
   return {
     name,
     full,
+    formativeFull: limits.formativeFull,
+    summativeFull: limits.summativeFull,
+    formative,
+    summative,
     obtained: String(obtained),
     pct: pct.toFixed(2),
     gpa: gpa.toFixed(2),
@@ -87,6 +111,18 @@ export function promotionLabel(result: string): string {
   if (result === "Pass") return "উত্তীর্ণ (Promoted)";
   if (result === "Fail") return "অনুত্তীর্ণ (Not Promoted)";
   return "মুলতুবি (Pending)";
+}
+
+export function promotionShortBn(result: string): string {
+  if (result === "Pass") return "উত্তীর্ণ";
+  if (result === "Fail") return "অনুত্তীর্ণ";
+  return "মুলতুবি";
+}
+
+export function resultShortBn(result: string): string {
+  if (result === "Pass") return "উত্তীর্ণ";
+  if (result === "Fail") return "অনুত্তীর্ণ";
+  return "অসম্পূর্ণ";
 }
 
 export function getPhaseAvg(

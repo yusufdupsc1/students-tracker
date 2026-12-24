@@ -1,8 +1,8 @@
+import { toBn } from "../../lib/numerals";
 import {
   getOverallPhaseAvg,
   type FlnPhaseAverages,
 } from "../../lib/reportCard";
-import { SparklesIcon } from "../atoms/Icons";
 
 export interface ReportFlnProgressGridProps {
   readonly flnPhaseAvgs: FlnPhaseAverages;
@@ -27,63 +27,57 @@ const PHASES = [
 ];
 
 /**
- * Pure presentation 3-phase FLN progress summary molecule for the report card.
+ * Compact 3-phase FLN progress summary card with centered pill badge matching the report card design.
  */
 export function ReportFlnProgressGrid({
   flnPhaseAvgs,
 }: ReportFlnProgressGridProps) {
   return (
-    <div className="rc-fln-progress mt-3 border border-bd-green-200 rounded-xl p-3 bg-bd-green-50/30">
-      <div className="font-heading font-extrabold text-bd-green-950 flex items-center gap-1.5 mb-2 text-sm sm:text-base">
-        <SparklesIcon
-          size={14}
-          className="w-3.5 h-3.5 text-amber-600 shrink-0"
-        />
-        <span>FLN অগ্রগতি সমাবেশ (৩ ফেজ)</span>
+    <div className="rc-fln-progress mt-2.5 border border-bd-green-700/40 rounded-lg px-3 pb-2.5 pt-2 bg-bd-green-50/35">
+      <div className="text-center mb-1.5">
+        <span className="inline-flex items-center justify-center px-3.5 py-0.5 rounded-full bg-bd-green-800 text-white font-heading font-bold text-xs">
+          FLN অগ্রগতি সমাবেশ (৩ ফেজ)
+        </span>
       </div>
-      <div className="rc-fln-phases space-y-2">
+      <div className="rc-fln-phases space-y-1.5">
         {PHASES.map(({ phase, label, color }) => {
           const overall = getOverallPhaseAvg(flnPhaseAvgs, phase);
           const { bangla, math, english } = flnPhaseAvgs[phase];
-          const pctTone =
-            overall == null
-              ? "text-slate-600"
-              : overall >= 60
-                ? "text-emerald-700"
-                : overall >= 40
-                  ? "text-amber-700"
-                  : "text-rose-700";
 
           return (
-            <div
-              key={phase}
-              className="bg-white p-2 rounded-lg border border-bd-green-100"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-slate-800 text-xs sm:text-sm">
-                  {label}
-                </span>
-                <span
-                  className={`text-xs sm:text-sm font-extrabold ${pctTone}`}
-                >
-                  {overall != null ? `${overall.toFixed(1)}%` : "ডেটা নেই"}
+            <div key={phase} className="text-xs">
+              <div className="flex items-center justify-between gap-2 font-bold text-gray-900">
+                <span>
+                  {label} —{" "}
+                  <span className="tabular-nums">
+                    {overall != null
+                      ? `${toBn(overall.toFixed(1))}%`
+                      : "ডেটা নেই"}
+                  </span>
                 </span>
               </div>
-              <div className="rc-fln-bar h-2.5 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${color}`}
-                  style={{
-                    width: `${Math.min(100, Math.max(0, overall ?? 0))}%`,
-                  }}
-                />
-              </div>
-              <div className="rc-fln-stats mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-700">
+              {overall != null && (
+                <div className="rc-fln-bar h-2 w-full bg-gray-200/80 rounded-full overflow-hidden my-0.5">
+                  <div
+                    className={`h-full rounded-full ${color}`}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, overall))}%`,
+                    }}
+                  />
+                </div>
+              )}
+              <div className="rc-fln-stats flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-700 font-semibold tabular-nums">
                 <span>
-                  বাংলা: {bangla != null ? `${bangla.toFixed(1)}%` : "—"}
+                  বাংলা: {bangla != null ? `${toBn(bangla.toFixed(1))}%` : "—"}
                 </span>
-                <span>গণিত: {math != null ? `${math.toFixed(1)}%` : "—"}</span>
+                <span>|</span>
                 <span>
-                  English: {english != null ? `${english.toFixed(1)}%` : "—"}
+                  গণিত: {math != null ? `${toBn(math.toFixed(1))}%` : "—"}
+                </span>
+                <span>|</span>
+                <span>
+                  ইংরেজি:{" "}
+                  {english != null ? `${toBn(english.toFixed(1))}%` : "—"}
                 </span>
               </div>
             </div>

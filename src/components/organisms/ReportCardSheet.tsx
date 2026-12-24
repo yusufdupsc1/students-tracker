@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import {
+  calculateSubjectAnnualSplit,
+  getStudentTermSplit,
+} from "../../lib/assessmentSplit";
 import { computeStudentAttendanceRate } from "../../lib/attendance";
 import {
   calculateAnnualSummary,
@@ -51,6 +55,7 @@ export function ReportCardSheet({
   const isAnnual = term === "annual";
   const activeTermKey: TermKey = isAnnual ? "term3" : term;
   const termMarks = getStudentTermMarks(student, activeTermKey);
+  const termSplits = getStudentTermSplit(student, activeTermKey);
 
   const studentAttRecords = useMemo(
     () => attendanceRecords.filter((r) => r.studentId === student.id),
@@ -60,49 +65,42 @@ export function ReportCardSheet({
 
   const annualSummary = useMemo(
     () =>
-      isAnnual
-        ? calculateAnnualSummary(
-            student,
-            classConfig,
-            scale,
-            school.termWeights,
-          )
-        : null,
-    [isAnnual, student, classConfig, scale, school.termWeights],
+      calculateAnnualSummary(student, classConfig, scale, school.termWeights),
+    [student, classConfig, scale, school.termWeights],
   );
 
   const totalFull = active.reduce((sum, s) => sum + s.fullMarks, 0);
+  const annualTotalObtained =
+    annualSummary.termsCompleted > 0
+      ? Math.round((annualSummary.weightedAvgPct / 100) * totalFull)
+      : null;
+
   const total = isAnnual
-    ? Math.round(((annualSummary?.weightedAvgPct ?? 0) / 100) * totalFull)
+    ? (annualTotalObtained ?? 0)
     : calculateTotal(student, classConfig, activeTermKey);
   const avg = isAnnual
-    ? (annualSummary?.weightedAvgPct ?? 0)
+    ? annualSummary.weightedAvgPct
     : calculateAverage(student, classConfig, activeTermKey);
-  const gpa = isAnnual
-    ? (annualSummary?.gpa ?? 0)
-    : lookupGpaAndGrade(avg, scale).gpa;
+  const gpa = isAnnual ? annualSummary.gpa : lookupGpaAndGrade(avg, scale).gpa;
   const grade = isAnnual
-    ? (annualSummary?.grade ?? "F")
+    ? annualSummary.grade
     : lookupGpaAndGrade(avg, scale).grade;
   const result = isAnnual
-    ? (annualSummary?.result ?? "Pass")
+    ? annualSummary.result
     : calculateResult(student, classConfig, scale, activeTermKey);
   const autoRemark = lookupGpaAndGrade(avg, scale).remark;
-
-  const examName =
-    term === "annual"
-      ? "বার্ষিক সমন্বিত মূল্যায়ন"
-      : term === "term1"
-        ? "১ম প্রান্তিক মূল্যায়ন"
-        : term === "term2"
-          ? "২য় প্রান্তিক মূল্যায়ন"
-          : "৩য় প্রান্তিক মূল্যায়ন";
 
   const rows = active.map((s) => {
     const obtained = isAnnual
       ? calculateSubjectAnnualMark(student, s.name, school.termWeights)
       : (termMarks[s.name] ?? null);
-    return subjectRow(s.name, s.fullMarks, obtained, scale);
+    const split = isAnnual
+      ? calculateSubjectAnnualSplit(student, s.name, school.termWeights)
+      : termSplits[s.name];
+    return subjectRow(s.name, s.fullMarks, obtained, scale, {
+      classId: classConfig.id,
+      split,
+    });
   });
 
   const flnPhaseAvgs = useMemo(
@@ -117,8 +115,7 @@ export function ReportCardSheet({
         student={student}
         classConfig={classConfig}
         scale={scale}
-        examName={examName}
-        isAnnual={isAnnual}
+        activeTerm={term}
         rank={rank}
         attendancePct={liveAtt.pct}
         presentDays={liveAtt.presentDays}
@@ -132,6 +129,7 @@ export function ReportCardSheet({
         autoRemark={autoRemark}
         rows={rows}
         annualSummary={annualSummary}
+        annualTotalObtained={annualTotalObtained}
         flnPhaseAvgs={flnPhaseAvgs}
       />
       <ReportCardPageTwo

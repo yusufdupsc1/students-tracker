@@ -94,6 +94,11 @@ export interface School {
 
 export type TermKey = "term1" | "term2" | "term3";
 
+export interface SubjectAssessmentSplit {
+  formative: number | null;
+  summative: number | null;
+}
+
 export interface Student {
   schoolId?: string | undefined;
   /** `${classId}_${roll}` — stable composite id. */
@@ -108,12 +113,19 @@ export interface Student {
   attendance?: number | undefined;
   /** Subject name -> obtained mark. `null` means NOT YET ENTERED (blank, not zero). Defaults to term1. */
   marks: Record<string, number | null>;
-  /** Multi-term mark dictionary for Term 1, Term 2, and Term 3. */
+  /** Multi-term mark dictionary for Term 1, Term 2, and Term 3 (plus NCTB formative/summative splits). */
   termMarks?:
     | {
         term1?: Record<string, number | null> | undefined;
         term2?: Record<string, number | null> | undefined;
         term3?: Record<string, number | null> | undefined;
+        split?:
+          | {
+              term1?: Record<string, SubjectAssessmentSplit> | undefined;
+              term2?: Record<string, SubjectAssessmentSplit> | undefined;
+              term3?: Record<string, SubjectAssessmentSplit> | undefined;
+            }
+          | undefined;
       }
     | undefined;
   // New fields aligning with school goal

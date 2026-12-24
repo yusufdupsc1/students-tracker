@@ -97,6 +97,11 @@ async function seedBasic() {
   ]);
 }
 
+async function switchToTotalMode() {
+  const btn = await screen.findByRole("button", { name: "একক মোট নম্বর" });
+  fireEvent.click(btn);
+}
+
 function signInMock() {
   loadProfileMock.mockResolvedValue(PROFILE);
   getStoredSessionMock.mockReturnValue({
@@ -132,6 +137,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     const input = screen
       .getAllByRole("textbox")
       .find((el) => el.getAttribute("aria-label") === "শিক্ষার্থী এক — বাংলা");
@@ -155,6 +161,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     const inputs = screen.getAllByRole("textbox");
     const first = inputs.find(
       (el) => el.getAttribute("aria-label") === "শিক্ষার্থী এক — বাংলা",
@@ -217,6 +224,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     expect(screen.getByText(/শিক্ষার্থী দুই/)).toBeInTheDocument();
     const btn = screen.getByRole("button", { name: /শুধু অসম্পূর্ণ/ });
     fireEvent.click(btn);
@@ -237,6 +245,8 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
+    await switchToTotalMode();
     const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
     fireEvent.change(input, { target: { value: "৫৫" } });
     await waitFor(
@@ -268,6 +278,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     const firstSubject = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
     const secondSubject = screen.getByLabelText("শিক্ষার্থী এক — গণিত");
     fireEvent.focus(firstSubject);
@@ -288,6 +299,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     const row1 = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
     const row2 = screen.getByLabelText("শিক্ষার্থী দুই — বাংলা");
     fireEvent.focus(row1);
@@ -312,6 +324,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
     const absentBtn = screen.getByRole("button", { name: /অনুপস্থিত = ফাঁকা/ });
     expect(absentBtn).toBeInTheDocument();
     expect(screen.queryByText(/এন্টার\/↓: নিচের সারি/)).not.toBeInTheDocument();
@@ -344,6 +357,7 @@ describe("DataEntryConsole page", () => {
     await waitFor(() =>
       expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
     );
+    await switchToTotalMode();
 
     const input = screen.getByLabelText("শিক্ষার্থী এক — বাংলা");
     fireEvent.change(input, { target: { value: "৩৮" } });
@@ -371,6 +385,7 @@ describe("DataEntryConsole page", () => {
         <DataEntryConsole />
       </TestWrapper>,
     );
+    await switchToTotalMode();
     const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
     expect((input as HTMLInputElement).value).toBe("40");
 
@@ -398,6 +413,7 @@ describe("DataEntryConsole page", () => {
         <DataEntryConsole />
       </TestWrapper>,
     );
+    await switchToTotalMode();
     const input = await screen.findByLabelText("শিক্ষার্থী এক — বাংলা");
     fireEvent.change(input, { target: { value: "৪১" } });
     unmount();
@@ -405,6 +421,35 @@ describe("DataEntryConsole page", () => {
     await waitFor(async () => {
       const st = await db.students.get("1_1");
       expect(st?.termMarks?.term1?.["বাংলা"]).toBe(41);
+    });
+  });
+
+  it("saves Formative (ধারাবাহিক) and Summative (সামষ্টিক) split marks and auto-sums total", async () => {
+    signInMock();
+    await seedBasic();
+    render(
+      <TestWrapper>
+        <DataEntryConsole />
+      </TestWrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/শিক্ষার্থী এক/)).toBeInTheDocument(),
+    );
+    const formativeInput = screen.getByLabelText(
+      "শিক্ষার্থী এক — বাংলা ধারাবাহিক",
+    );
+    const summativeInput = screen.getByLabelText("শিক্ষার্থী এক — বাংলা সামষ্টিক");
+    fireEvent.change(formativeInput, { target: { value: "২২" } });
+    fireEvent.change(summativeInput, { target: { value: "২৩" } });
+    fireEvent.blur(summativeInput);
+
+    await waitFor(async () => {
+      const student = await db.students.get("1_1");
+      expect(student?.termMarks?.term1?.["বাংলা"]).toBe(45);
+      expect(student?.termMarks?.split?.term1?.["বাংলা"]).toEqual({
+        formative: 22,
+        summative: 23,
+      });
     });
   });
 });

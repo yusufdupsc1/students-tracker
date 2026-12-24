@@ -5,13 +5,20 @@ import {
   validateFlnScores,
   validateMarkValue,
 } from "../domain";
+import { computeSplitTotal, getSubjectMarkSplit } from "./assessmentSplit";
 import { getActiveSubjects } from "./calculations";
 import { getFLSkills, type FLNPhase, type FLNSubject } from "./flnSkills";
 import { parseLocalizedNumber } from "./numerals";
 import { SCHOOL_ID } from "./schoolScope";
 import { validateCellValue } from "./spreadsheet";
 import { NotFoundError, ValidationError } from "./errors";
-import type { ClassConfig, FLNPhaseRecord, Student, TermKey } from "../types";
+import type {
+  ClassConfig,
+  FLNPhaseRecord,
+  Student,
+  SubjectAssessmentSplit,
+  TermKey,
+} from "../types";
 
 export interface MarkValidation {
   isValid: boolean;
@@ -55,11 +62,17 @@ export function validateMarkInput(
   };
 }
 
+export interface RawAssessmentSplit {
+  formative: string;
+  summative: string;
+}
+
 export interface SaveStudentTermMarksParams {
   studentId: string;
   classConfig: ClassConfig;
   term: TermKey;
   rawMarks: Record<string, string>;
+  rawSplits?: Record<string, RawAssessmentSplit> | undefined;
   requireAtLeastOne?: boolean | undefined;
   expectedVersion?: number | undefined;
 }
@@ -74,6 +87,7 @@ export async function saveStudentTermMarks({
   classConfig,
   term,
   rawMarks,
+  rawSplits,
   requireAtLeastOne = false,
   expectedVersion,
 }: SaveStudentTermMarksParams): Promise<Student> {
@@ -130,6 +144,58 @@ export async function saveStudentTermMarks({
     parsedEntries[subName] = parsed;
   }
 
+  const parsedSplits: Record<string, SubjectAssessmentSplit> = {};
+  if (rawSplits) {
+    for (const [subName, rawPair] of Object.entries(rawSplits)) {
+      const sub = subjectByName.get(subName);
+      if (!sub) continue;
+      const limits = getSubjectMarkSplit(sub.fullMarks, classConfig.id);
+      const parsePart = (
+        rawVal: string,
+        maxVal: number,
+        partLabel: string,
+      ): number | null => {
+        const t = (rawVal ?? "").trim();
+        if (t === "") return null;
+        const v = validateMarkInput(t, maxVal, false);
+        if (v.isError) {
+          throw new ValidationError({
+            code: "INVALID_MARK_INPUT",
+            userMessage: {
+              bn: `${sub.name} (${partLabel}): ${v.message ?? "সঠিক নম্বর দিন"}`,
+              en: `${sub.name} (${partLabel}): invalid mark`,
+            },
+            context: { subject: sub.name, studentId },
+          });
+        }
+        const num = parseLocalizedNumber(t);
+        if (num == null || !Number.isFinite(num)) {
+          throw new ValidationError({
+            code: "INVALID_MARK_INPUT",
+            userMessage: {
+              bn: `${sub.name} (${partLabel}): সঠিক সংখ্যা দিন`,
+              en: `${sub.name} (${partLabel}): numeric mark required`,
+            },
+            context: { subject: sub.name, studentId },
+          });
+        }
+        return num;
+      };
+      const fVal = parsePart(
+        rawPair.formative,
+        limits.formativeFull,
+        "ধারাবাহিক",
+      );
+      const sVal = parsePart(
+        rawPair.summative,
+        limits.summativeFull,
+        "সামষ্টিক",
+      );
+      parsedSplits[subName] = { formative: fVal, summative: sVal };
+      parsedEntries[subName] = computeSplitTotal(fVal, sVal);
+    }
+  }
+
   let updatedStudent!: Student;
   await db.transaction("rw", db.students, async () => {
     const existing = await db.students.get(studentId);
@@ -162,9 +228,23 @@ export async function saveStudentTermMarks({
     for (const [subName, val] of Object.entries(parsedEntries)) {
       currentMarks[subName] = val;
     }
+    const existingSplitAll = existingTermMarks.split ?? {};
+    const currentSplit = { ...(existingSplitAll[term] ?? {}) };
+    for (const [subName, splitVal] of Object.entries(parsedSplits)) {
+      currentSplit[subName] = splitVal;
+    }
+    const hasSplitEntries = Object.keys(currentSplit).length > 0;
     const updatedTermMarks = {
       ...existingTermMarks,
       [term]: currentMarks,
+      ...(hasSplitEntries
+        ? {
+            split: {
+              ...existingSplitAll,
+              [term]: currentSplit,
+            },
+          }
+        : {}),
     };
     updatedStudent = {
       ...existing,

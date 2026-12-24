@@ -370,7 +370,7 @@ describe("ReportCard page", () => {
     // Annual mode shows weighted per-subject annual value ((40*34 + 50*33)/67 = 44.9) and real total in WhatsApp
     fireEvent.click(screen.getByRole("button", { name: /বার্ষিক/ }));
     await waitFor(() => {
-      expect(screen.getAllByText("44.9").length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/44\.9|৪৪\.৯/).length).toBeGreaterThan(0);
     });
 
     fireEvent.click(

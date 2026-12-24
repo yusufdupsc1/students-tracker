@@ -13,6 +13,12 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import {
+  computeSplitTotal,
+  getClassAssessmentPolicy,
+  getStudentTermSplit,
+  getSubjectMarkSplit,
+} from "../lib/assessmentSplit";
+import {
   calculateResult,
   getActiveSubjects,
   getStudentTermMarks,
@@ -33,7 +39,11 @@ import {
   saveClassMarksBatch,
   saveMarks,
 } from "../services";
-import { validateMarkInput, type MarkValidation } from "../lib/marksEntry";
+import {
+  validateMarkInput,
+  type MarkValidation,
+  type RawAssessmentSplit,
+} from "../lib/marksEntry";
 import {
   DataEntryIcon,
   FilterIcon,
@@ -93,6 +103,7 @@ export default function DataEntryConsole({
     verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
   const [classId, setClassId] = useState<number | null>(null);
   const [term, setTerm] = useState<TermKey>("term1");
+  const [entryMode, setEntryMode] = useState<"split" | "total">("split");
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
   const [cellEdits, setCellEdits] = useState<
@@ -208,9 +219,9 @@ export default function DataEntryConsole({
   const dims: SpreadsheetDimensions = useMemo(
     () => ({
       rowCount: filteredStudents.length,
-      colCount: active.length,
+      colCount: entryMode === "split" ? active.length * 2 : active.length,
     }),
-    [filteredStudents.length, active.length],
+    [filteredStudents.length, active.length, entryMode],
   );
 
   const focusedCell = useRef<CellCoordinate | null>(null);
@@ -233,6 +244,7 @@ export default function DataEntryConsole({
       snapshotClassId: number | null,
       snapshotConfig: ClassConfig,
       rawMarks: Record<string, string>,
+      rawSplits?: Record<string, RawAssessmentSplit>,
     ) => {
       const sameScope = () =>
         isMounted.current &&
@@ -260,6 +272,7 @@ export default function DataEntryConsole({
           classConfig: snapshotConfig,
           term: snapshotTerm,
           rawMarks,
+          rawSplits,
           requireAtLeastOne: false,
           expectedVersion: loadedVersion,
         });
@@ -270,9 +283,18 @@ export default function DataEntryConsole({
           if (!row) return prev;
           const remaining: Record<string, CellEdit> = {};
           for (const [k, v] of Object.entries(row)) {
+            const isSplitKey =
+              k.endsWith("::formative") || k.endsWith("::summative");
+            const splitBase = isSplitKey ? k.slice(0, k.lastIndexOf("::")) : "";
+            const splitPart = k.endsWith("::formative")
+              ? "formative"
+              : "summative";
+            const savedVal = isSplitKey
+              ? rawSplits?.[splitBase]?.[splitPart]
+              : rawMarks[k];
             if (
               v.validation.isError ||
-              (k in rawMarks && v.value !== rawMarks[k])
+              (savedVal !== undefined && v.value !== savedVal)
             ) {
               remaining[k] = v;
             }
@@ -327,21 +349,50 @@ export default function DataEntryConsole({
     const rows: Array<{
       studentId: string;
       rawMarks: Record<string, string>;
+      rawSplits?: Record<string, RawAssessmentSplit> | undefined;
       expectedVersion?: number | undefined;
     }> = [];
     for (const s of snapshotStudents) {
       const rowEdits = currentEdits[s.id];
       if (!rowEdits) continue;
       const rawMarks: Record<string, string> = {};
-      for (const [subName, edit] of Object.entries(rowEdits)) {
-        if (edit.isDirty && !edit.validation.isError) {
-          rawMarks[subName] = edit.value;
+      const splitSubjects = new Set<string>();
+      for (const [key, edit] of Object.entries(rowEdits)) {
+        if (!edit.isDirty || edit.validation.isError) continue;
+        if (key.endsWith("::formative") || key.endsWith("::summative")) {
+          splitSubjects.add(key.slice(0, key.lastIndexOf("::")));
+        } else {
+          rawMarks[key] = edit.value;
         }
       }
-      if (Object.keys(rawMarks).length === 0) continue;
+      const rawSplits: Record<string, RawAssessmentSplit> = {};
+      const savedSplitMap = getStudentTermSplit(s, snapshotTerm);
+      for (const subName of splitSubjects) {
+        const fEdit = rowEdits[`${subName}::formative`];
+        const sEdit = rowEdits[`${subName}::summative`];
+        if (fEdit?.validation.isError || sEdit?.validation.isError) continue;
+        const savedPair = savedSplitMap[subName];
+        rawSplits[subName] = {
+          formative:
+            fEdit != null
+              ? fEdit.value
+              : savedPair?.formative != null
+                ? String(savedPair.formative)
+                : "",
+          summative:
+            sEdit != null
+              ? sEdit.value
+              : savedPair?.summative != null
+                ? String(savedPair.summative)
+                : "",
+        };
+      }
+      const hasSplits = Object.keys(rawSplits).length > 0;
+      if (Object.keys(rawMarks).length === 0 && !hasSplits) continue;
       rows.push({
         studentId: s.id,
         rawMarks,
+        rawSplits: hasSplits ? rawSplits : undefined,
         expectedVersion: s.version,
       });
     }
@@ -380,9 +431,18 @@ export default function DataEntryConsole({
           if (!row) continue;
           const remaining: Record<string, CellEdit> = {};
           for (const [k, v] of Object.entries(row)) {
+            const isSplitKey =
+              k.endsWith("::formative") || k.endsWith("::summative");
+            const splitBase = isSplitKey ? k.slice(0, k.lastIndexOf("::")) : "";
+            const splitPart = k.endsWith("::formative")
+              ? "formative"
+              : "summative";
+            const savedVal = isSplitKey
+              ? r.rawSplits?.[splitBase]?.[splitPart]
+              : r.rawMarks[k];
             if (
               v.validation.isError ||
-              (k in r.rawMarks && v.value !== r.rawMarks[k])
+              (savedVal !== undefined && v.value !== savedVal)
             ) {
               remaining[k] = v;
             }
@@ -442,18 +502,51 @@ export default function DataEntryConsole({
       const rowEdits = cellEditsRef.current[studentId];
       if (!rowEdits) return;
       const rawMarks: Record<string, string> = {};
-      for (const [subName, edit] of Object.entries(rowEdits)) {
-        if (edit.isDirty && !edit.validation.isError) {
-          rawMarks[subName] = edit.value;
+      const splitSubjects = new Set<string>();
+      for (const [key, edit] of Object.entries(rowEdits)) {
+        if (!edit.isDirty || edit.validation.isError) continue;
+        if (key.endsWith("::formative") || key.endsWith("::summative")) {
+          splitSubjects.add(key.slice(0, key.lastIndexOf("::")));
+        } else {
+          rawMarks[key] = edit.value;
         }
       }
-      if (Object.keys(rawMarks).length === 0) return;
+      const rawSplits: Record<string, RawAssessmentSplit> = {};
+      const studentObj = scopeRef.current.clsStudents.find(
+        (st) => st.id === studentId,
+      );
+      const savedSplitMap = studentObj
+        ? getStudentTermSplit(studentObj, snapshotTerm)
+        : {};
+      for (const subName of splitSubjects) {
+        const fEdit = rowEdits[`${subName}::formative`];
+        const sEdit = rowEdits[`${subName}::summative`];
+        if (fEdit?.validation.isError || sEdit?.validation.isError) continue;
+        const savedPair = savedSplitMap[subName];
+        rawSplits[subName] = {
+          formative:
+            fEdit != null
+              ? fEdit.value
+              : savedPair?.formative != null
+                ? String(savedPair.formative)
+                : "",
+          summative:
+            sEdit != null
+              ? sEdit.value
+              : savedPair?.summative != null
+                ? String(savedPair.summative)
+                : "",
+        };
+      }
+      const hasSplits = Object.keys(rawSplits).length > 0;
+      if (Object.keys(rawMarks).length === 0 && !hasSplits) return;
       await saveRowForSnapshot(
         studentId,
         snapshotTerm,
         snapshotClassId,
         snapshotConfig,
         rawMarks,
+        hasSplits ? rawSplits : undefined,
       );
     },
     [saveRowForSnapshot],
@@ -826,6 +919,52 @@ export default function DataEntryConsole({
         </div>
       </div>
 
+      {/* Bangladesh Primary Education (NCTB/DPE) Assessment Split Bar */}
+      <div className="no-print px-3.5 py-2.5 rounded-xl border border-bd-green-200 dark:border-emerald-900/60 bg-bd-green-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="text-xs sm:text-sm font-heading font-semibold text-bd-green-950 dark:text-emerald-200 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-bd-green-800 text-white text-xs font-bold">
+            এনসিটিবি মূল্যায়ন
+          </span>
+          <span>{getClassAssessmentPolicy(classConfig.id).labelBn}</span>
+        </div>
+        <div
+          role="group"
+          aria-label="নম্বর এন্ট্রি মোড"
+          className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-lg bg-white dark:bg-slate-900 border border-bd-green-200 dark:border-slate-700"
+        >
+          <button
+            type="button"
+            aria-pressed={entryMode === "split"}
+            onClick={() => {
+              debouncedSave.flush();
+              setEntryMode("split");
+            }}
+            className={`px-3 py-1.5 rounded-md text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+              entryMode === "split"
+                ? "bg-bd-green-800 text-white shadow-xs"
+                : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            ধারাবাহিক + সামষ্টিক
+          </button>
+          <button
+            type="button"
+            aria-pressed={entryMode === "total"}
+            onClick={() => {
+              debouncedSave.flush();
+              setEntryMode("total");
+            }}
+            className={`px-3 py-1.5 rounded-md text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+              entryMode === "total"
+                ? "bg-bd-green-800 text-white shadow-xs"
+                : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            একক মোট নম্বর
+          </button>
+        </div>
+      </div>
+
       {/* Entry Grid */}
       {filteredStudents.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-gray-200 dark:border-slate-800 rounded-xl bg-gray-50 dark:bg-slate-900/60">
@@ -866,22 +1005,56 @@ export default function DataEntryConsole({
                 <th className="sticky left-0 z-20 bg-bd-green-900 px-3.5 py-3 text-left font-heading font-semibold text-xs sm:text-sm whitespace-nowrap min-w-32 sm:min-w-44 border-r border-white/10">
                   নাম
                 </th>
-                {active.map((sub) => (
-                  <th
-                    key={sub.name}
-                    className="px-2.5 py-3 text-center align-middle w-24 min-w-24 sm:w-28 sm:min-w-28"
-                  >
-                    <div
-                      title={sub.name}
-                      className="font-heading font-semibold text-xs sm:text-sm leading-tight truncate max-w-24 sm:max-w-28 mx-auto"
+                {active.map((sub) => {
+                  const limits = getSubjectMarkSplit(
+                    sub.fullMarks,
+                    classConfig.id,
+                  );
+                  if (entryMode === "split") {
+                    return (
+                      <th
+                        key={sub.name}
+                        className="px-2 py-2.5 text-center align-middle min-w-44 sm:min-w-48 border-l border-white/10"
+                      >
+                        <div className="flex items-center justify-center gap-1.5">
+                          <span
+                            title={sub.name}
+                            className="font-heading font-semibold text-xs sm:text-sm leading-tight truncate max-w-32"
+                          >
+                            {sub.name}
+                          </span>
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-white/15 text-micro font-medium tabular-nums">
+                            /{toBn(sub.fullMarks)}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-micro font-medium text-emerald-100">
+                          <span className="rounded bg-white/10 py-0.5 tabular-nums">
+                            ধারাবাহিক ({toBn(limits.formativeFull)})
+                          </span>
+                          <span className="rounded bg-white/10 py-0.5 tabular-nums">
+                            সামষ্টিক ({toBn(limits.summativeFull)})
+                          </span>
+                        </div>
+                      </th>
+                    );
+                  }
+                  return (
+                    <th
+                      key={sub.name}
+                      className="px-2.5 py-3 text-center align-middle w-24 min-w-24 sm:w-28 sm:min-w-28"
                     >
-                      {sub.name}
-                    </div>
-                    <div className="mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-white/15 text-micro font-medium tabular-nums">
-                      / {sub.fullMarks}
-                    </div>
-                  </th>
-                ))}
+                      <div
+                        title={sub.name}
+                        className="font-heading font-semibold text-xs sm:text-sm leading-tight truncate max-w-24 sm:max-w-28 mx-auto"
+                      >
+                        {sub.name}
+                      </div>
+                      <div className="mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-white/15 text-micro font-medium tabular-nums">
+                        / {sub.fullMarks}
+                      </div>
+                    </th>
+                  );
+                })}
                 <th className="px-3.5 py-3 text-center font-heading font-bold text-xs sm:text-sm whitespace-nowrap w-20">
                   মোট
                 </th>
@@ -896,10 +1069,31 @@ export default function DataEntryConsole({
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800/90">
               {filteredStudents.map((s, rowIndex) => {
                 const studentMarks = getStudentTermMarks(s, term);
+                const studentSplits = getStudentTermSplit(s, term);
                 const studentEdits = cellEdits[s.id] ?? {};
                 const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
 
                 const rowTotal = active.reduce((sum, sub) => {
+                  if (entryMode === "split") {
+                    const fEdit = studentEdits[`${sub.name}::formative`];
+                    const sEdit = studentEdits[`${sub.name}::summative`];
+                    const savedPair = studentSplits[sub.name];
+                    const fNum =
+                      fEdit != null
+                        ? parseLocalizedNumber(fEdit.value)
+                        : (savedPair?.formative ?? null);
+                    const sNum =
+                      sEdit != null
+                        ? parseLocalizedNumber(sEdit.value)
+                        : (savedPair?.summative ?? null);
+                    const subTotal =
+                      fNum != null || sNum != null
+                        ? computeSplitTotal(fNum, sNum)
+                        : (studentMarks[sub.name] ?? null);
+                    return subTotal != null && Number.isFinite(subTotal)
+                      ? sum + subTotal
+                      : sum;
+                  }
                   const edit = studentEdits[sub.name];
                   const raw =
                     edit != null
@@ -927,6 +1121,146 @@ export default function DataEntryConsole({
                       {s.name}
                     </td>
                     {active.map((sub, colIndex) => {
+                      if (entryMode === "split") {
+                        const limits = getSubjectMarkSplit(
+                          sub.fullMarks,
+                          classConfig.id,
+                        );
+                        const savedPair = studentSplits[sub.name];
+                        const fKey = `${sub.name}::formative`;
+                        const sKey = `${sub.name}::summative`;
+                        const fEdit = studentEdits[fKey];
+                        const sEdit = studentEdits[sKey];
+                        const fDisplay =
+                          fEdit != null
+                            ? fEdit.value
+                            : savedPair?.formative == null
+                              ? ""
+                              : String(savedPair.formative);
+                        const sDisplay =
+                          sEdit != null
+                            ? sEdit.value
+                            : savedPair?.summative == null
+                              ? ""
+                              : String(savedPair.summative);
+                        const fVal = fEdit
+                          ? fEdit.validation
+                          : validateMark(
+                              String(savedPair?.formative ?? ""),
+                              limits.formativeFull,
+                            );
+                        const sVal = sEdit
+                          ? sEdit.validation
+                          : validateMark(
+                              String(savedPair?.summative ?? ""),
+                              limits.summativeFull,
+                            );
+                        const fNum = parseLocalizedNumber(fDisplay);
+                        const sNum = parseLocalizedNumber(sDisplay);
+                        const subTotal = computeSplitTotal(fNum, sNum);
+                        const legacyTotal =
+                          subTotal == null ? studentMarks[sub.name] : null;
+                        const fColIdx = colIndex * 2;
+                        const sColIdx = colIndex * 2 + 1;
+                        const fCellId = createCellId(rowIndex, fColIdx, "grid");
+                        const sCellId = createCellId(rowIndex, sColIdx, "grid");
+                        return (
+                          <td
+                            key={sub.name}
+                            className="px-2 py-2 text-center align-middle relative min-w-44 sm:min-w-48 border-l border-gray-100 dark:border-slate-800/80"
+                          >
+                            <div className="grid grid-cols-2 gap-1.5 items-center justify-items-center">
+                              <input
+                                ref={(el) => {
+                                  if (el) inputRefs.current[fCellId] = el;
+                                }}
+                                type="text"
+                                inputMode="decimal"
+                                value={fDisplay}
+                                placeholder="—"
+                                onChange={(e) =>
+                                  handleCellChange(
+                                    s.id,
+                                    fKey,
+                                    e.target.value,
+                                    limits.formativeFull,
+                                  )
+                                }
+                                onKeyDown={(e) =>
+                                  handleKeyDown(e, rowIndex, fColIdx)
+                                }
+                                onBlur={() => debouncedSave.flush()}
+                                onFocus={() => {
+                                  focusedCell.current = {
+                                    rowIndex,
+                                    colIndex: fColIdx,
+                                  };
+                                }}
+                                className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                                  fVal.isError
+                                    ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
+                                    : fEdit != null && fEdit.value !== ""
+                                      ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
+                                      : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
+                                }`}
+                                aria-label={`${s.name} — ${sub.name} ধারাবাহিক`}
+                                aria-invalid={fVal.isError}
+                              />
+                              <input
+                                ref={(el) => {
+                                  if (el) inputRefs.current[sCellId] = el;
+                                }}
+                                type="text"
+                                inputMode="decimal"
+                                value={sDisplay}
+                                placeholder="—"
+                                onChange={(e) =>
+                                  handleCellChange(
+                                    s.id,
+                                    sKey,
+                                    e.target.value,
+                                    limits.summativeFull,
+                                  )
+                                }
+                                onKeyDown={(e) =>
+                                  handleKeyDown(e, rowIndex, sColIdx)
+                                }
+                                onBlur={() => debouncedSave.flush()}
+                                onFocus={() => {
+                                  focusedCell.current = {
+                                    rowIndex,
+                                    colIndex: sColIdx,
+                                  };
+                                }}
+                                className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                                  sVal.isError
+                                    ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
+                                    : sEdit != null && sEdit.value !== ""
+                                      ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
+                                      : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
+                                }`}
+                                aria-label={`${s.name} — ${sub.name} সামষ্টিক`}
+                                aria-invalid={sVal.isError}
+                              />
+                            </div>
+                            <div className="mt-1 text-micro font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                              {subTotal != null
+                                ? `মোট: ${toBn(subTotal)}/${toBn(sub.fullMarks)}`
+                                : legacyTotal != null
+                                  ? `পূর্বের মোট: ${toBn(legacyTotal)}`
+                                  : "মোট: —"}
+                            </div>
+                            {(fVal.isError || sVal.isError) && (
+                              <div
+                                className="mt-0.5 text-micro font-semibold text-red-600 dark:text-rose-400"
+                                role="alert"
+                              >
+                                {fVal.isError ? fVal.message : sVal.message}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      }
                       const edit = studentEdits[sub.name];
                       const savedMark = studentMarks[sub.name];
                       const displayValue =

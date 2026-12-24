@@ -71,7 +71,7 @@
 
   @page {
     size: A4 portrait;
-    margin: 4mm 5mm;
+    margin: 5mm;
   }
 
   /* Universal SVG protection in print */
@@ -115,9 +115,9 @@
   .report-page {
     width: 100% !important;
     max-width: 100% !important;
-    height: 288mm !important;
-    max-height: 288mm !important;
-    padding: 2.8mm 3.8mm !important;
+    height: 282mm !important;
+    max-height: 282mm !important;
+    padding: 0 !important;
     margin: 0 !important;
     border: 1.2pt solid #065f46 !important;
     border-radius: 0 !important;
@@ -142,6 +142,54 @@
     page-break-before: auto !important;
     break-after: page !important;
     page-break-after: always !important;
+  }
+
+  /* Eliminate Tailwind space-y-* top margins on print containers (prevents leading blank page) */
+  .rc-print-root,
+  .rc-print-stack,
+  .rc-print-root > *,
+  .rc-print-stack > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Guarantee last card never emits a trailing blank page */
+  .report-card-two-page:last-of-type .page-back,
+  .report-card-two-page:last-child .page-back {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  /* Sovereign top banner in print */
+  .page-front .rc-header {
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+  .page-front .rc-banner-top {
+    padding: 2.2mm 3mm 3.2mm !important;
+  }
+  .page-front .rc-banner-sub {
+    padding: 2.8mm 3mm 1.6mm !important;
+  }
+  .page-front .rc-body-pad {
+    padding: 1.5mm 3mm 1.5mm !important;
+  }
+  .page-front .rc-summary-strip {
+    margin-top: 1.2mm !important;
+    padding: 1mm 2mm !important;
+    font-size: 7.8pt !important;
+  }
+  .page-front .rc-annual-table {
+    margin-top: 1.3mm !important;
+  }
+  .page-front .rc-annual-title {
+    font-size: 8.2pt !important;
+    padding: 0.7mm 2mm !important;
+  }
+  .page-back {
+    padding: 2.5mm 3.5mm !important;
   }
 
   /* Header section on Front Page */

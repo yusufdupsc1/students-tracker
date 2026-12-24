@@ -47,7 +47,7 @@ export default function ReportCard() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="rc-print-root space-y-4 print:space-y-0">
       <ReportCardToolbar
         allClasses={rc.allClasses}
         classId={rc.classId}
@@ -79,7 +79,7 @@ export default function ReportCard() {
       {rc.targets.length === 0 ? (
         <EmptyState title="এই শ্রেণিতে শিক্ষার্থী নেই" />
       ) : (
-        <div className="space-y-6">
+        <div className="rc-print-stack space-y-6 print:space-y-0">
           {rc.targets.map((student) => (
             <ReportCardSheet
               key={student.id}

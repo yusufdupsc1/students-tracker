@@ -10,6 +10,7 @@ import { WhatsAppShareModal } from "../components/organisms/WhatsAppShareModal";
 import { usePrintAction } from "../hooks/useInFlightAction";
 import { useReportCardData } from "../hooks/useReportCardData";
 import type { IncompleteStudentSummary } from "../lib/reportCard";
+import { exportTabulationSheetXlsx } from "../lib/tabulationExport";
 
 /**
  * Pure composition page orchestrating the A4 two-page academic & FLN Report Card.
@@ -21,6 +22,7 @@ export default function ReportCard() {
   const smsTriggerRef = useRef<HTMLButtonElement>(null);
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSmsModal, setShowSmsModal] = useState(false);
+  const [exportingTabulation, setExportingTabulation] = useState(false);
   const [waDraftMessage, setWaDraftMessage] = useState("");
   const [preflightIncomplete, setPreflightIncomplete] = useState<
     IncompleteStudentSummary[] | null
@@ -44,6 +46,26 @@ export default function ReportCard() {
     if (!rc.selected) return;
     setWaDraftMessage(rc.buildGuardianWhatsAppDraft(rc.selected));
     setShowWaModal(true);
+  };
+
+  const handleExportTabulation = async () => {
+    if (!rc.classConfig || !rc.scale || !rc.school || rc.sorted.length === 0) {
+      return;
+    }
+    setExportingTabulation(true);
+    try {
+      await exportTabulationSheetXlsx({
+        school: rc.school,
+        classConfig: rc.classConfig,
+        students: rc.sorted,
+        scale: rc.scale,
+        attendanceRecords: rc.attendanceRecords,
+        ranks: rc.ranks,
+        term: rc.term,
+      });
+    } finally {
+      setExportingTabulation(false);
+    }
   };
 
   return (
@@ -70,6 +92,8 @@ export default function ReportCard() {
         targetsCount={rc.targets.length}
         printInFlight={printAction.inFlight}
         onPrint={handlePrint}
+        exportingTabulation={exportingTabulation}
+        onExportTabulation={() => void handleExportTabulation()}
         waTriggerRef={waTriggerRef}
         onOpenWhatsApp={handleOpenWhatsApp}
         smsTriggerRef={smsTriggerRef}

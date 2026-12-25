@@ -1,13 +1,15 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { getTodayIsoDate } from "../lib/attendance";
+import { exportMonthlyAttendanceXlsx } from "../lib/monthlyAttendanceExport";
 import { toBn } from "../lib/numerals";
 import { AbsenteeOutreachPanel } from "../components/organisms/AbsenteeOutreachPanel";
 import { AttendanceWidget } from "../components/organisms/AttendanceWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
-import { CalendarIcon } from "../components/atoms";
+import { CalendarIcon, DownloadIcon } from "../components/atoms";
 import type { Student } from "../types";
 
 export default function DailyAttendance() {
@@ -55,6 +57,30 @@ export default function DailyAttendance() {
   }, [classes, studentListByClass]);
 
   const totalStudents = students?.length ?? 0;
+  const [exportMonth, setExportMonth] = useState<string>(() =>
+    getTodayIsoDate().slice(0, 7),
+  );
+  const [exportClassId, setExportClassId] = useState<number>(0);
+  const [exportingMonth, setExportingMonth] = useState(false);
+
+  const selectedExportClass =
+    activeClasses.find((c) => c.id === exportClassId) ?? activeClasses[0];
+
+  const handleExportMonthlyRegister = async () => {
+    if (!selectedExportClass) return;
+    setExportingMonth(true);
+    try {
+      await exportMonthlyAttendanceXlsx({
+        school,
+        classConfig: selectedExportClass,
+        students: students ?? [],
+        attendanceRecords: attendanceRecords ?? [],
+        yearMonth: exportMonth,
+      });
+    } finally {
+      setExportingMonth(false);
+    }
+  };
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -81,6 +107,41 @@ export default function DailyAttendance() {
             <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
           </div>
         </div>
+
+        {selectedExportClass && (
+          <div className="mt-3.5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+            <select
+              aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
+              value={String(selectedExportClass.id)}
+              onChange={(e) => setExportClassId(Number(e.target.value))}
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
+            >
+              {activeClasses.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="month"
+              aria-label="মাসিক হাজিরা মাস"
+              value={exportMonth}
+              onChange={(e) => setExportMonth(e.target.value)}
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
+            />
+            <button
+              type="button"
+              disabled={exportingMonth}
+              onClick={() => void handleExportMonthlyRegister()}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-heading font-semibold transition-all whitespace-nowrap disabled:opacity-50"
+            >
+              <DownloadIcon size={15} />
+              <span>
+                {exportingMonth ? "তৈরি হচ্ছে…" : "মাসিক হাজিরা (.xlsx)"}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       <AttendanceWidget

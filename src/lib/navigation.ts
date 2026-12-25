@@ -101,7 +101,7 @@ export function getAppRouteTitle(pathname: string): string {
   if (clean === "/app/search") return "শিক্ষার্থী অনুসন্ধান";
   if (clean === "/app/import") return "ইমপোর্ট ও ব্যাকআপ";
   if (clean === "/app/settings") return "সিস্টেম সেটিংস";
-  if (clean === "/app/qr-ids") return "ডিজিটাল QR আইডি";
+  if (clean === "/app/qr-ids") return "আইডি কার্ড ও সনদপত্র";
   if (clean === "/app/admin") return "অ্যাডমিন ড্যাশবোর্ড";
   if (clean === "/login") return "লগইন";
   if (clean === "/signup") return "সাইন আপ";

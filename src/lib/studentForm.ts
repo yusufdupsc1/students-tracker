@@ -19,6 +19,7 @@ export type FormState = {
   religion: string;
   address: string;
   specialNeeds: boolean;
+  photoUrl: string;
   marks: Record<string, string>;
 };
 
@@ -45,6 +46,7 @@ export function emptyForm(
     religion: "",
     address: "",
     specialNeeds: false,
+    photoUrl: "",
     marks,
   };
 }
@@ -78,6 +80,7 @@ export function studentToForm(
     religion: s.religion ?? "",
     address: s.address ?? "",
     specialNeeds: Boolean(s.specialNeeds),
+    photoUrl: s.photoUrl ?? "",
     marks,
   };
 }

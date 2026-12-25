@@ -27,6 +27,7 @@ import type {
 import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import { exportClassRosterXlsx } from "../lib/rosterExport";
+import { sanitizeStudentPhotoUrl } from "../lib/studentPhoto";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { parseAppSearchParams } from "../lib/boundarySchemas";
@@ -65,6 +66,7 @@ import {
   EditIcon,
   KeyboardIcon,
   DownloadIcon,
+  StudentAvatar,
 } from "../components/atoms";
 import {
   handleKeyboardNavigation,
@@ -406,6 +408,7 @@ export default function ClassRoster() {
       address: modal.address.trim() || undefined,
       group: modal.group.trim() || undefined,
       specialNeeds: modal.specialNeeds || undefined,
+      photoUrl: sanitizeStudentPhotoUrl(modal.photoUrl),
     };
 
     try {
@@ -973,7 +976,14 @@ export default function ClassRoster() {
                       {s.roll}
                     </td>
                     <td className="px-3 py-2.5 font-medium text-gray-900 dark:text-slate-100">
-                      {s.name}
+                      <div className="flex items-center gap-2">
+                        <StudentAvatar
+                          name={s.name}
+                          photoUrl={s.photoUrl}
+                          size="xs"
+                        />
+                        <span>{s.name}</span>
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
                       {ann.term1Pct != null
@@ -1088,7 +1098,16 @@ export default function ClassRoster() {
                       }`}
                     >
                       <td className="px-3 py-2 font-medium">{s.roll}</td>
-                      <td className="px-3 py-2">{s.name}</td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <StudentAvatar
+                            name={s.name}
+                            photoUrl={s.photoUrl}
+                            size="xs"
+                          />
+                          <span>{s.name}</span>
+                        </div>
+                      </td>
                       <td className="px-3 py-2 text-center">
                         {ranks[s.id] ?? "—"}
                       </td>
@@ -1296,26 +1315,33 @@ export default function ClassRoster() {
                   className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-heading font-semibold break-words">
-                        রোল {s.roll} — {s.name}
-                      </div>
-                      <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
-                        {(() => {
-                          const att = computeStudentAttendanceRate(
-                            s,
-                            attendanceByStudent.get(s.id),
-                          );
-                          return (
-                            <>
-                              মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
-                              {att.pct != null ? `${att.pct}%` : "—"}
-                              {att.totalDays > 0
-                                ? ` (${att.presentDays}/${att.totalDays} দিন)`
-                                : ""}
-                            </>
-                          );
-                        })()}
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <StudentAvatar
+                        name={s.name}
+                        photoUrl={s.photoUrl}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-heading font-semibold break-words">
+                          রোল {s.roll} — {s.name}
+                        </div>
+                        <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
+                          {(() => {
+                            const att = computeStudentAttendanceRate(
+                              s,
+                              attendanceByStudent.get(s.id),
+                            );
+                            return (
+                              <>
+                                মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
+                                {att.pct != null ? `${att.pct}%` : "—"}
+                                {att.totalDays > 0
+                                  ? ` (${att.presentDays}/${att.totalDays} দিন)`
+                                  : ""}
+                              </>
+                            );
+                          })()}
+                        </div>
                       </div>
                     </div>
                     <div className="shrink-0">

@@ -18,6 +18,12 @@ export { FormLabel, SelectInput, TextInput } from "./FormControls";
 export { LiveClock, type LiveClockProps } from "./LiveClock";
 export { default as PageLoader, type PageLoaderProps } from "./PageLoader";
 export {
+  StudentAvatar,
+  type StudentAvatarProps,
+  type StudentAvatarShape,
+  type StudentAvatarSize,
+} from "./StudentAvatar";
+export {
   ThemeToggleButton,
   type ThemeToggleButtonProps,
 } from "./ThemeToggleButton";

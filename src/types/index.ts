@@ -140,6 +140,8 @@ export interface Student {
   religion?: string | undefined;
   /** NCTB 2026: Special-needs student eligible for 33% pass threshold instead of 40%. */
   specialNeeds?: boolean | undefined;
+  /** Compressed CSP-safe raster data URL (JPEG/PNG/WebP) for student portrait photo. */
+  photoUrl?: string | undefined;
   address?: string | undefined;
   admissionDate?: string | undefined;
   previousSchool?: string | undefined;

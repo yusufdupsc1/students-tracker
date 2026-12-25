@@ -1,4 +1,5 @@
 import { toBn } from "../../lib/numerals";
+import { StudentAvatar } from "../atoms";
 import type { Student } from "../../types";
 
 export interface ReportStudentInfoCardProps {
@@ -64,19 +65,28 @@ export function ReportStudentInfoCard({
   return (
     <div className="rc-info-card mt-3 border border-bd-green-800/45 rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-4 print:grid-cols-4 bg-white shadow-2xs print:shadow-none">
       <div className="rc-info-grid lg:col-span-3 print:col-span-3 grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 divide-x divide-y divide-bd-green-700/25 text-xs sm:text-sm">
-        <div className="px-3 py-1.5 bg-emerald-50/35">
-          <span className="text-slate-600 font-semibold block text-xs">
-            শিক্ষার্থীর নাম
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <b className="text-gray-950 font-heading font-extrabold">
-              {student.name}
-            </b>
-            {student.specialNeeds && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-micro font-bold whitespace-nowrap">
-                বিশেষ চাহিদা (৩৩%)
-              </span>
-            )}
+        <div className="px-3 py-1.5 bg-emerald-50/35 flex items-center gap-2.5">
+          <StudentAvatar
+            name={student.name}
+            photoUrl={student.photoUrl}
+            size="md"
+            shape="rounded"
+            className="border-bd-green-800/35"
+          />
+          <div className="min-w-0">
+            <span className="text-slate-600 font-semibold block text-xs">
+              শিক্ষার্থীর নাম
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <b className="text-gray-950 font-heading font-extrabold">
+                {student.name}
+              </b>
+              {student.specialNeeds && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-micro font-bold whitespace-nowrap">
+                  বিশেষ চাহিদা (৩৩%)
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className="px-3 py-1.5 bg-emerald-50/35">

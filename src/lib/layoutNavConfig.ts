@@ -85,7 +85,7 @@ export const STUDENT_GROUP: NavGroup = {
     },
     {
       to: "/app/qr-ids",
-      label: "QR আইডি",
+      label: "আইডি ও সনদপত্র",
       icon: QrIcon,
       policy: { resource: "qr_ids", action: "read" },
     },

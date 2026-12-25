@@ -4,7 +4,8 @@ import {
   studentToForm,
   type FormState,
 } from "../../lib/studentForm";
-import { Button, CheckIcon, CloseIcon, UserPlusIcon } from "../atoms";
+import { Button, CheckIcon, CloseIcon, StudentAvatar } from "../atoms";
+import { StudentPhotoPicker } from "../molecules/StudentPhotoPicker";
 import { StudentAcademicSection } from "./StudentAcademicSection";
 import { StudentMarksSection } from "./StudentMarksSection";
 import { StudentPersonalSection } from "./StudentPersonalSection";
@@ -104,9 +105,12 @@ export function StudentFormModal({
 
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-surface-raised">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-accent-subtle text-accent flex items-center justify-center shrink-0 border border-accent/20">
-              <UserPlusIcon size={16} />
-            </div>
+            <StudentAvatar
+              name={form.name || "শিক্ষার্থী"}
+              photoUrl={form.photoUrl}
+              size="sm"
+              shape="rounded"
+            />
             <div>
               <h2
                 id="student-modal-title"
@@ -137,6 +141,14 @@ export function StudentFormModal({
               <span>{error}</span>
             </div>
           )}
+
+          <StudentPhotoPicker
+            name={form.name}
+            photoUrl={form.photoUrl}
+            onChange={(nextPhotoUrl) =>
+              setForm({ ...form, photoUrl: nextPhotoUrl })
+            }
+          />
 
           <StudentAcademicSection
             form={form}

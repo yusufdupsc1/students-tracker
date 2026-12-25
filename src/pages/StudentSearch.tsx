@@ -24,7 +24,12 @@ import type {
   MTRSkillStatus,
 } from "../types";
 import { CLASS_NAMES } from "../lib/classes";
-import { CloseIcon, CheckIcon, SearchIcon } from "../components/atoms";
+import {
+  CloseIcon,
+  CheckIcon,
+  SearchIcon,
+  StudentAvatar,
+} from "../components/atoms";
 
 type SkillKey = "banglaReading" | "mathFourRules" | "englishReading";
 const SKILLS: { key: SkillKey; label: string }[] = [
@@ -404,20 +409,28 @@ export default function StudentSearch() {
                 className="group rounded-[1.5rem] bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 p-5 hover:shadow-lg hover:shadow-gray-900/5 hover:border-gray-200 dark:hover:border-slate-700 hover:-translate-y-0.5 transition-all"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100 truncate">
-                      {s.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold">
-                          {s.classId}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <StudentAvatar
+                      name={s.name}
+                      photoUrl={s.photoUrl}
+                      size="md"
+                      shape="rounded"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100 truncate">
+                        {s.name}
+                      </h3>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap gap-2">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold">
+                            {s.classId}
+                          </span>
+                          {CLASS_NAMES[s.classId]}
                         </span>
-                        {CLASS_NAMES[s.classId]}
-                      </span>
-                      <span>রোল {s.roll}</span>
-                      {s.guardian && <span>• {s.guardian}</span>}
-                    </p>
+                        <span>রোল {s.roll}</span>
+                        {s.guardian && <span>• {s.guardian}</span>}
+                      </p>
+                    </div>
                   </div>
                   <span
                     className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border ${RESULT_STYLE[result]}`}

@@ -8,7 +8,12 @@ import { toBn } from "../../lib/numerals";
 import { validateBdPhone } from "../../lib/phone";
 import { buildDeviceSmsLink, buildWhatsAppLink } from "../../lib/smsGateway";
 import type { AttendanceRecord, ClassConfig, Student } from "../../types";
-import { AlertCircleIcon, SmsIcon, WhatsAppIcon } from "../atoms";
+import {
+  AlertCircleIcon,
+  SmsIcon,
+  StudentAvatar,
+  WhatsAppIcon,
+} from "../atoms";
 
 export interface AbsenteeOutreachPanelProps {
   readonly students: readonly Student[];
@@ -29,7 +34,6 @@ export function AbsenteeOutreachPanel({
 }: AbsenteeOutreachPanelProps) {
   const [targetDate, setTargetDate] = useState<string>(() => getTodayIsoDate());
   const [classFilter, setClassFilter] = useState<string>("all");
-
   const absentees = useMemo(
     () =>
       findAbsenteesForDate({
@@ -40,7 +44,6 @@ export function AbsenteeOutreachPanel({
       }),
     [students, classes, attendanceRecords, targetDate],
   );
-
   const visible = useMemo(
     () =>
       classFilter === "all"
@@ -48,11 +51,9 @@ export function AbsenteeOutreachPanel({
         : absentees.filter((i) => String(i.student.classId) === classFilter),
     [absentees, classFilter],
   );
-
   const multiDayCount = absentees.filter(
     (i) => i.consecutiveAbsentDays >= 3,
   ).length;
-
   return (
     <section className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -125,32 +126,39 @@ export function AbsenteeOutreachPanel({
                     : "border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40"
                 }`}
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-heading font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
-                      {item.student.name}
-                    </span>
-                    <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                      ({item.className} • রোল {toBn(item.student.roll)})
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-micro font-bold tabular-nums ${
-                        isCritical
-                          ? "bg-rose-700 text-white"
-                          : "bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
-                      }`}
-                    >
-                      {item.consecutiveAbsentDays >= 2
-                        ? `টানা ${toBn(item.consecutiveAbsentDays)} দিন অনুপস্থিত`
-                        : "আজ অনুপস্থিত"}
-                    </span>
-                    {!phoneVal.valid && (
-                      <span className="text-micro text-slate-500">
-                        মোবাইল নম্বর নেই
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <StudentAvatar
+                    name={item.student.name}
+                    photoUrl={item.student.photoUrl}
+                    size="sm"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-heading font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                        {item.student.name}
                       </span>
-                    )}
+                      <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                        ({item.className} • রোল {toBn(item.student.roll)})
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-micro font-bold tabular-nums ${
+                          isCritical
+                            ? "bg-rose-700 text-white"
+                            : "bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
+                        }`}
+                      >
+                        {item.consecutiveAbsentDays >= 2
+                          ? `টানা ${toBn(item.consecutiveAbsentDays)} দিন অনুপস্থিত`
+                          : "আজ অনুপস্থিত"}
+                      </span>
+                      {!phoneVal.valid && (
+                        <span className="text-micro text-slate-500">
+                          মোবাইল নম্বর নেই
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 

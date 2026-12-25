@@ -13,7 +13,12 @@ import type {
   GradingScaleRow,
   Student,
 } from "../../types";
-import { AlertCircleIcon, ReportCardIcon, WhatsAppIcon } from "../atoms";
+import {
+  AlertCircleIcon,
+  ReportCardIcon,
+  StudentAvatar,
+  WhatsAppIcon,
+} from "../atoms";
 
 type RiskFilter = "all" | "attendance" | "academic";
 
@@ -24,9 +29,7 @@ export interface AtRiskGuardianWidgetProps {
   readonly attendanceRecords: readonly AttendanceRecord[];
   readonly schoolName?: string | undefined;
 }
-
 const INITIAL_LIMIT = 6;
-
 /**
  * Dashboard organism highlighting students with <85% attendance or academic failure
  * with 1-tap Call, free WhatsApp outreach, and Report Card links.
@@ -40,7 +43,6 @@ export function AtRiskGuardianWidget({
 }: AtRiskGuardianWidgetProps) {
   const [filter, setFilter] = useState<RiskFilter>("all");
   const [expanded, setExpanded] = useState(false);
-
   const allFlagged = useMemo(
     () =>
       findAtRiskStudents({
@@ -51,7 +53,6 @@ export function AtRiskGuardianWidget({
       }),
     [students, classes, scale, attendanceRecords],
   );
-
   const filtered = useMemo(() => {
     if (filter === "attendance")
       return allFlagged.filter((i) => i.lowAttendance);
@@ -124,26 +125,33 @@ export function AtRiskGuardianWidget({
               key={item.student.id}
               className="rounded-xl border border-gray-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-heading font-bold text-sm text-gray-900 dark:text-slate-100 truncate">
-                    {item.student.name}
-                  </span>
-                  <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                    ({item.className} • রোল {toBn(item.student.roll)})
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {item.lowAttendance && item.attendancePct != null && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-micro font-bold tabular-nums">
-                      উপস্থিতি {toBn(item.attendancePct)}%
+              <div className="flex items-center gap-2.5 min-w-0">
+                <StudentAvatar
+                  name={item.student.name}
+                  photoUrl={item.student.photoUrl}
+                  size="sm"
+                />
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-heading font-bold text-sm text-gray-900 dark:text-slate-100 truncate">
+                      {item.student.name}
                     </span>
-                  )}
-                  {item.academicFail && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 text-micro font-bold">
-                      অনুত্তীর্ণ ({toBn(item.avgPct.toFixed(0))}%)
+                    <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                      ({item.className} • রোল {toBn(item.student.roll)})
                     </span>
-                  )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {item.lowAttendance && item.attendancePct != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-micro font-bold tabular-nums">
+                        উপস্থিতি {toBn(item.attendancePct)}%
+                      </span>
+                    )}
+                    {item.academicFail && (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 text-micro font-bold">
+                        অনুত্তীর্ণ ({toBn(item.avgPct.toFixed(0))}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 

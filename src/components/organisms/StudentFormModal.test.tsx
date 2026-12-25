@@ -22,6 +22,7 @@ function ModalHarness() {
     address: "",
     group: "",
     specialNeeds: false,
+    photoUrl: "",
   });
 
   return (

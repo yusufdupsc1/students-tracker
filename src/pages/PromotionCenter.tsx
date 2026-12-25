@@ -83,6 +83,7 @@ export default function PromotionCenter() {
   const [advanceYear, setAdvanceYear] = useState(true);
   const [resetMarks, setResetMarks] = useState(true);
   const [running, setRunning] = useState(false);
+  const [confirmExecute, setConfirmExecute] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
   // Autonomous New-Year Rollover check on mount (when enabled & calendar year > school.academicYear)
@@ -185,6 +186,7 @@ export default function PromotionCenter() {
 
   async function handleExecutePromotion() {
     if (plan.counts.total === 0) return;
+    setConfirmExecute(false);
     setRunning(true);
     try {
       const res = await executePromotionBatch({
@@ -502,16 +504,41 @@ export default function PromotionCenter() {
               </button>
             )}
 
-            <button
-              type="button"
-              disabled={running || plan.counts.total === 0}
-              onClick={() => void handleExecutePromotion()}
-              className="h-10 px-4 rounded-xl bg-bd-green-900 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-heading font-extrabold shadow-sm border border-amber-400/50 disabled:opacity-50"
-            >
-              {running
-                ? "প্রক্রিয়াকরণ চলছে..."
-                : `পদোন্নতি কার্যকর করুন (${toBn(plan.counts.promote + plan.counts.graduate)} জন)`}
-            </button>
+            {confirmExecute ? (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-500/70">
+                <span className="text-xs font-heading font-bold text-amber-950 dark:text-amber-100">
+                  নিশ্চিত? ({toBn(plan.counts.promote)} উত্তীর্ণ,{" "}
+                  {toBn(plan.counts.graduate)} সমাপনী)
+                </span>
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => void handleExecutePromotion()}
+                  className="h-8 px-3 rounded-lg bg-bd-green-900 hover:bg-bd-green-800 text-white text-xs font-heading font-extrabold"
+                >
+                  হ্যাঁ, কার্যকর করুন
+                </button>
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => setConfirmExecute(false)}
+                  className="h-8 px-2.5 rounded-lg border border-border bg-surface text-text-primary text-xs font-heading font-bold"
+                >
+                  বাতিল
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={running || plan.counts.total === 0}
+                onClick={() => setConfirmExecute(true)}
+                className="h-10 px-4 rounded-xl bg-bd-green-900 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-heading font-extrabold shadow-sm border border-amber-400/50 disabled:opacity-50"
+              >
+                {running
+                  ? "প্রক্রিয়াকরণ চলছে..."
+                  : `পদোন্নতি কার্যকর করুন (${toBn(plan.counts.promote + plan.counts.graduate)} জন)`}
+              </button>
+            )}
           </div>
         </div>
 
@@ -617,8 +644,10 @@ export default function PromotionCenter() {
                             {ev.currentClassId < 5 ? (
                               <option value="promote">
                                 পদোন্নতি →{" "}
-                                {CLASS_NAMES_BN[ev.currentClassId + 1]} (রোল{" "}
-                                {toBn(t.nextRoll)})
+                                {CLASS_NAMES_BN[ev.currentClassId + 1]}
+                                {t.selectedAction === "promote"
+                                  ? ` (রোল ${toBn(t.nextRoll)})`
+                                  : ""}
                               </option>
                             ) : (
                               <option value="graduate">
@@ -627,7 +656,11 @@ export default function PromotionCenter() {
                             )}
                             <option value="retain">
                               একই শ্রেণিতে বহাল (
-                              {CLASS_NAMES_BN[ev.currentClassId]})
+                              {CLASS_NAMES_BN[ev.currentClassId]}
+                              {t.selectedAction === "retain"
+                                ? `, রোল ${toBn(t.nextRoll)}`
+                                : ""}
+                              )
                             </option>
                           </select>
                           {t.isManualOverride && (

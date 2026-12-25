@@ -38,6 +38,7 @@ import {
   ClockIcon,
   XCircleIcon,
 } from "../components/atoms";
+import { findFLNRecord } from "../lib/flnAnalytics";
 import {
   getFLSkills,
   PHASE_LABELS,
@@ -190,9 +191,7 @@ export default function FLNRubricEntry() {
       if (Object.values(studentEdits).some((c) => c?.isDirty)) {
         return true;
       }
-      const savedRecord = flnRecords?.find(
-        (r) => r.id === `${classId}_${s.roll}_${phase}_${activeSubject}`,
-      );
+      const savedRecord = findFLNRecord(flnRecords, s, activeSubject, phase);
       const savedScores = savedRecord?.scores ?? {};
       return subtasks.some((st) => savedScores[st.key] == null);
     });
@@ -200,7 +199,6 @@ export default function FLNRubricEntry() {
     clsStudents,
     cellEdits,
     flnRecords,
-    classId,
     phase,
     activeSubject,
     subtasks,
@@ -223,8 +221,7 @@ export default function FLNRubricEntry() {
     const next: Record<string, Record<string, CellEdit>> = {};
     if (classId != null && students && flnRecords) {
       for (const s of clsStudents) {
-        const id = `${classId}_${s.roll}_${phase}_${activeSubject}`;
-        const rec = (flnRecords ?? []).find((r) => r.id === id);
+        const rec = findFLNRecord(flnRecords, s, activeSubject, phase);
         if (rec && rec.scores) {
           next[s.id] = {};
           for (const [k, v] of Object.entries(rec.scores)) {

@@ -1,6 +1,6 @@
 import type { Actor } from "../auth/policy";
 import { db } from "../db/schema";
-import { generateId } from "../lib/localAuth";
+import { generateUuidV7 } from "../domain";
 import {
   buildRolloverPlan,
   detectNewYearRollover,
@@ -174,15 +174,32 @@ export async function executePromotionBatch(
     // ignore storage limits
   }
 
-  // Atomic Dexie transaction including syncOutbox
+  // Atomic Dexie transaction including syncOutbox.
+  // Clear all affected student rows BEFORE bulkPut so the unique
+  // &[schoolId+classId+roll] index never collides during cross-class promotion
+  // or intra-class roll reassignments.
+  const idsToClear = [
+    ...deletedStudents.map((s) => s.id),
+    ...updatedStudents.map((s) => s.id),
+  ];
+  // Sort outbox upserts by previous classId DESCENDING (Class 4->5 before 3->4, etc.)
+  // and enqueue Class 5 deletes FIRST so Supabase UNIQUE(school_id, class_id, roll)
+  // slots are vacated before incoming promotions arrive.
+  const outboxUpdatedOrdered = [...updatedStudents].sort((a, b) => {
+    const prevA = studentById.get(a.id)?.classId ?? a.classId;
+    const prevB = studentById.get(b.id)?.classId ?? b.classId;
+    if (prevB !== prevA) return prevB - prevA;
+    return a.roll - b.roll;
+  });
+
   await db.transaction(
     "rw",
     db.students,
     db.school,
     db.syncOutbox,
     async () => {
-      if (deletedStudents.length > 0) {
-        await db.students.bulkDelete(deletedStudents.map((s) => s.id));
+      if (idsToClear.length > 0) {
+        await db.students.bulkDelete(idsToClear);
       }
       if (updatedStudents.length > 0) {
         await db.students.bulkPut(updatedStudents);
@@ -192,23 +209,9 @@ export async function executePromotionBatch(
       }
 
       if (actor) {
-        for (const stu of updatedStudents) {
-          const prev = studentById.get(stu.id);
-          await enqueueOutboxInTx({
-            opId: generateId(),
-            actor,
-            entity: "student",
-            entityId: stu.id,
-            classId: stu.classId,
-            operation: "upsert",
-            baseVersion: prev?.version,
-            baseSnapshot: prev ? { ...prev } : undefined,
-            payload: { ...stu },
-          });
-        }
         for (const del of deletedStudents) {
           await enqueueOutboxInTx({
-            opId: generateId(),
+            opId: generateUuidV7(),
             actor,
             entity: "student",
             entityId: del.id,
@@ -219,9 +222,23 @@ export async function executePromotionBatch(
             payload: { id: del.id },
           });
         }
+        for (const stu of outboxUpdatedOrdered) {
+          const prev = studentById.get(stu.id);
+          await enqueueOutboxInTx({
+            opId: generateUuidV7(),
+            actor,
+            entity: "student",
+            entityId: stu.id,
+            classId: stu.classId,
+            operation: "upsert",
+            baseVersion: prev?.version,
+            baseSnapshot: prev ? { ...prev } : undefined,
+            payload: { ...stu },
+          });
+        }
         if (nextSchool && advanceAcademicYear) {
           await enqueueOutboxInTx({
-            opId: generateId(),
+            opId: generateUuidV7(),
             actor,
             entity: "school",
             entityId: nextSchool.id,
@@ -290,40 +307,78 @@ export async function rollbackLastPromotionBatch(
   }
   if (!snapshot) return false;
 
+  const now = new Date().toISOString();
   await db.transaction(
     "rw",
     db.students,
     db.school,
     db.syncOutbox,
     async () => {
+      const currentStudents = await db.students.toArray();
+      const currentById = new Map(currentStudents.map((s) => [s.id, s]));
+      const currentSchool = (await db.school.get("school")) ?? null;
+
+      const restoredStudents: Student[] = snapshot!.previousStudents.map(
+        (stu) => {
+          const cur = currentById.get(stu.id);
+          const nextVersion = Math.max(cur?.version ?? 1, stu.version ?? 1) + 1;
+          return {
+            ...stu,
+            updatedAt: now,
+            version: nextVersion,
+          };
+        },
+      );
+
+      const restoredSchool: School | null = snapshot!.previousSchool
+        ? {
+            ...snapshot!.previousSchool,
+            updatedAt: now,
+            version:
+              Math.max(
+                currentSchool?.version ?? 1,
+                snapshot!.previousSchool.version ?? 1,
+              ) + 1,
+          }
+        : null;
+
       await db.students.clear();
-      if (snapshot!.previousStudents.length > 0) {
-        await db.students.bulkPut(snapshot!.previousStudents);
+      if (restoredStudents.length > 0) {
+        await db.students.bulkPut(restoredStudents);
       }
-      if (snapshot!.previousSchool) {
-        await db.school.put(snapshot!.previousSchool);
+      if (restoredSchool) {
+        await db.school.put(restoredSchool);
       }
 
       if (actor) {
-        for (const stu of snapshot!.previousStudents) {
+        // Order restores ascending by classId so Class 1 vacates Class 2 before Class 2 moves back, etc.
+        const orderedRestores = [...restoredStudents].sort(
+          (a, b) => a.classId - b.classId || a.roll - b.roll,
+        );
+        for (const stu of orderedRestores) {
+          const cur = currentById.get(stu.id);
           await enqueueOutboxInTx({
-            opId: generateId(),
+            opId: generateUuidV7(),
             actor,
             entity: "student",
             entityId: stu.id,
             classId: stu.classId,
             operation: "upsert",
+            baseVersion: cur?.version,
+            baseSnapshot: cur ? { ...cur } : undefined,
             payload: { ...stu },
           });
         }
-        if (snapshot!.previousSchool) {
+        if (restoredSchool) {
           await enqueueOutboxInTx({
-            opId: generateId(),
+            opId: generateUuidV7(),
             actor,
             entity: "school",
-            entityId: snapshot!.previousSchool.id,
+            entityId: restoredSchool.id,
             operation: "upsert",
-            payload: { ...snapshot!.previousSchool },
+            baseVersion: currentSchool?.version,
+            baseSnapshot: currentSchool ? { ...currentSchool } : undefined,
+            payload: { ...restoredSchool },
           });
         }
       }
@@ -383,12 +438,7 @@ export async function runAutonomousNewYearPromotionIfDue(
     overrides,
   );
 
-  savePromotionPolicy({
-    ...policy,
-    lastAutoRunYear: String(status.currentCalendarYear),
-  });
-
-  return executePromotionBatch({
+  const result = await executePromotionBatch({
     plan,
     advanceAcademicYear: true,
     targetAcademicYear: status.nextAcademicYear,
@@ -397,4 +447,11 @@ export async function runAutonomousNewYearPromotionIfDue(
     autonomous: true,
     actor,
   });
+
+  savePromotionPolicy({
+    ...policy,
+    lastAutoRunYear: String(status.currentCalendarYear),
+  });
+
+  return result;
 }

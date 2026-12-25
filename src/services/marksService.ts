@@ -1,7 +1,12 @@
 import { db } from "../db/schema";
 import { captureSnapshotInTx } from "../db/snapshots";
 import { assertCan, type Actor } from "../auth/policy";
-import { generateUuidV7, validateMtrRecord, unwrapResult } from "../domain";
+import {
+  generateUuidV7,
+  sanitizeLegacyFlnScores,
+  validateMtrRecord,
+  unwrapResult,
+} from "../domain";
 import {
   saveFlnPhaseBatch as saveFlnPhaseBatchLib,
   saveFlnRubricScores,
@@ -979,8 +984,8 @@ export async function copyFlnPhaseScores(
                 `${params.classId}_${s.roll}_${params.toPhase}_${params.subject}`,
               ));
             const scores: Record<string, number | null> = {
-              ...(existing?.scores ?? {}),
-              ...prevRec.scores,
+              ...sanitizeLegacyFlnScores(params.subject, existing?.scores),
+              ...sanitizeLegacyFlnScores(params.subject, prevRec.scores),
             };
             const { saved, before } = await repo.flnPhases.putWithOcc({
               id: existing?.id ?? "",
@@ -1100,7 +1105,7 @@ export async function fillAbsentFlnAsBlank(
                 `${params.classId}_${s.roll}_${params.phase}_${params.subject}`,
               ));
             const scores: Record<string, number | null> = {
-              ...(existing?.scores ?? {}),
+              ...sanitizeLegacyFlnScores(params.subject, existing?.scores),
             };
             for (const key of params.subtaskKeys) {
               if (scores[key] == null) {

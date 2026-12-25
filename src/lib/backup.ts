@@ -1,4 +1,5 @@
 import { db } from "../db/schema";
+import { sanitizeLegacyFlnScores } from "../domain/flnRubrics";
 import { validateClassConfig } from "../domain";
 import { ValidationError } from "./errors";
 import { reportError } from "./errorReporter";
@@ -427,6 +428,7 @@ export async function applyParsedBackup(data: ParsedBackupData): Promise<void> {
         stampSchoolId(flnPhases).map((r) => ({
           ...r,
           schoolId: targetSchoolId,
+          scores: sanitizeLegacyFlnScores(r.subject, r.scores),
         })),
       );
       await db.attendance.where("schoolId").equals(targetSchoolId).delete();

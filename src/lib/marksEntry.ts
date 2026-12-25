@@ -356,7 +356,7 @@ export async function saveFlnRubricScores({
       });
     }
     const mergedScores: Record<string, number | null> = {
-      ...(existing?.scores ?? {}),
+      ...sanitizeLegacyFlnScores(subject, existing?.scores),
       ...parsedScores,
     };
     savedRecord = {

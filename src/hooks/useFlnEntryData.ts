@@ -13,19 +13,22 @@ import type { Student } from "../types";
  * Reactive lookup & authorized save actions for FLN mark and rubric entry organisms.
  */
 export function useFlnEntryData(
-  student: Pick<Student, "classId" | "roll"> | undefined,
+  student: Pick<Student, "id" | "classId" | "roll"> | undefined,
   phase: FLNPhase,
   subject: FLNSubject,
 ) {
-  const existingFlnRecord = useLiveQuery(
-    () =>
-      student
-        ? db.flnPhases.get(
-            `${student.classId}_${student.roll}_${phase}_${subject}`,
-          )
-        : undefined,
-    [student?.classId, student?.roll, phase, subject],
-  );
+  const existingFlnRecord = useLiveQuery(async () => {
+    if (!student) return undefined;
+    const byStudent = await db.flnPhases
+      .where("studentId")
+      .equals(student.id)
+      .filter((r) => r.phase === phase && r.subject === subject)
+      .first();
+    if (byStudent) return byStudent;
+    return db.flnPhases.get(
+      `${student.classId}_${student.roll}_${phase}_${subject}`,
+    );
+  }, [student?.id, student?.classId, student?.roll, phase, subject]);
 
   return {
     existingFlnRecord,

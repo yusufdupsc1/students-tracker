@@ -48,6 +48,21 @@ function checkFile(filePath) {
         reason: "Excessive negative vertical margin on paragraph element causes text overlap with adjacent lines.",
       });
     }
+
+    if (
+      /\bflex-1\b/.test(line) &&
+      /\bwhitespace-nowrap\b/.test(line) &&
+      !/\bmin-w-fit\b/.test(line) &&
+      !/\btruncate\b/.test(line)
+    ) {
+      violations.push({
+        file: path.relative(rootDir, filePath),
+        line: idx + 1,
+        match: line.trim().slice(0, 100),
+        reason:
+          "flex-1 combined with whitespace-nowrap without min-w-fit or truncate causes text to overflow adjacent flex siblings on narrow mobile screens.",
+      });
+    }
   });
 }
 

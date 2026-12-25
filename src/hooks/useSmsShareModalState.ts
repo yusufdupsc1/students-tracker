@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { validateBdPhone } from "../lib/phone";
 import {
   clearSmsConfig,
+  compactSmsMessage,
   countSmsSegments,
   DEFAULT_SMS_CONFIG,
   isSmsGatewayReady,
@@ -11,10 +12,12 @@ import {
   sendSmsViaGateway,
   type BulkSmsItemStatus,
   type SmsGatewayConfig,
+  type SmsMessageFormat,
 } from "../lib/smsGateway";
 import type { Student } from "../types";
 
 export type SmsModalMode = "single" | "bulk";
+export type { SmsMessageFormat };
 
 interface UseSmsShareModalStateOptions {
   readonly isOpen: boolean;
@@ -32,6 +35,7 @@ export function useSmsShareModalState({
   buildMessageForStudent,
 }: UseSmsShareModalStateOptions) {
   const [mode, setMode] = useState<SmsModalMode>(defaultMode);
+  const [smsFormat, setSmsFormat] = useState<SmsMessageFormat>("compact");
   const [config, setConfig] = useState<SmsGatewayConfig>(() => loadSmsConfig());
   const [showApiSettings, setShowApiSettings] = useState(false);
   const [configSavedNotice, setConfigSavedNotice] = useState(false);
@@ -103,6 +107,7 @@ export function useSmsShareModalState({
 
     setConfig(loadSmsConfig());
     setMode(initMode);
+    setSmsFormat("compact");
     setShowApiSettings(false);
     setConfigSavedNotice(false);
     setSingleResult(null);
@@ -111,7 +116,9 @@ export function useSmsShareModalState({
     const initialStudent = initSelected ?? initSorted[0];
     setSingleStudentId(initialStudent?.id ?? "");
     setSinglePhone(initialStudent?.phone ?? "");
-    setSingleMessage(initialStudent ? initBuildMsg(initialStudent) : "");
+    setSingleMessage(
+      initialStudent ? compactSmsMessage(initBuildMsg(initialStudent)) : "",
+    );
 
     const nextValidIds = new Set<string>();
     for (const s of initSorted) {
@@ -129,13 +136,30 @@ export function useSmsShareModalState({
   const selectedBulkStudents = sortedStudents.filter(
     (s) => selectedIds.has(s.id) && validatedMap.get(s.id)?.valid,
   );
+  const formatStudentMessage = (
+    student: Student,
+    fmt: SmsMessageFormat = smsFormat,
+  ): string => {
+    const raw = buildMessageForStudent(student);
+    return fmt === "compact" ? compactSmsMessage(raw) : raw;
+  };
+
   const bulkPreviewText =
     bulkMessageMode === "custom"
       ? bulkCustomMessage
       : selectedBulkStudents[0]
-        ? buildMessageForStudent(selectedBulkStudents[0])
+        ? formatStudentMessage(selectedBulkStudents[0])
         : "";
   const bulkSegments = countSmsSegments(bulkPreviewText);
+  const bulkTotalSegments = selectedBulkStudents.length * bulkSegments.segments;
+
+  const handleSmsFormatChange = (nextFormat: SmsMessageFormat) => {
+    setSmsFormat(nextFormat);
+    const found = sortedStudents.find((s) => s.id === singleStudentId);
+    if (found) {
+      setSingleMessage(formatStudentMessage(found, nextFormat));
+    }
+  };
 
   const handleSingleStudentChange = (nextId: string) => {
     setSingleStudentId(nextId);
@@ -143,7 +167,7 @@ export function useSmsShareModalState({
     const found = sortedStudents.find((s) => s.id === nextId);
     if (found) {
       setSinglePhone(found.phone ?? "");
-      setSingleMessage(buildMessageForStudent(found));
+      setSingleMessage(formatStudentMessage(found));
     }
   };
 
@@ -220,7 +244,7 @@ export function useSmsShareModalState({
       message:
         bulkMessageMode === "custom"
           ? bulkCustomMessage.trim()
-          : buildMessageForStudent(s),
+          : formatStudentMessage(s),
     }));
 
     await sendBulkSms(config, recipients, (status) => {
@@ -232,6 +256,8 @@ export function useSmsShareModalState({
   return {
     mode,
     setMode,
+    smsFormat,
+    handleSmsFormatChange,
     config,
     setConfig,
     showApiSettings,
@@ -264,6 +290,7 @@ export function useSmsShareModalState({
     setBulkCustomMessage,
     bulkPreviewText,
     bulkSegments,
+    bulkTotalSegments,
     bulkSending,
     bulkResults,
     toggleStudentSelection,

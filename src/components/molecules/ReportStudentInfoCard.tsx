@@ -106,14 +106,27 @@ export function ReportStudentInfoCard({
           <span className="text-slate-600 font-semibold block text-xs">
             উপস্থিতির হার (শর্ত ≥ ৮৫%)
           </span>
-          <b className="text-gray-950 font-extrabold tabular-nums">
-            {attendancePct != null ? `${toBn(attendancePct)}%` : "—"}
-            {totalDays > 0 && (
-              <span className="font-semibold text-slate-700 ml-1">
-                ({toBn(presentDays)}/{toBn(totalDays)} দিন)
+          <div className="flex flex-wrap items-center gap-1.5">
+            <b
+              className={`font-extrabold tabular-nums ${
+                attendancePct != null && attendancePct < 85
+                  ? "text-rose-700"
+                  : "text-gray-950"
+              }`}
+            >
+              {attendancePct != null ? `${toBn(attendancePct)}%` : "—"}
+              {totalDays > 0 && (
+                <span className="font-semibold text-slate-700 ml-1">
+                  ({toBn(presentDays)}/{toBn(totalDays)} দিন)
+                </span>
+              )}
+            </b>
+            {attendancePct != null && attendancePct < 85 && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 border border-rose-300 text-rose-800 text-micro font-bold whitespace-nowrap">
+                কম (&lt;৮৫%)
               </span>
             )}
-          </b>
+          </div>
         </div>
       </div>
 

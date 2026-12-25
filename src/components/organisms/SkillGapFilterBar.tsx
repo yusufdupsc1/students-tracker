@@ -125,7 +125,7 @@ export function SkillGapFilterBar({
           {showFullPageLink && (
             <Link
               to={`/app/skill-gap?subject=${subject}&phase=${phase}`}
-              className="flex-1 basis-[175px] lg:flex-initial max-w-full inline-flex items-center justify-center gap-1 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-surface-raised transition-colors whitespace-nowrap"
+              className="flex-1 basis-[175px] lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1 px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-semibold border border-border bg-surface text-text-primary hover:bg-surface-raised transition-colors whitespace-nowrap"
             >
               <span>পূর্ণ হিটম্যাপ ও প্রিন্ট →</span>
             </Link>

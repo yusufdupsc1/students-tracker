@@ -1,6 +1,7 @@
 import { validateBdPhone } from "./phone";
 
 export type SmsProviderId = "bulksmsbd" | "sslwireless" | "alphasms" | "custom";
+export type SmsMessageFormat = "compact" | "full";
 
 export interface SmsGatewayConfig {
   readonly provider: SmsProviderId;
@@ -161,6 +162,72 @@ export function buildDeviceSmsLink(
   message: string,
 ): string {
   return `sms:${normalizedLocal}?body=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Builds a free WhatsApp click-to-chat URL (`https://wa.me/8801...`) for instant guardian sharing.
+ */
+export function buildWhatsAppLink(
+  whatsappNumber: string,
+  message: string,
+): string {
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
+
+const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]|\uFE0F/gu;
+
+/**
+ * Compacts a long WhatsApp-style guardian report into a cost-saving SMS draft
+ * by stripping emojis, dashed dividers, and verbose boilerplate while preserving
+ * school, student, term, marks, GPA, grade, rank, and attendance.
+ */
+export function compactSmsMessage(message: string): string {
+  const rawLines = message
+    .replace(EMOJI_RE, "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const headerLines: string[] = [];
+  const metricParts: string[] = [];
+
+  for (const line of rawLines) {
+    if (/^-{3,}$/.test(line)) continue;
+    if (line.startsWith("সম্মানিত অভিভাবক")) continue;
+    if (line.startsWith("আপনার সন্তানের সার্বিক অগ্রগতিতে")) continue;
+
+    if (line.includes("-এর পক্ষ থেকে শুভেচ্ছা")) {
+      const school = line.replace(/-এর পক্ষ থেকে শুভেচ্ছা।?$/, "").trim();
+      if (school) headerLines.push(school);
+      continue;
+    }
+
+    if (
+      line.startsWith("মোট নম্বর:") ||
+      line.startsWith("প্রাপ্ত গড়:") ||
+      line.startsWith("জিপিএ (GPA):") ||
+      line.startsWith("গ্রেড:") ||
+      line.startsWith("মেধা স্থান:") ||
+      line.startsWith("উপস্থিতি:")
+    ) {
+      const shortMetric = line
+        .replace(/^মোট নম্বর:/, "মোট:")
+        .replace(/^প্রাপ্ত গড়:/, "গড়:")
+        .replace(/^জিপিএ \(GPA\):/, "জিপিএ:")
+        .replace(/^মেধা স্থান:/, "মেধা:")
+        .trim();
+      metricParts.push(shortMetric);
+      continue;
+    }
+
+    headerLines.push(line);
+  }
+
+  const lines = [...headerLines];
+  if (metricParts.length > 0) {
+    lines.push(metricParts.join(" | "));
+  }
+  return lines.join("\n").trim();
 }
 
 export interface SmsDispatchResult {

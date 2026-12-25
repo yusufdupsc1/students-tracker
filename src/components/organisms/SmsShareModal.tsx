@@ -135,6 +135,7 @@ export function SmsShareModal({
               studentId={s.singleStudentId}
               phone={s.singlePhone}
               phoneValidation={s.singlePhoneVal}
+              smsFormat={s.smsFormat}
               message={s.singleMessage}
               segments={s.singleSegments}
               sending={s.singleSending}
@@ -142,6 +143,7 @@ export function SmsShareModal({
               result={s.singleResult}
               onStudentChange={s.handleSingleStudentChange}
               onPhoneChange={s.setSinglePhone}
+              onSmsFormatChange={s.handleSmsFormatChange}
               onMessageChange={s.setSingleMessage}
               onSend={() => {
                 if (!s.gatewayReady) {
@@ -158,10 +160,12 @@ export function SmsShareModal({
               selectedIds={s.selectedIds}
               validatedMap={s.validatedMap}
               gatewayReady={s.gatewayReady}
+              smsFormat={s.smsFormat}
               bulkMessageMode={s.bulkMessageMode}
               bulkCustomMessage={s.bulkCustomMessage}
               bulkPreviewText={s.bulkPreviewText}
               bulkSegments={s.bulkSegments}
+              bulkTotalSegments={s.bulkTotalSegments}
               bulkSending={s.bulkSending}
               bulkResults={s.bulkResults}
               onOpenApiSettings={() => {
@@ -171,6 +175,7 @@ export function SmsShareModal({
               onToggleStudent={s.toggleStudentSelection}
               onSelectAllValid={s.handleSelectAllValid}
               onClearSelection={s.handleClearSelection}
+              onSmsFormatChange={s.handleSmsFormatChange}
               onMessageModeChange={s.setBulkMessageMode}
               onCustomMessageChange={s.setBulkCustomMessage}
               onSendBulk={() => void s.handleSendBulk()}

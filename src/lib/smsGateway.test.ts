@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildDeviceSmsLink,
+  buildWhatsAppLink,
   clearSmsConfig,
+  compactSmsMessage,
   countSmsSegments,
   DEFAULT_SMS_CONFIG,
   isSmsGatewayReady,
@@ -88,6 +90,47 @@ describe("smsGateway", () => {
     expect(link).toBe(
       "sms:01712345678?body=%E0%A6%B9%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%B2%E0%A7%8B",
     );
+  });
+
+  it("builds a free WhatsApp wa.me link", () => {
+    const link = buildWhatsAppLink("8801712345678", "ফলাফল: পাস");
+    expect(link).toBe(
+      `https://wa.me/8801712345678?text=${encodeURIComponent("ফলাফল: পাস")}`,
+    );
+  });
+
+  it("compacts verbose WhatsApp guardian reports to cut SMS segment costs", () => {
+    const verbose = [
+      "সম্মানিত অভিভাবক,",
+      "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়-এর পক্ষ থেকে শুভেচ্ছা।",
+      "",
+      "শিক্ষার্থী: মেঘনা (শ্রেণি: ১, রোল: ১)",
+      "পরীক্ষা: ১ম প্রান্তিক",
+      "--------------------------",
+      "📊 মোট নম্বর: ৩৫০",
+      "📈 প্রাপ্ত গড়: ৫৮.৩%",
+      "🎯 জিপিএ (GPA): ৩.০০",
+      "🏆 গ্রেড: B",
+      "🏅 মেধা স্থান: ৩৩তম",
+      "📅 উপস্থিতি: ১০০%",
+      "--------------------------",
+      "আপনার সন্তানের সার্বিক অগ্রগতিতে আমাদের সাথে যোগাযোগ রাখুন। ধন্যবাদ।",
+    ].join("\n");
+
+    const fullStats = countSmsSegments(verbose);
+    const compact = compactSmsMessage(verbose);
+    const compactStats = countSmsSegments(compact);
+
+    expect(compactStats.segments).toBeLessThan(fullStats.segments);
+    expect(compactStats.segments).toBeLessThanOrEqual(3);
+    expect(compact).toContain("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়");
+    expect(compact).toContain("মেঘনা");
+    expect(compact).toContain("মোট: ৩৫০");
+    expect(compact).toContain("জিপিএ: ৩.০০");
+    expect(compact).toContain("গ্রেড: B");
+    expect(compact).toContain("উপস্থিতি: ১০০%");
+    expect(compact).not.toContain("--------------------------");
+    expect(compact).not.toContain("📊");
   });
 
   it("dispatches BulkSMSBD, SSL Wireless, Alpha SMS, and Custom REST payloads", async () => {

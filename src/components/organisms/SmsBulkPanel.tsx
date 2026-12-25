@@ -1,6 +1,6 @@
 import { toBn } from "../../lib/numerals";
 import type { validateBdPhone } from "../../lib/phone";
-import type { BulkSmsItemStatus } from "../../lib/smsGateway";
+import type { BulkSmsItemStatus, SmsMessageFormat } from "../../lib/smsGateway";
 import type { Student } from "../../types";
 import { Button, SmsIcon } from "../atoms";
 import { SmsBulkRecipientList } from "../molecules/SmsBulkRecipientList";
@@ -15,16 +15,19 @@ export interface SmsBulkPanelProps {
     ReturnType<typeof validateBdPhone>
   >;
   readonly gatewayReady: boolean;
+  readonly smsFormat: SmsMessageFormat;
   readonly bulkMessageMode: "personalized" | "custom";
   readonly bulkCustomMessage: string;
   readonly bulkPreviewText: string;
   readonly bulkSegments: { readonly length: number; readonly segments: number };
+  readonly bulkTotalSegments: number;
   readonly bulkSending: boolean;
   readonly bulkResults: Readonly<Record<string, BulkSmsItemStatus>>;
   readonly onOpenApiSettings: () => void;
   readonly onToggleStudent: (id: string) => void;
   readonly onSelectAllValid: () => void;
   readonly onClearSelection: () => void;
+  readonly onSmsFormatChange: (format: SmsMessageFormat) => void;
   readonly onMessageModeChange: (mode: "personalized" | "custom") => void;
   readonly onCustomMessageChange: (msg: string) => void;
   readonly onSendBulk: () => void;
@@ -38,16 +41,19 @@ export function SmsBulkPanel({
   selectedIds,
   validatedMap,
   gatewayReady,
+  smsFormat,
   bulkMessageMode,
   bulkCustomMessage,
   bulkPreviewText,
   bulkSegments,
+  bulkTotalSegments,
   bulkSending,
   bulkResults,
   onOpenApiSettings,
   onToggleStudent,
   onSelectAllValid,
   onClearSelection,
+  onSmsFormatChange,
   onMessageModeChange,
   onCustomMessageChange,
   onSendBulk,
@@ -93,33 +99,38 @@ export function SmsBulkPanel({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-lg bg-surface-raised p-0.5 border border-border text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => onMessageModeChange("personalized")}
-              className={`px-3 py-1.5 rounded-md transition-all ${
-                bulkMessageMode === "personalized"
-                  ? "bg-surface text-accent shadow-xs font-bold"
-                  : "text-text-secondary"
-              }`}
-            >
-              ব্যক্তিগত ফলাফল বার্তা
-            </button>
-            <button
-              type="button"
-              onClick={() => onMessageModeChange("custom")}
-              className={`px-3 py-1.5 rounded-md transition-all ${
-                bulkMessageMode === "custom"
-                  ? "bg-surface text-accent shadow-xs font-bold"
-                  : "text-text-secondary"
-              }`}
-            >
-              কাস্টম বার্তা (সবার জন্য)
-            </button>
+            {(["personalized", "custom"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onMessageModeChange(m)}
+                className={`px-3 py-1.5 rounded-md transition-all ${bulkMessageMode === m ? "bg-surface text-accent shadow-xs font-bold" : "text-text-secondary"}`}
+              >
+                {m === "personalized"
+                  ? "ব্যক্তিগত ফলাফল বার্তা"
+                  : "কাস্টম বার্তা (সবার জন্য)"}
+              </button>
+            ))}
           </div>
-          <span className="text-xs text-text-secondary tabular-nums">
-            ~{toBn(bulkSegments.length)} অক্ষর • {toBn(bulkSegments.segments)}{" "}
-            SMS/জন
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {bulkMessageMode === "personalized" && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSmsFormatChange(
+                    smsFormat === "compact" ? "full" : "compact",
+                  )
+                }
+                className="px-2 py-1 rounded-md border border-border bg-surface text-micro font-bold text-accent"
+              >
+                {smsFormat === "compact" ? "সংক্ষিপ্ত ✓" : "পূর্ণ বার্তা"}
+              </button>
+            )}
+            <span className="text-xs text-text-secondary tabular-nums">
+              {toBn(bulkSegments.segments)} SMS/জন • মোট ~
+              {toBn(bulkTotalSegments)} SMS
+            </span>
+          </div>
         </div>
 
         {bulkMessageMode === "custom" ? (

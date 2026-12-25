@@ -26,6 +26,7 @@ import type {
 } from "../types";
 import { CLASS_NAMES } from "../lib/classes";
 import { computeStudentAttendanceRate } from "../lib/attendance";
+import { exportClassRosterXlsx } from "../lib/rosterExport";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
 import { parseAppSearchParams } from "../lib/boundarySchemas";
@@ -63,6 +64,7 @@ import {
   XCircleIcon,
   EditIcon,
   KeyboardIcon,
+  DownloadIcon,
 } from "../components/atoms";
 import {
   handleKeyboardNavigation,
@@ -148,6 +150,7 @@ export default function ClassRoster() {
   >({});
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
+  const [exportingRoster, setExportingRoster] = useState(false);
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
@@ -688,6 +691,27 @@ export default function ClassRoster() {
     }
   }
 
+  async function handleExportRoster() {
+    if (!classConfig || sorted.length === 0) return;
+    setExportingRoster(true);
+    try {
+      await exportClassRosterXlsx({
+        school,
+        classConfig,
+        students: sorted,
+      });
+      show(
+        `${classConfig.name} শ্রেণির শিক্ষার্থী তালিকা ডাউনলোড হয়েছে ✓`,
+        "success",
+      );
+    } catch (err) {
+      reportError(err, "ClassRoster.handleExportRoster");
+      show("এক্সেল তালিকা তৈরিতে সমস্যা হয়েছে", "error");
+    } finally {
+      setExportingRoster(false);
+    }
+  }
+
   if (!classConfig || !scale || scale.length === 0) {
     return <p className="text-slate-700 font-medium p-4">লোড হচ্ছে…</p>;
   }
@@ -704,6 +728,17 @@ export default function ClassRoster() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              void handleExportRoster();
+            }}
+            disabled={sorted.length === 0 || exportingRoster}
+            className="inline-flex max-w-full items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+          >
+            <DownloadIcon size={14} className="shrink-0" />
+            <span>{exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}</span>
+          </button>
           <Link
             to={`/app/report-card?classId=${classId}&term=${term}`}
             className="inline-flex max-w-full items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 shadow-xs transition-all whitespace-nowrap"

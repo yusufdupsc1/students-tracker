@@ -682,6 +682,11 @@ export async function rejectUserLocal(
   actor?: { role: string },
 ): Promise<void> {
   await assertAdminForUserApproval(actor);
+  const existingUsers = await listLocalUsers();
+  const target = existingUsers.find((u) => u.id === userId);
+  if (target && isPrimaryAdminEmail(target.email)) {
+    throw new Error("মূল অ্যাডমিন অ্যাকাউন্ট মুছে ফেলা যাবে না।");
+  }
   try {
     await db.users.delete(userId);
   } catch (err) {
@@ -693,6 +698,16 @@ export async function rejectUserLocal(
       JSON.stringify(arr.filter((u) => u.id !== userId)),
     );
   }
+}
+
+/**
+ * Permanent primary school admin email. Always granted approved admin status
+ * across fresh installs, browser resets, and updates (password is still strictly verified).
+ */
+export const PRIMARY_ADMIN_EMAIL = "yusufdupsc1@gmail.com";
+
+export function isPrimaryAdminEmail(email: string): boolean {
+  return email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
 }
 
 export async function signUpLocal(
@@ -755,9 +770,10 @@ export async function signUpLocal(
 
   const passwordHash = await hashPassword(password);
   const userId = generateId();
-  const assignedRole: LocalUser["role"] = firstSetup ? "admin" : "teacher";
-  const approved = firstSetup;
-  const assignedClassIds: LocalUser["assignedClassIds"] = firstSetup
+  const grantAdmin = firstSetup || isPrimaryAdminEmail(trimmedEmail);
+  const assignedRole: LocalUser["role"] = grantAdmin ? "admin" : "teacher";
+  const approved = grantAdmin;
+  const assignedClassIds: LocalUser["assignedClassIds"] = grantAdmin
     ? "all"
     : [];
 
@@ -889,7 +905,28 @@ export async function signInLocal(
     }
   }
 
-  if (stored.approved === false) {
+  let effectiveStored = stored;
+  if (
+    isPrimaryAdminEmail(trimmedEmail) &&
+    (stored.approved === false ||
+      stored.role !== "admin" ||
+      stored.assignedClassIds !== "all")
+  ) {
+    effectiveStored = {
+      ...stored,
+      role: "admin",
+      approved: true,
+      assignedClassIds: "all",
+      updatedAt: nowISO(),
+    };
+    try {
+      await saveUserToStore(effectiveStored);
+    } catch (healErr) {
+      reportError(healErr, "localAuth.signInLocal.primaryAdminHeal");
+    }
+  }
+
+  if (effectiveStored.approved === false) {
     throw new Error(
       "আপনার অ্যাকাউন্ট এখনো অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে। অনুমোদনের পর লগইন করুন।",
     );
@@ -937,10 +974,11 @@ export async function signInLocal(
     id: stored.id,
     email: stored.email,
     full_name: stored.fullName,
-    role: stored.role,
+    role: effectiveStored.role,
     approved: true,
     assignedClassIds:
-      stored.assignedClassIds ?? (stored.role === "teacher" ? [] : "all"),
+      effectiveStored.assignedClassIds ??
+      (effectiveStored.role === "teacher" ? [] : "all"),
     school_id: stored.schoolId,
     school,
     created_at: stored.createdAt,
@@ -1049,4 +1087,100 @@ export async function listLocalUsers(): Promise<LocalUser[]> {
       return [];
     }
   }
+}
+
+/**
+ * Hydrates or updates a verified cloud-authenticated user into the local Dexie
+ * store so cross-device login and post-update recovery work seamlessly offline.
+ */
+export async function hydrateLocalUserFromCloud(params: {
+  readonly id: string;
+  readonly email: string;
+  readonly password: string;
+  readonly fullName: string;
+  readonly role: "admin" | "teacher";
+  readonly approved: boolean;
+  readonly assignedClassIds: number[] | "all";
+  readonly schoolId: string;
+}): Promise<{ user: LocalAuthUser; profile: LocalProfile }> {
+  const trimmedEmail = params.email.trim().toLowerCase();
+  const isPrimary = isPrimaryAdminEmail(trimmedEmail);
+  const effectiveRole: LocalUser["role"] = isPrimary ? "admin" : params.role;
+  const effectiveApproved = isPrimary ? true : params.approved;
+  const effectiveClasses: LocalUser["assignedClassIds"] =
+    effectiveRole === "admin" ? "all" : params.assignedClassIds;
+
+  if (!effectiveApproved) {
+    throw new Error(
+      "আপনার অ্যাকাউন্ট এখনো অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে। অনুমোদনের পর লগইন করুন।",
+    );
+  }
+
+  const existing = await findUserByEmail(trimmedEmail);
+  const passwordHash = await hashPassword(params.password);
+  const now = nowISO();
+  const userRecord: LocalUser = {
+    id: existing?.id ?? params.id,
+    email: trimmedEmail,
+    fullName:
+      params.fullName ||
+      existing?.fullName ||
+      trimmedEmail.split("@")[0] ||
+      "শিক্ষক",
+    passwordHash,
+    role: effectiveRole,
+    approved: true,
+    assignedClassIds: effectiveClasses,
+    schoolId: params.schoolId || existing?.schoolId || "school",
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    passwordChangedAt: now,
+  };
+
+  await saveUserToStore(userRecord);
+  recordSuccessfulLogin(trimmedEmail);
+
+  let school: School | undefined;
+  try {
+    school = await db.school.get(userRecord.schoolId);
+  } catch {
+    school = undefined;
+  }
+  if (!school) {
+    school = {
+      id: userRecord.schoolId,
+      name: "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "",
+      postOffice: "",
+      upazila: "",
+      district: "",
+      academicYear: "2026",
+      session: "2026",
+    };
+    try {
+      await db.school.put(school);
+    } catch {
+      // ignore if IDB unavailable
+    }
+  }
+
+  const authUser: LocalAuthUser = {
+    id: userRecord.id,
+    email: userRecord.email,
+    lastAuth: now,
+  };
+  const profile: LocalProfile = {
+    id: userRecord.id,
+    email: userRecord.email,
+    full_name: userRecord.fullName,
+    role: userRecord.role,
+    approved: true,
+    assignedClassIds: userRecord.assignedClassIds,
+    school_id: userRecord.schoolId,
+    school,
+    created_at: userRecord.createdAt,
+    updated_at: userRecord.updatedAt,
+  };
+  setStoredSession(authUser);
+  return { user: authUser, profile };
 }

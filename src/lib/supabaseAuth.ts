@@ -376,3 +376,65 @@ export async function signOutSupabase(opts?: {
     // Best-effort remote logout; local session is already cleared
   }
 }
+
+export interface CloudProfileRecord {
+  readonly id: string;
+  readonly school_id: string;
+  readonly email: string;
+  readonly full_name: string;
+  readonly role: "admin" | "teacher";
+  readonly approved: boolean;
+  readonly assigned_class_ids: number[];
+}
+
+export async function fetchSupabaseProfile(
+  session: CloudAuthSession,
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<CloudProfileRecord | null> {
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg || !session.accessToken || !session.userId) return null;
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const url = `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.userId)}&select=id,school_id,email,full_name,role,approved,assigned_class_ids`;
+    const res = await fetchImpl(url, {
+      method: "GET",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${session.accessToken}`,
+        Accept: "application/json",
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const row = rows[0] as Record<string, unknown>;
+    const role = row.role === "admin" ? "admin" : "teacher";
+    const assigned = Array.isArray(row.assigned_class_ids)
+      ? row.assigned_class_ids.filter((n): n is number => typeof n === "number")
+      : [];
+    return {
+      id: typeof row.id === "string" ? row.id : session.userId,
+      school_id: typeof row.school_id === "string" ? row.school_id : "school",
+      email: typeof row.email === "string" ? row.email : session.email,
+      full_name:
+        typeof row.full_name === "string" && row.full_name.trim()
+          ? row.full_name.trim()
+          : session.email.split("@")[0] || "শিক্ষক",
+      role,
+      approved: row.approved === true,
+      assigned_class_ids: assigned,
+    };
+  } catch (err) {
+    reportError(err, "supabaseAuth.fetchProfile");
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

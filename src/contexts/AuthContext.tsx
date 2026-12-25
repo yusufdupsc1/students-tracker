@@ -14,6 +14,8 @@ import {
   setStoredSession,
   clearStoredSession,
   signInLocal,
+  hydrateLocalUserFromCloud,
+  isPrimaryAdminEmail,
   signUpLocal,
   loadProfileLocal,
   signOutLocal,
@@ -25,6 +27,7 @@ import {
 import {
   isSupabaseEnvConfigured,
   signInSupabase,
+  fetchSupabaseProfile,
   signOutSupabase,
   signUpSupabase,
 } from "../lib/supabaseAuth";
@@ -228,23 +231,66 @@ export function AuthProvider({
   async function signIn(email: string, password: string) {
     setLoading(true);
     try {
-      const { user: u, profile: p } = await signInLocal(email, password);
-      setUser(u);
-      setProfile(p);
-      setStoredSession(u);
-      // Best-effort cloud auth acquisition so outbox mutations sync with a valid Supabase JWT.
-      // Never blocks or fails local offline-first login if the network or Supabase is unreachable.
-      if (
-        isSupabaseEnvConfigured() &&
-        (typeof navigator === "undefined" || navigator.onLine)
-      ) {
-        const cloudRes = await signInSupabase(email, password);
-        if (!cloudRes.ok && cloudRes.status === 400) {
-          // Pre-existing local-only user: transparently provision their Supabase Auth account.
-          await signUpSupabase(email, password, p.full_name, "");
+      try {
+        const { user: u, profile: p } = await signInLocal(email, password);
+        setUser(u);
+        setProfile(p);
+        setStoredSession(u);
+        // Best-effort cloud auth acquisition so outbox mutations sync with a valid Supabase JWT.
+        // Never blocks or fails local offline-first login if the network or Supabase is unreachable.
+        if (
+          isSupabaseEnvConfigured() &&
+          (typeof navigator === "undefined" || navigator.onLine)
+        ) {
+          const cloudRes = await signInSupabase(email, password);
+          if (!cloudRes.ok && cloudRes.status === 400) {
+            // Pre-existing local-only user: transparently provision their Supabase Auth account.
+            await signUpSupabase(email, password, p.full_name, "");
+          }
         }
+        return { error: null };
+      } catch (localErr) {
+        // Cross-device & post-update recovery: if local login fails (new device, cleared cache,
+        // or stale unapproved local record), verify against Supabase and hydrate locally.
+        if (
+          isSupabaseEnvConfigured() &&
+          (typeof navigator === "undefined" || navigator.onLine)
+        ) {
+          const cloudRes = await signInSupabase(email, password);
+          if (cloudRes.ok && cloudRes.session) {
+            const cloudProfile = await fetchSupabaseProfile(cloudRes.session);
+            const isPrimary = isPrimaryAdminEmail(email);
+            const approved = cloudProfile ? cloudProfile.approved : isPrimary;
+            if (!approved && !isPrimary) {
+              return {
+                error: new Error(
+                  "আপনার অ্যাকাউন্ট এখনো অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে। অনুমোদনের পর লগইন করুন।",
+                ),
+              };
+            }
+            const { user: u, profile: p } = await hydrateLocalUserFromCloud({
+              id: cloudProfile?.id ?? cloudRes.session.userId,
+              email: cloudProfile?.email ?? email,
+              password,
+              fullName:
+                cloudProfile?.full_name ??
+                (isPrimary ? "মোঃ ইউসুফ আলী" : email.split("@")[0] || "শিক্ষক"),
+              role: cloudProfile?.role ?? (isPrimary ? "admin" : "teacher"),
+              approved: true,
+              assignedClassIds:
+                cloudProfile?.role === "admin" || isPrimary
+                  ? "all"
+                  : (cloudProfile?.assigned_class_ids ?? []),
+              schoolId: cloudProfile?.school_id ?? "school",
+            });
+            setUser(u);
+            setProfile(p);
+            setStoredSession(u);
+            return { error: null };
+          }
+        }
+        throw localErr;
       }
-      return { error: null };
     } catch (e) {
       const err = e as Error;
       return { error: err };

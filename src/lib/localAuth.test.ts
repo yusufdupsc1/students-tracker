@@ -13,6 +13,8 @@ import {
   clearStoredSession,
   signUpLocal,
   signInLocal,
+  PRIMARY_ADMIN_EMAIL,
+  hydrateLocalUserFromCloud,
   signOutLocal,
   isSessionExpired,
   isFirstRunSetup,
@@ -267,5 +269,70 @@ describe("localAuth first-run setup, approval, and session lifecycle", () => {
       JSON.stringify({ id: "1", email: "a@b.com", lastAuth: oldDate }),
     );
     expect(getStoredSession()).toBeNull();
+  });
+
+  it("always grants approved admin to PRIMARY_ADMIN_EMAIL even after another admin exists and auto-heals stale unapproved records", async () => {
+    await signUpLocal(
+      "other-admin@school.bd",
+      "pass123456",
+      "Other Admin",
+      "Test School",
+    );
+
+    const primarySignup = await signUpLocal(
+      PRIMARY_ADMIN_EMAIL,
+      "secret1234",
+      "মোঃ ইউসুফ আলী",
+      "",
+    );
+    expect(primarySignup.pendingApproval).toBe(false);
+    expect(primarySignup.profile.role).toBe("admin");
+    expect(primarySignup.profile.approved).toBe(true);
+    expect(primarySignup.profile.assignedClassIds).toBe("all");
+
+    // Corrupt local record to simulate stale unapproved state
+    const existing = await db.users.get(primarySignup.user.id);
+    expect(existing).toBeDefined();
+    await db.users.put({
+      ...existing!,
+      role: "teacher",
+      approved: false,
+      assignedClassIds: [],
+    });
+
+    // Wrong password must still fail
+    await expect(
+      signInLocal(PRIMARY_ADMIN_EMAIL, "wrongpass"),
+    ).rejects.toThrow();
+
+    // Valid password auto-heals back to approved admin
+    const healed = await signInLocal(PRIMARY_ADMIN_EMAIL, "secret1234");
+    expect(healed.profile.role).toBe("admin");
+    expect(healed.profile.approved).toBe(true);
+    expect(healed.profile.assignedClassIds).toBe("all");
+
+    // Cannot be deleted via rejectUserLocal
+    await expect(
+      rejectUserLocal(primarySignup.user.id, { role: "admin" }),
+    ).rejects.toThrow(/মুছে ফেলা যাবে না/);
+  });
+
+  it("hydrateLocalUserFromCloud provisions a cross-device user locally", async () => {
+    const hydrated = await hydrateLocalUserFromCloud({
+      id: "cloud-u-1",
+      email: PRIMARY_ADMIN_EMAIL,
+      password: "newpassword1",
+      fullName: "মোঃ ইউসুফ আলী",
+      role: "teacher",
+      approved: false,
+      assignedClassIds: [],
+      schoolId: "school",
+    });
+    expect(hydrated.profile.role).toBe("admin");
+    expect(hydrated.profile.approved).toBe(true);
+    expect(hydrated.profile.assignedClassIds).toBe("all");
+
+    const offlineLogin = await signInLocal(PRIMARY_ADMIN_EMAIL, "newpassword1");
+    expect(offlineLogin.profile.role).toBe("admin");
   });
 });

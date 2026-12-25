@@ -4,6 +4,7 @@ import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { toBn } from "../lib/numerals";
+import { AbsenteeOutreachPanel } from "../components/organisms/AbsenteeOutreachPanel";
 import { AttendanceWidget } from "../components/organisms/AttendanceWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
 import { CalendarIcon } from "../components/atoms";
@@ -87,6 +88,13 @@ export default function DailyAttendance() {
         students={students ?? []}
         schoolId={schoolId}
         fullHeight
+      />
+
+      <AbsenteeOutreachPanel
+        students={students ?? []}
+        classes={activeClasses}
+        attendanceRecords={attendanceRecords ?? []}
+        schoolName={school?.name}
       />
 
       <AttendanceTrendWidget

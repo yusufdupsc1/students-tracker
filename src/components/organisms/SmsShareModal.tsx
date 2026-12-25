@@ -32,6 +32,7 @@ export function SmsShareModal({
   onClose,
 }: SmsShareModalProps) {
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const s = useSmsShareModalState({
     isOpen,
     sortedStudents,
@@ -83,11 +84,18 @@ export function SmsShareModal({
         <SmsModalHeader
           showApiSettings={s.showApiSettings}
           gatewayReady={s.gatewayReady}
-          onToggleApiSettings={() => s.setShowApiSettings((v) => !v)}
+          onToggleApiSettings={() => {
+            s.setShowApiSettings((v) => {
+              const next = !v;
+              if (next)
+                bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              return next;
+            });
+          }}
           onClose={onClose}
         />
 
-        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+        <div ref={bodyRef} className="p-4 sm:p-5 space-y-4 overflow-y-auto">
           {s.showApiSettings && (
             <SmsApiSettingsPanel
               config={s.config}
@@ -135,7 +143,12 @@ export function SmsShareModal({
               onStudentChange={s.handleSingleStudentChange}
               onPhoneChange={s.setSinglePhone}
               onMessageChange={s.setSingleMessage}
-              onSend={() => void s.handleSendSingle()}
+              onSend={() => {
+                if (!s.gatewayReady) {
+                  bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                }
+                void s.handleSendSingle();
+              }}
             />
           ) : (
             <SmsBulkPanel
@@ -151,7 +164,10 @@ export function SmsShareModal({
               bulkSegments={s.bulkSegments}
               bulkSending={s.bulkSending}
               bulkResults={s.bulkResults}
-              onOpenApiSettings={() => s.setShowApiSettings(true)}
+              onOpenApiSettings={() => {
+                s.setShowApiSettings(true);
+                bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              }}
               onToggleStudent={s.toggleStudentSelection}
               onSelectAllValid={s.handleSelectAllValid}
               onClearSelection={s.handleClearSelection}

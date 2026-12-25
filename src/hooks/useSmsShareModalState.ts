@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { validateBdPhone } from "../lib/phone";
 import {
   clearSmsConfig,
@@ -72,36 +72,55 @@ export function useSmsShareModalState({
     [sortedStudents, validatedMap],
   );
 
+  const wasOpenRef = useRef(false);
+  const initDepsRef = useRef({
+    defaultMode,
+    selectedStudent,
+    sortedStudents,
+    buildMessageForStudent,
+  });
+  initDepsRef.current = {
+    defaultMode,
+    selectedStudent,
+    sortedStudents,
+    buildMessageForStudent,
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+
+    const {
+      defaultMode: initMode,
+      selectedStudent: initSelected,
+      sortedStudents: initSorted,
+      buildMessageForStudent: initBuildMsg,
+    } = initDepsRef.current;
+
     setConfig(loadSmsConfig());
-    setMode(defaultMode);
+    setMode(initMode);
     setShowApiSettings(false);
     setConfigSavedNotice(false);
     setSingleResult(null);
     setBulkResults({});
 
-    const initialStudent = selectedStudent ?? sortedStudents[0];
+    const initialStudent = initSelected ?? initSorted[0];
     setSingleStudentId(initialStudent?.id ?? "");
     setSinglePhone(initialStudent?.phone ?? "");
-    setSingleMessage(
-      initialStudent ? buildMessageForStudent(initialStudent) : "",
-    );
+    setSingleMessage(initialStudent ? initBuildMsg(initialStudent) : "");
 
     const nextValidIds = new Set<string>();
-    for (const s of sortedStudents) {
+    for (const s of initSorted) {
       if (validateBdPhone(s.phone ?? "").valid) nextValidIds.add(s.id);
     }
     setSelectedIds(nextValidIds);
     setBulkMessageMode("personalized");
     setBulkCustomMessage("");
-  }, [
-    isOpen,
-    defaultMode,
-    selectedStudent,
-    sortedStudents,
-    buildMessageForStudent,
-  ]);
+  }, [isOpen]);
 
   const gatewayReady = isSmsGatewayReady(config);
   const singlePhoneVal = validateBdPhone(singlePhone);

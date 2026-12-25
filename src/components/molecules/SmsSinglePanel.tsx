@@ -138,7 +138,7 @@ export function SmsSinglePanel({
 
         <button
           type="button"
-          disabled={sending || !canSend}
+          disabled={sending || (gatewayReady && !canSend)}
           onClick={onSend}
           className="btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl text-xs sm:text-sm font-heading font-semibold disabled:opacity-50"
         >

@@ -1,14 +1,22 @@
 import { Link } from "react-router-dom";
-import { LiveClock, SparklesIcon } from "../atoms";
+import { DownloadIcon, LiveClock, SparklesIcon } from "../atoms";
 
 export interface FlnCockpitHeroProps {
   readonly classId: number | null;
+  readonly canExport?: boolean;
+  readonly exporting?: boolean;
+  readonly onExportFln?: () => void;
 }
 
 /**
  * Pure FLN Command Center hero header organism isolating LiveClock inside a leaf atom.
  */
-export function FlnCockpitHero({ classId }: FlnCockpitHeroProps) {
+export function FlnCockpitHero({
+  classId,
+  canExport = false,
+  exporting = false,
+  onExportFln,
+}: FlnCockpitHeroProps) {
   return (
     <header className="rounded-2xl md:rounded-3xl border border-border bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 p-5 md:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div className="min-w-0">
@@ -30,6 +38,17 @@ export function FlnCockpitHero({ classId }: FlnCockpitHeroProps) {
           <span>সময়:</span>
           <LiveClock />
         </div>
+        {onExportFln && (
+          <button
+            type="button"
+            onClick={onExportFln}
+            disabled={!canExport || exporting}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-surface hover:bg-surface-muted border border-border text-text-primary text-xs sm:text-sm font-semibold transition-colors shadow-2xs disabled:opacity-50"
+          >
+            <DownloadIcon size={15} className="shrink-0" />
+            <span>{exporting ? "তৈরি হচ্ছে…" : "FLN রিপোর্ট (.xlsx)"}</span>
+          </button>
+        )}
         <Link
           to={`/app/skill-gap${classId ? `?classId=${classId}` : ""}`}
           className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"

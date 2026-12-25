@@ -7,6 +7,7 @@ import { FlnPhaseProgressList } from "../components/organisms/FlnPhaseProgressLi
 import { FlnSummaryStrip } from "../components/organisms/FlnSummaryStrip";
 import { SkillGapHeatmapSection } from "../components/organisms/SkillGapHeatmapSection";
 import { useFlnCockpitData } from "../hooks/useFlnCockpitData";
+import { exportFlnReportXlsx } from "../lib/flnExport";
 import type { FLNPhase, FLNSubject } from "../lib/flnSkills";
 
 /**
@@ -16,12 +17,34 @@ export default function FLNCommandCenter() {
   const [subject, setSubject] = useState<FLNSubject>("bangla");
   const [phase, setPhase] = useState<FLNPhase>("baseline");
   const [selectedSkillKeys, setSelectedSkillKeys] = useState<string[]>([]);
+  const [exportingFln, setExportingFln] = useState(false);
 
   const cockpit = useFlnCockpitData(subject, phase);
+
+  const selectedClass =
+    cockpit.classes.find((c) => c.id === cockpit.selectedClassId) ??
+    cockpit.classes[0];
 
   const handleSubjectChange = (next: FLNSubject) => {
     setSubject(next);
     setSelectedSkillKeys([]);
+  };
+
+  const handleExportFln = async () => {
+    if (!selectedClass) return;
+    setExportingFln(true);
+    try {
+      await exportFlnReportXlsx({
+        schoolName: cockpit.schoolName,
+        classConfig: selectedClass,
+        students: cockpit.students,
+        flnRecords: cockpit.flnRecords,
+        subject,
+        phase,
+      });
+    } finally {
+      setExportingFln(false);
+    }
   };
 
   if (cockpit.loading) {
@@ -30,7 +53,14 @@ export default function FLNCommandCenter() {
 
   return (
     <div className="space-y-6 pb-8">
-      <FlnCockpitHero classId={cockpit.selectedClassId} />
+      <FlnCockpitHero
+        classId={cockpit.selectedClassId}
+        canExport={Boolean(selectedClass)}
+        exporting={exportingFln}
+        onExportFln={() => {
+          void handleExportFln();
+        }}
+      />
 
       <FlnSummaryStrip
         coverage={cockpit.coverage}

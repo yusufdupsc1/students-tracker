@@ -29,6 +29,8 @@ export function useFlnCockpitData(subject: FLNSubject, phase: FLNPhase) {
   const activeSchoolId = profile?.school_id || SCHOOL_ID;
   const dbTimedOut = useDbFallbackTimeout(2500);
 
+  const school = useLiveQuery(() => db.school.get("school"));
+
   const rawClasses = useLiveQuery(
     () => db.classes.where("schoolId").equals(activeSchoolId).toArray(),
     [activeSchoolId],
@@ -110,6 +112,7 @@ export function useFlnCockpitData(subject: FLNSubject, phase: FLNPhase) {
   return {
     loading: !classes || !students || !flnRecords,
     activeSchoolId,
+    schoolName: school?.name,
     classes: classes ?? [],
     students: students ?? EMPTY_STUDENTS,
     flnRecords: flnRecords ?? EMPTY_FLN,

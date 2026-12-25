@@ -845,7 +845,7 @@
       "phase": "baseline",
       "subject": "math",
       "scores": {
-        "math_1": 15,
+        "math_1": 10,
         "math_2": 7,
         "math_3": 3,
         "math_4": 11,
@@ -873,7 +873,7 @@
         "eng_5": 3,
         "eng_6": 1,
         "eng_7": 3,
-        "eng_8": 18,
+        "eng_8": 10,
         "eng_9": 6,
         "eng_10": 3
       }
@@ -908,7 +908,7 @@
       "phase": "midline",
       "subject": "math",
       "scores": {
-        "math_1": 18,
+        "math_1": 10,
         "math_2": 9,
         "math_3": 4,
         "math_4": 13,
@@ -936,7 +936,7 @@
         "eng_5": 4,
         "eng_6": 1,
         "eng_7": 4,
-        "eng_8": 22,
+        "eng_8": 10,
         "eng_9": 8,
         "eng_10": 4
       }
@@ -971,7 +971,7 @@
       "phase": "baseline",
       "subject": "math",
       "scores": {
-        "math_1": 15,
+        "math_1": 10,
         "math_2": 7,
         "math_3": 3,
         "math_4": 11,
@@ -999,7 +999,7 @@
         "eng_5": 3,
         "eng_6": 1,
         "eng_7": 3,
-        "eng_8": 18,
+        "eng_8": 10,
         "eng_9": 6,
         "eng_10": 3
       }
@@ -1034,7 +1034,7 @@
       "phase": "midline",
       "subject": "math",
       "scores": {
-        "math_1": 18,
+        "math_1": 10,
         "math_2": 9,
         "math_3": 4,
         "math_4": 13,
@@ -1062,7 +1062,7 @@
         "eng_5": 4,
         "eng_6": 1,
         "eng_7": 4,
-        "eng_8": 22,
+        "eng_8": 10,
         "eng_9": 8,
         "eng_10": 4
       }
@@ -1097,7 +1097,7 @@
       "phase": "baseline",
       "subject": "math",
       "scores": {
-        "math_1": 15,
+        "math_1": 10,
         "math_2": 7,
         "math_3": 3,
         "math_4": 11,
@@ -1125,7 +1125,7 @@
         "eng_5": 3,
         "eng_6": 1,
         "eng_7": 3,
-        "eng_8": 18,
+        "eng_8": 10,
         "eng_9": 6,
         "eng_10": 3
       }
@@ -1160,7 +1160,7 @@
       "phase": "midline",
       "subject": "math",
       "scores": {
-        "math_1": 18,
+        "math_1": 10,
         "math_2": 9,
         "math_3": 4,
         "math_4": 13,
@@ -1188,7 +1188,7 @@
         "eng_5": 4,
         "eng_6": 1,
         "eng_7": 4,
-        "eng_8": 22,
+        "eng_8": 10,
         "eng_9": 8,
         "eng_10": 4
       }
@@ -1223,7 +1223,7 @@
       "phase": "baseline",
       "subject": "math",
       "scores": {
-        "math_1": 15,
+        "math_1": 10,
         "math_2": 7,
         "math_3": 3,
         "math_4": 11,
@@ -1251,7 +1251,7 @@
         "eng_5": 3,
         "eng_6": 1,
         "eng_7": 3,
-        "eng_8": 18,
+        "eng_8": 10,
         "eng_9": 6,
         "eng_10": 3
       }
@@ -1286,7 +1286,7 @@
       "phase": "midline",
       "subject": "math",
       "scores": {
-        "math_1": 18,
+        "math_1": 10,
         "math_2": 9,
         "math_3": 4,
         "math_4": 13,
@@ -1314,7 +1314,7 @@
         "eng_5": 4,
         "eng_6": 1,
         "eng_7": 4,
-        "eng_8": 22,
+        "eng_8": 10,
         "eng_9": 8,
         "eng_10": 4
       }
@@ -1349,7 +1349,7 @@
       "phase": "baseline",
       "subject": "math",
       "scores": {
-        "math_1": 15,
+        "math_1": 10,
         "math_2": 7,
         "math_3": 3,
         "math_4": 11,
@@ -1377,7 +1377,7 @@
         "eng_5": 3,
         "eng_6": 1,
         "eng_7": 3,
-        "eng_8": 18,
+        "eng_8": 10,
         "eng_9": 6,
         "eng_10": 3
       }
@@ -1412,7 +1412,7 @@
       "phase": "midline",
       "subject": "math",
       "scores": {
-        "math_1": 18,
+        "math_1": 10,
         "math_2": 9,
         "math_3": 4,
         "math_4": 13,
@@ -1440,7 +1440,7 @@
         "eng_5": 4,
         "eng_6": 1,
         "eng_7": 4,
-        "eng_8": 22,
+        "eng_8": 10,
         "eng_9": 8,
         "eng_10": 4
       }

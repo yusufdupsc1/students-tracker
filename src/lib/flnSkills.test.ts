@@ -75,7 +75,15 @@ describe("flnSkills", () => {
 
   it("uses updated Bangla rubric scores and labels for bn_1, bn_8, and bn_10", () => {
     const byKey = new Map(FLN_SKILLS_BANGLA.map((s) => [s.key, s]));
-    expect(byKey.get("bn_1")?.maxScore).toBe(30);
+    expect(FLN_SKILLS_BANGLA.map((s) => s.maxScore)).toEqual([
+      50, 10, 10, 10, 10, 10, 10, 10, 10, 20,
+    ]);
+    expect(FLN_SKILLS_MATH.map((s) => s.maxScore)).toEqual([
+      10, 10, 10, 20, 20, 10, 10, 20, 20, 20,
+    ]);
+    expect(FLN_SKILLS_ENGLISH.map((s) => s.maxScore)).toEqual([
+      52, 8, 10, 10, 10, 10, 20, 10, 10, 10,
+    ]);
     expect(byKey.get("bn_8")?.label).toBe("শ্রুতি লেখন");
     expect(byKey.get("bn_10")?.label).toBe("বাচনভঙ্গি ও বক্তৃতা");
   });

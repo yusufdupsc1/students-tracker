@@ -248,7 +248,7 @@ describe("FLNRubricEntry page", () => {
       { timeout: 3000 },
     );
     await waitFor(() => {
-      expect(document.body.innerHTML).toContain("নম্বর 30-এর বেশি হতে পারবে না");
+      expect(document.body.innerHTML).toContain("নম্বর 50-এর বেশি হতে পারবে না");
     });
   });
 

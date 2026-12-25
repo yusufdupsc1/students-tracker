@@ -10,6 +10,7 @@ import {
   generateUuidV7,
   isRemoteSyncEntity,
   resolveSyncConflictPolicy,
+  sanitizeLegacyFlnScores,
   type CircuitBreakerConfig,
   type CircuitBreakerSnapshot,
   type RetryPolicyConfig,
@@ -219,11 +220,35 @@ async function applyRemoteEntityLocallyInTx(params: {
     }
   } else if (entity === "fln") {
     const existing = await db.flnPhases.get(entityId);
+    const rawClassId =
+      remoteRecord.classId !== undefined
+        ? Number(remoteRecord.classId)
+        : existing?.classId;
+    const rawRoll =
+      remoteRecord.roll !== undefined
+        ? Number(remoteRecord.roll)
+        : existing?.roll;
+    const resolvedSubject =
+      (remoteRecord.subject as FLNPhaseRecord["subject"] | undefined) ??
+      existing?.subject;
+    const rawScores =
+      (remoteRecord.scores as Record<string, number | null> | undefined) ??
+      existing?.scores ??
+      {};
+    const sanitizedScores =
+      resolvedSubject === "bangla" ||
+      resolvedSubject === "math" ||
+      resolvedSubject === "english"
+        ? sanitizeLegacyFlnScores(resolvedSubject, rawScores)
+        : rawScores;
     const merged: FLNPhaseRecord = {
       ...(existing ?? {}),
       ...(remoteRecord as Partial<FLNPhaseRecord>),
       id: entityId,
       schoolId,
+      ...(Number.isFinite(rawClassId) ? { classId: rawClassId } : {}),
+      ...(Number.isFinite(rawRoll) ? { roll: rawRoll } : {}),
+      scores: sanitizedScores,
       version: serverVersion,
       updatedAt:
         typeof remoteRecord.updatedAt === "string"

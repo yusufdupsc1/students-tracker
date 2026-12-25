@@ -157,7 +157,7 @@ describe("Dexie DB-level invariant hooks (no code path can bypass)", () => {
         roll: 1,
         phase: "baseline",
         subject: "bangla",
-        scores: { bn_6: 2 }, // maxScore for bn_6 is 1
+        scores: { bn_6: 11 }, // maxScore for bn_6 is 10
       }),
     ).rejects.toThrow();
 

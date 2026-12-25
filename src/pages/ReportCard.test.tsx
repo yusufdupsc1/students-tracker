@@ -259,7 +259,7 @@ describe("ReportCard page", () => {
       ).toBeInTheDocument(),
     );
     await waitFor(() => {
-      expect(screen.getByText("24 (80%)")).toBeInTheDocument();
+      expect(screen.getByText("24 (48%)")).toBeInTheDocument();
       expect(screen.getByText("7 (70%)")).toBeInTheDocument();
     });
   });
@@ -330,7 +330,7 @@ describe("ReportCard page", () => {
         roll: 1,
         phase: "baseline",
         subject: "math",
-        scores: { math_1: 15 },
+        scores: { math_1: 8 },
       },
       {
         id: "1_1_baseline_english",
@@ -354,7 +354,7 @@ describe("ReportCard page", () => {
     await waitFor(() =>
       expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
     );
-    await screen.findByText("20 (67%)");
+    await screen.findByText("20 (40%)");
 
     // Unified signature fallback reads principalName and classTeacherName
     expect(screen.getAllByText("জনাব প্রধান শিক্ষক").length).toBeGreaterThan(0);

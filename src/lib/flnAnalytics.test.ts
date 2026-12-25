@@ -94,7 +94,7 @@ describe("flnAnalytics", () => {
         phase: "baseline",
         subject: "bangla",
         scores: {
-          bn_1: 15, // 15/30 = 50%
+          bn_1: 25, // 25/50 = 50%
           bn_2: 10, // 10/10 = 100%
           bn_3: null,
         },
@@ -134,7 +134,7 @@ describe("flnAnalytics", () => {
         phase: "baseline",
         subject: "bangla",
         scores: {
-          bn_1: 6, // 20% of 30 -> atRisk under 40
+          bn_1: 10, // 20% of 50 -> atRisk under 40
           bn_2: 9, // 90% -> safe
         },
       },
@@ -146,7 +146,7 @@ describe("flnAnalytics", () => {
         phase: "baseline",
         subject: "bangla",
         scores: {
-          bn_1: 24, // 80% of 30 -> safe
+          bn_1: 40, // 80% of 50 -> safe
           bn_2: 1, // 10% -> atRisk under 40
         },
       },

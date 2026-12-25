@@ -728,6 +728,26 @@ export async function saveFlnPhaseBatch(
           })),
         },
         fn: async ({ opId }) => {
+          // Capture pre-update FLN records by natural key so ADR-003 conflict
+          // resolution and outbox sync always receive accurate base snapshots.
+          const beforeByStudent = new Map<string, FLNPhaseRecord | undefined>();
+          for (const patch of params.patches) {
+            const existing =
+              (await db.flnPhases
+                .where("[schoolId+studentId+phase+subject]")
+                .equals([
+                  actor.scope.schoolId,
+                  patch.student.id,
+                  params.phase,
+                  params.subject,
+                ])
+                .first()) ??
+              (await db.flnPhases.get(
+                `${patch.student.classId}_${patch.student.roll}_${params.phase}_${params.subject}`,
+              ));
+            beforeByStudent.set(patch.student.id, existing);
+          }
+
           const ids = await saveFlnPhaseBatchLib({
             ...params,
             schoolId: actor.scope.schoolId,
@@ -748,20 +768,34 @@ export async function saveFlnPhaseBatch(
                 subject: params.subject,
               },
             });
-            const savedRecs = await db.flnPhases.bulkGet(ids);
+            // Look up the persisted FLNPhaseRecord rows by natural key
+            // (`ids` are studentIds, NOT flnPhases primary keys).
             let isFirst = true;
-            for (const rec of savedRecs) {
+            for (const studentId of ids) {
+              const patch = params.patches.find(
+                (p) => p.student.id === studentId,
+              );
+              const rec =
+                (await db.flnPhases
+                  .where("[schoolId+studentId+phase+subject]")
+                  .equals([
+                    actor.scope.schoolId,
+                    studentId,
+                    params.phase,
+                    params.subject,
+                  ])
+                  .first()) ??
+                (patch
+                  ? await db.flnPhases.get(
+                      `${patch.student.classId}_${patch.student.roll}_${params.phase}_${params.subject}`,
+                    )
+                  : undefined);
               if (!rec) continue;
-              const recVer = rec.version ?? 1;
-              await enqueueOutboxInTx({
+              await enqueueFlnOutboxInTx({
                 opId: isFirst ? opId : generateUuidV7(),
                 actor,
-                entity: "fln",
-                entityId: rec.id,
-                classId: rec.classId,
-                operation: "upsert",
-                baseVersion: recVer > 1 ? recVer - 1 : undefined,
-                payload: { ...rec },
+                before: beforeByStudent.get(studentId),
+                saved: rec,
               });
               isFirst = false;
             }

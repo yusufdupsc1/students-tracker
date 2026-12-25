@@ -213,9 +213,9 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
       within(progressRegion).getByText("বেইজলাইন ১/২"),
     ).toBeInTheDocument();
 
-    // ReportCard auto-reflects the entered score 2 out of 30 (7%)
+    // ReportCard auto-reflects the entered score 2 out of 50 (4%)
     await waitFor(() => {
-      expect(screen.getByText("2 (7%)")).toBeInTheDocument();
+      expect(screen.getByText("2 (4%)")).toBeInTheDocument();
     });
   }, 30000);
 

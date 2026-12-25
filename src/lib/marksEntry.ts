@@ -2,6 +2,7 @@ import { db } from "../db/schema";
 import {
   ConflictError,
   generateUuidV7,
+  sanitizeLegacyFlnScores,
   validateFlnScores,
   validateMarkValue,
 } from "../domain";
@@ -433,7 +434,7 @@ export async function saveFlnPhaseBatch({
         });
       }
       const mergedScores: Record<string, number | null> = {
-        ...(existing?.scores ?? {}),
+        ...sanitizeLegacyFlnScores(subject, existing?.scores),
         ...scoresPatch,
       };
       await db.flnPhases.put({

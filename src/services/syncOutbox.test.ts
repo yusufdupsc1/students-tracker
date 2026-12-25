@@ -18,6 +18,7 @@ import { resetTestDb } from "../test/dbHelper";
 import type { ClassConfig, Student } from "../types";
 import {
   createSyncCoordinator,
+  saveFlnPhaseBatch,
   saveFlnRubric,
   saveMarks,
   saveSchoolProfile,
@@ -1089,5 +1090,40 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     expect(pulledAtt?.status).toBe("absent");
     const pulledStudent = await db.students.get(sId);
     expect(pulledStudent?.attendance).toBe(0);
+  });
+
+  it("enqueues syncOutbox entries for every student saved via saveFlnPhaseBatch", async () => {
+    const admin = mustActor();
+    const st = await saveStudent(admin, {
+      id: "1_9",
+      classId: 1,
+      roll: 9,
+      name: "ফাতেমা",
+      marks: {},
+    });
+    await db.syncOutbox.clear();
+
+    const savedIds = await saveFlnPhaseBatch(admin, {
+      classId: 1,
+      phase: "baseline",
+      subject: "bangla",
+      patches: [{ student: st, scoresPatch: { bn_1: 45, bn_10: 18 } }],
+    });
+    expect(savedIds).toEqual([st.id]);
+
+    const flnOutbox = (await db.syncOutbox.toArray()).filter(
+      (o) => o.entity === "fln",
+    );
+    expect(flnOutbox).toHaveLength(1);
+    const flnRec = await db.flnPhases
+      .where("[schoolId+studentId+phase+subject]")
+      .equals([admin.scope.schoolId, st.id, "baseline", "bangla"])
+      .first();
+    expect(flnRec).toBeDefined();
+    expect(flnOutbox[0]?.entityId).toBe(flnRec?.id);
+    expect(
+      (flnOutbox[0]?.payload as { scores?: Record<string, number | null> })
+        ?.scores,
+    ).toEqual({ bn_1: 45, bn_10: 18 });
   });
 });

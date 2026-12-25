@@ -219,7 +219,7 @@ describe("marksEntry (T1 & T3)", () => {
         classId: 1,
         phase: "baseline",
         subject: "bangla",
-        patches: [{ student, scoresPatch: { bn_6: 5 } }],
+        patches: [{ student, scoresPatch: { bn_6: 11 } }],
       }),
     ).rejects.toThrow();
 

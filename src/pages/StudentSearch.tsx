@@ -1,3 +1,4 @@
+import { StudentDocShortcuts } from "../components/molecules/StudentDocShortcuts";
 import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -535,13 +536,20 @@ export default function StudentSearch() {
                       </div>
                     );
                   })()}
-                  <Link
-                    to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-all shadow-xs"
-                  >
-                    <span>ফলাফল কার্ড</span>
-                    <span>→</span>
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StudentDocShortcuts
+                      classId={s.classId}
+                      studentId={s.id}
+                      compact
+                    />
+                    <Link
+                      to={`/app/report-card?classId=${s.classId}&studentId=${encodeURIComponent(s.id)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold transition-all shadow-xs whitespace-nowrap"
+                    >
+                      <span>ফলাফল কার্ড</span>
+                      <span>→</span>
+                    </Link>
+                  </div>
                 </div>
               </div>
             );

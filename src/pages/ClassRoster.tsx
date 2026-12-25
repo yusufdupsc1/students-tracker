@@ -36,6 +36,7 @@ import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import { useInFlightAction } from "../hooks/useInFlightAction";
 import { generateUuidV7 } from "../domain/ids";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
+import { StudentDocShortcuts } from "../components/molecules/StudentDocShortcuts";
 import {
   ConflictError,
   copyTermMarks,
@@ -1016,12 +1017,19 @@ export default function ClassRoster() {
                       <ResultBadge result={ann.result} />
                     </td>
                     <td className="no-print px-3 py-2.5 text-right whitespace-nowrap">
-                      <Link
-                        to={`/app/report-card?classId=${classId}&roll=${s.roll}&term=annual`}
-                        className="text-xs font-semibold text-bd-green-800 hover:underline mr-3"
-                      >
-                        বার্ষিক সনদ →
-                      </Link>
+                      <div className="inline-flex items-center gap-2">
+                        <StudentDocShortcuts
+                          classId={s.classId}
+                          studentId={s.id}
+                          compact
+                        />
+                        <Link
+                          to={`/app/report-card?classId=${classId}&roll=${s.roll}&term=annual`}
+                          className="text-xs font-semibold text-bd-green-800 hover:underline"
+                        >
+                          বার্ষিক সনদ →
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1266,20 +1274,27 @@ export default function ClassRoster() {
                         )}
                       </td>
                       <td className="no-print px-3 py-2 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => openEdit(s)}
-                          className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
-                        >
-                          সম্পাদনা
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(s)}
-                          disabled={deleteStudentAction.inFlight}
-                          className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
-                        >
-                          মুছুন
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <StudentDocShortcuts
+                            classId={s.classId}
+                            studentId={s.id}
+                            compact
+                          />
+                          <button
+                            onClick={() => openEdit(s)}
+                            className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
+                          >
+                            সম্পাদনা
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(s)}
+                            disabled={deleteStudentAction.inFlight}
+                            className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
+                          >
+                            মুছুন
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1409,7 +1424,18 @@ export default function ClassRoster() {
                     </span>
                   </div>
 
-                  <div className="no-print mt-3 flex gap-2">
+                  <div className="no-print mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
+                    <span className="text-micro font-semibold text-slate-600 dark:text-slate-400">
+                      দ্রুত সনদ:
+                    </span>
+                    <StudentDocShortcuts
+                      classId={s.classId}
+                      studentId={s.id}
+                      compact
+                    />
+                  </div>
+
+                  <div className="no-print mt-2.5 flex gap-2">
                     <button
                       onClick={() => openEdit(s)}
                       className="flex-1 rounded-lg border border-bd-green-700 dark:border-bd-green-500 text-bd-green-700 dark:text-bd-green-400 py-2.5 text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-bd-green-900/30 transition-all duration-200"

@@ -37,7 +37,9 @@ export default function QrIds() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     () => params.get("studentId") ?? "",
   );
-  const [idScope, setIdScope] = useState<"all" | "single">("all");
+  const [idScope, setIdScope] = useState<"all" | "single">(() =>
+    params.get("studentId") ? "single" : "all",
+  );
   const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({});
   const [generating, setGenerating] = useState(false);
   const runId = useRef(0);

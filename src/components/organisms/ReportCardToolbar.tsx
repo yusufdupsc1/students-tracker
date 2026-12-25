@@ -10,6 +10,7 @@ import {
   SmsIcon,
   WhatsAppIcon,
 } from "../atoms";
+import { StudentDocShortcuts } from "../molecules/StudentDocShortcuts";
 import { ReportCardFilters } from "./ReportCardFilters";
 
 export interface ReportCardToolbarProps {
@@ -35,10 +36,6 @@ export interface ReportCardToolbarProps {
   readonly onOpenSms: () => void;
 }
 
-/**
- * Print toolbar, term switcher, student picker, WhatsApp/SMS dispatch actions,
- * and batch alert organism for ReportCard — homogeneously aligned across all viewports.
- */
 export function ReportCardToolbar({
   allClasses,
   classId,
@@ -66,7 +63,6 @@ export function ReportCardToolbar({
   return (
     <div className="no-print space-y-3">
       <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-sm space-y-4">
-        {/* Top Row: Title + Print Mode Segmented Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-accent-subtle text-accent flex items-center justify-center shrink-0">
@@ -113,7 +109,6 @@ export function ReportCardToolbar({
           </div>
         </div>
 
-        {/* Homogeneous Action Bar: Equal-height, equal-width grid on mobile/tablet, balanced row on desktop */}
         <div
           className={`grid grid-cols-1 gap-2.5 pt-3 border-t border-border ${
             showWhatsApp ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
@@ -181,6 +176,17 @@ export function ReportCardToolbar({
           onTermChange={onTermChange}
           batch={batch}
         />
+        {showWhatsApp && selectedStudent && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">
+            <span className="font-semibold text-text-secondary">
+              দ্রুত সনদপত্র ({selectedStudent.name}):
+            </span>
+            <StudentDocShortcuts
+              classId={selectedStudent.classId}
+              studentId={selectedStudent.id}
+            />
+          </div>
+        )}
       </div>
 
       {batchIncompleteCount > 0 && (

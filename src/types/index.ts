@@ -138,6 +138,8 @@ export interface Student {
   email?: string | undefined;
   bloodGroup?: string | undefined; // A+, B+ etc.
   religion?: string | undefined;
+  /** NCTB 2026: Special-needs student eligible for 33% pass threshold instead of 40%. */
+  specialNeeds?: boolean | undefined;
   address?: string | undefined;
   admissionDate?: string | undefined;
   previousSchool?: string | undefined;

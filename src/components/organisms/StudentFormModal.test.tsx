@@ -21,6 +21,7 @@ function ModalHarness() {
     religion: "",
     address: "",
     group: "",
+    specialNeeds: false,
   });
 
   return (

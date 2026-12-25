@@ -92,6 +92,21 @@ export function StudentAcademicSection({
           </select>
         </label>
       </div>
+
+      <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={form.specialNeeds}
+          onChange={(e) => setForm({ ...form, specialNeeds: e.target.checked })}
+          className="h-4 w-4 rounded border-border text-accent focus:ring-accent"
+        />
+        <span className="text-xs font-semibold text-text-primary">
+          বিশেষ চাহিদাসম্পন্ন শিক্ষার্থী{" "}
+          <span className="text-text-secondary font-normal">
+            (এনসিটিবি ২০২৬ অনুযায়ী ৩৩% পাস নম্বর প্রযোজ্য)
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

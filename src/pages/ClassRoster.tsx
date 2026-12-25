@@ -402,6 +402,7 @@ export default function ClassRoster() {
       religion: modal.religion.trim() || undefined,
       address: modal.address.trim() || undefined,
       group: modal.group.trim() || undefined,
+      specialNeeds: modal.specialNeeds || undefined,
     };
 
     try {

@@ -554,4 +554,32 @@ describe("calculations regression guards (0 active subjects, annual fail remark,
     });
     expect(msgWithNull).not.toContain("উপস্থিতি:");
   });
+
+  it("passes special-needs students at 33% even when grading scale pass threshold is 40%", () => {
+    const scale40 = [
+      { minPercent: 80, gpa: 5, grade: "A+", remark: "অতি উত্তম" },
+      { minPercent: 40, gpa: 2, grade: "C", remark: "সন্তোষজনক" },
+      { minPercent: 0, gpa: 0, grade: "F", remark: "সহায়তা প্রয়োজন" },
+    ];
+    const cc = {
+      id: 3,
+      name: "তৃতীয়",
+      subjects: [
+        { id: "bn", name: "বাংলা", fullMarks: 100 },
+        { id: "en", name: "English", fullMarks: 100 },
+      ],
+    };
+    const base = {
+      id: "3_99",
+      classId: 3,
+      roll: 99,
+      name: "পরীক্ষা",
+      marks: { বাংলা: 35, English: 35 },
+      termMarks: { term1: { বাংলা: 35, English: 35 } },
+    };
+    expect(calculateResult(base, cc, scale40, "term1")).toBe("Fail");
+    expect(
+      calculateResult({ ...base, specialNeeds: true }, cc, scale40, "term1"),
+    ).toBe("Pass");
+  });
 });

@@ -18,6 +18,7 @@ export type FormState = {
   bloodGroup: string;
   religion: string;
   address: string;
+  specialNeeds: boolean;
   marks: Record<string, string>;
 };
 
@@ -43,6 +44,7 @@ export function emptyForm(
     bloodGroup: "",
     religion: "",
     address: "",
+    specialNeeds: false,
     marks,
   };
 }
@@ -75,6 +77,7 @@ export function studentToForm(
     bloodGroup: s.bloodGroup ?? "",
     religion: s.religion ?? "",
     address: s.address ?? "",
+    specialNeeds: Boolean(s.specialNeeds),
     marks,
   };
 }

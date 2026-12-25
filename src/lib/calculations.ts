@@ -113,7 +113,10 @@ export function calculateResult(
     return "Incomplete";
   }
 
-  const threshold = passThreshold(gradingScale);
+  const baseThreshold = passThreshold(gradingScale);
+  const threshold = student.specialNeeds
+    ? Math.min(baseThreshold, 33)
+    : baseThreshold;
   for (const s of active) {
     const m = enteredMark(student, s.name, term) as number;
     const pct = (m / s.fullMarks) * 100;

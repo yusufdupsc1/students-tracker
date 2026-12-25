@@ -68,9 +68,16 @@ export function ReportStudentInfoCard({
           <span className="text-slate-600 font-semibold block text-xs">
             শিক্ষার্থীর নাম
           </span>
-          <b className="text-gray-950 font-heading font-extrabold">
-            {student.name}
-          </b>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <b className="text-gray-950 font-heading font-extrabold">
+              {student.name}
+            </b>
+            {student.specialNeeds && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-micro font-bold whitespace-nowrap">
+                বিশেষ চাহিদা (৩৩%)
+              </span>
+            )}
+          </div>
         </div>
         <div className="px-3 py-1.5 bg-emerald-50/35">
           <span className="text-slate-600 font-semibold block text-xs">

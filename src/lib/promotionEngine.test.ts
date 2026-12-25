@@ -272,4 +272,55 @@ describe("NCTB 2026 Promotion Engine", () => {
     expect(statusSameYear.isNewYearDue).toBe(false);
     expect(statusSameYear.nextAcademicYear).toBe("2027");
   });
+
+  it("applies 33% NCTB 2026 pass threshold for special-needs students while enforcing 40% for general students", () => {
+    const cc = {
+      id: 3,
+      name: "তৃতীয়",
+      subjects: [
+        { id: "bn", name: "বাংলা", fullMarks: 100 },
+        { id: "math", name: "গণিত", fullMarks: 100 },
+      ],
+    };
+    const scale = [
+      { minPercent: 40, gpa: 2, grade: "C", remark: "সন্তোষজনক" },
+      { minPercent: 0, gpa: 0, grade: "F", remark: "সহায়তা প্রয়োজন" },
+    ];
+    const generalStudent = {
+      id: "3_10",
+      classId: 3,
+      roll: 10,
+      name: "সাধারণ শিক্ষার্থী",
+      marks: { বাংলা: 36, গণিত: 36 },
+      termMarks: { term1: { বাংলা: 36, গণিত: 36 } },
+    };
+    const specialStudent = {
+      ...generalStudent,
+      id: "3_11",
+      roll: 11,
+      name: "বিশেষ শিক্ষার্থী",
+      specialNeeds: true,
+    };
+
+    const genEval = evaluateStudentPromotion(
+      generalStudent,
+      cc,
+      scale,
+      [],
+      DEFAULT_PROMOTION_POLICY,
+    );
+    expect(genEval.eligible).toBe(false);
+    expect(genEval.recommendedAction).toBe("retain");
+
+    const spEval = evaluateStudentPromotion(
+      specialStudent,
+      cc,
+      scale,
+      [],
+      DEFAULT_PROMOTION_POLICY,
+    );
+    expect(spEval.eligible).toBe(true);
+    expect(spEval.recommendedAction).toBe("promote");
+    expect(spEval.reasonsBn.join(" ")).toContain("বিশেষ চাহিদা (৩৩%)");
+  });
 });

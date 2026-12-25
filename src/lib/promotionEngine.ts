@@ -142,6 +142,9 @@ export function evaluateStudentPromotion(
     (s) => s.fullMarks > 0,
   );
   const scaleArr = [...scale];
+  const effectiveThreshold = student.specialNeeds
+    ? policy.specialNeedsThresholdPct
+    : policy.passThresholdPct;
 
   const annual = classConfig
     ? calculateAnnualSummary(student, classConfig, scaleArr)
@@ -168,7 +171,7 @@ export function evaluateStudentPromotion(
       if (termVals.length > 0) {
         const avgMark = termVals.reduce((a, b) => a + b, 0) / termVals.length;
         const pct = (avgMark / sub.fullMarks) * 100;
-        if (pct < policy.passThresholdPct) {
+        if (pct < effectiveThreshold) {
           failedSubjects.push(sub.name);
         }
       }
@@ -186,7 +189,7 @@ export function evaluateStudentPromotion(
         const v = student.marks?.[sub.name];
         if (v != null) {
           const pct = (v / sub.fullMarks) * 100;
-          if (pct < policy.passThresholdPct) {
+          if (pct < effectiveThreshold) {
             failedSubjects.push(sub.name);
           }
         }
@@ -204,14 +207,14 @@ export function evaluateStudentPromotion(
     attendancePct = student.attendance;
   }
 
-  const nctb = getNctb2026Grade(effectivePct, policy.passThresholdPct);
+  const nctb = getNctb2026Grade(effectivePct, effectiveThreshold);
   const reasonsBn: string[] = [];
 
   let eligible = false;
   if (effectivePct == null) {
     reasonsBn.push("নম্বর এন্ট্রি অসম্পূর্ণ");
   } else {
-    const passedAvg = effectivePct >= policy.passThresholdPct;
+    const passedAvg = effectivePct >= effectiveThreshold;
     const passedSubjects = failedSubjects.length === 0;
     const passedAttendance =
       !policy.requireAttendance85 ||
@@ -222,12 +225,12 @@ export function evaluateStudentPromotion(
 
     if (eligible) {
       reasonsBn.push(
-        `গড় ${toBn(effectivePct.toFixed(1))}% • গ্রেড ${nctb.grade} (${nctb.labelBn})`,
+        `গড় ${toBn(effectivePct.toFixed(1))}% • গ্রেড ${nctb.grade} (${nctb.labelBn})${student.specialNeeds ? " • বিশেষ চাহিদা (৩৩%)" : ""}`,
       );
     } else {
       if (!passedAvg) {
         reasonsBn.push(
-          `গড় নম্বর ${toBn(effectivePct.toFixed(1))}% (< ${toBn(policy.passThresholdPct)}%)`,
+          `গড় নম্বর ${toBn(effectivePct.toFixed(1))}% (< ${toBn(effectiveThreshold)}%)`,
         );
       }
       if (!passedSubjects) {

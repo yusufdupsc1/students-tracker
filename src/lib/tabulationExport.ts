@@ -211,6 +211,9 @@ export function buildTabulationSheetData({
     }
 
     const warnings: string[] = [];
+    if (student.specialNeeds) {
+      warnings.push("বিশেষ চাহিদা (৩৩% পাস)");
+    }
     if (att != null && att < NCTB_2026_ATTENDANCE_MIN_PERCENT) {
       warnings.push("উপস্থিতি < ৮৫%");
     }

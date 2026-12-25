@@ -233,4 +233,62 @@ describe("marksEntry (T1 & T3)", () => {
     ).rejects.toThrow();
     expect(await db.flnPhases.count()).toBe(0);
   });
+
+  it("enforces NCTB 2026 100-mark splits (Class 1-2 50/50, Class 3-5 30/70, Teacher-Guide-only 100% formative)", async () => {
+    const class3: ClassConfig = {
+      schoolId: "school",
+      id: 3,
+      name: "তৃতীয়",
+      subjects: [
+        { id: "bn", name: "বাংলা", fullMarks: 100 },
+        { id: "art", name: "শিল্পকলা", fullMarks: 100 },
+      ],
+    };
+    const stu3: Student = {
+      schoolId: "school",
+      id: "3_1",
+      classId: 3,
+      roll: 1,
+      name: "রাইসা",
+      marks: {},
+      termMarks: { term1: {}, term2: {}, term3: {} },
+    };
+    await db.students.put(stu3);
+
+    await saveStudentTermMarks({
+      studentId: "3_1",
+      classConfig: class3,
+      term: "term1",
+      rawMarks: { বাংলা: "92", শিল্পকলা: "88" },
+      rawSplits: {
+        বাংলা: { formative: "27", summative: "65" },
+        শিল্পকলা: { formative: "88", summative: "50" },
+      },
+      requireAtLeastOne: true,
+    });
+
+    const stored = await db.students.get("3_1");
+    expect(stored?.termMarks?.term1?.["বাংলা"]).toBe(92);
+    expect(stored?.termMarks?.split?.term1?.["বাংলা"]).toEqual({
+      formative: 27,
+      summative: 65,
+    });
+    // শিল্পকলা is 100% formative (summative must be ignored/null)
+    expect(stored?.termMarks?.split?.term1?.["শিল্পকলা"]).toEqual({
+      formative: 88,
+      summative: null,
+    });
+    expect(stored?.termMarks?.term1?.["শিল্পকলা"]).toBe(88);
+
+    // Reject formative > 30 for Class 3 textbook subject
+    await expect(
+      saveStudentTermMarks({
+        studentId: "3_1",
+        classConfig: class3,
+        term: "term1",
+        rawMarks: {},
+        rawSplits: { বাংলা: { formative: "35", summative: "50" } },
+      }),
+    ).rejects.toThrow(/বেশি হতে পারবে না/);
+  });
 });

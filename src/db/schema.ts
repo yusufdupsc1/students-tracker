@@ -37,6 +37,7 @@ import type {
 } from "../types";
 
 export const DB_INIT_TIMEOUT_MS = 4000;
+export const APP_BOOT_TIMEOUT_MS = 10000;
 
 export interface AuditLogRow {
   id?: number | undefined;
@@ -580,6 +581,54 @@ export class AppDB extends Dexie {
       syncConflicts:
         "id, schoolId, opId, [schoolId+status], entityId, createdAt",
     });
+
+    // v18: Upgrade legacy 50/70-mark active primary subjects to 100 marks per NCTB 2026
+    // (Class 1-2: 50% Formative + 50% Summative; Class 3-5: 30% Formative + 70% Summative;
+    // Teacher-Guide-only subjects: 100% Formative). Inactive (0-mark) slots remain untouched.
+    this.version(18)
+      .stores({
+        school: "id",
+        gradingScale: "minPercent, schoolId",
+        classes: "id, schoolId",
+        students:
+          "id, schoolId, classId, roll, &[schoolId+classId+roll], [classId+roll]",
+        mtrRecords:
+          "id, schoolId, classId, studentId, &[schoolId+studentId+phase]",
+        snapshots: "++id, schoolId, createdAt",
+        users: "id, &email, schoolId",
+        flnPhases:
+          "id, schoolId, classId, studentId, phase, subject, &[schoolId+studentId+phase+subject]",
+        localProfiles: "id, &email, schoolId",
+        attendance:
+          "id, schoolId, classId, studentId, date, [classId+date], &[schoolId+studentId+date]",
+        meta: "key",
+        auditLogs: "++id, schoolId, actorId, action, resourceType, timestamp",
+        importJobs: "id, schoolId, status, updatedAt",
+        processedOps:
+          "opId, schoolId, actorId, operation, expiresAt, createdAt",
+        syncOutbox:
+          "opId, schoolId, [schoolId+entity+entityId], [schoolId+status], status, nextAttemptAt, createdAt",
+        syncConflicts:
+          "id, schoolId, opId, [schoolId+status], entityId, createdAt",
+      })
+      .upgrade(async (tx) => {
+        const classesTable = tx.table<ClassConfig, number>("classes");
+        const allClasses = await classesTable.toArray();
+        for (const cls of allClasses) {
+          if (!Array.isArray(cls.subjects)) continue;
+          let changed = false;
+          const updatedSubjects = cls.subjects.map((sub) => {
+            if (sub.fullMarks === 50 || sub.fullMarks === 70) {
+              changed = true;
+              return { ...sub, fullMarks: 100 };
+            }
+            return sub;
+          });
+          if (changed) {
+            await classesTable.put({ ...cls, subjects: updatedSubjects });
+          }
+        }
+      });
 
     // Runtime persistence boundary: every Dexie creating/updating write validates
     // row-level domain invariants synchronously so no code path can bypass them.

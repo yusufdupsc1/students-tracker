@@ -26,6 +26,7 @@ describe("seedDatabase", () => {
       const ids = cls.subjects.map((s) => s.id);
       expect(ids.every((id) => id.trim().length > 0)).toBe(true);
       expect(new Set(ids).size).toBe(ids.length);
+      expect(cls.subjects.every((sub) => sub.fullMarks === 100)).toBe(true);
     }
 
     expect(await db.students.count()).toBe(0);

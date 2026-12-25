@@ -45,7 +45,7 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
             <span>বিষয়ভিত্তিক মূল্যায়ন (ধারাবাহিক ও সামষ্টিক)</span>
           </span>
           <span className="px-2 py-0.5 rounded-full bg-white/10 border border-amber-300/40 text-xs font-semibold text-amber-100 whitespace-nowrap">
-            {policy.shortLabelBn}
+            {policy.shortLabelBn} • পূর্ণমান ১০০
           </span>
         </div>
 
@@ -68,7 +68,7 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
                 scope="col"
                 className="border-r border-bd-green-700/30 px-1.5 py-1.5 text-center font-heading font-extrabold w-20"
               >
-                ধারাবাহিক
+                গাঠনিক / ধারাবাহিক
                 <span className="block text-micro font-semibold text-bd-green-800 print:text-bd-green-100">
                   ({toBn(policy.formativePct)}%)
                 </span>
@@ -130,11 +130,22 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
                   {r.formative === "—"
                     ? "—"
                     : `${toBn(r.formative)}/${toBn(r.formativeFull)}`}
+                  {r.formativeOnly && (
+                    <span className="block text-micro font-semibold text-bd-green-800">
+                      (১০০% ধারাবাহিক)
+                    </span>
+                  )}
                 </td>
                 <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center text-slate-800 font-bold tabular-nums">
-                  {r.summative === "—"
-                    ? "—"
-                    : `${toBn(r.summative)}/${toBn(r.summativeFull)}`}
+                  {r.formativeOnly ? (
+                    <span className="text-micro font-medium text-slate-500">
+                      প্রযোজ্য নয়
+                    </span>
+                  ) : r.summative === "—" ? (
+                    "—"
+                  ) : (
+                    `${toBn(r.summative)}/${toBn(r.summativeFull)}`
+                  )}
                 </td>
                 <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center font-extrabold text-bd-green-950 tabular-nums">
                   {r.obtained === "—" ? "—" : toBn(r.obtained)}

@@ -1126,4 +1126,141 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
         ?.scores,
     ).toEqual({ bn_1: 45, bn_10: 18 });
   });
+
+  it("auto-heals Postgres 23505 students_school_id_class_id_roll_key by deleting stale remote graduate", async () => {
+    const admin = mustActor();
+    await saveStudent(admin, {
+      id: "4_15",
+      classId: 5,
+      roll: 15,
+      name: "প্রোমোটেড শিক্ষার্থী",
+      marks: {},
+    });
+
+    const pushedOps: Array<{ entityId: string; operation: string }> = [];
+    let staleDeleted = false;
+
+    const svc = createSyncCoordinator({
+      transport: {
+        push: async (op) => {
+          pushedOps.push({ entityId: op.entityId, operation: op.operation });
+          if (op.entityId === "5_15" && op.operation === "delete") {
+            staleDeleted = true;
+            return {
+              opId: op.opId,
+              applied: true,
+              serverVersion: 2,
+              serverTimestamp: new Date().toISOString(),
+            };
+          }
+          if (op.entityId === "4_15" && !staleDeleted) {
+            throw Object.assign(
+              new Error(
+                'duplicate key value violates unique constraint "students_school_id_class_id_roll_key"',
+              ),
+              { status: 409, sqlState: "23505", code: "23505" },
+            );
+          }
+          return {
+            opId: op.opId,
+            applied: true,
+            serverVersion: 2,
+            serverTimestamp: new Date().toISOString(),
+          };
+        },
+        fetchEntity: async () => ({ found: false }),
+        pullSchoolSnapshot: async () => ({
+          schools: [],
+          students: staleDeleted
+            ? []
+            : [
+                {
+                  id: "5_15",
+                  school_id: "school",
+                  class_id: 5,
+                  roll: 15,
+                  version: 1,
+                },
+              ],
+          attendance: [],
+          flnPhases: [],
+          mtrRecords: [],
+        }),
+      },
+    });
+
+    const firstPass = await svc.drainOnce(admin);
+    expect(firstPass.autoMerged).toBe(1);
+    expect(firstPass.synced).toBe(1);
+    expect(staleDeleted).toBe(true);
+    expect(await db.syncConflicts.count()).toBe(0);
+    expect(
+      pushedOps.some((o) => o.entityId === "5_15" && o.operation === "delete"),
+    ).toBe(true);
+  });
+
+  it("normalizes snake_case remoteRecord in handleConflict so class_id never causes a false empty-server conflict", async () => {
+    const admin = mustActor();
+    const stu = await saveStudent(admin, {
+      id: "4_5",
+      classId: 4,
+      roll: 5,
+      name: "তানভীর",
+      marks: {},
+    });
+    await db.syncOutbox.clear();
+    await db.syncOutbox.put({
+      opId: generateUuidV7(),
+      schoolId: admin.scope.schoolId,
+      actorId: admin.userId,
+      entity: "student",
+      entityId: stu.id,
+      classId: 5,
+      operation: "upsert",
+      baseVersion: 1,
+      baseSnapshot: { ...stu, classId: 4 },
+      payload: { ...stu, classId: 5 },
+      status: "pending",
+      attempts: 0,
+      nextAttemptAt: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    let pushCount = 0;
+    const svc = createSyncCoordinator({
+      transport: {
+        push: async (op) => {
+          pushCount += 1;
+          if (pushCount === 1) {
+            throw Object.assign(new Error("Version conflict"), {
+              status: 409,
+              code: "VERSION_CONFLICT",
+              serverVersion: 2,
+              serverRecord: {
+                id: "4_5",
+                school_id: "school",
+                class_id: 4,
+                roll: 5,
+                name: "তানভীর",
+                version: 2,
+              },
+            });
+          }
+          return {
+            opId: op.opId,
+            applied: true,
+            serverVersion: 3,
+            serverTimestamp: new Date().toISOString(),
+          };
+        },
+        fetchEntity: async () => ({ found: false }),
+      },
+    });
+
+    const pass1 = await svc.drainOnce(admin);
+    expect(pass1.autoMerged).toBe(1);
+    expect(pass1.synced).toBe(1);
+    expect(await db.syncConflicts.count()).toBe(0);
+  });
 });

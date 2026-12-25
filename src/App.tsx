@@ -9,7 +9,8 @@ import { SwUpdatePrompt } from "./components/organisms/SwUpdatePrompt";
 import PageLoader from "./components/atoms/PageLoader";
 import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
 import { ToastProvider } from "./contexts/ToastContext";
-import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "./db/schema";
+import { APP_BOOT_TIMEOUT_MS, db, type SafeDbOpenResult } from "./db/schema";
+import { tryRecoverChunkLoadError } from "./lib/chunkReload";
 import type { SyncStatusModalProps } from "./components/organisms/SyncStatusModal";
 import { useSyncStatus } from "./hooks/useSyncStatus";
 
@@ -73,6 +74,10 @@ function safeLazyImport<P extends object = Record<string, never>>(
         default: (mod.default ?? mod) as React.ComponentType<P>,
       }))
       .catch((err) => {
+        if (tryRecoverChunkLoadError(err)) {
+          const Reloading = () => <PageLoader />;
+          return { default: Reloading as unknown as React.ComponentType<P> };
+        }
         const Failed = () => {
           throw err instanceof Error ? err : new Error(String(err));
         };
@@ -155,36 +160,46 @@ export default function App({
       return;
     }
 
+    let cancelled = false;
     let settled = false;
     const t = setTimeout(() => {
-      if (!settled) {
+      if (!settled && !cancelled) {
         settled = true;
         setInitError("ডাটাবেস চালু হতে অতিরিক্ত সময় নিচ্ছে");
         setInitDone(true);
       }
-    }, DB_INIT_TIMEOUT_MS);
+    }, APP_BOOT_TIMEOUT_MS);
 
     initPromise
       .then((res) => {
-        if (settled) return;
-        settled = true;
+        if (cancelled) return;
         clearTimeout(t);
-        if (res && typeof res === "object" && "ok" in res && !res.ok) {
-          setInitError(res.error || "ডাটাবেস চালু করতে সমস্যা হয়েছে");
+        if (res && typeof res === "object" && "ok" in res) {
+          if (res.ok) {
+            setInitError(null);
+          } else if (!settled) {
+            setInitError(res.error || "ডাটাবেস চালু করতে সমস্যা হয়েছে");
+          }
+        } else {
+          setInitError(null);
         }
+        settled = true;
         setInitDone(true);
       })
       .catch((err) => {
-        if (settled) return;
-        settled = true;
+        if (cancelled) return;
         clearTimeout(t);
-        setInitError(
-          err instanceof Error ? err.message : "ডাটাবেস চালু করতে সমস্যা হয়েছে",
-        );
+        if (!settled) {
+          setInitError(
+            err instanceof Error ? err.message : "ডাটাবেস চালু করতে সমস্যা হয়েছে",
+          );
+        }
+        settled = true;
         setInitDone(true);
       });
 
     return () => {
+      cancelled = true;
       settled = true;
       clearTimeout(t);
     };

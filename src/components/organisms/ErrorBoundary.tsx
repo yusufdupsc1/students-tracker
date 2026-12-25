@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { downloadBackup } from "../../lib/backup";
+import { isChunkLoadError } from "../../lib/chunkReload";
 import { reportError } from "../../lib/errorReporter";
 import { type AppError, normalizeToAppError } from "../../lib/errors";
 import {
@@ -71,6 +72,10 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private handleRetry = () => {
+    if (isChunkLoadError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, error: null, backupMessage: "" });
     this.props.onReset?.();
   };

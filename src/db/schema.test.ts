@@ -23,7 +23,7 @@ describe("AppDB & openDatabaseSafely", () => {
     expect(res.ok).toBe(true);
     expect(res.timedOut).toBe(false);
     expect(res.blocked).toBe(false);
-    expect(db.verno).toBe(17);
+    expect(db.verno).toBe(18);
   });
 
   it("closes cleanly on versionchange without deleting data", async () => {
@@ -815,7 +815,7 @@ describe("AppDB & openDatabaseSafely", () => {
 
       const upgraded = new AppDB(dbName);
       await upgraded.open();
-      expect(upgraded.verno).toBe(17);
+      expect(upgraded.verno).toBe(18);
       expect(upgraded.tables.map((t) => t.name)).toContain("auditLogs");
       expect(upgraded.tables.map((t) => t.name)).toContain("importJobs");
       expect(upgraded.tables.map((t) => t.name)).toContain("processedOps");

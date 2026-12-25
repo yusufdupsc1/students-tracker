@@ -36,6 +36,7 @@ import {
   copyTermMarks,
   fillAbsentMarksAsBlank,
   restoreSnapshotById,
+  saveClassesAuthorized,
   saveClassMarksBatch,
   saveMarks,
 } from "../services";
@@ -713,6 +714,28 @@ export default function DataEntryConsole({
     }
   }
 
+  const hasNon100Subject = active.some((sub) => sub.fullMarks !== 100);
+
+  async function normalizeClassSubjectsTo100() {
+    if (!verifiedActor || !classConfig || !classes) return;
+    debouncedSave.flush();
+    const updatedClasses = classes.map((cls) =>
+      cls.id === classConfig.id
+        ? {
+            ...cls,
+            subjects: cls.subjects.map((sub) =>
+              sub.fullMarks > 0 ? { ...sub, fullMarks: 100 } : sub,
+            ),
+          }
+        : cls,
+    );
+    await saveClassesAuthorized(verifiedActor, updatedClasses);
+    show(
+      `${classConfig.name} শ্রেণির সব বিষয়ের পূর্ণমান ১০০ নম্বরে আপডেট হয়েছে`,
+      "success",
+    );
+  }
+
   if (!classId || !classConfig || !classes) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -926,6 +949,15 @@ export default function DataEntryConsole({
             এনসিটিবি মূল্যায়ন
           </span>
           <span>{getClassAssessmentPolicy(classConfig.id).labelBn}</span>
+          {hasNon100Subject && verifiedActor?.role === "admin" && (
+            <button
+              type="button"
+              onClick={() => void normalizeClassSubjectsTo100()}
+              className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-xs font-bold hover:bg-amber-200 dark:hover:bg-amber-900/60 transition-colors"
+            >
+              সব বিষয় ১০০ নম্বরে সেট করুন
+            </button>
+          )}
         </div>
         <div
           role="group"
@@ -1009,6 +1041,7 @@ export default function DataEntryConsole({
                   const limits = getSubjectMarkSplit(
                     sub.fullMarks,
                     classConfig.id,
+                    sub.name,
                   );
                   if (entryMode === "split") {
                     return (
@@ -1027,14 +1060,23 @@ export default function DataEntryConsole({
                             /{toBn(sub.fullMarks)}
                           </span>
                         </div>
-                        <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-micro font-medium text-emerald-100">
-                          <span className="rounded bg-white/10 py-0.5 tabular-nums">
-                            ধারাবাহিক ({toBn(limits.formativeFull)})
-                          </span>
-                          <span className="rounded bg-white/10 py-0.5 tabular-nums">
-                            সামষ্টিক ({toBn(limits.summativeFull)})
-                          </span>
-                        </div>
+                        {limits.formativeOnly ? (
+                          <div className="mt-1.5 text-micro font-medium text-amber-100">
+                            <span className="block rounded bg-white/10 py-0.5 tabular-nums">
+                              ১০০% ধারাবাহিক ({toBn(limits.formativeFull)}) •
+                              সামষ্টিক নেই
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-micro font-medium text-emerald-100">
+                            <span className="rounded bg-white/10 py-0.5 tabular-nums">
+                              গাঠনিক ({toBn(limits.formativeFull)})
+                            </span>
+                            <span className="rounded bg-white/10 py-0.5 tabular-nums">
+                              সামষ্টিক ({toBn(limits.summativeFull)})
+                            </span>
+                          </div>
+                        )}
                       </th>
                     );
                   }
@@ -1125,6 +1167,7 @@ export default function DataEntryConsole({
                         const limits = getSubjectMarkSplit(
                           sub.fullMarks,
                           classConfig.id,
+                          sub.name,
                         );
                         const savedPair = studentSplits[sub.name];
                         const fKey = `${sub.name}::formative`;
@@ -1206,42 +1249,48 @@ export default function DataEntryConsole({
                                 aria-label={`${s.name} — ${sub.name} ধারাবাহিক`}
                                 aria-invalid={fVal.isError}
                               />
-                              <input
-                                ref={(el) => {
-                                  if (el) inputRefs.current[sCellId] = el;
-                                }}
-                                type="text"
-                                inputMode="decimal"
-                                value={sDisplay}
-                                placeholder="—"
-                                onChange={(e) =>
-                                  handleCellChange(
-                                    s.id,
-                                    sKey,
-                                    e.target.value,
-                                    limits.summativeFull,
-                                  )
-                                }
-                                onKeyDown={(e) =>
-                                  handleKeyDown(e, rowIndex, sColIdx)
-                                }
-                                onBlur={() => debouncedSave.flush()}
-                                onFocus={() => {
-                                  focusedCell.current = {
-                                    rowIndex,
-                                    colIndex: sColIdx,
-                                  };
-                                }}
-                                className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
-                                  sVal.isError
-                                    ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                    : sEdit != null && sEdit.value !== ""
-                                      ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
-                                      : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
-                                }`}
-                                aria-label={`${s.name} — ${sub.name} সামষ্টিক`}
-                                aria-invalid={sVal.isError}
-                              />
+                              {limits.formativeOnly ? (
+                                <span className="w-16 sm:w-20 h-10 inline-flex items-center justify-center rounded-xl border border-dashed border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/40 text-micro font-medium text-slate-500 dark:text-slate-400">
+                                  প্রযোজ্য নয়
+                                </span>
+                              ) : (
+                                <input
+                                  ref={(el) => {
+                                    if (el) inputRefs.current[sCellId] = el;
+                                  }}
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={sDisplay}
+                                  placeholder="—"
+                                  onChange={(e) =>
+                                    handleCellChange(
+                                      s.id,
+                                      sKey,
+                                      e.target.value,
+                                      limits.summativeFull,
+                                    )
+                                  }
+                                  onKeyDown={(e) =>
+                                    handleKeyDown(e, rowIndex, sColIdx)
+                                  }
+                                  onBlur={() => debouncedSave.flush()}
+                                  onFocus={() => {
+                                    focusedCell.current = {
+                                      rowIndex,
+                                      colIndex: sColIdx,
+                                    };
+                                  }}
+                                  className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                                    sVal.isError
+                                      ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
+                                      : sEdit != null && sEdit.value !== ""
+                                        ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
+                                        : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
+                                  }`}
+                                  aria-label={`${s.name} — ${sub.name} সামষ্টিক`}
+                                  aria-invalid={sVal.isError}
+                                />
+                              )}
                             </div>
                             <div className="mt-1 text-micro font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                               {subTotal != null

@@ -39,6 +39,9 @@ describe("reportCard helpers", () => {
       full: 100,
       formativeFull: 50,
       summativeFull: 50,
+      formativePct: 50,
+      summativePct: 50,
+      formativeOnly: false,
       formative: "—",
       summative: "—",
       obtained: "—",
@@ -57,6 +60,9 @@ describe("reportCard helpers", () => {
       full: 50,
       formativeFull: 25,
       summativeFull: 25,
+      formativePct: 50,
+      summativePct: 50,
+      formativeOnly: false,
       formative: "—",
       summative: "—",
       obtained: "45",
@@ -75,6 +81,18 @@ describe("reportCard helpers", () => {
     expect(splitRow.summative).toBe("62");
     expect(splitRow.formativeFull).toBe(30);
     expect(splitRow.summativeFull).toBe(70);
+    expect(splitRow.formativePct).toBe(30);
+    expect(splitRow.summativePct).toBe(70);
+    expect(splitRow.formativeOnly).toBe(false);
+
+    const formativeOnlyRow = subjectRow("শিল্পকলা", 100, 92, SCALE, {
+      classId: 3,
+    });
+    expect(formativeOnlyRow.formativeOnly).toBe(true);
+    expect(formativeOnlyRow.formativeFull).toBe(100);
+    expect(formativeOnlyRow.summativeFull).toBe(0);
+    expect(formativeOnlyRow.formative).toBe("92");
+    expect(formativeOnlyRow.summative).toBe("—");
 
     const failRow = subjectRow("গণিত", 100, 30, SCALE);
     expect(failRow.status).toBe("Fail");

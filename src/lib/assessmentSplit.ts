@@ -8,6 +8,7 @@ import type {
 export const NCTB_2026_PASS_PERCENT = 40;
 export const NCTB_2026_SPECIAL_NEEDS_PASS_PERCENT = 33;
 export const NCTB_2026_ATTENDANCE_MIN_PERCENT = 85;
+export const NCTB_2026_SUBJECT_FULL_MARKS = 100;
 
 export interface Nctb2026GradeBand {
   readonly minPercent: number;
@@ -93,8 +94,10 @@ export function isFormativeOnlySubject(
     s.includes("চারু") ||
     s.includes("শারীরিক") ||
     s.includes("স্বাস্থ্য") ||
+    s.includes("সংগীত") ||
     s.includes("art") ||
-    s.includes("physical")
+    s.includes("physical") ||
+    s.includes("music")
   ) {
     return true;
   }
@@ -123,8 +126,9 @@ export function getClassAssessmentPolicy(
       classId,
       formativePct: 50,
       summativePct: 50,
-      labelBn: "এনসিটিবি ২০২৬ • ১ম–২য় শ্রেণি: ৫০% ধারাবাহিক + ৫০% সামষ্টিক",
-      shortLabelBn: "৫০% ধারাবাহিক • ৫০% সামষ্টিক",
+      labelBn:
+        "এনসিটিবি ২০২৬ • ১ম–২য় শ্রেণি: ৫০% গাঠনিক + ৫০% সামষ্টিক • শিক্ষক সহায়িকা বিষয়: ১০০% ধারাবাহিক • পূর্ণমান ১০০",
+      shortLabelBn: "৫০% গাঠনিক • ৫০% সামষ্টিক",
     };
   }
   return {

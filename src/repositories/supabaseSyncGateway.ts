@@ -419,7 +419,7 @@ export function createSupabaseHttpTransport(
       return {
         found: true,
         serverVersion: first.version,
-        record: first,
+        record: normalizeServerRecord(first) ?? first,
       };
     },
 

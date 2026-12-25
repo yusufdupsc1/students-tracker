@@ -71,31 +71,31 @@ export const DEFAULT_CLASSES: ClassConfig[] = [
     schoolId: "school",
     id: 1,
     name: "প্রথম",
-    subjects: subjects(SUBJECTS_3, 50),
+    subjects: subjects(SUBJECTS_3, 100),
   },
   {
     schoolId: "school",
     id: 2,
     name: "দ্বিতীয়",
-    subjects: subjects(SUBJECTS_3, 50),
+    subjects: subjects(SUBJECTS_3, 100),
   },
   {
     schoolId: "school",
     id: 3,
     name: "তৃতীয়",
-    subjects: subjects(SUBJECTS_6, 70),
+    subjects: subjects(SUBJECTS_6, 100),
   },
   {
     schoolId: "school",
     id: 4,
     name: "চতুর্থ",
-    subjects: subjects(SUBJECTS_6, 70),
+    subjects: subjects(SUBJECTS_6, 100),
   },
   {
     schoolId: "school",
     id: 5,
     name: "পঞ্চম",
-    subjects: subjects(SUBJECTS_6, 70),
+    subjects: subjects(SUBJECTS_6, 100),
   },
 ];
 

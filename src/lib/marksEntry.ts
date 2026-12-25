@@ -150,7 +150,11 @@ export async function saveStudentTermMarks({
     for (const [subName, rawPair] of Object.entries(rawSplits)) {
       const sub = subjectByName.get(subName);
       if (!sub) continue;
-      const limits = getSubjectMarkSplit(sub.fullMarks, classConfig.id);
+      const limits = getSubjectMarkSplit(
+        sub.fullMarks,
+        classConfig.id,
+        sub.name,
+      );
       const parsePart = (
         rawVal: string,
         maxVal: number,
@@ -187,11 +191,9 @@ export async function saveStudentTermMarks({
         limits.formativeFull,
         "ধারাবাহিক",
       );
-      const sVal = parsePart(
-        rawPair.summative,
-        limits.summativeFull,
-        "সামষ্টিক",
-      );
+      const sVal = limits.formativeOnly
+        ? null
+        : parsePart(rawPair.summative, limits.summativeFull, "সামষ্টিক");
       parsedSplits[subName] = { formative: fVal, summative: sVal };
       parsedEntries[subName] = computeSplitTotal(fVal, sVal);
     }

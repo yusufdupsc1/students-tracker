@@ -6,8 +6,8 @@ import { PreflightFailureScreen } from "./components/templates/PreflightFailureS
 import { AuthProvider } from "./contexts/AuthContext";
 import "./index.css";
 import {
+  APP_BOOT_TIMEOUT_MS,
   db,
-  DB_INIT_TIMEOUT_MS,
   openDatabaseSafely,
   type SafeDbOpenResult,
 } from "./db/schema";
@@ -17,6 +17,7 @@ import {
   downloadRawRescueBackup,
   runBootPreflight,
 } from "./lib/bootPreflight";
+import { tryRecoverChunkLoadError } from "./lib/chunkReload";
 import { installGlobalErrorHandlers, reportError } from "./lib/errorReporter";
 import {
   requestPersistentStorage,
@@ -29,6 +30,20 @@ import { notifySwNeedRefresh } from "./lib/swUpdate";
 // Install global structured error & unhandledrejection handlers immediately.
 installGlobalErrorHandlers();
 
+// Recover automatically (at most once per 30s) when a stale cached index.html
+// requests a deleted code-split asset hash after a new Vercel deployment.
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    const payload = event.payload ?? event;
+    if (
+      tryRecoverChunkLoadError(payload) ||
+      tryRecoverChunkLoadError("Failed to fetch dynamically imported module")
+    ) {
+      event.preventDefault();
+    }
+  });
+}
+
 async function initializeAppCore(): Promise<SafeDbOpenResult> {
   const upgradePromise = allyFactoryResetIfNeeded().catch((err: unknown) => {
     reportError(err, "main.allyFactoryResetIfNeeded");
@@ -37,7 +52,7 @@ async function initializeAppCore(): Promise<SafeDbOpenResult> {
   await Promise.race([upgradePromise, new Promise((r) => setTimeout(r, 1000))]);
 
   try {
-    const dbOpen = await openDatabaseSafely(DB_INIT_TIMEOUT_MS);
+    const dbOpen = await openDatabaseSafely(APP_BOOT_TIMEOUT_MS);
     if (!dbOpen.ok) {
       reportError(
         new Error(dbOpen.error || "IndexedDB safe-open fallback"),
@@ -45,13 +60,19 @@ async function initializeAppCore(): Promise<SafeDbOpenResult> {
       );
     }
 
-    const health = await checkIndexedDBHealth(2000);
-    if (!health.available) {
-      reportError(
-        new Error(health.error || "IndexedDB health warning"),
-        "main.checkIndexedDBHealth",
-      );
-    }
+    // Run secondary health probe in the background so it never stalls mobile startup.
+    void checkIndexedDBHealth(2000)
+      .then((health) => {
+        if (!health.available) {
+          reportError(
+            new Error(health.error || "IndexedDB health warning"),
+            "main.checkIndexedDBHealth",
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        reportError(err, "main.checkIndexedDBHealth");
+      });
 
     void requestPersistentStorage().catch((err: unknown) => {
       reportError(err, "main.requestPersistentStorage");
@@ -95,16 +116,16 @@ async function initializeApp(): Promise<SafeDbOpenResult> {
       new Promise<SafeDbOpenResult>((resolve) => {
         timer = setTimeout(() => {
           reportError(
-            new Error(`DB init timeout (${DB_INIT_TIMEOUT_MS}ms)`),
+            new Error(`DB init timeout (${APP_BOOT_TIMEOUT_MS}ms)`),
             "main.initializeAppTimeout",
           );
           resolve({
             ok: false,
             timedOut: true,
             blocked: false,
-            error: `ডাটাবেস চালু হতে সময়সীমা (${DB_INIT_TIMEOUT_MS}ms) অতিক্রম করেছে`,
+            error: `ডাটাবেস চালু হতে সময়সীমা (${APP_BOOT_TIMEOUT_MS}ms) অতিক্রম করেছে`,
           });
-        }, DB_INIT_TIMEOUT_MS);
+        }, APP_BOOT_TIMEOUT_MS);
       }),
     ]);
   } finally {

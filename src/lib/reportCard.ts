@@ -21,6 +21,9 @@ export interface SubjectMarkRow {
   readonly full: number;
   readonly formativeFull: number;
   readonly summativeFull: number;
+  readonly formativePct: number;
+  readonly summativePct: number;
+  readonly formativeOnly: boolean;
   readonly formative: string;
   readonly summative: string;
   readonly obtained: string;
@@ -66,11 +69,19 @@ export function subjectRow(
     readonly split?: SubjectAssessmentSplit | undefined;
   },
 ): SubjectMarkRow {
-  const limits = getSubjectMarkSplit(full, options?.classId ?? 1);
+  const limits = getSubjectMarkSplit(full, options?.classId ?? 1, name);
+  const formativeOnly = Boolean(limits.formativeOnly);
   const formative =
-    options?.split?.formative != null ? String(options.split.formative) : "—";
-  const summative =
-    options?.split?.summative != null ? String(options.split.summative) : "—";
+    options?.split?.formative != null
+      ? String(options.split.formative)
+      : formativeOnly && obtained != null
+        ? String(obtained)
+        : "—";
+  const summative = formativeOnly
+    ? "—"
+    : options?.split?.summative != null
+      ? String(options.split.summative)
+      : "—";
 
   if (obtained == null) {
     return {
@@ -78,6 +89,9 @@ export function subjectRow(
       full,
       formativeFull: limits.formativeFull,
       summativeFull: limits.summativeFull,
+      formativePct: limits.formativePct,
+      summativePct: limits.summativePct,
+      formativeOnly,
       formative,
       summative,
       obtained: "—",
@@ -96,6 +110,9 @@ export function subjectRow(
     full,
     formativeFull: limits.formativeFull,
     summativeFull: limits.summativeFull,
+    formativePct: limits.formativePct,
+    summativePct: limits.summativePct,
+    formativeOnly,
     formative,
     summative,
     obtained: String(obtained),

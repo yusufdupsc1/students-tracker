@@ -1,3 +1,4 @@
+import { AppLogoMark } from "../atoms/AppLogoMark";
 import { toBn } from "../../lib/numerals";
 import { validateLogoDataUrl } from "../../lib/sanitization";
 import type { ClassConfig, School, Student } from "../../types";
@@ -33,39 +34,46 @@ function honorLabel(
 ): {
   title: string;
   tone: string;
+  badgeTone: string;
 } {
   if (result === "Pass" && gpa >= 5) {
     return {
       title: "অসাধারণ কৃতিত্ব (A+)",
-      tone: "bg-emerald-100 text-bd-green-950",
+      tone: "bg-gradient-to-br from-emerald-50 via-emerald-100/75 to-amber-50/80 text-bd-green-950",
+      badgeTone: "bg-bd-green-900 text-amber-200 border-amber-400/60",
     };
   }
   if (result === "Pass" && gpa >= 4) {
     return {
       title: "কৃতিত্বপূর্ণ ফলাফল",
-      tone: "bg-emerald-50 text-bd-green-900",
+      tone: "bg-gradient-to-br from-emerald-50 to-teal-50/70 text-bd-green-900",
+      badgeTone: "bg-bd-green-800 text-emerald-100 border-emerald-400/50",
     };
   }
   if (result === "Pass" && gpa >= 3) {
     return {
       title: "সন্তোষজনক অগ্রগতি",
-      tone: "bg-amber-50 text-amber-950",
+      tone: "bg-gradient-to-br from-amber-50 to-emerald-50/50 text-amber-950",
+      badgeTone: "bg-amber-700 text-amber-50 border-amber-300/60",
     };
   }
   if (result === "Pass" && grade !== "F") {
     return {
       title: "উত্তীর্ণ (আরও উন্নতি সম্ভব)",
       tone: "bg-amber-50 text-amber-950",
+      badgeTone: "bg-amber-700 text-amber-50 border-amber-300/60",
     };
   }
   return {
     title: "উন্নতি প্রয়োজন",
-    tone: "bg-rose-200/80 text-rose-950",
+    tone: "bg-gradient-to-br from-rose-50 to-rose-100/80 text-rose-950",
+    badgeTone: "bg-bd-red-700 text-white border-rose-300/60",
   };
 }
 
 /**
- * Government-style primary school banner header, term pill strip, and 3x2 student info grid.
+ * Sovereign Bangladesh Government Primary School executive banner header
+ * with official SVG emblem, royal gold accents, term pill strip, and 3x2 student info grid.
  */
 export function ReportStudentHeader({
   school,
@@ -92,41 +100,88 @@ export function ReportStudentHeader({
 
   return (
     <>
-      {/* Top Sovereign Bottle-Green Banner */}
+      {/* Top Sovereign Bottle-Green & Royal Gold Official Banner */}
       <div className="rc-header -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 print:mx-0 print:mt-0 overflow-hidden">
-        <div className="rc-banner-top bg-bd-green-900 text-white text-center px-4 pt-4 pb-5 print:pt-2.5 print:pb-3.5">
-          {safeLogoUrl && (
-            <img
-              src={safeLogoUrl}
-              alt={`School crest: ${school.name}`}
-              className="rc-crest mx-auto h-10 sm:h-12 w-auto object-contain mb-1.5 print:h-9"
-            />
-          )}
-          <div className="rc-school-name text-xl sm:text-2xl font-heading font-extrabold tracking-tight text-white">
-            {school.name}
-          </div>
-          {addressParts.length > 0 && (
-            <div className="rc-school-address text-xs sm:text-sm font-medium text-emerald-100 mt-0.5">
-              {addressParts.join(", ")}
+        <div className="rc-banner-top relative bg-gradient-to-br from-bd-green-950 via-bd-green-900 to-bd-green-800 text-white px-4 sm:px-6 pt-4 pb-6 border-b-2 border-amber-400/80 print:px-4 print:pt-2.5 print:pb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[72px_1fr_72px] print:grid-cols-[64px_1fr_64px] items-center gap-2.5 sm:gap-3">
+            {/* Left: Official Government Primary Education SVG Emblem */}
+            <div className="flex justify-center sm:justify-start print:justify-start">
+              <div className="rc-crest-ring inline-flex items-center justify-center rounded-2xl bg-white/10 p-1.5 ring-2 ring-amber-300/75 shadow-md print:p-1 print:rounded-xl">
+                {safeLogoUrl ? (
+                  <img
+                    src={safeLogoUrl}
+                    alt={`School crest: ${school.name}`}
+                    className="rc-crest h-11 w-11 sm:h-12 sm:w-12 object-contain rounded-xl print:h-10 print:w-10"
+                  />
+                ) : (
+                  <AppLogoMark
+                    size={48}
+                    glow={false}
+                    alt={`সরকারি প্রাথমিক শিক্ষা লোগো — ${school.name}`}
+                    className="rc-crest h-11 w-11 sm:h-12 sm:w-12 print:h-10 print:w-10"
+                  />
+                )}
+              </div>
             </div>
-          )}
-          <div className="rc-school-meta text-xs sm:text-sm text-emerald-100 font-semibold mt-0.5 flex items-center justify-center gap-2 flex-wrap tabular-nums">
-            <span>EIIN: {toBn(school.eiin || "110540")}</span>
-            <span>•</span>
-            <span>শিক্ষাবর্ষ: {toBn(school.academicYear || "2026")}</span>
-            <span>•</span>
-            <span>মেয়াদ: {toBn(school.session || "2026-2027")}</span>
+
+            {/* Center: Institutional Eyebrow, School Title & Official Metadata */}
+            <div className="text-center min-w-0">
+              <div className="rc-gov-eyebrow text-micro sm:text-xs font-heading font-bold tracking-wide text-amber-200 uppercase">
+                গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
+              </div>
+              <div className="rc-school-name text-xl sm:text-2xl font-heading font-extrabold tracking-tight text-white mt-0.5 leading-tight">
+                {school.name}
+              </div>
+              {addressParts.length > 0 && (
+                <div className="rc-school-address text-xs sm:text-sm font-medium text-emerald-100/95 mt-0.5">
+                  {addressParts.join(", ")}
+                </div>
+              )}
+              <div className="rc-school-meta text-xs text-emerald-100 font-semibold mt-1 flex items-center justify-center gap-2 flex-wrap tabular-nums">
+                <span className="px-2 py-0.5 rounded bg-white/10 border border-white/15">
+                  EIIN: {toBn(school.eiin || "110540")}
+                </span>
+                <span className="text-amber-300">•</span>
+                <span>শিক্ষাবর্ষ: {toBn(school.academicYear || "2026")}</span>
+                <span className="text-amber-300">•</span>
+                <span>মেয়াদ: {toBn(school.session || "2026-2027")}</span>
+              </div>
+            </div>
+
+            {/* Right: Symmetrical Official Academic Seal */}
+            <div className="hidden sm:flex print:flex justify-end">
+              <div className="rc-official-seal flex flex-col items-center justify-center w-14 h-14 print:w-12 print:h-12 rounded-full border-2 border-amber-300/70 bg-bd-green-950/60 text-center shadow-inner">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-bd-red-500 ring-2 ring-amber-300/80 mb-0.5"
+                />
+                <span className="text-micro font-heading font-extrabold text-amber-200 leading-none">
+                  {toBn(school.academicYear || "2026")}
+                </span>
+                <span className="text-micro font-bold text-emerald-100/90 leading-tight mt-0.5">
+                  অফিশিয়াল
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Soft Mint Sub-Band with Centered Report Pill & Term Pills */}
-        <div className="rc-banner-sub bg-emerald-100/80 border-b-2 border-bd-green-800 px-3 pt-4 pb-2.5 text-center relative print:pt-3 print:pb-1.5">
-          <div className="rc-title-pill -mt-7 mb-2 inline-flex items-center justify-center px-5 py-1 rounded-full bg-white text-bd-green-950 font-heading text-xs sm:text-sm font-extrabold shadow-sm border border-bd-green-200 print:-mt-5 print:mb-1.5">
-            শিখন অগ্রগতি প্রতিবেদন (রিপোর্ট কার্ড)
+        {/* Soft Ivory-Mint Sub-Band with Gold-Trimmed Floating Title Pill & Term Pills */}
+        <div className="rc-banner-sub bg-gradient-to-b from-emerald-50/95 to-white border-b border-bd-green-700/35 px-3 pt-4 pb-2.5 text-center relative print:pt-3 print:pb-1.5">
+          <div className="rc-title-pill -mt-7 mb-2 inline-flex items-center justify-center gap-2 px-5 py-1 rounded-full bg-white text-bd-green-950 font-heading text-xs sm:text-sm font-extrabold shadow-sm border-2 border-amber-400/75 ring-1 ring-bd-green-800/20 print:-mt-5 print:mb-1.5">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-bd-red-600"
+            />
+            <span>শিখন অগ্রগতি প্রতিবেদন (রিপোর্ট কার্ড)</span>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-bd-green-700"
+            />
           </div>
 
           <div className="rc-class-line flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="px-3 py-0.5 rounded-full bg-white text-bd-green-950 border border-bd-green-300 font-heading font-bold text-xs">
+            <span className="px-3 py-0.5 rounded-full bg-emerald-50 text-bd-green-950 border border-bd-green-700/40 font-heading font-extrabold text-xs">
               শ্রেণি: {classConfig.name}
             </span>
             {TERM_PILLS.map((pill) => {
@@ -136,8 +191,8 @@ export function ReportStudentHeader({
                   key={pill.key}
                   className={`px-3 py-0.5 rounded-full font-heading font-bold text-xs border ${
                     isActive
-                      ? "bg-bd-green-900 text-white border-bd-green-900 shadow-2xs"
-                      : "bg-white text-bd-green-900 border-bd-green-200"
+                      ? "bg-bd-green-900 text-white border-amber-400/80 shadow-2xs"
+                      : "bg-white text-bd-green-900 border-bd-green-700/25"
                   }`}
                 >
                   {pill.label}
@@ -148,50 +203,50 @@ export function ReportStudentHeader({
         </div>
       </div>
 
-      {/* Student Demographic 3x2 Table + Right Academic Honor Panel */}
-      <div className="rc-info-card mt-3 border border-bd-green-700/60 rounded-md overflow-hidden grid grid-cols-1 lg:grid-cols-4 print:grid-cols-4 bg-white">
-        <div className="rc-info-grid lg:col-span-3 print:col-span-3 grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 divide-x divide-y divide-bd-green-700/30 text-xs sm:text-sm">
-          <div className="px-2.5 py-1.5 bg-bd-green-50/30">
+      {/* Student Demographic 3x2 Table + Right Executive Academic Honor Panel */}
+      <div className="rc-info-card mt-3 border border-bd-green-800/45 rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-4 print:grid-cols-4 bg-white shadow-2xs print:shadow-none">
+        <div className="rc-info-grid lg:col-span-3 print:col-span-3 grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 divide-x divide-y divide-bd-green-700/25 text-xs sm:text-sm">
+          <div className="px-3 py-1.5 bg-emerald-50/35">
             <span className="text-slate-600 font-semibold block text-xs">
-              শিক্ষার্থীর নাম:
+              শিক্ষার্থীর নাম
             </span>
             <b className="text-gray-950 font-heading font-extrabold">
               {student.name}
             </b>
           </div>
-          <div className="px-2.5 py-1.5 bg-bd-green-50/30">
+          <div className="px-3 py-1.5 bg-emerald-50/35">
             <span className="text-slate-600 font-semibold block text-xs">
-              রোল নম্বর:
+              রোল নম্বর
             </span>
             <b className="text-gray-950 font-heading font-extrabold tabular-nums">
               {toBn(student.roll)}
             </b>
           </div>
-          <div className="px-2.5 py-1.5 bg-bd-green-50/30">
+          <div className="px-3 py-1.5 bg-emerald-50/35">
             <span className="text-slate-600 font-semibold block text-xs">
-              মেধাক্রম:
+              মেধাক্রম
             </span>
-            <b className="text-gray-950 font-heading font-extrabold tabular-nums">
+            <b className="text-bd-green-900 font-heading font-extrabold tabular-nums">
               {rank != null ? toBn(rank) : "—"}
             </b>
           </div>
-          <div className="px-2.5 py-1.5 bg-bd-green-50/20">
+          <div className="px-3 py-1.5 bg-white">
             <span className="text-slate-600 font-semibold block text-xs">
-              অভিভাবকের নাম:
+              অভিভাবকের নাম
             </span>
             <b className="text-gray-900 font-bold">{student.guardian || "—"}</b>
           </div>
-          <div className="px-2.5 py-1.5 bg-bd-green-50/20">
+          <div className="px-3 py-1.5 bg-white">
             <span className="text-slate-600 font-semibold block text-xs">
-              গ্রাম / ঠিকানা:
+              গ্রাম / ঠিকানা
             </span>
             <b className="text-gray-900 font-bold">
               {student.village || student.address || "—"}
             </b>
           </div>
-          <div className="px-2.5 py-1.5 bg-bd-green-50/20">
+          <div className="px-3 py-1.5 bg-white">
             <span className="text-slate-600 font-semibold block text-xs">
-              উপস্থিতির হার:
+              উপস্থিতির হার
             </span>
             <b className="text-gray-950 font-extrabold tabular-nums">
               {attendancePct != null ? `${toBn(attendancePct)}%` : "—"}
@@ -205,12 +260,15 @@ export function ReportStudentHeader({
         </div>
 
         <div
-          className={`rc-achievement flex flex-col items-center justify-center p-2.5 text-center border-t lg:border-t-0 lg:border-l print:border-t-0 print:border-l border-bd-green-700/40 ${honor.tone}`}
+          className={`rc-achievement flex flex-col items-center justify-center p-2.5 text-center border-t lg:border-t-0 lg:border-l-2 print:border-t-0 print:border-l-2 border-amber-400/60 ${honor.tone}`}
         >
-          <span className="text-xs font-semibold opacity-85">
-            অ্যাকাডেমিক সম্মাননা:
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-micro font-heading font-bold border ${honor.badgeTone}`}
+          >
+            <span aria-hidden="true">★</span>
+            <span>অ্যাকাডেমিক সম্মাননা</span>
           </span>
-          <b className="font-heading font-extrabold text-sm sm:text-base mt-0.5 leading-snug">
+          <b className="font-heading font-extrabold text-sm sm:text-base mt-1 leading-snug">
             {honor.title}
           </b>
         </div>

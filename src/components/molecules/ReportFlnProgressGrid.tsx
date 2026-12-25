@@ -27,16 +27,20 @@ const PHASES = [
 ];
 
 /**
- * Compact 3-phase FLN progress summary card with centered pill badge matching the report card design.
+ * Compact 3-phase FLN progress summary card with sovereign emerald-and-gold pill badge.
  */
 export function ReportFlnProgressGrid({
   flnPhaseAvgs,
 }: ReportFlnProgressGridProps) {
   return (
-    <div className="rc-fln-progress mt-2.5 border border-bd-green-700/40 rounded-lg px-3 pb-2.5 pt-2 bg-bd-green-50/35">
+    <div className="rc-fln-progress mt-2.5 border border-bd-green-800/35 rounded-lg px-3 pb-2.5 pt-2 bg-emerald-50/35">
       <div className="text-center mb-1.5">
-        <span className="inline-flex items-center justify-center px-3.5 py-0.5 rounded-full bg-bd-green-800 text-white font-heading font-bold text-xs">
-          FLN অগ্রগতি সমাবেশ (৩ ফেজ)
+        <span className="inline-flex items-center justify-center gap-1.5 px-4 py-0.5 rounded-full bg-gradient-to-r from-bd-green-950 via-bd-green-900 to-bd-green-800 text-white border border-amber-400/60 font-heading font-bold text-xs shadow-2xs">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-amber-300"
+          />
+          <span>FLN অগ্রগতি সমাবেশ (৩ ফেজ)</span>
         </span>
       </div>
       <div className="rc-fln-phases space-y-1.5">

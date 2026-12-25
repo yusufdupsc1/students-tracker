@@ -7,6 +7,19 @@ export interface ReportMarksTableProps {
   readonly classId: number;
 }
 
+function gradeBadgeClass(grade: string): string {
+  if (grade === "A+") {
+    return "inline-flex items-center justify-center min-w-[2rem] px-1.5 py-0.5 rounded-full bg-emerald-100 text-bd-green-950 border border-emerald-300/80 font-extrabold";
+  }
+  if (grade === "A" || grade === "A-") {
+    return "inline-flex items-center justify-center min-w-[2rem] px-1.5 py-0.5 rounded-full bg-emerald-50 text-bd-green-900 border border-emerald-200 font-extrabold";
+  }
+  if (grade === "F") {
+    return "inline-flex items-center justify-center min-w-[2rem] px-1.5 py-0.5 rounded-full bg-rose-100 text-bd-red-700 border border-rose-300/80 font-extrabold";
+  }
+  return "font-extrabold text-bd-green-950";
+}
+
 /**
  * Two-part Formative (ধারাবাহিক) & Summative (সামষ্টিক) scholastic evaluation table
  * aligned with Bangladesh Primary Education (NCTB/DPE) Class 1-5 guidelines.
@@ -20,21 +33,25 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
         tabIndex={0}
         role="region"
         aria-label="বিষয়ভিত্তিক মূল্যায়ন (ধারাবাহিক ও সামষ্টিক) টেবিল"
-        className="overflow-x-auto print:block print:overflow-visible rounded-md border border-bd-green-700/60"
+        className="overflow-x-auto print:block print:overflow-visible rounded-lg border border-bd-green-800/45 bg-white shadow-2xs print:shadow-none"
       >
-        {/* Full-width Dark Bottle-Green Section Header Bar */}
-        <div className="rc-marks-title bg-bd-green-900 text-white px-3 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm font-heading font-bold">
-          <span className="flex-1 text-center">
-            বিষয়ভিত্তিক মূল্যায়ন (ধারাবাহিক ও সামষ্টিক)
+        {/* Full-width Sovereign Bottle-Green & Royal Gold Section Header Bar */}
+        <div className="rc-marks-title bg-gradient-to-r from-bd-green-950 via-bd-green-900 to-bd-green-800 text-white px-3 py-1.5 border-b border-amber-400/60 flex items-center justify-between gap-2 text-xs sm:text-sm font-heading font-bold">
+          <span className="flex-1 text-center inline-flex items-center justify-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-amber-300"
+            />
+            <span>বিষয়ভিত্তিক মূল্যায়ন (ধারাবাহিক ও সামষ্টিক)</span>
           </span>
-          <span className="text-xs font-semibold text-emerald-100 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full bg-white/10 border border-amber-300/40 text-xs font-semibold text-amber-100 whitespace-nowrap">
             {policy.shortLabelBn}
           </span>
         </div>
 
         <table className="w-full min-w-[600px] print:min-w-0 border-collapse text-xs sm:text-sm leading-5">
           <thead>
-            <tr className="bg-emerald-50 text-bd-green-950 border-b border-bd-green-700/40">
+            <tr className="bg-emerald-50/90 text-bd-green-950 border-b border-bd-green-700/40">
               <th
                 scope="col"
                 className="border-r border-bd-green-700/30 px-2.5 py-1.5 text-left font-heading font-extrabold"
@@ -101,7 +118,7 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
             {rows.map((r) => (
               <tr
                 key={r.name}
-                className="even:bg-bd-green-50/25 hover:bg-bd-green-50/40 transition-colors"
+                className="even:bg-emerald-50/30 hover:bg-emerald-50/50 transition-colors"
               >
                 <td className="border-r border-bd-green-700/25 px-2.5 py-1.5 font-heading font-bold text-gray-900 text-left">
                   {r.name}
@@ -128,14 +145,8 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
                 <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center font-extrabold text-gray-900 tabular-nums">
                   {r.gpa === "—" ? "—" : toBn(r.gpa)}
                 </td>
-                <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center font-extrabold">
-                  <span
-                    className={
-                      r.grade === "F" ? "text-bd-red-700" : "text-bd-green-950"
-                    }
-                  >
-                    {r.grade}
-                  </span>
+                <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center">
+                  <span className={gradeBadgeClass(r.grade)}>{r.grade}</span>
                 </td>
                 <td className="px-2 py-1.5 text-center text-slate-800 font-semibold">
                   {r.remark}

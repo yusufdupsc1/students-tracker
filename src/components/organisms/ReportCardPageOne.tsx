@@ -70,7 +70,7 @@ export function ReportCardPageOne({
   const hasAnyAnnualTerm = annualSummary.termsCompleted > 0;
 
   return (
-    <div className="report-page page-front p-4 sm:p-6 shadow-soft-lg print:p-0 print:rounded-none print:max-w-none print:w-full print:shadow-none">
+    <div className="report-page page-front p-4 sm:p-6 bg-white border-2 border-bd-green-900/80 ring-1 ring-amber-400/40 rounded-xl shadow-soft-lg print:p-0 print:rounded-none print:ring-0 print:max-w-none print:w-full print:shadow-none">
       <ReportStudentHeader
         school={school}
         student={student}
@@ -88,25 +88,25 @@ export function ReportCardPageOne({
       <div className="rc-body-pad print:px-2.5 print:pb-1.5">
         <ReportMarksTable rows={rows} classId={classConfig.id} />
 
-        {/* Single-Bar Summary Strip matching official design */}
-        <div className="rc-summary-strip mt-2 rounded-md border border-bd-green-700/40 bg-emerald-50/70 px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-gray-900 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tabular-nums">
+        {/* Single-Bar Sovereign Summary Strip */}
+        <div className="rc-summary-strip mt-2 rounded-lg border border-bd-green-800/35 bg-gradient-to-r from-emerald-50/90 via-amber-50/40 to-emerald-50/90 px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-gray-900 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 tabular-nums">
           <span>
             মোট নম্বর:{" "}
             <b className="text-bd-green-950">
               {toBn(total)}/{toBn(totalFull)}
             </b>
           </span>
-          <span className="text-bd-green-700/50">|</span>
+          <span className="text-bd-green-700/45">|</span>
           <span>
             গড় শতকরা:{" "}
             <b className="text-bd-green-950">{toBn(avg.toFixed(2))}%</b>
           </span>
-          <span className="text-bd-green-700/50">|</span>
+          <span className="text-bd-green-700/45">|</span>
           <span>
             সামগ্রিক জিপিএ:{" "}
             <b className="text-bd-green-950">{toBn(gpa.toFixed(2))}</b>
           </span>
-          <span className="text-bd-green-700/50">|</span>
+          <span className="text-bd-green-700/45">|</span>
           <span>
             গ্রেড:{" "}
             <b
@@ -117,7 +117,7 @@ export function ReportCardPageOne({
               {grade}
             </b>
           </span>
-          <span className="text-bd-green-700/50">|</span>
+          <span className="text-bd-green-700/45">|</span>
           <span>
             ফলাফল:{" "}
             <b
@@ -128,7 +128,7 @@ export function ReportCardPageOne({
               {resultShortBn(result)}
             </b>
           </span>
-          <span className="text-bd-green-700/50">|</span>
+          <span className="text-bd-green-700/45">|</span>
           <span>
             পদোন্নতি:{" "}
             <b className="text-bd-green-950">{promotionShortBn(result)}</b>
@@ -136,13 +136,13 @@ export function ReportCardPageOne({
         </div>
 
         {/* Annual Average Evaluation Table (Dynamic across Term 1, Term 2, Term 3) */}
-        <div className="rc-annual-table mt-2.5 rounded-md border border-bd-green-700/60 overflow-x-auto print:overflow-visible">
-          <div className="rc-annual-title bg-bd-green-900 text-white px-3 py-1 text-center text-xs sm:text-sm font-heading font-bold">
+        <div className="rc-annual-table mt-2.5 rounded-lg border border-bd-green-800/45 overflow-x-auto print:overflow-visible bg-white shadow-2xs print:shadow-none">
+          <div className="rc-annual-title bg-gradient-to-r from-bd-green-950 via-bd-green-900 to-bd-green-800 text-white px-3 py-1 border-b border-amber-400/60 text-center text-xs sm:text-sm font-heading font-bold">
             বার্ষিক গড় মূল্যায়ন ও ফলাফল হিসাব (Annual Average)
           </div>
           <table className="w-full min-w-[540px] print:min-w-0 border-collapse text-center text-xs sm:text-sm">
             <thead>
-              <tr className="bg-emerald-50 text-bd-green-950 border-b border-bd-green-700/40 font-heading font-extrabold">
+              <tr className="bg-emerald-50/90 text-bd-green-950 border-b border-bd-green-700/40 font-heading font-extrabold">
                 <th className="border-r border-bd-green-700/30 px-1.5 py-1">
                   ১ম প্রান্তিক
                 </th>

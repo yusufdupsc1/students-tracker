@@ -107,6 +107,8 @@ function validateSchool(raw: unknown): School {
     upazila: normalizeAndValidateText(clean.upazila),
     district: normalizeAndValidateText(clean.district),
     logoUrl: validateLogoDataUrl(clean.logoUrl),
+    headTeacherSignatureUrl: validateLogoDataUrl(clean.headTeacherSignatureUrl),
+    schoolSealUrl: validateLogoDataUrl(clean.schoolSealUrl),
   } as School;
 }
 

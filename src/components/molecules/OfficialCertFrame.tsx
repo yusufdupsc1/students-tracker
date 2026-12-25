@@ -147,11 +147,28 @@ export function OfficialCertFrame({
             </div>
           ) : null}
 
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/45 bg-emerald-50/30 flex items-center justify-center text-micro text-bd-green-900/70 font-bold text-center px-2">
-            বিদ্যালয়ের সীল
-          </div>
+          {ctx.schoolSealUrl ? (
+            <div className="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
+              <img
+                src={ctx.schoolSealUrl}
+                alt="বিদ্যালয়ের অফিসিয়াল সীল"
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/45 bg-emerald-50/30 flex items-center justify-center text-micro text-bd-green-900/70 font-bold text-center px-2">
+              বিদ্যালয়ের সীল
+            </div>
+          )}
 
           <div className="text-center sm:min-w-[160px] print:min-w-[160px] space-y-0.5">
+            {ctx.headTeacherSignatureUrl && (
+              <img
+                src={ctx.headTeacherSignatureUrl}
+                alt="প্রধান শিক্ষকের স্বাক্ষর"
+                className="h-10 max-w-[150px] mx-auto mb-1 object-contain"
+              />
+            )}
             <div className="border-t-2 border-slate-900 pt-1 font-heading font-extrabold text-slate-950">
               প্রধান শিক্ষক
             </div>

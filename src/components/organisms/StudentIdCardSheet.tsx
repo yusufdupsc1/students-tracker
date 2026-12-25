@@ -158,8 +158,17 @@ function PremiumIdCard({
           ID: {student.id}
           {ctx.schoolPhone ? ` • ${toBn(ctx.schoolPhone)}` : ""}
         </span>
-        <span className="font-heading font-bold text-bd-green-950 border-t border-slate-500 pt-0.5 shrink-0">
-          {ctx.headTeacherName ? "প্রধান শিক্ষক" : "স্বাক্ষর"}
+        <span className="flex flex-col items-center shrink-0">
+          {ctx.headTeacherSignatureUrl && (
+            <img
+              src={ctx.headTeacherSignatureUrl}
+              alt="প্রধান শিক্ষকের স্বাক্ষর"
+              className="h-5 max-w-[76px] object-contain mb-0.5"
+            />
+          )}
+          <span className="font-heading font-bold text-bd-green-950 border-t border-slate-500 pt-0.5">
+            {ctx.headTeacherName ? "প্রধান শিক্ষক" : "স্বাক্ষর"}
+          </span>
         </span>
       </div>
     </article>

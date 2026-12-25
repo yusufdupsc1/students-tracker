@@ -19,6 +19,8 @@ import type {
 export interface ResolvedDocumentContext {
   readonly schoolName: string;
   readonly schoolLogoUrl: string | undefined;
+  readonly headTeacherSignatureUrl: string | undefined;
+  readonly schoolSealUrl: string | undefined;
   readonly addressLine: string;
   readonly shortLocation: string;
   readonly eiin: string | undefined;
@@ -70,6 +72,10 @@ export function resolveStudentDocumentContext({
 }): ResolvedDocumentContext {
   const schoolName = school?.name?.trim() || "সরকারি প্রাথমিক বিদ্যালয়";
   const schoolLogoUrl = validateLogoDataUrl(school?.logoUrl);
+  const headTeacherSignatureUrl = validateLogoDataUrl(
+    school?.headTeacherSignatureUrl,
+  );
+  const schoolSealUrl = validateLogoDataUrl(school?.schoolSealUrl);
 
   const addressLine = [
     school?.village?.trim() ? `গ্রাম: ${school.village.trim()}` : null,
@@ -171,6 +177,8 @@ export function resolveStudentDocumentContext({
   return {
     schoolName,
     schoolLogoUrl,
+    headTeacherSignatureUrl,
+    schoolSealUrl,
     addressLine,
     shortLocation,
     eiin: school?.eiin?.trim() || undefined,

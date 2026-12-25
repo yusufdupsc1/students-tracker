@@ -84,3 +84,70 @@ export async function compressStudentPhoto(file: File): Promise<string> {
   }
   return validated;
 }
+
+/**
+ * Compresses an uploaded or camera-captured official school seal or Head Teacher signature.
+ * Preserves transparent PNG when within CSP size limits; falls back to JPEG if needed.
+ */
+export async function compressSchoolAsset(
+  file: File,
+  kind: "seal" | "signature",
+): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("অনুগ্রহ করে একটি বৈধ ছবি (PNG/JPG/WebP) নির্বাচন করুন।");
+  }
+
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("ছবি পড়তে সমস্যা হয়েছে।"));
+    };
+    reader.onerror = () => reject(new Error("ছবি পড়তে সমস্যা হয়েছে।"));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("ছবিটি লোড করা যায়নি।"));
+    image.src = rawDataUrl;
+  });
+
+  const maxW = kind === "signature" ? 360 : 240;
+  const maxH = kind === "signature" ? 120 : 240;
+  const scale = Math.min(
+    1,
+    maxW / Math.max(1, img.width),
+    maxH / Math.max(1, img.height),
+  );
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("ছবি প্রসেস করতে সমস্যা হয়েছে।");
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+
+  // Try transparent PNG first
+  const pngUrl = canvas.toDataURL("image/png");
+  const validPng = sanitizeStudentPhotoUrl(pngUrl);
+  if (validPng) return validPng;
+
+  // Fallback to white-background JPEG if PNG exceeds size cap
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  const jpgUrl = canvas.toDataURL("image/jpeg", 0.82);
+  const validJpg = sanitizeStudentPhotoUrl(jpgUrl);
+  if (!validJpg) {
+    throw new Error("ছবির আকার সীমা অতিক্রম করেছে। ছোট একটি ছবি দিন।");
+  }
+  return validJpg;
+}

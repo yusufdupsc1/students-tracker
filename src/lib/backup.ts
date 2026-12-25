@@ -235,7 +235,14 @@ export async function parseBackup(json: string): Promise<ParsedBackupData> {
   }
   const rawSchool = parsed.school as School | undefined;
   const school = rawSchool
-    ? { ...rawSchool, logoUrl: validateLogoDataUrl(rawSchool.logoUrl) }
+    ? {
+        ...rawSchool,
+        logoUrl: validateLogoDataUrl(rawSchool.logoUrl),
+        headTeacherSignatureUrl: validateLogoDataUrl(
+          rawSchool.headTeacherSignatureUrl,
+        ),
+        schoolSealUrl: validateLogoDataUrl(rawSchool.schoolSealUrl),
+      }
     : undefined;
 
   if (

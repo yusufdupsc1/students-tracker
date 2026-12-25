@@ -78,6 +78,8 @@ export interface School {
   eiin?: string | undefined; // EIIN for secondary
   establishedYear?: string | undefined;
   logoUrl?: string | undefined; // compressed DataURL for school crest/logo (strict size cap)
+  headTeacherSignatureUrl?: string | undefined; // CSP-safe DataURL for Head Teacher signature
+  schoolSealUrl?: string | undefined; // CSP-safe DataURL for official school seal
   examTerms?: string[] | undefined; // e.g. ["প্রান্তিক-১", "প্রান্তিক-২", "বার্ষিক"]
   sections?: string[] | undefined; // e.g. ["ক", "খ"]
   groups?: string[] | undefined; // e.g. ["Science", "Arts", "Commerce"] (form parity only, inactive for 1-5)

@@ -154,6 +154,8 @@ export function ReportCardPageOne({
         <SignatureFooter
           classTeacherName={school.classTeacherName}
           headTeacherName={school.headTeacherName || school.principalName}
+          headTeacherSignatureUrl={school.headTeacherSignatureUrl}
+          schoolSealUrl={school.schoolSealUrl}
         />
       </div>
     </div>

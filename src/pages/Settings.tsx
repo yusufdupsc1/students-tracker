@@ -11,6 +11,7 @@ import type {
   SubjectSlot,
 } from "../types";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
+import { SchoolSealSignatureCard } from "../components/molecules/SchoolSealSignatureCard";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
 import { can } from "../auth/policy";
@@ -740,8 +741,14 @@ export default function Settings() {
             )}
           </div>
         </div>
+        <SchoolSealSignatureCard
+          headTeacherSignatureUrl={school?.headTeacherSignatureUrl}
+          schoolSealUrl={school?.schoolSealUrl}
+          onUpdate={(patch) => onSchool(patch)}
+        />
         <div className="mt-3 text-xs text-slate-700 dark:text-slate-400 font-medium">
-          এই অপশনগুলো Add Student, Report Card, MTR, QR — সবখানে প্রযোজ্য।
+          লোগো, সীল ও স্বাক্ষর — ফলাফল কার্ড, আইডি কার্ড, প্রত্যয়ন পত্র ও ছাড়পত্রে
+          স্বয়ংক্রিয়ভাবে যুক্ত হবে।
         </div>
       </section>
 

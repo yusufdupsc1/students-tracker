@@ -360,8 +360,9 @@ describe("ReportCard page", () => {
     expect(screen.getAllByText("জনাব প্রধান শিক্ষক").length).toBeGreaterThan(0);
     expect(screen.getAllByText("মিসেস শ্রেণি শিক্ষক").length).toBeGreaterThan(0);
 
-    // Dynamic grading legend reflects configured 3-row test scale (40-79% C, not hardcoded 7 rows)
-    expect(screen.getByText("40-79%:")).toBeInTheDocument();
+    // Official NCTB 2026 4-tier grading legend (A/B/C/D) renders cleanly
+    expect(screen.getByText("৮০–১০০%:")).toBeInTheDocument();
+    expect(screen.getByText("A (অতি উত্তম)")).toBeInTheDocument();
 
     // Single-student print succeeds even though classmate 1_2 is incomplete
     fireEvent.click(screen.getByRole("button", { name: /প্রিন্ট করুন/ }));

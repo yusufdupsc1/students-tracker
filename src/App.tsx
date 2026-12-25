@@ -113,6 +113,9 @@ const FLNRubricEntry = lazy(
 const AdminDashboard = lazy(
   safeLazyImport(() => import("./pages/AdminDashboard")),
 );
+const PromotionCenter = lazy(
+  safeLazyImport(() => import("./pages/PromotionCenter")),
+);
 const TokenShowcase = import.meta.env.DEV
   ? lazy(safeLazyImport(() => import("./pages/TokenShowcase")))
   : null;
@@ -313,6 +316,14 @@ export default function App({
               element={
                 <ProtectedRoute resource="report_card" action="read">
                   {lazyPage(<ReportCard />, "report-card")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="promotion"
+              element={
+                <ProtectedRoute resource="student" action="update">
+                  {lazyPage(<PromotionCenter />, "promotion")}
                 </ProtectedRoute>
               }
             />

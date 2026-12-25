@@ -72,6 +72,12 @@ export const STUDENT_GROUP: NavGroup = {
       policy: { resource: "student", action: "read" },
     },
     {
+      to: "/app/promotion",
+      label: "শ্রেণি পদোন্নতি",
+      icon: ReportCardIcon,
+      policy: { resource: "student", action: "update" },
+    },
+    {
       to: "/app/search",
       label: "শিক্ষার্থী অনুসন্ধান",
       icon: SearchIcon,

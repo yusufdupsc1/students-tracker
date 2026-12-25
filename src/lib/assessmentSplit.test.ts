@@ -4,6 +4,7 @@ import {
   calculateSubjectAnnualSplit,
   computeSplitTotal,
   getClassAssessmentPolicy,
+  getNctb2026Grade,
   getSubjectMarkSplit,
 } from "./assessmentSplit";
 
@@ -23,6 +24,7 @@ describe("assessmentSplit (Bangladesh NCTB/DPE Class 1-5 guidelines)", () => {
       totalFull: 50,
       formativePct: 50,
       summativePct: 50,
+      formativeOnly: false,
     });
   });
 
@@ -38,6 +40,7 @@ describe("assessmentSplit (Bangladesh NCTB/DPE Class 1-5 guidelines)", () => {
         totalFull: 100,
         formativePct: 30,
         summativePct: 70,
+        formativeOnly: false,
       });
       expect(getSubjectMarkSplit(50, cls)).toEqual({
         formativeFull: 15,
@@ -45,6 +48,7 @@ describe("assessmentSplit (Bangladesh NCTB/DPE Class 1-5 guidelines)", () => {
         totalFull: 50,
         formativePct: 30,
         summativePct: 70,
+        formativeOnly: false,
       });
     }
   });
@@ -79,5 +83,20 @@ describe("assessmentSplit (Bangladesh NCTB/DPE Class 1-5 guidelines)", () => {
     });
     expect(annual.formative).toBe(26);
     expect(annual.summative).toBe(59);
+  });
+
+  it("applies 100% Formative for NCTB 2026 Teacher-Guide-only subjects and grades A/B/C/D", () => {
+    expect(getSubjectMarkSplit(50, 3, "শিল্পকলা")).toEqual({
+      formativeFull: 50,
+      summativeFull: 0,
+      totalFull: 50,
+      formativePct: 100,
+      summativePct: 0,
+      formativeOnly: true,
+    });
+    expect(getNctb2026Grade(85).grade).toBe("A");
+    expect(getNctb2026Grade(68).grade).toBe("B");
+    expect(getNctb2026Grade(45).grade).toBe("C");
+    expect(getNctb2026Grade(35).grade).toBe("D");
   });
 });

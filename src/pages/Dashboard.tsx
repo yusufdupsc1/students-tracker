@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { toBn } from "../lib/numerals";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { EmptyIllustration } from "../components/atoms";
+import { AtRiskGuardianWidget } from "../components/organisms/AtRiskGuardianWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
 import {
   CheckCircleIcon,
@@ -1101,6 +1102,15 @@ export default function Dashboard() {
             classes={classes ?? []}
             attendanceRecords={attendanceRecords ?? []}
             allowQuickUpdate
+          />
+
+          {/* NCTB 2026 At-Risk Guardian Outreach Widget */}
+          <AtRiskGuardianWidget
+            students={students ?? []}
+            classes={classes ?? []}
+            scale={scale ?? []}
+            attendanceRecords={attendanceRecords ?? []}
+            schoolName={school?.name}
           />
         </>
       )}

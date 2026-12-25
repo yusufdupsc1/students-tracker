@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { OutboxCounts, SyncRuntimeState } from "../../hooks/useSyncStatus";
 import { toBn } from "../../lib/numerals";
 import { Button } from "../atoms";
@@ -32,6 +33,25 @@ export function SyncTelemetryOverview({
   onBackfill,
   onExportDead,
 }: SyncTelemetryOverviewProps) {
+  const remaining = counts.pending + counts.inflight;
+  const [peakRemaining, setPeakRemaining] = useState(remaining);
+
+  useEffect(() => {
+    if (remaining === 0 && !runtime.draining) {
+      setPeakRemaining(0);
+    } else if (remaining > peakRemaining) {
+      setPeakRemaining(remaining);
+    }
+  }, [remaining, runtime.draining, peakRemaining]);
+
+  const showProgress =
+    (runtime.draining || busyAction === "backfill") && peakRemaining > 0;
+  const completed = Math.max(0, peakRemaining - remaining);
+  const progressPct =
+    peakRemaining > 0
+      ? Math.min(100, Math.round((completed / peakRemaining) * 100))
+      : 0;
+
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -60,6 +80,30 @@ export function SyncTelemetryOverview({
           </p>
         </div>
       </div>
+
+      {showProgress && (
+        <div
+          role="progressbar"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="সিঙ্ক অগ্রগতি"
+          className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5"
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-bd-green-900 dark:text-emerald-200 tabular-nums">
+            <span>
+              সিঙ্ক অগ্রগতি: {toBn(completed)} / {toBn(peakRemaining)} সম্পন্ন
+            </span>
+            <span>{toBn(progressPct)}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-emerald-200/70 dark:bg-slate-800 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-bd-green-700 dark:bg-emerald-500 transition-all duration-300"
+              style={{ width: `${Math.max(6, progressPct)}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="p-3.5 rounded-xl bg-surface-raised border border-border text-xs space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

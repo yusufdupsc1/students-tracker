@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { usePrintAction } from "../hooks/useInFlightAction";
 import { reportError } from "../lib/errorReporter";
 import { toBn } from "../lib/numerals";
+import { DEFAULT_GRADING_SCALE } from "../db/seed";
 import type { ClassConfig } from "../types";
 import { StudentIdCardSheet } from "../components/organisms/StudentIdCardSheet";
 import { TestimonialCertificate } from "../components/organisms/TestimonialCertificate";
@@ -45,6 +46,19 @@ export default function QrIds() {
   const runId = useRef(0);
 
   const school = useLiveQuery(() => db.school.get("school"));
+  const scaleRaw = useLiveQuery(
+    () =>
+      schoolId
+        ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
+        : db.gradingScale.toArray(),
+    [schoolId],
+  );
+  const scale =
+    scaleRaw && scaleRaw.length > 0 ? scaleRaw : DEFAULT_GRADING_SCALE;
+  const attendanceRecords = useLiveQuery(
+    () => db.attendance.where("classId").equals(classId).toArray(),
+    [classId],
+  );
   const allClasses = useLiveQuery(
     () =>
       schoolId
@@ -246,6 +260,9 @@ export default function QrIds() {
         <StudentIdCardSheet
           students={visibleIdStudents}
           school={school}
+          classes={allClasses}
+          scale={scale}
+          attendanceRecords={attendanceRecords}
           qrDataUrls={qrDataUrls}
         />
       )}
@@ -256,6 +273,9 @@ export default function QrIds() {
             key={activeStudent.id}
             student={activeStudent}
             school={school}
+            classes={allClasses}
+            scale={scale}
+            attendanceRecords={attendanceRecords}
           />
         ) : (
           <p className="text-sm text-text-secondary">
@@ -269,6 +289,9 @@ export default function QrIds() {
             key={activeStudent.id}
             student={activeStudent}
             school={school}
+            classes={allClasses}
+            scale={scale}
+            attendanceRecords={attendanceRecords}
           />
         ) : (
           <p className="text-sm text-text-secondary">

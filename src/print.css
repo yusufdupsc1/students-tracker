@@ -604,4 +604,31 @@
     page-break-before: auto !important;
     break-before: auto !important;
   }
+
+  /* Premium Official Certificates (Testimonial & TC) — exact single A4 page, zero overflow */
+  .doc-cert-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  /* Premium Student ID Card A4 Print Grid — 3 columns, zero split cards */
+  .doc-id-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3mm !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .doc-id-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+  }
 }

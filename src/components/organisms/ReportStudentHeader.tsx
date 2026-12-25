@@ -131,7 +131,7 @@ export function ReportStudentHeader({
 
         {/* Soft Ivory-Mint Sub-Band with Gold-Trimmed Floating Title Pill & Term Pills */}
         <div className="rc-banner-sub bg-gradient-to-b from-emerald-50/95 to-white border-b border-bd-green-700/35 px-3 pt-4 pb-2.5 text-center relative print:pt-3 print:pb-1.5">
-          <div className="rc-title-pill -mt-7 mb-2 inline-flex items-center justify-center gap-2 px-5 py-1 rounded-full bg-white text-bd-green-950 font-heading text-xs sm:text-sm font-extrabold shadow-sm border-2 border-amber-400/75 ring-1 ring-bd-green-800/20 print:-mt-5 print:mb-1.5">
+          <div className="rc-title-pill -mt-7 mb-2 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-1 rounded-full bg-white text-bd-green-950 font-heading text-xs sm:text-sm font-extrabold shadow-sm border-2 border-amber-400/75 ring-1 ring-bd-green-800/20 text-center leading-snug print:-mt-5 print:mb-1.5">
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 rounded-full bg-bd-red-600 shrink-0"

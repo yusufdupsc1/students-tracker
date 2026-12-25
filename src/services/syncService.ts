@@ -112,6 +112,17 @@ export interface SyncCoordinatorDeps {
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_CONCURRENCY_CAP = 3;
 const DEFAULT_MAX_BATCHES_PER_DRAIN = 100;
+const PARKED_ROLL_THRESHOLD = 100_000;
+const TEMP_PARK_ROLL_START = 900_000;
+
+function allocateFreeRoll(usedRolls: Set<number>, start: number): number {
+  let candidate = start;
+  while (usedRolls.has(candidate)) {
+    candidate += 1;
+  }
+  usedRolls.add(candidate);
+  return candidate;
+}
 
 async function applyRemoteEntityLocallyInTx(params: {
   schoolId: string;
@@ -479,21 +490,52 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             const localOccupant = await db.students.get(occupantId);
             const tsNow = nowMs();
             const isoNow = new Date(tsNow).toISOString();
+            const usedRollsInTargetClass = new Set<number>();
+            for (const r of snapshot.students) {
+              const nr = normalizeServerRecord(r) ?? r;
+              if (Number(nr.classId) === targetClassId) {
+                const rr = Number(nr.roll);
+                if (Number.isFinite(rr)) usedRollsInTargetClass.add(rr);
+              }
+            }
 
-            if (!localOccupant) {
-              // Stale / graduated remote student no longer exists locally -> delete it on server
-              const deleteOp: SyncOutboxRecord = {
+            if (!localOccupant || Boolean(occupant.deletedAt)) {
+              // Stale / graduated / already soft-deleted remote student still occupies
+              // UNIQUE(school_id, class_id, roll). Move it to a free archive roll first,
+              // then soft-delete it so the slot is guaranteed vacant on Postgres.
+              const archiveRoll = allocateFreeRoll(
+                usedRollsInTargetClass,
+                PARKED_ROLL_THRESHOLD + 1,
+              );
+              const parkOp: SyncOutboxRecord = {
                 opId: generateUuidV7(tsNow),
                 schoolId: item.schoolId,
                 actorId: actor.userId,
                 entity: "student",
                 entityId: occupantId,
                 classId: targetClassId,
+                operation: "upsert",
+                payload: {
+                  ...occupant,
+                  id: occupantId,
+                  classId: targetClassId,
+                  roll: archiveRoll,
+                },
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: isoNow,
+                updatedAt: isoNow,
+              };
+              await runBounded((signal) => transport.push(parkOp, { signal }));
+              const deleteOp: SyncOutboxRecord = {
+                opId: generateUuidV7(tsNow + 1),
+                schoolId: item.schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: occupantId,
+                classId: targetClassId,
                 operation: "delete",
-                baseVersion:
-                  typeof occupant.version === "number"
-                    ? occupant.version
-                    : undefined,
                 payload: { id: occupantId },
                 status: "pending",
                 attempts: 0,
@@ -507,9 +549,9 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               await outboxRepo.updatePayloadAndRequeue({
                 scope: actor.scope,
                 opId: item.opId,
-                nextOpId: generateUuidV7(nowMs()),
+                nextOpId: generateUuidV7(nowMs() + 2),
                 payload: { ...item.payload },
-                baseVersion: item.baseVersion,
+                baseVersion: undefined,
                 status: "pending",
                 nowMs: nowMs(),
               });
@@ -517,11 +559,23 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               return "auto_merged";
             }
 
-            if (
-              localOccupant.classId !== targetClassId ||
-              localOccupant.roll !== targetRoll
-            ) {
-              // Occupant moved to another class/roll locally -> push its new position first to vacate slot
+            // Active local occupant: check whether its final local slot is free on remote.
+            const occupantTargetTaken = snapshot.students.some((r) => {
+              const nr = normalizeServerRecord(r) ?? r;
+              const nid = typeof nr.id === "string" ? nr.id : "";
+              return (
+                nid !== "" &&
+                nid !== occupantId &&
+                Number(nr.classId) === localOccupant.classId &&
+                Number(nr.roll) === localOccupant.roll
+              );
+            });
+            const canMoveDirectly =
+              (localOccupant.classId !== targetClassId ||
+                localOccupant.roll !== targetRoll) &&
+              !occupantTargetTaken;
+
+            if (canMoveDirectly) {
               const moveOp: SyncOutboxRecord = {
                 opId: generateUuidV7(tsNow),
                 schoolId: item.schoolId,
@@ -530,10 +584,6 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                 entityId: localOccupant.id,
                 classId: localOccupant.classId,
                 operation: "upsert",
-                baseVersion:
-                  typeof occupant.version === "number"
-                    ? occupant.version
-                    : undefined,
                 payload: { ...localOccupant } as Record<string, unknown>,
                 status: "pending",
                 attempts: 0,
@@ -542,18 +592,63 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                 updatedAt: isoNow,
               };
               await runBounded((signal) => transport.push(moveOp, { signal }));
-              await outboxRepo.updatePayloadAndRequeue({
-                scope: actor.scope,
-                opId: item.opId,
-                nextOpId: generateUuidV7(nowMs()),
-                payload: { ...item.payload },
-                baseVersion: item.baseVersion,
+            } else {
+              // Roll swap / promotion chain: temporarily park occupant at a free high roll,
+              // then queue occupant's final upsert after item lands.
+              const tempRoll = allocateFreeRoll(
+                usedRollsInTargetClass,
+                TEMP_PARK_ROLL_START + 1,
+              );
+              const parkOp: SyncOutboxRecord = {
+                opId: generateUuidV7(tsNow),
+                schoolId: item.schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: localOccupant.id,
+                classId: targetClassId,
+                operation: "upsert",
+                payload: {
+                  ...localOccupant,
+                  classId: targetClassId,
+                  roll: tempRoll,
+                } as Record<string, unknown>,
                 status: "pending",
-                nowMs: nowMs(),
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: isoNow,
+                updatedAt: isoNow,
+              };
+              await runBounded((signal) => transport.push(parkOp, { signal }));
+              const followUpTs = nowMs() + 3;
+              const followUpIso = new Date(followUpTs).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(followUpTs),
+                schoolId: item.schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: localOccupant.id,
+                classId: localOccupant.classId,
+                operation: "upsert",
+                payload: { ...localOccupant } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: followUpIso,
+                updatedAt: followUpIso,
               });
-              circuitBreaker.recordSuccess();
-              return "auto_merged";
             }
+
+            await outboxRepo.updatePayloadAndRequeue({
+              scope: actor.scope,
+              opId: item.opId,
+              nextOpId: generateUuidV7(nowMs() + 2),
+              payload: { ...item.payload },
+              baseVersion: undefined,
+              status: "pending",
+              nowMs: nowMs(),
+            });
+            circuitBreaker.recordSuccess();
+            return "auto_merged";
           }
         } catch {
           // Fall through to standard conflict resolution if auto-heal cannot resolve directly
@@ -1268,34 +1363,91 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         let clearedConflicts = 0;
         const activeStudentIds = new Set<string>();
 
-        // Best-effort remote snapshot check so stale/graduated remote students are
-        // deleted BEFORE local students are pushed (prevents 23505 roll collisions).
+        // Best-effort remote snapshot check so stale/graduated/soft-deleted remote students
+        // and any colliding active remote occupants vacate UNIQUE(school_id, class_id, roll)
+        // BEFORE local students are pushed (permanently prevents 23505 roll collisions).
         const staleRemoteStudents: Array<{
           id: string;
-          classId?: number | undefined;
-          version?: number | undefined;
+          classId: number;
+          archiveRoll: number;
+          record: Record<string, unknown>;
+        }> = [];
+        const collidingActiveRemoteStudents: Array<{
+          id: string;
+          classId: number;
+          tempRoll: number;
+          record: Record<string, unknown>;
         }> = [];
         const localStudentsAll = (await db.students.toArray()).filter(
           (s) => !s.schoolId || s.schoolId === schoolId,
         );
         const localIdSet = new Set(localStudentsAll.map((s) => s.id));
+        const localSlotOwner = new Map<string, string>();
+        for (const st of localStudentsAll) {
+          localSlotOwner.set(`${st.classId}:${st.roll}`, st.id);
+        }
         const transport = resolveTransport();
         if (transport?.pullSchoolSnapshot) {
           try {
             const remoteSnap = await runBounded((signal) =>
               transport.pullSchoolSnapshot!(schoolId, { signal }),
             );
+            const usedRollsByClass = new Map<number, Set<number>>();
+            const getUsed = (cid: number): Set<number> => {
+              let set = usedRollsByClass.get(cid);
+              if (!set) {
+                set = new Set<number>();
+                usedRollsByClass.set(cid, set);
+              }
+              return set;
+            };
+            for (const row of remoteSnap.students) {
+              const norm = normalizeServerRecord(row) ?? row;
+              const cid = Number(norm.classId);
+              const roll = Number(norm.roll);
+              if (Number.isFinite(cid) && Number.isFinite(roll)) {
+                getUsed(cid).add(roll);
+              }
+            }
             for (const row of remoteSnap.students) {
               const norm = normalizeServerRecord(row) ?? row;
               const id = typeof norm.id === "string" ? norm.id : "";
-              if (id && !localIdSet.has(id)) {
-                const rawClass = Number(norm.classId);
-                const rawVer = Number(norm.version);
-                staleRemoteStudents.push({
-                  id,
-                  classId: Number.isFinite(rawClass) ? rawClass : undefined,
-                  version: Number.isFinite(rawVer) ? rawVer : undefined,
-                });
+              const rawClass = Number(norm.classId);
+              const rawRoll = Number(norm.roll);
+              if (
+                !id ||
+                !Number.isFinite(rawClass) ||
+                !Number.isFinite(rawRoll)
+              ) {
+                continue;
+              }
+              if (!localIdSet.has(id) || Boolean(norm.deletedAt)) {
+                if (rawRoll < PARKED_ROLL_THRESHOLD) {
+                  staleRemoteStudents.push({
+                    id,
+                    classId: rawClass,
+                    archiveRoll: allocateFreeRoll(
+                      getUsed(rawClass),
+                      PARKED_ROLL_THRESHOLD + 1,
+                    ),
+                    record: norm,
+                  });
+                }
+              } else {
+                const desiredOwner = localSlotOwner.get(
+                  `${rawClass}:${rawRoll}`,
+                );
+                if (desiredOwner && desiredOwner !== id) {
+                  collidingActiveRemoteStudents.push({
+                    id,
+                    classId: rawClass,
+                    tempRoll: allocateFreeRoll(
+                      getUsed(rawClass),
+                      TEMP_PARK_ROLL_START + 1,
+                    ),
+                    record: norm,
+                  });
+                }
               }
             }
           } catch {
@@ -1366,52 +1518,107 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             }
 
             for (const stale of staleRemoteStudents) {
-              const ts = baseMs + seq++;
-              const iso = new Date(ts).toISOString();
+              const parkTs = baseMs + seq++;
+              const parkIso = new Date(parkTs).toISOString();
               await db.syncOutbox.put({
-                opId: generateUuidV7(ts),
+                opId: generateUuidV7(parkTs),
+                schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: stale.id,
+                classId: stale.classId,
+                operation: "upsert",
+                payload: {
+                  ...stale.record,
+                  id: stale.id,
+                  classId: stale.classId,
+                  roll: stale.archiveRoll,
+                },
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: parkIso,
+                updatedAt: parkIso,
+              });
+              const delTs = baseMs + seq++;
+              const delIso = new Date(delTs).toISOString();
+              await db.syncOutbox.put({
+                opId: generateUuidV7(delTs),
                 schoolId,
                 actorId: actor.userId,
                 entity: "student",
                 entityId: stale.id,
                 classId: stale.classId,
                 operation: "delete",
-                baseVersion: stale.version,
                 payload: { id: stale.id },
                 status: "pending",
                 attempts: 0,
                 nextAttemptAt: 0,
-                createdAt: iso,
-                updatedAt: iso,
+                createdAt: delIso,
+                updatedAt: delIso,
               });
             }
 
-            for (const student of orderedLocalStudents) {
-              activeStudentIds.add(student.id);
-              const ts = baseMs + seq++;
-              const iso = new Date(ts).toISOString();
+            for (const col of collidingActiveRemoteStudents) {
+              const parkTs = baseMs + seq++;
+              const parkIso = new Date(parkTs).toISOString();
               await db.syncOutbox.put({
-                opId: generateUuidV7(ts),
+                opId: generateUuidV7(parkTs),
                 schoolId,
                 actorId: actor.userId,
                 entity: "student",
-                entityId: student.id,
-                classId: student.classId,
+                entityId: col.id,
+                classId: col.classId,
                 operation: "upsert",
-                payload: { ...student } as Record<string, unknown>,
+                payload: {
+                  ...col.record,
+                  id: col.id,
+                  classId: col.classId,
+                  roll: col.tempRoll,
+                },
                 status: "pending",
                 attempts: 0,
                 nextAttemptAt: 0,
-                createdAt: iso,
-                updatedAt: iso,
+                createdAt: parkIso,
+                updatedAt: parkIso,
               });
-              queuedStudents += 1;
             }
           },
         );
 
         notify();
-        const phase1Synced = await drainUntilSettled(actor);
+        const phase1aSynced = await drainUntilSettled(actor);
+
+        // Phase 1B: Now that all stale/colliding remote slots are vacated on Postgres,
+        // enqueue and drain ordered active local students (Class 5 -> Class 1).
+        const phase1bBaseMs = nowMs();
+        let phase1bSeq = 0;
+        await db.transaction("rw", [db.syncOutbox], async () => {
+          for (const student of orderedLocalStudents) {
+            activeStudentIds.add(student.id);
+            const ts = phase1bBaseMs + phase1bSeq++;
+            const iso = new Date(ts).toISOString();
+            await db.syncOutbox.put({
+              opId: generateUuidV7(ts),
+              schoolId,
+              actorId: actor.userId,
+              entity: "student",
+              entityId: student.id,
+              classId: student.classId,
+              operation: "upsert",
+              payload: { ...student } as Record<string, unknown>,
+              status: "pending",
+              attempts: 0,
+              nextAttemptAt: 0,
+              createdAt: iso,
+              updatedAt: iso,
+            });
+            queuedStudents += 1;
+          }
+        });
+
+        notify();
+        const phase1Synced = phase1aSynced + (await drainUntilSettled(actor));
 
         // Phase 2: Enqueue dependent child records (attendance, FLN, MTR) only for active students,
         // after parent students have been drained to Supabase.
@@ -1588,6 +1795,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           else if (entity === "mtr") await db.mtrRecords.delete(entityId);
           return;
         }
+        if (
+          entity === "student" &&
+          Number(event.record?.roll) >= PARKED_ROLL_THRESHOLD
+        ) {
+          return;
+        }
         if (event.record) {
           await applyRemoteEntityLocallyInTx({
             schoolId,
@@ -1640,6 +1853,13 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         const applyRow = async (row: Record<string, unknown>) => {
           const id = typeof row.id === "string" ? row.id : "";
           if (!id || protectedIds.has(`${entity}:${id}`)) return;
+          if (
+            entity === "student" &&
+            !row.deletedAt &&
+            Number(row.roll) >= PARKED_ROLL_THRESHOLD
+          ) {
+            return;
+          }
           if (row.deletedAt) {
             if (entity === "student") await db.students.delete(id);
             else if (entity === "attendance") await db.attendance.delete(id);

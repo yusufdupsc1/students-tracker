@@ -100,7 +100,7 @@ export function SyncStatusModal({
           className="bg-surface rounded-2xl border border-border shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <h2
                 id="sync-status-modal-title"
@@ -108,7 +108,9 @@ export function SyncStatusModal({
               >
                 সিঙ্ক ও আউটবক্স অবস্থা
               </h2>
-              <Badge tone={badge.tone}>{badge.label}</Badge>
+              <Badge tone={badge.tone} className="shrink-0 whitespace-nowrap">
+                {badge.label}
+              </Badge>
             </div>
             <button
               type="button"
@@ -120,7 +122,7 @@ export function SyncStatusModal({
             </button>
           </div>
 
-          <div className="p-5 space-y-4 overflow-y-auto">
+          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
             <SyncTelemetryOverview
               counts={counts}
               conflictsCount={conflicts.length}

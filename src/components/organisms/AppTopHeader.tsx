@@ -56,7 +56,7 @@ export function AppTopHeader({
 
   return (
     <>
-      <header className="app-topbar md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur-xl border-b border-border px-3 sm:px-4 py-2 flex items-center justify-between gap-2 no-print">
+      <header className="app-topbar md:hidden sticky top-0 z-30 bg-surface border-b border-border px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shadow-2xs no-print">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <AppLogoMark size={32} />
           <div className="min-w-0">

@@ -170,7 +170,7 @@ export default function SkillGapHeatmap() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             to="/app/fln"
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap"
+            className="flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap"
           >
             <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
             <span>FLN ককপিটে যান</span>
@@ -179,7 +179,7 @@ export default function SkillGapHeatmap() {
             type="button"
             disabled={printAction.inFlight}
             onClick={() => void printAction.run()}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap disabled:opacity-50"
+            className="flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap disabled:opacity-50"
           >
             <PrinterIcon className="w-4 h-4 shrink-0" />
             <span>হিটম্যাপ প্রিন্ট করুন</span>

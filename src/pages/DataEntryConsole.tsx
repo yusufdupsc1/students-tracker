@@ -890,7 +890,7 @@ export default function DataEntryConsole({
             <button
               type="button"
               onClick={() => void copyFromPreviousTerm()}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs text-center leading-snug whitespace-normal sm:whitespace-nowrap"
               title="পূর্ববর্তী প্রান্তিক থেকে নম্বর কপি করুন"
             >
               <CopyIcon size={13} />
@@ -900,7 +900,7 @@ export default function DataEntryConsole({
           <button
             type="button"
             onClick={() => void fillAbsentAsBlank()}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs whitespace-nowrap"
+            className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs text-center leading-snug whitespace-normal sm:whitespace-nowrap"
             title="অনুপস্থিত শিক্ষার্থীদের জন্য ফাঁকা চিহ্নিত করুন"
           >
             <span>অনুপস্থিত = ফাঁকা</span>
@@ -910,7 +910,7 @@ export default function DataEntryConsole({
             onClick={() => setShowIncompleteOnly((prev) => !prev)}
             aria-label="শুধু অসম্পূর্ণ (অসম্পূর্ণ শিক্ষার্থী)"
             title="অসম্পূর্ণ শিক্ষার্থী"
-            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
               showIncompleteOnly
                 ? "bg-rose-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
@@ -933,7 +933,7 @@ export default function DataEntryConsole({
                   show("পরিবর্তন ফিরে আনা হয়েছে", "success");
                 })()
               }
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap"
             >
               <UndoIcon size={13} />
               <span>পূর্বাবস্থায় আনুন</span>
@@ -971,7 +971,7 @@ export default function DataEntryConsole({
               debouncedSave.flush();
               setEntryMode("split");
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
               entryMode === "split"
                 ? "bg-bd-green-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
@@ -986,7 +986,7 @@ export default function DataEntryConsole({
               debouncedSave.flush();
               setEntryMode("total");
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
               entryMode === "total"
                 ? "bg-bd-green-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
@@ -1031,11 +1031,12 @@ export default function DataEntryConsole({
             </caption>
             <thead className="bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-emerald-800 text-white sticky top-0 z-20">
               <tr>
-                <th className="px-3 py-3 text-center font-heading font-semibold text-xs sm:text-sm whitespace-nowrap w-20">
+                <th className="hidden sm:table-cell px-3 py-3 text-center font-heading font-semibold text-xs sm:text-sm whitespace-nowrap w-20">
                   রোল
                 </th>
-                <th className="sticky left-0 z-20 bg-bd-green-900 px-3.5 py-3 text-left font-heading font-semibold text-xs sm:text-sm whitespace-nowrap min-w-32 sm:min-w-44 border-r border-white/10">
-                  নাম
+                <th className="sticky left-0 z-20 bg-bd-green-900 px-3 sm:px-3.5 py-3 text-left font-heading font-semibold text-xs sm:text-sm whitespace-nowrap min-w-32 sm:min-w-44 border-r border-white/10">
+                  <span className="sm:hidden">রোল ও নাম</span>
+                  <span className="hidden sm:inline">নাম</span>
                 </th>
                 {active.map((sub) => {
                   const limits = getSubjectMarkSplit(
@@ -1154,13 +1155,20 @@ export default function DataEntryConsole({
                     key={s.id}
                     className="group hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors"
                   >
-                    <td className="px-3 py-3 text-center align-middle whitespace-nowrap">
+                    <td className="hidden sm:table-cell px-3 py-3 text-center align-middle whitespace-nowrap">
                       <span className="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-bd-green-50 dark:bg-slate-800 border border-bd-green-200/70 dark:border-slate-700 text-bd-green-900 dark:text-emerald-300 font-heading font-semibold text-xs tabular-nums">
-                        রোল {s.roll}
+                        রোল {toBn(s.roll)}
                       </span>
                     </td>
-                    <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-3.5 py-3 text-left align-middle font-heading font-semibold text-sm text-gray-900 dark:text-slate-100 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
-                      {s.name}
+                    <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-3 sm:px-3.5 py-2.5 sm:py-3 text-left align-middle font-heading font-semibold text-sm text-gray-900 dark:text-slate-100 border-r border-gray-100 dark:border-slate-800">
+                      <div className="flex flex-col sm:block min-w-0">
+                        <span className="sm:hidden text-micro font-bold text-bd-green-800 dark:text-emerald-300 tabular-nums leading-tight">
+                          রোল {toBn(s.roll)}
+                        </span>
+                        <span className="truncate max-w-[120px] sm:max-w-none block">
+                          {s.name}
+                        </span>
+                      </div>
                     </td>
                     {active.map((sub, colIndex) => {
                       if (entryMode === "split") {

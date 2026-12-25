@@ -8,6 +8,7 @@ import { FlnSummaryStrip } from "../components/organisms/FlnSummaryStrip";
 import { SkillGapHeatmapSection } from "../components/organisms/SkillGapHeatmapSection";
 import { useFlnCockpitData } from "../hooks/useFlnCockpitData";
 import { exportFlnReportXlsx } from "../lib/flnExport";
+import { exportFlnGrowthXlsx } from "../lib/flnGrowthExport";
 import type { FLNPhase, FLNSubject } from "../lib/flnSkills";
 
 /**
@@ -18,6 +19,7 @@ export default function FLNCommandCenter() {
   const [phase, setPhase] = useState<FLNPhase>("baseline");
   const [selectedSkillKeys, setSelectedSkillKeys] = useState<string[]>([]);
   const [exportingFln, setExportingFln] = useState(false);
+  const [exportingGrowth, setExportingGrowth] = useState(false);
 
   const cockpit = useFlnCockpitData(subject, phase);
 
@@ -47,6 +49,22 @@ export default function FLNCommandCenter() {
     }
   };
 
+  const handleExportGrowth = async () => {
+    if (!selectedClass) return;
+    setExportingGrowth(true);
+    try {
+      await exportFlnGrowthXlsx({
+        schoolName: cockpit.schoolName,
+        classConfig: selectedClass,
+        students: cockpit.students,
+        flnRecords: cockpit.flnRecords,
+        subject,
+      });
+    } finally {
+      setExportingGrowth(false);
+    }
+  };
+
   if (cockpit.loading) {
     return <PageLoader text="FLN ককপিট লোড হচ্ছে…" />;
   }
@@ -57,8 +75,12 @@ export default function FLNCommandCenter() {
         classId={cockpit.selectedClassId}
         canExport={Boolean(selectedClass)}
         exporting={exportingFln}
+        exportingGrowth={exportingGrowth}
         onExportFln={() => {
           void handleExportFln();
+        }}
+        onExportGrowth={() => {
+          void handleExportGrowth();
         }}
       />
 

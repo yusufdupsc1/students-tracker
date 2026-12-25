@@ -161,6 +161,10 @@ export function evaluateStudentPromotion(
         const v = student.termMarks?.[tk]?.[sub.name];
         if (v != null && typeof v === "number") termVals.push(v);
       }
+      const activeMark = student.marks?.[sub.name];
+      if (termVals.length === 0 && typeof activeMark === "number") {
+        termVals.push(activeMark);
+      }
       if (termVals.length > 0) {
         const avgMark = termVals.reduce((a, b) => a + b, 0) / termVals.length;
         const pct = (avgMark / sub.fullMarks) * 100;

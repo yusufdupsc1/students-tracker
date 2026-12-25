@@ -25,7 +25,6 @@ export default {
         ],
         heading: [
           "var(--font-display)",
-          "Hind Siliguri",
           "var(--font-bangla)",
           "var(--font-latin)",
           "system-ui",
@@ -34,7 +33,6 @@ export default {
         ],
         display: [
           "var(--font-display)",
-          "Hind Siliguri",
           "var(--font-bangla)",
           "var(--font-latin)",
           "system-ui",
@@ -135,24 +133,63 @@ export default {
       },
       fontSize: {
         micro: ["0.625rem", { lineHeight: "0.75rem" }],
-        overline: ["var(--font-size-overline, 0.6875rem)", { lineHeight: "0.875rem" }],
+        overline: [
+          "var(--font-size-overline, 0.6875rem)",
+          { lineHeight: "0.875rem" },
+        ],
         caption: ["var(--font-size-caption, 0.75rem)", { lineHeight: "1rem" }],
-        "body-sm": ["var(--font-size-body-sm, 0.875rem)", { lineHeight: "1.25rem" }],
+        "body-sm": [
+          "var(--font-size-body-sm, 0.875rem)",
+          { lineHeight: "1.25rem" },
+        ],
         body: ["var(--font-size-body, 1rem)", { lineHeight: "1.5rem" }],
-        "body-lg": ["var(--font-size-body-lg, 1.0625rem)", { lineHeight: "1.65rem" }],
+        "body-lg": [
+          "var(--font-size-body-lg, 1.0625rem)",
+          { lineHeight: "1.65rem" },
+        ],
         title: ["var(--font-size-title, 1.125rem)", { lineHeight: "1.75rem" }],
-        h3: ["var(--font-size-h3, 1.125rem)", { lineHeight: "var(--line-height-heading, 1.25)" }],
-        h2: ["var(--font-size-h2, 1.375rem)", { lineHeight: "var(--line-height-heading, 1.25)" }],
-        h1: ["var(--font-size-h1, 1.75rem)", { lineHeight: "var(--line-height-heading, 1.25)" }],
-        display: ["var(--font-size-display, 2.25rem)", { lineHeight: "var(--line-height-heading, 1.25)" }],
-        xs: ["clamp(0.72rem, 0.68rem + 0.3vw, 0.75rem)", { lineHeight: "1.25rem" }],
-        sm: ["clamp(0.84rem, 0.78rem + 0.4vw, 0.875rem)", { lineHeight: "1.25rem" }],
-        base: ["clamp(0.96rem, 0.88rem + 0.5vw, 1rem)", { lineHeight: "1.5rem" }],
+        h3: [
+          "var(--font-size-h3, 1.125rem)",
+          { lineHeight: "var(--line-height-heading, 1.25)" },
+        ],
+        h2: [
+          "var(--font-size-h2, 1.375rem)",
+          { lineHeight: "var(--line-height-heading, 1.25)" },
+        ],
+        h1: [
+          "var(--font-size-h1, 1.75rem)",
+          { lineHeight: "var(--line-height-heading, 1.25)" },
+        ],
+        display: [
+          "var(--font-size-display, 2.25rem)",
+          { lineHeight: "var(--line-height-heading, 1.25)" },
+        ],
+        xs: [
+          "clamp(0.72rem, 0.68rem + 0.3vw, 0.75rem)",
+          { lineHeight: "1.25rem" },
+        ],
+        sm: [
+          "clamp(0.84rem, 0.78rem + 0.4vw, 0.875rem)",
+          { lineHeight: "1.25rem" },
+        ],
+        base: [
+          "clamp(0.96rem, 0.88rem + 0.5vw, 1rem)",
+          { lineHeight: "1.5rem" },
+        ],
         md: ["1.125rem", { lineHeight: "1.75rem" }],
-        lg: ["clamp(1.08rem, 0.96rem + 0.6vw, 1.125rem)", { lineHeight: "1.75rem" }],
-        xl: ["clamp(1.2rem, 1.05rem + 0.8vw, 1.25rem)", { lineHeight: "1.75rem" }],
+        lg: [
+          "clamp(1.08rem, 0.96rem + 0.6vw, 1.125rem)",
+          { lineHeight: "1.75rem" },
+        ],
+        xl: [
+          "clamp(1.2rem, 1.05rem + 0.8vw, 1.25rem)",
+          { lineHeight: "1.75rem" },
+        ],
         "2xl": ["clamp(1.4rem, 1.15rem + 1vw, 1.5rem)", { lineHeight: "2rem" }],
-        "3xl": ["clamp(1.65rem, 1.3rem + 1.4vw, 1.75rem)", { lineHeight: "2.25rem" }],
+        "3xl": [
+          "clamp(1.65rem, 1.3rem + 1.4vw, 1.75rem)",
+          { lineHeight: "2.25rem" },
+        ],
       },
       transitionDuration: {
         fast: "var(--duration-fast, 90ms)",

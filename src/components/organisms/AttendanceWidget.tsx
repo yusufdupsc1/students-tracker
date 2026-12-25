@@ -4,14 +4,13 @@ import { useToast } from "../../contexts/ToastContext";
 import { useClassAttendanceRegister } from "../../hooks/useAttendanceData";
 import { useOptionalVerifiedActor } from "../../hooks/useVerifiedActor";
 import { getTodayIsoDate, summarizeAttendance } from "../../lib/attendance";
-import { toBn } from "../../lib/numerals";
 import type {
   AttendanceRecord,
   AttendanceStatus,
   ClassConfig,
   Student,
 } from "../../types";
-import { CalendarIcon } from "../atoms";
+import { AttendanceSummaryHeader } from "../molecules/AttendanceSummaryHeader";
 import { AttendanceControlBar } from "./AttendanceControlBar";
 import { AttendanceStudentRow } from "./AttendanceStudentRow";
 
@@ -23,10 +22,7 @@ export interface AttendanceWidgetProps {
   actor?: Actor | null | undefined;
 }
 
-/**
- * Daily class attendance register organism with instant auto-save & live sync
- * (no manual Save button required).
- */
+/** Daily class attendance register organism with instant auto-save & live sync. */
 export function AttendanceWidget({
   classes,
   students,
@@ -110,11 +106,7 @@ export function AttendanceWidget({
       }
       setSavingCount((c) => c + 1);
       try {
-        await saveDailyAttendance(verifiedActor, {
-          classId,
-          date,
-          statuses,
-        });
+        await saveDailyAttendance(verifiedActor, { classId, date, statuses });
         if (toastMessage) show(toastMessage, "success");
       } catch (err) {
         setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
@@ -152,29 +144,12 @@ export function AttendanceWidget({
       aria-label="দৈনিক উপস্থিতি"
       className="rounded-2xl md:rounded-3xl border border-border bg-surface p-5 md:p-6 shadow-sm space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-heading font-bold text-base text-text-primary flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-accent-subtle text-accent flex items-center justify-center border border-border">
-            <CalendarIcon size={16} />
-          </span>
-          দৈনিক উপস্থিতি
-        </h3>
-        <div aria-live="polite" className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-success-subtle border border-success/40 text-success text-xs font-bold">
-            আজ উপস্থিত {toBn(summary.present)} / মোট {toBn(summary.total)}
-          </span>
-          {summary.absent > 0 && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-danger-subtle border border-danger/40 text-danger text-xs font-bold">
-              অনুপস্থিত {toBn(summary.absent)}
-            </span>
-          )}
-          {summary.leave > 0 && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-warning-subtle border border-warning/40 text-warning text-xs font-bold">
-              ছুটি {toBn(summary.leave)}
-            </span>
-          )}
-        </div>
-      </div>
+      <AttendanceSummaryHeader
+        present={summary.present}
+        total={summary.total}
+        absent={summary.absent}
+        leave={summary.leave}
+      />
 
       <AttendanceControlBar
         classes={classes}

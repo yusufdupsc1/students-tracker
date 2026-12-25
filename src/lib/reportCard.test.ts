@@ -37,6 +37,10 @@ describe("reportCard helpers", () => {
     expect(subjectRow("বাংলা", 100, null, SCALE)).toEqual({
       name: "বাংলা",
       full: 100,
+      formativeFull: 50,
+      summativeFull: 50,
+      formative: "—",
+      summative: "—",
       obtained: "—",
       pct: "—",
       gpa: "—",
@@ -51,6 +55,10 @@ describe("reportCard helpers", () => {
     expect(passRow).toEqual({
       name: "বাংলা",
       full: 50,
+      formativeFull: 25,
+      summativeFull: 25,
+      formative: "—",
+      summative: "—",
       obtained: "45",
       pct: "90.00",
       gpa: "5.00",
@@ -58,6 +66,15 @@ describe("reportCard helpers", () => {
       status: "Pass",
       remark: "অসাধারণ",
     });
+
+    const splitRow = subjectRow("বাংলা", 100, 88, SCALE, {
+      classId: 4,
+      split: { formative: 26, summative: 62 },
+    });
+    expect(splitRow.formative).toBe("26");
+    expect(splitRow.summative).toBe("62");
+    expect(splitRow.formativeFull).toBe(30);
+    expect(splitRow.summativeFull).toBe(70);
 
     const failRow = subjectRow("গণিত", 100, 30, SCALE);
     expect(failRow.status).toBe("Fail");

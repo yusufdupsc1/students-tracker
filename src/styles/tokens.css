@@ -100,8 +100,7 @@
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --font-display:
-    "Hind Siliguri", "Noto Sans Bengali", "Inter", "Nirmala UI",
-    "Kohinoor Bangla", sans-serif;
+    "Noto Sans Bengali", "Inter", "Nirmala UI", "Kohinoor Bangla", sans-serif;
   --font-bangla:
     "Noto Sans Bengali", "Nirmala UI", "Kohinoor Bangla", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;

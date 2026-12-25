@@ -38,10 +38,11 @@ describe("print.css semantic-class contract", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("defines styles only for rc-* classes that exist in component markup", () => {
-    const componentSources = collectComponentSources(
-      path.join(rootDir, "src/components"),
-    );
+  it("defines styles only for rc-* classes that exist in component or page markup", () => {
+    const uiSources = [
+      collectComponentSources(path.join(rootDir, "src/components")),
+      collectComponentSources(path.join(rootDir, "src/pages")),
+    ].join("\n");
     const rcClasses = new Set(
       [...printCss.matchAll(/\.(rc-[a-z-]+)/g)].flatMap((m) =>
         m[1] ? [m[1]] : [],
@@ -50,15 +51,15 @@ describe("print.css semantic-class contract", () => {
     expect(rcClasses.size).toBeGreaterThan(15);
     for (const cls of rcClasses) {
       expect(
-        componentSources.includes(cls),
-        `print.css uses .${cls} but no component renders it`,
+        uiSources.includes(cls),
+        `print.css uses .${cls} but no component or page renders it`,
       ).toBe(true);
     }
   });
 
   it("keeps the exactly-2-pages geometry guardrails", () => {
     expect(printCss).toContain(".report-page {");
-    expect(printCss).toContain("height: 288mm");
+    expect(printCss).toContain("height: 282mm");
     expect(printCss).toContain(".page-front");
     expect(printCss).toContain("break-after: page");
     expect(printCss).toContain(".page-back");

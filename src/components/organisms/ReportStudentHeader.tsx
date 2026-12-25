@@ -1,4 +1,5 @@
 import { AppLogoMark } from "../atoms/AppLogoMark";
+import { ReportStudentInfoCard } from "../molecules/ReportStudentInfoCard";
 import { toBn } from "../../lib/numerals";
 import { validateLogoDataUrl } from "../../lib/sanitization";
 import type { ClassConfig, School, Student } from "../../types";
@@ -27,43 +28,6 @@ const TERM_PILLS: {
   { key: "annual", label: "বার্ষিক গড়" },
 ];
 
-function honorLabel(
-  grade: string,
-  gpa: number,
-  result: string,
-): {
-  title: string;
-  tone: string;
-  badgeTone: string;
-} {
-  if (result === "Pass" && gpa >= 5) {
-    return {
-      title: "অতি উত্তম (A / A+)",
-      tone: "bg-gradient-to-br from-emerald-50 via-emerald-100/75 to-amber-50/80 text-bd-green-950",
-      badgeTone: "bg-bd-green-900 text-amber-200 border-amber-400/60",
-    };
-  }
-  if (result === "Pass" && gpa >= 3.5) {
-    return {
-      title: "উত্তম অগ্রগতি (B)",
-      tone: "bg-gradient-to-br from-emerald-50 to-teal-50/70 text-bd-green-900",
-      badgeTone: "bg-bd-green-800 text-emerald-100 border-emerald-400/50",
-    };
-  }
-  if (result === "Pass" && grade !== "F") {
-    return {
-      title: "সন্তোষজনক (C)",
-      tone: "bg-gradient-to-br from-amber-50 to-emerald-50/50 text-amber-950",
-      badgeTone: "bg-amber-700 text-amber-50 border-amber-300/60",
-    };
-  }
-  return {
-    title: "সহায়তা প্রয়োজন (D)",
-    tone: "bg-gradient-to-br from-rose-50 to-rose-100/80 text-rose-950",
-    badgeTone: "bg-bd-red-700 text-white border-rose-300/60",
-  };
-}
-
 /**
  * Sovereign Bangladesh Government Primary School executive banner header
  * aligned with NCTB 2026 Assessment Guideline, zero-overflow emblem & official seal,
@@ -83,7 +47,6 @@ export function ReportStudentHeader({
   result,
 }: ReportStudentHeaderProps) {
   const safeLogoUrl = validateLogoDataUrl(school.logoUrl);
-  const honor = honorLabel(grade, gpa, result);
 
   const addressParts = [
     school.village ? `গ্রাম: ${school.village}` : "",
@@ -148,7 +111,7 @@ export function ReportStudentHeader({
 
             {/* Right: Overflow-proof Official Institutional Shield Badge */}
             <div className="hidden sm:flex print:flex justify-end shrink-0">
-              <div className="rc-official-seal inline-flex flex-col items-center justify-center min-w-[88px] px-2.5 py-1.5 rounded-xl border border-amber-300/75 bg-bd-green-950/75 text-center shadow-inner print:min-w-[82px] print:px-2 print:py-1">
+              <div className="rc-official-seal inline-flex flex-col items-center justify-center sm:min-w-[88px] px-2.5 py-1.5 rounded-xl border border-amber-300/75 bg-bd-green-950/75 text-center shadow-inner print:min-w-[82px] print:px-2 print:py-1">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <span
                     aria-hidden="true"
@@ -203,76 +166,16 @@ export function ReportStudentHeader({
         </div>
       </div>
 
-      {/* Student Demographic 3x2 Table + Right Executive Academic Honor Panel */}
-      <div className="rc-info-card mt-3 border border-bd-green-800/45 rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-4 print:grid-cols-4 bg-white shadow-2xs print:shadow-none">
-        <div className="rc-info-grid lg:col-span-3 print:col-span-3 grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 divide-x divide-y divide-bd-green-700/25 text-xs sm:text-sm">
-          <div className="px-3 py-1.5 bg-emerald-50/35">
-            <span className="text-slate-600 font-semibold block text-xs">
-              শিক্ষার্থীর নাম
-            </span>
-            <b className="text-gray-950 font-heading font-extrabold">
-              {student.name}
-            </b>
-          </div>
-          <div className="px-3 py-1.5 bg-emerald-50/35">
-            <span className="text-slate-600 font-semibold block text-xs">
-              রোল নম্বর
-            </span>
-            <b className="text-gray-950 font-heading font-extrabold tabular-nums">
-              {toBn(student.roll)}
-            </b>
-          </div>
-          <div className="px-3 py-1.5 bg-emerald-50/35">
-            <span className="text-slate-600 font-semibold block text-xs">
-              মেধাক্রম
-            </span>
-            <b className="text-bd-green-900 font-heading font-extrabold tabular-nums">
-              {rank != null ? toBn(rank) : "—"}
-            </b>
-          </div>
-          <div className="px-3 py-1.5 bg-white">
-            <span className="text-slate-600 font-semibold block text-xs">
-              অভিভাবকের নাম
-            </span>
-            <b className="text-gray-900 font-bold">{student.guardian || "—"}</b>
-          </div>
-          <div className="px-3 py-1.5 bg-white">
-            <span className="text-slate-600 font-semibold block text-xs">
-              গ্রাম / ঠিকানা
-            </span>
-            <b className="text-gray-900 font-bold">
-              {student.village || student.address || "—"}
-            </b>
-          </div>
-          <div className="px-3 py-1.5 bg-white">
-            <span className="text-slate-600 font-semibold block text-xs">
-              উপস্থিতির হার (শর্ত ≥ ৮৫%)
-            </span>
-            <b className="text-gray-950 font-extrabold tabular-nums">
-              {attendancePct != null ? `${toBn(attendancePct)}%` : "—"}
-              {totalDays > 0 && (
-                <span className="font-semibold text-slate-700 ml-1">
-                  ({toBn(presentDays)}/{toBn(totalDays)} দিন)
-                </span>
-              )}
-            </b>
-          </div>
-        </div>
-
-        <div
-          className={`rc-achievement flex flex-col items-center justify-center p-2.5 text-center border-t lg:border-t-0 lg:border-l-2 print:border-t-0 print:border-l-2 border-amber-400/60 ${honor.tone}`}
-        >
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-micro font-heading font-bold border whitespace-nowrap ${honor.badgeTone}`}
-          >
-            <span aria-hidden="true">★</span>
-            <span>শিখন অর্জন</span>
-          </span>
-          <b className="font-heading font-extrabold text-sm sm:text-base mt-1 leading-snug">
-            {honor.title}
-          </b>
-        </div>
-      </div>
+      <ReportStudentInfoCard
+        student={student}
+        rank={rank}
+        attendancePct={attendancePct}
+        presentDays={presentDays}
+        totalDays={totalDays}
+        grade={grade}
+        gpa={gpa}
+        result={result}
+      />
     </>
   );
 }

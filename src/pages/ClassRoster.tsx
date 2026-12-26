@@ -1,5 +1,5 @@
 import { toBn } from "../lib/numerals";
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } from "../db/seed";
@@ -68,8 +68,16 @@ import {
   EditIcon,
   KeyboardIcon,
   DownloadIcon,
+  PrinterIcon,
   StudentAvatar,
 } from "../components/atoms";
+import "../print.css";
+
+const ExamAdmitSeatModal = lazy(() =>
+  import("../components/organisms/ExamAdmitSeatModal").then((m) => ({
+    default: m.ExamAdmitSeatModal,
+  })),
+);
 import {
   handleKeyboardNavigation,
   validateCellValue,
@@ -155,6 +163,7 @@ export default function ClassRoster() {
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
   const [exportingRoster, setExportingRoster] = useState(false);
+  const [showAdmitSeatModal, setShowAdmitSeatModal] = useState(false);
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
@@ -722,7 +731,10 @@ export default function ClassRoster() {
   }
 
   return (
-    <section className="min-w-0 max-w-full space-y-4">
+    <>
+      <section
+        className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal ? "no-print" : ""}`}
+      >
       {/* Royal Emerald-Gold Sovereign Header Card */}
       <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
         <div
@@ -755,6 +767,15 @@ export default function ClassRoster() {
               >
                 <DownloadIcon size={14} className="shrink-0" />
                 <span>{exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAdmitSeatModal(true)}
+                disabled={sorted.length === 0}
+                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+              >
+                <PrinterIcon size={14} className="shrink-0" />
+                <span>প্রবেশপত্র ও সিট (A4)</span>
               </button>
               <Link
                 to={`/app/report-card?classId=${classId}&term=${term}`}
@@ -1513,6 +1534,19 @@ export default function ClassRoster() {
           if (deleteTarget) void deleteStudentAction.run(deleteTarget);
         }}
       />
-    </section>
+      </section>
+      {showAdmitSeatModal && (
+        <Suspense fallback={null}>
+          <ExamAdmitSeatModal
+            isOpen={showAdmitSeatModal}
+            school={school}
+            classConfig={classConfig}
+            students={sorted}
+            activeTerm={term}
+            onClose={() => setShowAdmitSeatModal(false)}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }

@@ -112,7 +112,9 @@ export function AdminUserModal({
   const initialScopeAll =
     initialUser?.assignedClassIds === "all" ||
     (mode === "create" && initialRole !== "teacher") ||
-    (initialUser && initialUser.role !== "teacher" && !Array.isArray(initialUser.assignedClassIds));
+    (initialUser &&
+      initialUser.role !== "teacher" &&
+      !Array.isArray(initialUser.assignedClassIds));
 
   const [fullName, setFullName] = useState(initialUser?.fullName ?? "");
   const [email, setEmail] = useState(initialUser?.email ?? "");

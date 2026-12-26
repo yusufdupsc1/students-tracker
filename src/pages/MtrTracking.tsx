@@ -114,7 +114,7 @@ function TriState({
   ];
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label={skillLabel}
       className="grid grid-cols-3 gap-1 w-full sm:w-44 md:w-full xl:w-44 shrink-0 rounded-xl p-1 bg-slate-100/90 dark:bg-slate-950/75 border border-slate-200/90 dark:border-slate-700/80"
     >
@@ -124,8 +124,7 @@ function TriState({
           <button
             key={o.v}
             type="button"
-            role="radio"
-            aria-checked={selected}
+            aria-pressed={selected}
             title={o.title}
             onClick={() => onChange(o.v)}
             className={`min-h-9 px-2 py-1.5 rounded-lg text-xs sm:text-sm leading-snug inline-flex items-center justify-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bd-green-600 ${
@@ -405,10 +404,7 @@ export default function MTRTracking() {
       if (entryFilter === "needs_care" && !vals.some((v) => v === "no")) {
         return false;
       }
-      if (
-        entryFilter === "pending" &&
-        !vals.some((v) => v === "unassessed")
-      ) {
+      if (entryFilter === "pending" && !vals.some((v) => v === "unassessed")) {
         return false;
       }
       if (q) {
@@ -619,7 +615,8 @@ export default function MTRTracking() {
                     মূল্যায়ন অগ্রগতি:
                   </span>
                   <span className="font-heading font-extrabold text-bd-green-800 dark:text-emerald-300 tabular-nums">
-                    {toBn(entryMetrics.completed)}/{toBn(entryMetrics.total)} জন ({toBn(entryMetrics.pct)}%)
+                    {toBn(entryMetrics.completed)}/{toBn(entryMetrics.total)} জন
+                    ({toBn(entryMetrics.pct)}%)
                   </span>
                 </div>
                 <input
@@ -791,7 +788,9 @@ export default function MTRTracking() {
                             <TriState
                               value={status}
                               skillLabel={`${s.name} — ${sk.label}`}
-                              onChange={(v) => setSkill(rec.studentId, sk.key, v)}
+                              onChange={(v) =>
+                                setSkill(rec.studentId, sk.key, v)
+                              }
                             />
                           </div>
                         );

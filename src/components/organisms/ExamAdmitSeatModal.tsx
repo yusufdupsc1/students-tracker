@@ -53,6 +53,8 @@ function padRollBn(roll: number): string {
 
 /**
  * 1-Click Batch Printable A4 Exam Admit Cards (4/page) & Desk Seat-Plan Labels (12/page).
+ * Engineered with Sovereign Paper print-friendly colors: soft emerald/amber tints with
+ * high-contrast dark ink so cards print razor-sharp on both color and monochrome printers.
  */
 export function ExamAdmitSeatModal({
   isOpen,
@@ -128,7 +130,8 @@ export function ExamAdmitSeatModal({
                 • মোট পৃষ্ঠা:{" "}
                 <b className="text-bd-green-800 dark:text-emerald-300 tabular-nums">
                   {toBn(pages.length)} টি A4
-                </b>
+                </b>{" "}
+                • প্রিন্ট-বান্ধব কালার ও সাদাকালো উপযোগী
               </p>
             </div>
 
@@ -290,7 +293,7 @@ export function ExamAdmitSeatModal({
       </div>
 
       {/* Printable A4 Pages Container */}
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 print:max-w-none print:p-0 print:space-y-0">
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 print:max-w-none print:p-0 print:space-y-0 [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
         {filteredStudents.length === 0 ? (
           <div className="rounded-2xl bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
             নির্বাচিত রোল সীমায় কোনো শিক্ষার্থী পাওয়া যায়নি।
@@ -306,6 +309,7 @@ export function ExamAdmitSeatModal({
                 }`}
               >
                 {mode === "admit" ? (
+                  /* Mode 1: Print-Friendly Sovereign Paper Admit Cards (2x2 = 4 per A4) */
                   <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 print:gap-3">
                     {pageStudents.map((student) => {
                       const safePhoto = sanitizeStudentPhotoUrl(
@@ -316,146 +320,155 @@ export function ExamAdmitSeatModal({
                       return (
                         <article
                           key={student.id}
-                          className="border-2 border-dashed border-emerald-900/50 rounded-xl overflow-hidden bg-white flex flex-col justify-between break-inside-avoid"
+                          className="border-[1.5px] border-dashed border-slate-400 rounded-xl p-1 bg-white break-inside-avoid"
                         >
-                          {/* Top Sovereign Emerald-Gold Accent */}
-                          <div>
-                            <div className="bg-bd-green-900 text-white px-3 py-2 flex items-center justify-between gap-2 border-b-2 border-amber-400">
-                              <div className="flex items-center gap-2 min-w-0">
-                                {safeLogo ? (
-                                  <img
-                                    src={safeLogo}
-                                    alt={schoolName}
-                                    className="w-8 h-8 rounded-full object-contain bg-white p-0.5 shrink-0"
-                                  />
-                                ) : (
-                                  <AppLogoMark className="w-8 h-8 shrink-0" />
-                                )}
-                                <div className="min-w-0">
-                                  <p className="text-xs font-heading font-extrabold leading-tight truncate">
-                                    {schoolName}
-                                  </p>
-                                  {schoolLocation && (
-                                    <p className="text-micro text-emerald-100 truncate">
-                                      {schoolLocation}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <span className="shrink-0 px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-micro font-heading font-extrabold">
-                                প্রবেশপত্র
-                              </span>
-                            </div>
+                          <div className="h-full border-[1.5px] border-bd-green-800 rounded-lg overflow-hidden bg-white flex flex-col justify-between">
+                            <div>
+                              {/* Slim Sovereign Emerald-Gold Top Accent Hairline (low-ink, high-craft) */}
+                              <div
+                                aria-hidden="true"
+                                className="h-1 w-full bg-gradient-to-r from-bd-green-800 via-amber-500 to-bd-green-800"
+                              />
 
-                            {/* Exam Title Banner */}
-                            <div className="bg-emerald-50 border-b border-emerald-200 px-3 py-1 flex items-center justify-between gap-2 text-xs">
-                              <span className="font-heading font-bold text-bd-green-900 truncate">
-                                {examTitle || "প্রান্তিক মূল্যায়ন"} —{" "}
-                                {academicYear}
-                              </span>
-                              {roomNo.trim() && (
-                                <span className="shrink-0 font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded text-micro">
-                                  {roomNo.trim()}
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Student Identity Body */}
-                            <div className="p-3 flex items-start justify-between gap-3">
-                              <dl className="space-y-1 text-xs flex-1 min-w-0">
-                                <div className="flex items-baseline gap-1.5">
-                                  <dt className="text-slate-600 shrink-0">
-                                    নাম:
-                                  </dt>
-                                  <dd className="font-heading font-bold text-slate-950 truncate">
-                                    {student.name}
-                                  </dd>
-                                </div>
-                                <div className="flex items-baseline gap-1.5">
-                                  <dt className="text-slate-600 shrink-0">
-                                    শ্রেণি:
-                                  </dt>
-                                  <dd className="font-semibold text-slate-900">
-                                    {classConfig.name}
-                                    {student.section
-                                      ? ` (শাখা: ${student.section})`
-                                      : ""}
-                                  </dd>
-                                </div>
-                                <div className="flex items-baseline gap-1.5">
-                                  <dt className="text-slate-600 shrink-0">
-                                    অভিভাবক:
-                                  </dt>
-                                  <dd className="text-slate-800 truncate">
-                                    {student.guardian || "—"}
-                                  </dd>
-                                </div>
-                                {examStartDate.trim() && (
-                                  <div className="flex items-baseline gap-1.5">
-                                    <dt className="text-slate-600 shrink-0">
-                                      শুরু:
-                                    </dt>
-                                    <dd className="font-semibold text-slate-900">
-                                      {examStartDate.trim()}
-                                    </dd>
-                                  </div>
-                                )}
-                              </dl>
-
-                              {/* Roll Badge + Portrait */}
-                              <div className="flex flex-col items-center gap-1.5 shrink-0">
-                                <div className="w-14 h-16 rounded-lg border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center">
-                                  {safePhoto ? (
+                              {/* Light-Tinted Institutional Header (razor-sharp on color & B&W printers) */}
+                              <div className="bg-emerald-50/85 px-3 py-2 flex items-center justify-between gap-2 border-b border-emerald-800/25">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {safeLogo ? (
                                     <img
-                                      src={safePhoto}
-                                      alt={student.name}
-                                      className="w-full h-full object-cover"
+                                      src={safeLogo}
+                                      alt={schoolName}
+                                      className="w-8 h-8 rounded-full object-contain bg-white ring-1 ring-emerald-800/25 p-0.5 shrink-0"
                                     />
                                   ) : (
-                                    <span className="text-lg font-heading font-extrabold text-bd-green-800">
-                                      {initial}
-                                    </span>
+                                    <AppLogoMark className="w-8 h-8 shrink-0" />
                                   )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-heading font-extrabold text-bd-green-950 leading-tight truncate">
+                                      {schoolName}
+                                    </p>
+                                    {schoolLocation && (
+                                      <p className="text-micro font-medium text-emerald-900/80 truncate">
+                                        {schoolLocation}
+                                      </p>
+                                    )}
+                                  </div>
                                 </div>
-                                <div className="px-2 py-0.5 rounded-md bg-bd-green-900 text-white text-xs font-heading font-extrabold tabular-nums">
-                                  রোল: {padRollBn(student.roll)}
+                                <span className="shrink-0 px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-500/90 text-amber-950 text-micro font-heading font-extrabold tracking-wide">
+                                  প্রবেশপত্র
+                                </span>
+                              </div>
+
+                              {/* Exam & Room Sub-Banner */}
+                              <div className="bg-amber-50/55 border-b border-emerald-800/15 px-3 py-1 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-heading font-bold text-bd-green-950 truncate">
+                                  {examTitle || "প্রান্তিক মূল্যায়ন"} —{" "}
+                                  {academicYear}
+                                </span>
+                                {roomNo.trim() && (
+                                  <span className="shrink-0 font-bold text-amber-950 bg-white border border-amber-500/80 px-1.5 py-0.5 rounded text-micro">
+                                    {roomNo.trim()}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Student Identity Body */}
+                              <div className="p-3 flex items-start justify-between gap-3">
+                                <dl className="space-y-1.5 text-xs flex-1 min-w-0">
+                                  <div className="flex items-baseline gap-1.5 pb-1 border-b border-dotted border-slate-200">
+                                    <dt className="text-slate-600 font-medium shrink-0">
+                                      নাম:
+                                    </dt>
+                                    <dd className="font-heading font-extrabold text-slate-950 truncate">
+                                      {student.name}
+                                    </dd>
+                                  </div>
+                                  <div className="flex items-baseline gap-1.5 pb-1 border-b border-dotted border-slate-200">
+                                    <dt className="text-slate-600 font-medium shrink-0">
+                                      শ্রেণি:
+                                    </dt>
+                                    <dd className="font-semibold text-slate-900">
+                                      {classConfig.name}
+                                      {student.section
+                                        ? ` (শাখা: ${student.section})`
+                                        : ""}
+                                    </dd>
+                                  </div>
+                                  <div className="flex items-baseline gap-1.5 pb-1 border-b border-dotted border-slate-200">
+                                    <dt className="text-slate-600 font-medium shrink-0">
+                                      অভিভাবক:
+                                    </dt>
+                                    <dd className="text-slate-800 truncate">
+                                      {student.guardian || "—"}
+                                    </dd>
+                                  </div>
+                                  {examStartDate.trim() && (
+                                    <div className="flex items-baseline gap-1.5">
+                                      <dt className="text-slate-600 font-medium shrink-0">
+                                        শুরু:
+                                      </dt>
+                                      <dd className="font-semibold text-bd-green-950">
+                                        {examStartDate.trim()}
+                                      </dd>
+                                    </div>
+                                  )}
+                                </dl>
+
+                                {/* Portrait + High-Contrast Print-Friendly Roll Badge */}
+                                <div className="flex flex-col items-center gap-1.5 shrink-0">
+                                  <div className="w-14 h-16 rounded-lg border border-emerald-800/35 bg-emerald-50/40 overflow-hidden flex items-center justify-center">
+                                    {safePhoto ? (
+                                      <img
+                                        src={safePhoto}
+                                        alt={student.name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      <span className="text-lg font-heading font-extrabold text-bd-green-800">
+                                        {initial}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="px-2.5 py-0.5 rounded-md bg-emerald-50 border-2 border-bd-green-800 text-bd-green-950 text-xs font-heading font-black tabular-nums">
+                                    রোল: {padRollBn(student.roll)}
+                                  </div>
                                 </div>
                               </div>
                             </div>
-                          </div>
 
-                          {/* Rules & Signature Block (div, never footer, for print.css compatibility) */}
-                          <div className="px-3 pb-2.5 pt-1.5 border-t border-slate-200 bg-slate-50/70 space-y-2">
-                            <p className="text-micro text-slate-600 leading-snug">
-                              নির্দেশনা: পরীক্ষা শুরুর ১৫ মিনিট পূর্বে প্রবেশপত্রসহ
-                              নির্ধারিত আসনে বসতে হবে।
-                            </p>
-                            <div className="grid grid-cols-2 gap-3 pt-2 items-end">
-                              <div className="text-center">
-                                <div className="h-7 flex items-end justify-center" />
-                                <div className="border-t border-slate-400 pt-0.5 text-micro font-semibold text-slate-800">
-                                  শ্রেণি শিক্ষক
+                            {/* Rules & Signature Block (div, never footer, for print.css compatibility) */}
+                            <div className="px-3 pb-2.5 pt-1.5 border-t border-emerald-800/20 bg-slate-50/60 space-y-2">
+                              <p className="text-micro text-slate-700 leading-snug">
+                                <b className="text-bd-green-950">নির্দেশনা:</b>{" "}
+                                পরীক্ষা শুরুর ১৫ মিনিট পূর্বে প্রবেশপত্রসহ নির্ধারিত
+                                আসনে বসতে হবে।
+                              </p>
+                              <div className="grid grid-cols-2 gap-3 pt-1.5 items-end">
+                                <div className="text-center">
+                                  <div className="h-7 flex items-end justify-center" />
+                                  <div className="border-t border-slate-500 pt-0.5 text-micro font-semibold text-slate-900">
+                                    শ্রেণি শিক্ষক
+                                  </div>
                                 </div>
-                              </div>
-                              <div className="text-center">
-                                <div className="h-7 flex items-end justify-center gap-1">
-                                  {safeSchoolSeal && (
-                                    <img
-                                      src={safeSchoolSeal}
-                                      alt="বিদ্যালয়ের সিল"
-                                      className="h-7 w-7 object-contain opacity-90"
-                                    />
-                                  )}
-                                  {safeHeadSig && (
-                                    <img
-                                      src={safeHeadSig}
-                                      alt="প্রধান শিক্ষকের স্বাক্ষর"
-                                      className="h-6 max-w-16 object-contain"
-                                    />
-                                  )}
-                                </div>
-                                <div className="border-t border-slate-400 pt-0.5 text-micro font-semibold text-slate-800">
-                                  প্রধান শিক্ষক
+                                <div className="text-center">
+                                  <div className="h-7 flex items-end justify-center gap-1">
+                                    {safeSchoolSeal && (
+                                      <img
+                                        src={safeSchoolSeal}
+                                        alt="বিদ্যালয়ের সিল"
+                                        className="h-7 w-7 object-contain opacity-90"
+                                      />
+                                    )}
+                                    {safeHeadSig && (
+                                      <img
+                                        src={safeHeadSig}
+                                        alt="প্রধান শিক্ষকের স্বাক্ষর"
+                                        className="h-6 max-w-16 object-contain"
+                                      />
+                                    )}
+                                  </div>
+                                  <div className="border-t border-slate-500 pt-0.5 text-micro font-semibold text-slate-900">
+                                    প্রধান শিক্ষক
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -465,45 +478,53 @@ export function ExamAdmitSeatModal({
                     })}
                   </div>
                 ) : (
-                  /* Mode 2: 3x4 Desk Seat-Plan Labels (12 per A4) */
+                  /* Mode 2: Print-Friendly 3x4 Desk Seat-Plan Labels (12 per A4) */
                   <div className="grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 gap-3 print:gap-2.5">
                     {pageStudents.map((student) => (
                       <article
                         key={student.id}
-                        className="border-2 border-dashed border-slate-500 rounded-xl p-3 bg-white flex flex-col justify-between text-center break-inside-avoid"
+                        className="border-[1.5px] border-dashed border-slate-400 rounded-xl p-1 bg-white break-inside-avoid"
                       >
-                        <div className="space-y-1">
-                          <p className="text-micro font-semibold text-bd-green-900 truncate">
-                            {schoolName}
-                          </p>
-                          <p className="text-micro text-slate-600 truncate">
-                            {examTitle || "প্রান্তিক মূল্যায়ন"} • {academicYear}
-                          </p>
-                        </div>
+                        <div className="h-full border border-bd-green-800/80 rounded-lg overflow-hidden bg-white flex flex-col justify-between text-center">
+                          <div>
+                            <div
+                              aria-hidden="true"
+                              className="h-1 w-full bg-gradient-to-r from-bd-green-800 via-amber-500 to-bd-green-800"
+                            />
+                            <div className="bg-emerald-50/80 border-b border-emerald-800/15 px-2 py-1.5 space-y-0.5">
+                              <p className="text-micro font-heading font-bold text-bd-green-950 truncate">
+                                {schoolName}
+                              </p>
+                              <p className="text-micro text-emerald-900/80 truncate">
+                                {examTitle || "প্রান্তিক মূল্যায়ন"} • {academicYear}
+                              </p>
+                            </div>
+                          </div>
 
-                        <div className="my-2 py-2 rounded-lg bg-emerald-50 border border-emerald-300">
-                          <p className="text-micro font-semibold text-emerald-900">
-                            রোল নম্বর
-                          </p>
-                          <p className="text-2xl font-heading font-black text-bd-green-900 leading-relaxed tabular-nums mt-0.5">
-                            {padRollBn(student.roll)}
-                          </p>
-                        </div>
+                          <div className="mx-2.5 my-2 py-1.5 px-2 rounded-lg bg-emerald-50/60 border-2 border-bd-green-800">
+                            <p className="text-micro font-semibold text-emerald-950 tracking-wide">
+                              রোল নম্বর
+                            </p>
+                            <p className="text-3xl font-heading font-black text-bd-green-950 leading-tight tabular-nums mt-0.5">
+                              {padRollBn(student.roll)}
+                            </p>
+                          </div>
 
-                        <div className="space-y-1">
-                          <p className="text-xs font-heading font-bold text-slate-950 truncate">
-                            {student.name}
-                          </p>
-                          <div className="flex items-center justify-center gap-1.5 text-micro font-semibold">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-800">
-                              {classConfig.name}
-                              {student.section ? ` (${student.section})` : ""}
-                            </span>
-                            {roomNo.trim() && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950">
-                                {roomNo.trim()}
+                          <div className="px-2.5 pb-2.5 space-y-1">
+                            <p className="text-xs font-heading font-extrabold text-slate-950 truncate">
+                              {student.name}
+                            </p>
+                            <div className="flex items-center justify-center gap-1.5 text-micro font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-300 text-slate-900">
+                                {classConfig.name}
+                                {student.section ? ` (${student.section})` : ""}
                               </span>
-                            )}
+                              {roomNo.trim() && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-500/80 text-amber-950">
+                                  {roomNo.trim()}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </article>

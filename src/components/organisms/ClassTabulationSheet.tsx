@@ -138,16 +138,21 @@ export function ClassTabulationSheet({
         let subjectValues: string[];
         if (isAnnual && annual) {
           subjectValues = [
-            annual.term1Pct != null ? `${toBn(annual.term1Pct.toFixed(1))}%` : "—",
-            annual.term2Pct != null ? `${toBn(annual.term2Pct.toFixed(1))}%` : "—",
-            annual.term3Pct != null ? `${toBn(annual.term3Pct.toFixed(1))}%` : "—",
+            annual.term1Pct != null
+              ? `${toBn(annual.term1Pct.toFixed(1))}%`
+              : "—",
+            annual.term2Pct != null
+              ? `${toBn(annual.term2Pct.toFixed(1))}%`
+              : "—",
+            annual.term3Pct != null
+              ? `${toBn(annual.term3Pct.toFixed(1))}%`
+              : "—",
           ];
         } else {
-          const termMarks =
-            !isAnnual
-              ? (student.termMarks?.[term] ??
-                (term === "term1" ? student.marks : {}))
-              : {};
+          const termMarks = !isAnnual
+            ? (student.termMarks?.[term] ??
+              (term === "term1" ? student.marks : {}))
+            : {};
           subjectValues = activeSubjects.map((subj) => {
             const val = termMarks[subj.name];
             return val != null ? toBn(val) : "—";
@@ -259,9 +264,7 @@ export function ClassTabulationSheet({
         {/* Compact Class KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 print:grid-cols-4 print:gap-2">
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
-            <p className="text-xs font-semibold text-slate-600">
-              মোট শিক্ষার্থী
-            </p>
+            <p className="text-xs font-semibold text-slate-600">মোট শিক্ষার্থী</p>
             <p className="text-base sm:text-lg font-heading font-extrabold text-slate-900 tabular-nums">
               {toBn(rows.length)} জন
             </p>
@@ -364,9 +367,7 @@ export function ClassTabulationSheet({
                 return (
                   <tr
                     key={row.student.id}
-                    className={
-                      idx % 2 === 0 ? "bg-white" : "bg-slate-50/70"
-                    }
+                    className={idx % 2 === 0 ? "bg-white" : "bg-slate-50/70"}
                   >
                     <td className="border border-slate-300 px-2 py-1.5 text-center font-bold text-slate-800">
                       {toBn(row.student.roll)}
@@ -411,7 +412,9 @@ export function ClassTabulationSheet({
                     </td>
                     <td
                       className={`border border-slate-300 px-2 py-1.5 text-center font-semibold ${
-                        lowAtt ? "text-rose-700 bg-rose-50/60" : "text-slate-700"
+                        lowAtt
+                          ? "text-rose-700 bg-rose-50/60"
+                          : "text-slate-700"
                       }`}
                     >
                       {row.attendancePct != null

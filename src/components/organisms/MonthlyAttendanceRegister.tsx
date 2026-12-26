@@ -343,8 +343,8 @@ export function MonthlyAttendanceRegister({
                   {school?.name || "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়"}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  সংকেত: উ = উপস্থিত • অ = অনুপস্থিত • ছ = ছুটি • উপবৃত্তির শর্ত:
-                  ন্যূনতম {toBn(STIPEND_MIN_ATTENDANCE_PERCENT)}% উপস্থিতি
+                  সংকেত: উ = উপস্থিত • অ = অনুপস্থিত • ছ = ছুটি • উপবৃত্তির শর্ত: ন্যূনতম{" "}
+                  {toBn(STIPEND_MIN_ATTENDANCE_PERCENT)}% উপস্থিতি
                 </p>
               </div>
             </div>

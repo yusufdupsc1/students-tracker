@@ -414,7 +414,6 @@ export async function deleteUser(
 
 export const deleteUserAuthorized = deleteUser;
 
-
 function sanitizePrivileges(
   privileges?: readonly AccessPrivilege[] | undefined,
 ): AccessPrivilege[] | undefined {
@@ -474,7 +473,10 @@ export async function createUserByAdmin(
       const trimmedName = input.fullName.trim();
       const rawPassword = input.password;
 
-      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      if (
+        !normalizedEmail ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+      ) {
         throw new ValidationError({
           code: "INVALID_EMAIL",
           userMessage: {

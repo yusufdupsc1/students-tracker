@@ -735,409 +735,285 @@ export default function ClassRoster() {
       <section
         className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal ? "no-print" : ""}`}
       >
-      {/* Royal Emerald-Gold Sovereign Header Card */}
-      <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
-        />
-        <div className="p-4 sm:p-5 md:p-6 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-tight">
-                  শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা
-                </h1>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
-                  {classConfig.name} • {toBn(sorted.length)} জন
-                </span>
+        {/* Royal Emerald-Gold Sovereign Header Card */}
+        <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
+          />
+          <div className="p-4 sm:p-5 md:p-6 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-tight">
+                    শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা
+                  </h1>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+                    {classConfig.name} • {toBn(sorted.length)} জন
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
+                  ১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
-                ১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  void handleExportRoster();
-                }}
-                disabled={sorted.length === 0 || exportingRoster}
-                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-amber-50/80 dark:bg-amber-950/30 border border-amber-500/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
-              >
-                <DownloadIcon size={14} className="shrink-0" />
-                <span>{exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAdmitSeatModal(true)}
-                disabled={sorted.length === 0}
-                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
-              >
-                <PrinterIcon size={14} className="shrink-0" />
-                <span>প্রবেশপত্র ও সিট (A4)</span>
-              </button>
-              <Link
-                to={`/app/report-card?classId=${classId}&term=${term}`}
-                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-xs transition-all whitespace-nowrap"
-              >
-                <ReportCardIcon size={14} className="shrink-0" />
-                <span>সনদপত্র প্রিন্ট দেখুন</span>
-                <ArrowRightIcon size={12} className="shrink-0 opacity-85" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Class & Term Controls */}
-          <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-            <div className="flex flex-wrap items-stretch gap-1.5">
-              {(allClasses.length ? allClasses : []).map((cls) => (
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
                 <button
-                  key={cls.id}
                   type="button"
                   onClick={() => {
-                    setClassId(cls.id);
-                    setModal(null);
-                    setError("");
-                    setEditMode(false);
-                    setCellEdits({});
-                    setRowSaveStatus({});
+                    void handleExportRoster();
                   }}
-                  className={`flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center px-3 sm:px-4 py-2 min-h-10 rounded-xl text-xs sm:text-sm font-heading font-semibold border transition-all whitespace-nowrap ${
-                    classId === cls.id ? "tab-active" : "tab-inactive"
-                  }`}
+                  disabled={sorted.length === 0 || exportingRoster}
+                  className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-amber-50/80 dark:bg-amber-950/30 border border-amber-500/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
                 >
-                  {cls.name}
+                  <DownloadIcon size={14} className="shrink-0" />
+                  <span>
+                    {exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}
+                  </span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAdmitSeatModal(true)}
+                  disabled={sorted.length === 0}
+                  className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+                >
+                  <PrinterIcon size={14} className="shrink-0" />
+                  <span>প্রবেশপত্র ও সিট (A4)</span>
+                </button>
+                <Link
+                  to={`/app/report-card?classId=${classId}&term=${term}`}
+                  className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-xs transition-all whitespace-nowrap"
+                >
+                  <ReportCardIcon size={14} className="shrink-0" />
+                  <span>সনদপত্র প্রিন্ট দেখুন</span>
+                  <ArrowRightIcon size={12} className="shrink-0 opacity-85" />
+                </Link>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-stretch gap-1 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 w-full xl:w-fit max-w-full">
-              {TERM_TABS.map((t) => (
-                <button
-                  key={t.k}
-                  type="button"
-                  onClick={() => {
-                    setTerm(t.k);
-                    setEditMode(false);
-                    setCellEdits({});
-                    setRowSaveStatus({});
-                  }}
-                  className={`flex-1 xl:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-9 rounded-lg text-xs font-heading font-semibold transition-all whitespace-nowrap ${
-                    term === t.k
-                      ? "bg-bd-green-800 text-white shadow-xs"
-                      : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/70 dark:hover:bg-slate-700/60"
-                  }`}
-                >
-                  {t.isAnnual && (
-                    <ProgressIcon
-                      size={13}
-                      className={`shrink-0 ${
-                        term === t.k
-                          ? "text-amber-300"
-                          : "text-emerald-700 dark:text-emerald-300"
-                      }`}
-                    />
-                  )}
-                  <span>{t.label}</span>
-                </button>
-              ))}
+            {/* Class & Term Controls */}
+            <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div className="flex flex-wrap items-stretch gap-1.5">
+                {(allClasses.length ? allClasses : []).map((cls) => (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    onClick={() => {
+                      setClassId(cls.id);
+                      setModal(null);
+                      setError("");
+                      setEditMode(false);
+                      setCellEdits({});
+                      setRowSaveStatus({});
+                    }}
+                    className={`flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center px-3 sm:px-4 py-2 min-h-10 rounded-xl text-xs sm:text-sm font-heading font-semibold border transition-all whitespace-nowrap ${
+                      classId === cls.id ? "tab-active" : "tab-inactive"
+                    }`}
+                  >
+                    {cls.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-stretch gap-1 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 w-full xl:w-fit max-w-full">
+                {TERM_TABS.map((t) => (
+                  <button
+                    key={t.k}
+                    type="button"
+                    onClick={() => {
+                      setTerm(t.k);
+                      setEditMode(false);
+                      setCellEdits({});
+                      setRowSaveStatus({});
+                    }}
+                    className={`flex-1 xl:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-9 rounded-lg text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+                      term === t.k
+                        ? "bg-bd-green-800 text-white shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/70 dark:hover:bg-slate-700/60"
+                    }`}
+                  >
+                    {t.isAnnual && (
+                      <ProgressIcon
+                        size={13}
+                        className={`shrink-0 ${
+                          term === t.k
+                            ? "text-amber-300"
+                            : "text-emerald-700 dark:text-emerald-300"
+                        }`}
+                      />
+                    )}
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Toolbar */}
-      <div className="no-print mb-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              মোট শিক্ষার্থী:{" "}
-              <b className="text-slate-900 dark:text-slate-100 tabular-nums">
-                {filteredStudents.length}
-              </b>
-            </span>
-            <span aria-hidden="true" className="text-slate-400">
-              |
-            </span>
-            <span>
-              পাসের সীমা:{" "}
-              <b className="text-slate-900 dark:text-slate-100 tabular-nums">
-                {threshold}%
-              </b>
-            </span>
-            <span aria-hidden="true" className="text-slate-400">
-              |
-            </span>
-            <span className="text-bd-green-700 dark:text-emerald-300 font-bold">
-              {term === "annual"
-                ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
-                : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক`}
-            </span>
-          </p>
-          {anyDirty && (
-            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
-            </span>
-          )}
-        </div>
+        {/* Toolbar */}
+        <div className="no-print mb-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                মোট শিক্ষার্থী:{" "}
+                <b className="text-slate-900 dark:text-slate-100 tabular-nums">
+                  {filteredStudents.length}
+                </b>
+              </span>
+              <span aria-hidden="true" className="text-slate-400">
+                |
+              </span>
+              <span>
+                পাসের সীমা:{" "}
+                <b className="text-slate-900 dark:text-slate-100 tabular-nums">
+                  {threshold}%
+                </b>
+              </span>
+              <span aria-hidden="true" className="text-slate-400">
+                |
+              </span>
+              <span className="text-bd-green-700 dark:text-emerald-300 font-bold">
+                {term === "annual"
+                  ? "বার্ষিক ওজন: ৩৪% + ৩৩% + ৩৩%"
+                  : `${term === "term1" ? "১ম" : term === "term2" ? "২য়" : "৩য়"} প্রান্তিক`}
+              </span>
+            </p>
+            {anyDirty && (
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-md inline-flex items-center gap-1">
+                <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
+              </span>
+            )}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={openAdd}
-            className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold shadow-xs transition-all whitespace-nowrap"
-          >
-            <UserPlusIcon size={14} className="shrink-0" />
-            <span>নতুন শিক্ষার্থী</span>
-          </button>
-          {term !== "annual" && (
-            <>
-              <button
-                type="button"
-                onClick={() => setEditMode(!editMode)}
-                className={`flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold border transition-all whitespace-nowrap ${
-                  editMode
-                    ? "bg-bd-green-800 text-white border-bd-green-800 shadow-xs"
-                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
-                }`}
-              >
-                <EditIcon size={14} className="shrink-0" />
-                <span>{editMode ? "দেখা মোড" : "সম্পাদনা মোড"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void copyFromPreviousTerm()}
-                disabled={term === "term1" || !filteredStudents.length}
-                className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
-              >
-                <CopyIcon size={14} className="shrink-0" />
-                <span>গত প্রান্তিক থেকে কপি</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void fillAbsentAsBlank()}
-                disabled={!filteredStudents.length}
-                className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
-              >
-                <XCircleIcon size={14} className="shrink-0" />
-                <span>অনুপস্থিত = খালি</span>
-              </button>
-              <label className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-all whitespace-nowrap">
-                <FilterIcon size={14} className="shrink-0" />
-                <input
-                  type="checkbox"
-                  checked={showIncompleteOnly}
-                  onChange={(e) => setShowIncompleteOnly(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-bd-green-700 shrink-0"
-                />
-                <span>অসম্পূর্ণ শিক্ষার্থী</span>
-              </label>
-            </>
-          )}
-          {lastSnapshotId && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => void handleUndo()}
-              className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all whitespace-nowrap"
+              onClick={openAdd}
+              className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-semibold shadow-xs transition-all whitespace-nowrap"
             >
-              <UndoIcon size={14} className="shrink-0" />
-              <span>বাতিল করুন</span>
+              <UserPlusIcon size={14} className="shrink-0" />
+              <span>নতুন শিক্ষার্থী</span>
             </button>
-          )}
+            {term !== "annual" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setEditMode(!editMode)}
+                  className={`flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold border transition-all whitespace-nowrap ${
+                    editMode
+                      ? "bg-bd-green-800 text-white border-bd-green-800 shadow-xs"
+                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <EditIcon size={14} className="shrink-0" />
+                  <span>{editMode ? "দেখা মোড" : "সম্পাদনা মোড"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyFromPreviousTerm()}
+                  disabled={term === "term1" || !filteredStudents.length}
+                  className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
+                >
+                  <CopyIcon size={14} className="shrink-0" />
+                  <span>গত প্রান্তিক থেকে কপি</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void fillAbsentAsBlank()}
+                  disabled={!filteredStudents.length}
+                  className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
+                >
+                  <XCircleIcon size={14} className="shrink-0" />
+                  <span>অনুপস্থিত = খালি</span>
+                </button>
+                <label className="flex-1 lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-all whitespace-nowrap">
+                  <FilterIcon size={14} className="shrink-0" />
+                  <input
+                    type="checkbox"
+                    checked={showIncompleteOnly}
+                    onChange={(e) => setShowIncompleteOnly(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-bd-green-700 shrink-0"
+                  />
+                  <span>অসম্পূর্ণ শিক্ষার্থী</span>
+                </label>
+              </>
+            )}
+            {lastSnapshotId && (
+              <button
+                type="button"
+                onClick={() => void handleUndo()}
+                className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all whitespace-nowrap"
+              >
+                <UndoIcon size={14} className="shrink-0" />
+                <span>বাতিল করুন</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {filteredStudents.length === 0 ? (
-        <div className="glass-card-subtle p-8 text-center border-dashed">
-          <p className="text-slate-800 dark:text-slate-200 font-medium">
-            এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।
-          </p>
-          <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-1">
-            ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন
-          </p>
-          <button
-            onClick={openAdd}
-            className="btn-secondary mt-3 inline-flex items-center gap-1.5"
-          >
-            <UserPlusIcon size={15} />
-            <span>প্রথম শিক্ষার্থী যোগ করুন</span>
-          </button>
-        </div>
-      ) : term === "annual" ? (
-        /* Annual Consolidated Summary Table */
-        <div
-          tabIndex={0}
-          role="region"
-          aria-label="বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ টেবিল"
-          className="overflow-x-auto rounded-xl border border-bd-green-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 shadow-soft"
-        >
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ</caption>
-            <thead>
-              <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white text-xs">
-                <th className="px-3 py-3 text-left font-bold">রোল</th>
-                <th className="px-3 py-3 text-left font-bold">শিক্ষার্থীর নাম</th>
-                <th className="px-3 py-3 text-center">১ম প্রান্তিক %</th>
-                <th className="px-3 py-3 text-center">২য় প্রান্তিক %</th>
-                <th className="px-3 py-3 text-center">৩য় প্রান্তিক %</th>
-                <th className="px-3 py-3 text-center font-bold bg-bd-green-800/80">
-                  ওজনযুক্ত গড় %
-                </th>
-                <th className="px-3 py-3 text-center font-bold">মেধাক্রম</th>
-                <th className="px-3 py-3 text-center">GPA</th>
-                <th className="px-3 py-3 text-center">গ্রেড</th>
-                <th className="px-3 py-3 text-center">বার্ষিক ফলাফল</th>
-                <th className="no-print px-3 py-3 text-right">পদক্ষেপ</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-              {filteredStudents.map((s) => {
-                const ann = calculateAnnualSummary(
-                  s,
-                  classConfig as ClassConfig,
-                  scaleRows,
-                  school?.termWeights,
-                );
-                return (
-                  <tr
-                    key={s.id}
-                    className="hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors"
-                  >
-                    <td className="px-3 py-2.5 font-bold text-gray-900 dark:text-slate-100">
-                      {s.roll}
-                    </td>
-                    <td className="px-3 py-2.5 font-medium text-gray-900 dark:text-slate-100">
-                      <div className="flex items-center gap-2">
-                        <StudentAvatar
-                          name={s.name}
-                          photoUrl={s.photoUrl}
-                          size="xs"
-                        />
-                        <span>{s.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
-                      {ann.term1Pct != null
-                        ? `${ann.term1Pct.toFixed(1)}%`
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
-                      {ann.term2Pct != null
-                        ? `${ann.term2Pct.toFixed(1)}%`
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
-                      {ann.term3Pct != null
-                        ? `${ann.term3Pct.toFixed(1)}%`
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-bold text-bd-green-900 dark:text-bd-green-300 bg-emerald-50/40 dark:bg-emerald-900/20">
-                      {ann.weightedAvgPct.toFixed(2)}%
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
-                      {annualRanks[s.id] ?? "—"}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-semibold text-gray-800 dark:text-slate-200">
-                      {ann.gpa.toFixed(2)}
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
-                      {ann.grade}
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <ResultBadge result={ann.result} />
-                    </td>
-                    <td className="no-print px-3 py-2.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <StudentDocShortcuts
-                          classId={s.classId}
-                          studentId={s.id}
-                          compact
-                        />
-                        <Link
-                          to={`/app/report-card?classId=${classId}&roll=${s.roll}&term=annual`}
-                          className="text-xs font-semibold text-bd-green-800 hover:underline"
-                        >
-                          বার্ষিক সনদ →
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <>
-          {/* Desktop table with inline editing */}
+        {filteredStudents.length === 0 ? (
+          <div className="glass-card-subtle p-8 text-center border-dashed">
+            <p className="text-slate-800 dark:text-slate-200 font-medium">
+              এই ক্লাসে এখনও কোনো শিক্ষার্থী যোগ করা হয়নি।
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-1">
+              ম্যানুয়াল যোগ করুন বা Import পেজ থেকে .xlsx/.csv/.json ইমপোর্ট করুন
+            </p>
+            <button
+              onClick={openAdd}
+              className="btn-secondary mt-3 inline-flex items-center gap-1.5"
+            >
+              <UserPlusIcon size={15} />
+              <span>প্রথম শিক্ষার্থী যোগ করুন</span>
+            </button>
+          </div>
+        ) : term === "annual" ? (
+          /* Annual Consolidated Summary Table */
           <div
             tabIndex={0}
             role="region"
-            aria-label="শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল টেবিল"
-            className="hidden lg:block overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 shadow-soft"
+            aria-label="বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ টেবিল"
+            className="overflow-x-auto rounded-xl border border-bd-green-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 shadow-soft"
           >
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">
-                শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল
+                বার্ষিক সমন্বিত ফলাফল সারসংক্ষেপ
               </caption>
               <thead>
-                <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white sticky top-0 z-10">
-                  <th className="px-3 py-2 text-left">রোল</th>
-                  <th className="px-3 py-2 text-left">নাম</th>
-                  <th className="px-3 py-2 text-center">মেধা</th>
-                  <th className="px-3 py-2 text-center">উপস্থিতি</th>
-                  {active.map((s) => (
-                    <th key={s.name} className="px-3 py-2 text-center">
-                      {s.name}
-                      <span className="block text-xs font-medium text-emerald-100">
-                        / {s.fullMarks}
-                      </span>
-                    </th>
-                  ))}
-                  <th className="px-3 py-2 text-center">মোট</th>
-                  <th className="px-3 py-2 text-center">গড়%</th>
-                  <th className="px-3 py-2 text-center">GPA</th>
-                  <th className="px-3 py-2 text-center">গ্রেড</th>
-                  <th className="px-3 py-2 text-center">ফলাফল</th>
-                  <th className="no-print px-3 py-2">স্ট্যাটাস</th>
-                  <th className="no-print px-3 py-2"></th>
+                <tr className="bg-gradient-to-r from-bd-green-900 to-bd-green-800 text-white text-xs">
+                  <th className="px-3 py-3 text-left font-bold">রোল</th>
+                  <th className="px-3 py-3 text-left font-bold">
+                    শিক্ষার্থীর নাম
+                  </th>
+                  <th className="px-3 py-3 text-center">১ম প্রান্তিক %</th>
+                  <th className="px-3 py-3 text-center">২য় প্রান্তিক %</th>
+                  <th className="px-3 py-3 text-center">৩য় প্রান্তিক %</th>
+                  <th className="px-3 py-3 text-center font-bold bg-bd-green-800/80">
+                    ওজনযুক্ত গড় %
+                  </th>
+                  <th className="px-3 py-3 text-center font-bold">মেধাক্রম</th>
+                  <th className="px-3 py-3 text-center">GPA</th>
+                  <th className="px-3 py-3 text-center">গ্রেড</th>
+                  <th className="px-3 py-3 text-center">বার্ষিক ফলাফল</th>
+                  <th className="no-print px-3 py-3 text-right">পদক্ষেপ</th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredStudents.map((s, rowIndex) => {
-                  const studentMarks = getStudentTermMarks(s, term as TermKey);
-                  const studentEdits = cellEdits[s.id] ?? {};
-                  const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
-                  const total = calculateTotal(
-                    s,
-                    classConfig as ClassConfig,
-                    term as TermKey,
-                  );
-                  const avg = calculateAverage(
-                    s,
-                    classConfig as ClassConfig,
-                    term as TermKey,
-                  );
-                  const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows);
-                  const result = calculateResult(
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                {filteredStudents.map((s) => {
+                  const ann = calculateAnnualSummary(
                     s,
                     classConfig as ClassConfig,
                     scaleRows,
-                    term as TermKey,
+                    school?.termWeights,
                   );
-
                   return (
                     <tr
                       key={s.id}
-                      className={`border-t border-bd-green-100 dark:border-slate-700 hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors duration-150 ${
-                        rowStatus.state === "error"
-                          ? "bg-rose-50 dark:bg-rose-950/40"
-                          : ""
-                      }`}
+                      className="hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors"
                     >
-                      <td className="px-3 py-2 font-medium">{s.roll}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5 font-bold text-gray-900 dark:text-slate-100">
+                        {s.roll}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-gray-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
                           <StudentAvatar
                             name={s.name}
@@ -1147,184 +1023,49 @@ export default function ClassRoster() {
                           <span>{s.name}</span>
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-center">
-                        {ranks[s.id] ?? "—"}
+                      <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
+                        {ann.term1Pct != null
+                          ? `${ann.term1Pct.toFixed(1)}%`
+                          : "—"}
                       </td>
-                      <td className="px-3 py-2 text-center text-xs font-semibold tabular-nums">
-                        {(() => {
-                          const att = computeStudentAttendanceRate(
-                            s,
-                            attendanceByStudent.get(s.id),
-                          );
-                          return att.pct != null ? (
-                            <span
-                              className={
-                                att.pct >= 90
-                                  ? "text-emerald-700 dark:text-emerald-300"
-                                  : att.pct >= 75
-                                    ? "text-amber-700 dark:text-amber-300"
-                                    : "text-rose-700 dark:text-rose-300"
-                              }
-                            >
-                              {att.pct}%
-                              {att.totalDays > 0
-                                ? ` (${att.presentDays}/${att.totalDays})`
-                                : ""}
-                            </span>
-                          ) : (
-                            "—"
-                          );
-                        })()}
+                      <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
+                        {ann.term2Pct != null
+                          ? `${ann.term2Pct.toFixed(1)}%`
+                          : "—"}
                       </td>
-                      {active.map((sub, colIndex) => {
-                        const edit = studentEdits[sub.name];
-                        const rawValue = edit?.value ?? "";
-                        const validation = edit?.validation ?? {
-                          isValid: true,
-                          severity: "info",
-                        };
-                        const displayValue =
-                          edit != null
-                            ? rawValue
-                            : (studentMarks[sub.name] ?? "");
-                        const cellId = createCellId(
-                          rowIndex,
-                          colIndex,
-                          "roster",
-                        );
-                        return (
-                          <td
-                            key={sub.name}
-                            className="px-3 py-2 text-center relative"
-                          >
-                            {editMode ? (
-                              <input
-                                ref={(el) => {
-                                  if (el) inputRefs.current[cellId] = el;
-                                }}
-                                type="text"
-                                inputMode="decimal"
-                                value={displayValue}
-                                onChange={(e) =>
-                                  handleCellChange(
-                                    s.id,
-                                    sub.name,
-                                    e.target.value,
-                                    sub.fullMarks,
-                                  )
-                                }
-                                onKeyDown={(e) =>
-                                  handleKeyDown(e, rowIndex, colIndex)
-                                }
-                                onBlur={() => void saveRowEdits(s.id)}
-                                onFocus={() => {
-                                  focusedCell.current = { rowIndex, colIndex };
-                                }}
-                                className={`w-[70px] mx-auto px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
-                                  validation.severity === "error"
-                                    ? "border-rose-400 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
-                                    : validation.severity === "warning"
-                                      ? "border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
-                                      : rawValue !== "" && edit?.isDirty
-                                        ? "border-bd-green-400 dark:border-emerald-700 bg-bd-green-50 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-200"
-                                        : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
-                                }`}
-                                aria-label={`${s.name} — ${sub.name}`}
-                                aria-invalid={validation.severity === "error"}
-                              />
-                            ) : (
-                              subjectCell(sub, studentMarks[sub.name] ?? null)
-                            )}
-                            {validation.severity !== "info" && editMode && (
-                              <div
-                                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-micro whitespace-nowrap ${
-                                  validation.severity === "error"
-                                    ? "text-rose-600 dark:text-rose-400"
-                                    : "text-amber-600 dark:text-amber-400"
-                                }`}
-                                role="alert"
-                              >
-                                {validation.message}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="px-3 py-2 text-center font-semibold">
-                        {total}
+                      <td className="px-3 py-2.5 text-center text-gray-700 dark:text-slate-300">
+                        {ann.term3Pct != null
+                          ? `${ann.term3Pct.toFixed(1)}%`
+                          : "—"}
                       </td>
-                      <td className="px-3 py-2 text-center">
-                        {avg.toFixed(2)}
+                      <td className="px-3 py-2.5 text-center font-bold text-bd-green-900 dark:text-bd-green-300 bg-emerald-50/40 dark:bg-emerald-900/20">
+                        {ann.weightedAvgPct.toFixed(2)}%
                       </td>
-                      <td className="px-3 py-2 text-center">
-                        {gpa.toFixed(2)}
+                      <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
+                        {annualRanks[s.id] ?? "—"}
                       </td>
-                      <td className="px-3 py-2 text-center font-semibold">
-                        {grade}
+                      <td className="px-3 py-2.5 text-center font-semibold text-gray-800 dark:text-slate-200">
+                        {ann.gpa.toFixed(2)}
                       </td>
-                      <td className="px-3 py-2 text-center">
-                        <ResultBadge result={result} />
+                      <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
+                        {ann.grade}
                       </td>
-                      <td className="no-print px-3 py-2 text-center">
-                        {rowStatus.state !== "idle" && (
-                          <div
-                            className={`inline-flex items-center gap-1 text-micro font-medium ${
-                              rowStatus.state === "saving"
-                                ? "text-blue-600"
-                                : rowStatus.state === "saved"
-                                  ? "text-emerald-600"
-                                  : rowStatus.state === "dirty"
-                                    ? "text-amber-600"
-                                    : "text-rose-600"
-                            }`}
-                            aria-live="polite"
-                          >
-                            {rowStatus.state === "saving" && (
-                              <>
-                                <span className="animate-spin">⟳</span>
-                                সংরক্ষণ হচ্ছে…
-                              </>
-                            )}
-                            {rowStatus.state === "saved" && (
-                              <>
-                                <SaveIcon size={10} />
-                                সংরক্ষিত
-                              </>
-                            )}
-                            {rowStatus.state === "dirty" && (
-                              <>
-                                <ClockIcon size={10} /> অপেক্ষমান
-                              </>
-                            )}
-                            {rowStatus.state === "error" && (
-                              <>
-                                <XCircleIcon size={10} /> ত্রুটি
-                              </>
-                            )}
-                          </div>
-                        )}
+                      <td className="px-3 py-2.5 text-center">
+                        <ResultBadge result={ann.result} />
                       </td>
-                      <td className="no-print px-3 py-2 text-right whitespace-nowrap">
+                      <td className="no-print px-3 py-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
                           <StudentDocShortcuts
                             classId={s.classId}
                             studentId={s.id}
                             compact
                           />
-                          <button
-                            onClick={() => openEdit(s)}
-                            className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
+                          <Link
+                            to={`/app/report-card?classId=${classId}&roll=${s.roll}&term=annual`}
+                            className="text-xs font-semibold text-bd-green-800 hover:underline"
                           >
-                            সম্পাদনা
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(s)}
-                            disabled={deleteStudentAction.inFlight}
-                            className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
-                          >
-                            মুছুন
-                          </button>
+                            বার্ষিক সনদ →
+                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -1333,207 +1074,478 @@ export default function ClassRoster() {
               </tbody>
             </table>
           </div>
+        ) : (
+          <>
+            {/* Desktop table with inline editing */}
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল টেবিল"
+              className="hidden lg:block overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 shadow-soft"
+            >
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">
+                  শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল
+                </caption>
+                <thead>
+                  <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white sticky top-0 z-10">
+                    <th className="px-3 py-2 text-left">রোল</th>
+                    <th className="px-3 py-2 text-left">নাম</th>
+                    <th className="px-3 py-2 text-center">মেধা</th>
+                    <th className="px-3 py-2 text-center">উপস্থিতি</th>
+                    {active.map((s) => (
+                      <th key={s.name} className="px-3 py-2 text-center">
+                        {s.name}
+                        <span className="block text-xs font-medium text-emerald-100">
+                          / {s.fullMarks}
+                        </span>
+                      </th>
+                    ))}
+                    <th className="px-3 py-2 text-center">মোট</th>
+                    <th className="px-3 py-2 text-center">গড়%</th>
+                    <th className="px-3 py-2 text-center">GPA</th>
+                    <th className="px-3 py-2 text-center">গ্রেড</th>
+                    <th className="px-3 py-2 text-center">ফলাফল</th>
+                    <th className="no-print px-3 py-2">স্ট্যাটাস</th>
+                    <th className="no-print px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStudents.map((s, rowIndex) => {
+                    const studentMarks = getStudentTermMarks(
+                      s,
+                      term as TermKey,
+                    );
+                    const studentEdits = cellEdits[s.id] ?? {};
+                    const rowStatus = rowSaveStatus[s.id] ?? { state: "idle" };
+                    const total = calculateTotal(
+                      s,
+                      classConfig as ClassConfig,
+                      term as TermKey,
+                    );
+                    const avg = calculateAverage(
+                      s,
+                      classConfig as ClassConfig,
+                      term as TermKey,
+                    );
+                    const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows);
+                    const result = calculateResult(
+                      s,
+                      classConfig as ClassConfig,
+                      scaleRows,
+                      term as TermKey,
+                    );
 
-          {/* Mobile cards */}
-          <div className="lg:hidden space-y-3">
-            {filteredStudents.map((s) => {
-              const studentMarks = getStudentTermMarks(s, term as TermKey);
-              const total = calculateTotal(
-                s,
-                classConfig as ClassConfig,
-                term as TermKey,
-              );
-              const avg = calculateAverage(
-                s,
-                classConfig as ClassConfig,
-                term as TermKey,
-              );
-              const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows);
-              const result = calculateResult(
-                s,
-                classConfig as ClassConfig,
-                scaleRows,
-                term as TermKey,
-              );
-              return (
-                <div
-                  key={s.id}
-                  className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <StudentAvatar
-                        name={s.name}
-                        photoUrl={s.photoUrl}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-heading font-semibold break-words">
-                          রোল {s.roll} — {s.name}
-                        </div>
-                        <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
+                    return (
+                      <tr
+                        key={s.id}
+                        className={`border-t border-bd-green-100 dark:border-slate-700 hover:bg-bd-green-50/40 dark:hover:bg-slate-800/50 transition-colors duration-150 ${
+                          rowStatus.state === "error"
+                            ? "bg-rose-50 dark:bg-rose-950/40"
+                            : ""
+                        }`}
+                      >
+                        <td className="px-3 py-2 font-medium">{s.roll}</td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <StudentAvatar
+                              name={s.name}
+                              photoUrl={s.photoUrl}
+                              size="xs"
+                            />
+                            <span>{s.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          {ranks[s.id] ?? "—"}
+                        </td>
+                        <td className="px-3 py-2 text-center text-xs font-semibold tabular-nums">
                           {(() => {
                             const att = computeStudentAttendanceRate(
                               s,
                               attendanceByStudent.get(s.id),
                             );
-                            return (
-                              <>
-                                মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
-                                {att.pct != null ? `${att.pct}%` : "—"}
+                            return att.pct != null ? (
+                              <span
+                                className={
+                                  att.pct >= 90
+                                    ? "text-emerald-700 dark:text-emerald-300"
+                                    : att.pct >= 75
+                                      ? "text-amber-700 dark:text-amber-300"
+                                      : "text-rose-700 dark:text-rose-300"
+                                }
+                              >
+                                {att.pct}%
                                 {att.totalDays > 0
-                                  ? ` (${att.presentDays}/${att.totalDays} দিন)`
+                                  ? ` (${att.presentDays}/${att.totalDays})`
                                   : ""}
-                              </>
+                              </span>
+                            ) : (
+                              "—"
                             );
                           })()}
+                        </td>
+                        {active.map((sub, colIndex) => {
+                          const edit = studentEdits[sub.name];
+                          const rawValue = edit?.value ?? "";
+                          const validation = edit?.validation ?? {
+                            isValid: true,
+                            severity: "info",
+                          };
+                          const displayValue =
+                            edit != null
+                              ? rawValue
+                              : (studentMarks[sub.name] ?? "");
+                          const cellId = createCellId(
+                            rowIndex,
+                            colIndex,
+                            "roster",
+                          );
+                          return (
+                            <td
+                              key={sub.name}
+                              className="px-3 py-2 text-center relative"
+                            >
+                              {editMode ? (
+                                <input
+                                  ref={(el) => {
+                                    if (el) inputRefs.current[cellId] = el;
+                                  }}
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={displayValue}
+                                  onChange={(e) =>
+                                    handleCellChange(
+                                      s.id,
+                                      sub.name,
+                                      e.target.value,
+                                      sub.fullMarks,
+                                    )
+                                  }
+                                  onKeyDown={(e) =>
+                                    handleKeyDown(e, rowIndex, colIndex)
+                                  }
+                                  onBlur={() => void saveRowEdits(s.id)}
+                                  onFocus={() => {
+                                    focusedCell.current = {
+                                      rowIndex,
+                                      colIndex,
+                                    };
+                                  }}
+                                  className={`w-[70px] mx-auto px-1.5 py-1 text-xs text-center rounded border focus:border-bd-green-600 focus:ring-1 focus:ring-bd-green-600 outline-none transition-colors ${
+                                    validation.severity === "error"
+                                      ? "border-rose-400 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
+                                      : validation.severity === "warning"
+                                        ? "border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
+                                        : rawValue !== "" && edit?.isDirty
+                                          ? "border-bd-green-400 dark:border-emerald-700 bg-bd-green-50 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-200"
+                                          : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
+                                  }`}
+                                  aria-label={`${s.name} — ${sub.name}`}
+                                  aria-invalid={validation.severity === "error"}
+                                />
+                              ) : (
+                                subjectCell(sub, studentMarks[sub.name] ?? null)
+                              )}
+                              {validation.severity !== "info" && editMode && (
+                                <div
+                                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1 text-micro whitespace-nowrap ${
+                                    validation.severity === "error"
+                                      ? "text-rose-600 dark:text-rose-400"
+                                      : "text-amber-600 dark:text-amber-400"
+                                  }`}
+                                  role="alert"
+                                >
+                                  {validation.message}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="px-3 py-2 text-center font-semibold">
+                          {total}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          {avg.toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          {gpa.toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2 text-center font-semibold">
+                          {grade}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <ResultBadge result={result} />
+                        </td>
+                        <td className="no-print px-3 py-2 text-center">
+                          {rowStatus.state !== "idle" && (
+                            <div
+                              className={`inline-flex items-center gap-1 text-micro font-medium ${
+                                rowStatus.state === "saving"
+                                  ? "text-blue-600"
+                                  : rowStatus.state === "saved"
+                                    ? "text-emerald-600"
+                                    : rowStatus.state === "dirty"
+                                      ? "text-amber-600"
+                                      : "text-rose-600"
+                              }`}
+                              aria-live="polite"
+                            >
+                              {rowStatus.state === "saving" && (
+                                <>
+                                  <span className="animate-spin">⟳</span>
+                                  সংরক্ষণ হচ্ছে…
+                                </>
+                              )}
+                              {rowStatus.state === "saved" && (
+                                <>
+                                  <SaveIcon size={10} />
+                                  সংরক্ষিত
+                                </>
+                              )}
+                              {rowStatus.state === "dirty" && (
+                                <>
+                                  <ClockIcon size={10} /> অপেক্ষমান
+                                </>
+                              )}
+                              {rowStatus.state === "error" && (
+                                <>
+                                  <XCircleIcon size={10} /> ত্রুটি
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="no-print px-3 py-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            <StudentDocShortcuts
+                              classId={s.classId}
+                              studentId={s.id}
+                              compact
+                            />
+                            <button
+                              onClick={() => openEdit(s)}
+                              className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
+                            >
+                              সম্পাদনা
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(s)}
+                              disabled={deleteStudentAction.inFlight}
+                              className="text-bd-red-600 dark:text-bd-red-400 text-xs font-semibold hover:text-bd-red-800 dark:hover:text-bd-red-300 transition-colors duration-200 disabled:opacity-50"
+                            >
+                              মুছুন
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile cards */}
+            <div className="lg:hidden space-y-3">
+              {filteredStudents.map((s) => {
+                const studentMarks = getStudentTermMarks(s, term as TermKey);
+                const total = calculateTotal(
+                  s,
+                  classConfig as ClassConfig,
+                  term as TermKey,
+                );
+                const avg = calculateAverage(
+                  s,
+                  classConfig as ClassConfig,
+                  term as TermKey,
+                );
+                const { gpa, grade } = lookupGpaAndGrade(avg, scaleRows);
+                const result = calculateResult(
+                  s,
+                  classConfig as ClassConfig,
+                  scaleRows,
+                  term as TermKey,
+                );
+                return (
+                  <div
+                    key={s.id}
+                    className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <StudentAvatar
+                          name={s.name}
+                          photoUrl={s.photoUrl}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-heading font-semibold break-words">
+                            রোল {s.roll} — {s.name}
+                          </div>
+                          <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
+                            {(() => {
+                              const att = computeStudentAttendanceRate(
+                                s,
+                                attendanceByStudent.get(s.id),
+                              );
+                              return (
+                                <>
+                                  মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
+                                  {att.pct != null ? `${att.pct}%` : "—"}
+                                  {att.totalDays > 0
+                                    ? ` (${att.presentDays}/${att.totalDays} দিন)`
+                                    : ""}
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       </div>
+                      <div className="shrink-0">
+                        <ResultBadge result={result} />
+                      </div>
                     </div>
-                    <div className="shrink-0">
-                      <ResultBadge result={result} />
-                    </div>
-                  </div>
 
-                  <div className="mt-3 grid grid-cols-2 lg:grid-cols-3 gap-2 text-center text-sm">
-                    {active.map((sub) => {
-                      const m = studentMarks[sub.name] ?? null;
-                      const low =
-                        m != null && (m / sub.fullMarks) * 100 < threshold;
-                      return (
-                        <div
-                          key={sub.name}
-                          className={`rounded-lg border px-1 py-2 ${
-                            low
-                              ? "border-bd-red-300 dark:border-rose-900/60 bg-bd-red-50 dark:bg-rose-950/40"
-                              : "border-bd-green-200 dark:border-slate-700 bg-bd-green-50/30 dark:bg-slate-800"
-                          }`}
-                        >
-                          <div className="text-xs text-slate-700 dark:text-slate-200 font-medium truncate">
-                            {sub.name}
-                          </div>
+                    <div className="mt-3 grid grid-cols-2 lg:grid-cols-3 gap-2 text-center text-sm">
+                      {active.map((sub) => {
+                        const m = studentMarks[sub.name] ?? null;
+                        const low =
+                          m != null && (m / sub.fullMarks) * 100 < threshold;
+                        return (
                           <div
-                            className={`text-base font-heading font-bold ${
-                              m == null
-                                ? "text-slate-500 dark:text-slate-400"
-                                : low
-                                  ? "text-rose-700 dark:text-rose-300"
-                                  : "text-gray-900 dark:text-slate-100"
+                            key={sub.name}
+                            className={`rounded-lg border px-1 py-2 ${
+                              low
+                                ? "border-bd-red-300 dark:border-rose-900/60 bg-bd-red-50 dark:bg-rose-950/40"
+                                : "border-bd-green-200 dark:border-slate-700 bg-bd-green-50/30 dark:bg-slate-800"
                             }`}
                           >
-                            {m == null ? "—" : m}
+                            <div className="text-xs text-slate-700 dark:text-slate-200 font-medium truncate">
+                              {sub.name}
+                            </div>
+                            <div
+                              className={`text-base font-heading font-bold ${
+                                m == null
+                                  ? "text-slate-500 dark:text-slate-400"
+                                  : low
+                                    ? "text-rose-700 dark:text-rose-300"
+                                    : "text-gray-900 dark:text-slate-100"
+                              }`}
+                            >
+                              {m == null ? "—" : m}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
 
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-                    <span>
-                      মোট:{" "}
-                      <span className="text-bd-green-700 dark:text-bd-green-400">
-                        {total}
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+                      <span>
+                        মোট:{" "}
+                        <span className="text-bd-green-700 dark:text-bd-green-400">
+                          {total}
+                        </span>
                       </span>
-                    </span>
-                    <span>
-                      গড়:{" "}
-                      <span className="text-bd-green-700 dark:text-bd-green-400">
-                        {avg.toFixed(2)}%
+                      <span>
+                        গড়:{" "}
+                        <span className="text-bd-green-700 dark:text-bd-green-400">
+                          {avg.toFixed(2)}%
+                        </span>
                       </span>
-                    </span>
-                    <span>
-                      GPA:{" "}
-                      <span className="text-bd-green-700 dark:text-bd-green-400">
-                        {gpa.toFixed(2)}
+                      <span>
+                        GPA:{" "}
+                        <span className="text-bd-green-700 dark:text-bd-green-400">
+                          {gpa.toFixed(2)}
+                        </span>
                       </span>
-                    </span>
-                    <span>
-                      গ্রেড:{" "}
-                      <span className="text-bd-green-700 dark:text-bd-green-400">
-                        {grade}
+                      <span>
+                        গ্রেড:{" "}
+                        <span className="text-bd-green-700 dark:text-bd-green-400">
+                          {grade}
+                        </span>
                       </span>
-                    </span>
-                  </div>
+                    </div>
 
-                  <div className="no-print mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
-                    <span className="text-micro font-semibold text-slate-600 dark:text-slate-400">
-                      দ্রুত সনদ:
-                    </span>
-                    <StudentDocShortcuts
-                      classId={s.classId}
-                      studentId={s.id}
-                      compact
-                    />
-                  </div>
+                    <div className="no-print mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
+                      <span className="text-micro font-semibold text-slate-600 dark:text-slate-400">
+                        দ্রুত সনদ:
+                      </span>
+                      <StudentDocShortcuts
+                        classId={s.classId}
+                        studentId={s.id}
+                        compact
+                      />
+                    </div>
 
-                  <div className="no-print mt-2.5 flex gap-2">
-                    <button
-                      onClick={() => openEdit(s)}
-                      className="flex-1 rounded-lg border border-bd-green-700 dark:border-bd-green-500 text-bd-green-700 dark:text-bd-green-400 py-2.5 text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-bd-green-900/30 transition-all duration-200"
-                    >
-                      সম্পাদনা
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(s)}
-                      disabled={deleteStudentAction.inFlight}
-                      className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200 disabled:opacity-50"
-                    >
-                      মুছুন
-                    </button>
+                    <div className="no-print mt-2.5 flex gap-2">
+                      <button
+                        onClick={() => openEdit(s)}
+                        className="flex-1 rounded-lg border border-bd-green-700 dark:border-bd-green-500 text-bd-green-700 dark:text-bd-green-400 py-2.5 text-sm font-semibold hover:bg-bd-green-50 dark:hover:bg-bd-green-900/30 transition-all duration-200"
+                      >
+                        সম্পাদনা
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(s)}
+                        disabled={deleteStudentAction.inFlight}
+                        className="flex-1 rounded-lg border border-bd-red-300 dark:border-bd-red-500 text-bd-red-700 dark:text-bd-red-400 py-2.5 text-sm font-semibold hover:bg-bd-red-50 dark:hover:bg-bd-red-900/30 transition-all duration-200 disabled:opacity-50"
+                      >
+                        মুছুন
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* Keyboard shortcuts hint */}
+        {editMode && term !== "annual" && (
+          <div className="mt-3 no-print flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800 p-2 rounded-xl border border-gray-200 dark:border-slate-700 text-center">
+            <KeyboardIcon size={13} className="shrink-0" />
+            <span>
+              Enter: নিচের সারি • Tab: ডান দিক • তীর কী (Arrow): যেকোনো দিক •
+              বাংলা/ইংরেজি সংখ্যা উভয়ই • Esc: বাতিল
+            </span>
           </div>
-        </>
-      )}
+        )}
 
-      {/* Keyboard shortcuts hint */}
-      {editMode && term !== "annual" && (
-        <div className="mt-3 no-print flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-800 p-2 rounded-xl border border-gray-200 dark:border-slate-700 text-center">
-          <KeyboardIcon size={13} className="shrink-0" />
-          <span>
-            Enter: নিচের সারি • Tab: ডান দিক • তীর কী (Arrow): যেকোনো দিক •
-            বাংলা/ইংরেজি সংখ্যা উভয়ই • Esc: বাতিল
-          </span>
-        </div>
-      )}
-
-      {modal && (
-        <StudentFormModal
-          form={modal}
-          setForm={setModal}
-          active={active}
-          onClose={() => {
-            modalOpIdRef.current = null;
-            setModal(null);
-            setError("");
-            setFieldErrors({});
+        {modal && (
+          <StudentFormModal
+            form={modal}
+            setForm={setModal}
+            active={active}
+            onClose={() => {
+              modalOpIdRef.current = null;
+              setModal(null);
+              setError("");
+              setFieldErrors({});
+            }}
+            onSave={handleSave}
+            saving={saveStudentAction.inFlight}
+            error={error}
+            fieldErrors={fieldErrors}
+            classNames={CLASS_NAMES}
+          />
+        )}
+        <ConfirmDialog
+          isOpen={deleteTarget !== null}
+          title="শিক্ষার্থী মুছে ফেলুন"
+          message={
+            deleteTarget
+              ? `রোল ${deleteTarget.roll} — ${deleteTarget.name} মুছে ফেলবেন?`
+              : ""
+          }
+          detail="এই শিক্ষার্থীর নম্বর, হাজিরা, FLN ও MTR রেকর্ডসহ সব তথ্য মুছে যাবে (Undo দিয়ে পুনরুদ্ধার করা যাবে)।"
+          confirmLabel="মুছে ফেলুন"
+          isBusy={deleteStudentAction.inFlight}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            if (deleteTarget) void deleteStudentAction.run(deleteTarget);
           }}
-          onSave={handleSave}
-          saving={saveStudentAction.inFlight}
-          error={error}
-          fieldErrors={fieldErrors}
-          classNames={CLASS_NAMES}
         />
-      )}
-      <ConfirmDialog
-        isOpen={deleteTarget !== null}
-        title="শিক্ষার্থী মুছে ফেলুন"
-        message={
-          deleteTarget
-            ? `রোল ${deleteTarget.roll} — ${deleteTarget.name} মুছে ফেলবেন?`
-            : ""
-        }
-        detail="এই শিক্ষার্থীর নম্বর, হাজিরা, FLN ও MTR রেকর্ডসহ সব তথ্য মুছে যাবে (Undo দিয়ে পুনরুদ্ধার করা যাবে)।"
-        confirmLabel="মুছে ফেলুন"
-        isBusy={deleteStudentAction.inFlight}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => {
-          if (deleteTarget) void deleteStudentAction.run(deleteTarget);
-        }}
-      />
       </section>
       {showAdmitSeatModal && (
         <Suspense fallback={null}>

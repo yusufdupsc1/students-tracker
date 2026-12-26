@@ -231,7 +231,9 @@ export default function DataEntryConsole({
           const persistedNorm = parseLocalizedNumber(persisted);
           const matches =
             edit.value.trim() === persisted.trim() ||
-            (editNorm != null && persistedNorm != null && editNorm === persistedNorm);
+            (editNorm != null &&
+              persistedNorm != null &&
+              editNorm === persistedNorm);
           if (matches) {
             changed = true;
           } else {
@@ -832,7 +834,8 @@ export default function DataEntryConsole({
     const edits = cellEdits[s.id];
     for (const sub of active) {
       const editVal = edits?.[sub.name]?.value;
-      const raw = editVal !== undefined ? editVal : String(savedMarks[sub.name] ?? "");
+      const raw =
+        editVal !== undefined ? editVal : String(savedMarks[sub.name] ?? "");
       if (parseLocalizedNumber(raw) != null) filledSlots += 1;
     }
   }
@@ -1201,7 +1204,9 @@ export default function DataEntryConsole({
                                 className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                   fVal.isError
                                     ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                    : fEdit != null && fEdit.isDirty && fEdit.value !== ""
+                                    : fEdit != null &&
+                                        fEdit.isDirty &&
+                                        fEdit.value !== ""
                                       ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                       : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                                 }`}
@@ -1242,7 +1247,9 @@ export default function DataEntryConsole({
                                   className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                     sVal.isError
                                       ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                      : sEdit != null && sEdit.isDirty && sEdit.value !== ""
+                                      : sEdit != null &&
+                                          sEdit.isDirty &&
+                                          sEdit.value !== ""
                                         ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                         : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                                   }`}
@@ -1315,7 +1322,9 @@ export default function DataEntryConsole({
                             className={`w-16 sm:w-20 h-11 mx-auto block px-2 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                               validation.isError
                                 ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                : edit != null && edit.isDirty && edit.value !== ""
+                                : edit != null &&
+                                    edit.isDirty &&
+                                    edit.value !== ""
                                   ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                   : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                             }`}

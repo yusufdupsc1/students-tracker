@@ -118,7 +118,6 @@ function allocateFreeRoll(usedRolls: Set<number>, start: number): number {
   return candidate;
 }
 
-
 export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   const retryPolicy: RetryPolicyConfig = {
     ...DEFAULT_RETRY_POLICY,

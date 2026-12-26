@@ -1,5 +1,8 @@
 import { useMemo } from "react";
-import { computeStudentAttendanceRate, getTodayIsoDate } from "../../lib/attendance";
+import {
+  computeStudentAttendanceRate,
+  getTodayIsoDate,
+} from "../../lib/attendance";
 import { calculateAverage, calculateResult } from "../../lib/calculations";
 import { toBn } from "../../lib/numerals";
 import { validateLogoDataUrl } from "../../lib/sanitization";
@@ -165,8 +168,8 @@ export function SchoolInspectionReportModal({
               বিদ্যালয় সারসংক্ষেপ ও পরিদর্শন প্রতিবেদন (A4)
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              ATEO / UEO পরিদর্শনের জন্য এক-পাতার শ্রেণিভিত্তিক উপস্থিতি,
-              উপবৃত্তি ও ফলাফল সারসংক্ষেপ
+              ATEO / UEO পরিদর্শনের জন্য এক-পাতার শ্রেণিভিত্তিক উপস্থিতি, উপবৃত্তি ও
+              ফলাফল সারসংক্ষেপ
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -307,7 +310,9 @@ export function SchoolInspectionReportModal({
                     {summary.rows.map((row, idx) => (
                       <tr
                         key={row.classId}
-                        className={idx % 2 === 0 ? "bg-white" : "bg-slate-50/70"}
+                        className={
+                          idx % 2 === 0 ? "bg-white" : "bg-slate-50/70"
+                        }
                       >
                         <td className="border border-slate-300 px-2.5 py-1.5 font-bold">
                           {row.className}

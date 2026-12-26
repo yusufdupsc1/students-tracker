@@ -207,7 +207,6 @@ export function getEffectivePrivileges(
   return [...(DEFAULT_ROLE_PRIVILEGES[role] ?? [])];
 }
 
-
 export type ResourceType =
   | "student"
   | "marks"

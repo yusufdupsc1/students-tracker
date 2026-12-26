@@ -36,8 +36,20 @@ const CLASS_CONFIG: ClassConfig = {
 
 const SCALE: GradingScaleRow[] = [
   { schoolId: "school", minPercent: 0, gpa: 0, grade: "F", remark: "অনুত্তীর্ণ" },
-  { schoolId: "school", minPercent: 40, gpa: 2, grade: "C", remark: "সন্তোষজনক" },
-  { schoolId: "school", minPercent: 80, gpa: 5, grade: "A+", remark: "অসাধারণ" },
+  {
+    schoolId: "school",
+    minPercent: 40,
+    gpa: 2,
+    grade: "C",
+    remark: "সন্তোষজনক",
+  },
+  {
+    schoolId: "school",
+    minPercent: 80,
+    gpa: 5,
+    grade: "A+",
+    remark: "অসাধারণ",
+  },
 ];
 
 const STUDENTS: Student[] = [
@@ -63,17 +75,97 @@ const STUDENTS: Student[] = [
 
 const ATTENDANCE: AttendanceRecord[] = [
   // মেঘনা: 4 present, 1 absent => 80% (stipend eligible)
-  { id: "a1", schoolId: "school", classId: 1, studentId: "1_1", date: "2026-12-01", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "a2", schoolId: "school", classId: 1, studentId: "1_1", date: "2026-12-02", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "a3", schoolId: "school", classId: 1, studentId: "1_1", date: "2026-12-03", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "a4", schoolId: "school", classId: 1, studentId: "1_1", date: "2026-12-04", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "a5", schoolId: "school", classId: 1, studentId: "1_1", date: "2026-12-05", status: "absent", updatedAt: "2026-12-01T09:00:00Z" },
+  {
+    id: "a1",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_1",
+    date: "2026-12-01",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "a2",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_1",
+    date: "2026-12-02",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "a3",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_1",
+    date: "2026-12-03",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "a4",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_1",
+    date: "2026-12-04",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "a5",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_1",
+    date: "2026-12-05",
+    status: "absent",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
   // রওজা: 2 present, 3 absent => 40% (stipend at-risk)
-  { id: "b1", schoolId: "school", classId: 1, studentId: "1_2", date: "2026-12-01", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "b2", schoolId: "school", classId: 1, studentId: "1_2", date: "2026-12-02", status: "present", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "b3", schoolId: "school", classId: 1, studentId: "1_2", date: "2026-12-03", status: "absent", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "b4", schoolId: "school", classId: 1, studentId: "1_2", date: "2026-12-04", status: "absent", updatedAt: "2026-12-01T09:00:00Z" },
-  { id: "b5", schoolId: "school", classId: 1, studentId: "1_2", date: "2026-12-05", status: "absent", updatedAt: "2026-12-01T09:00:00Z" },
+  {
+    id: "b1",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_2",
+    date: "2026-12-01",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "b2",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_2",
+    date: "2026-12-02",
+    status: "present",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "b3",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_2",
+    date: "2026-12-03",
+    status: "absent",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "b4",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_2",
+    date: "2026-12-04",
+    status: "absent",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "b5",
+    schoolId: "school",
+    classId: 1,
+    studentId: "1_2",
+    date: "2026-12-05",
+    status: "absent",
+    updatedAt: "2026-12-01T09:00:00Z",
+  },
 ];
 
 describe("ClassTabulationSheet & MonthlyAttendanceRegister", () => {

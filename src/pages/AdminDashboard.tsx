@@ -331,7 +331,8 @@ export default function AdminDashboard() {
               অ্যাডমিন ও অ্যাক্সেস কন্ট্রোল প্যানেল
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed break-words">
-              যেকোনো ব্যবহারকারী বা অ্যাডমিন যোগ, সম্পাদনা, পাসওয়ার্ড সেট ও নির্বাচিত অনুমতি পরিচালনা করুন
+              যেকোনো ব্যবহারকারী বা অ্যাডমিন যোগ, সম্পাদনা, পাসওয়ার্ড সেট ও নির্বাচিত
+              অনুমতি পরিচালনা করুন
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -381,7 +382,8 @@ export default function AdminDashboard() {
             বর্তমান অ্যাডমিন অ্যাকাউন্ট ও নিরাপত্তা
           </h2>
           <p className="text-xs text-bd-green-700 dark:text-emerald-300/90 mt-0.5 leading-relaxed break-words">
-            সকল ব্যবহারকারীর পাসওয়ার্ড PBKDF2-SHA256 পার-ইউজার র্যান্ডম সল্ট দিয়ে সুরক্ষিত
+            সকল ব্যবহারকারীর পাসওয়ার্ড PBKDF2-SHA256 পার-ইউজার র্যান্ডম সল্ট দিয়ে
+            সুরক্ষিত
           </p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -408,10 +410,11 @@ export default function AdminDashboard() {
       {pendingUsers.length > 0 && (
         <div className="glass-card rounded-2xl border border-amber-300 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 sm:p-6 shadow-sm">
           <h2 className="font-heading font-bold text-amber-950 dark:text-amber-200 text-sm sm:text-base mb-1">
-            অনুমোদনের অপেক্ষায় ({toBn(pendingUsers.length)} জন)
+            অনুমোদনের অপেক্ষায় ({pendingUsers.length} জন শিক্ষক)
           </h2>
           <p className="text-xs text-amber-900 dark:text-amber-300 mb-3">
-            নতুন সাইন আপ করা ব্যবহারকারীরা অ্যাডমিন অনুমোদনের আগে লগইন করতে পারবেন না।
+            নতুন সাইন আপ করা ব্যবহারকারীরা অ্যাডমিন অনুমোদনের আগে লগইন করতে পারবেন
+            না।
           </p>
           <div className="space-y-2">
             {pendingUsers.map((pu) => (
@@ -512,7 +515,8 @@ export default function AdminDashboard() {
                 ব্যবহারকারী ও অ্যাডমিন তালিকা ({toBn(filteredUsers.length)})
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                নাম, ইমেইল, পাসওয়ার্ড, শ্রেণি পরিসর ও নির্বাচিত অ্যাক্সেস অনুমতি সম্পাদনা করুন
+                নাম, ইমেইল, পাসওয়ার্ড, শ্রেণি পরিসর ও নির্বাচিত অ্যাক্সেস অনুমতি
+                সম্পাদনা করুন
               </p>
             </div>
             <input
@@ -595,7 +599,8 @@ export default function AdminDashboard() {
                     শ্রেণি: {formatClassScope(u)}
                   </span>
                   <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200 font-semibold tabular-nums">
-                    অনুমতি: {toBn(effPrivs.length)}/{toBn(ALL_ACCESS_PRIVILEGES.length)}
+                    অনুমতি: {toBn(effPrivs.length)}/
+                    {toBn(ALL_ACCESS_PRIVILEGES.length)}
                   </span>
                   {u.approved === false && (
                     <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 font-semibold">

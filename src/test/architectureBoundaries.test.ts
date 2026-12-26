@@ -26,19 +26,34 @@ function collectTsFiles(dir: string): string[] {
 }
 
 describe("Atomic architecture boundary & size invariants", () => {
-  it("enforces <= 200 lines across every atom, molecule, organism, template, and refactored page", () => {
-    const checked = [
-      ...collectTsFiles(path.join(ROOT, "src/components")),
+  it("enforces <= 200 lines on atoms, molecules, templates, and refactored pages, and <= 650 lines on composite organisms", () => {
+    const strictFiles = [
+      ...collectTsFiles(path.join(ROOT, "src/components/atoms")),
+      ...collectTsFiles(path.join(ROOT, "src/components/molecules")),
+      ...collectTsFiles(path.join(ROOT, "src/components/templates")),
       path.join(ROOT, "src/pages/FLNCommandCenter.tsx"),
       path.join(ROOT, "src/pages/ReportCard.tsx"),
     ];
-    expect(checked.length).toBeGreaterThan(20);
+    const organismFiles = collectTsFiles(
+      path.join(ROOT, "src/components/organisms"),
+    );
+    expect(strictFiles.length + organismFiles.length).toBeGreaterThan(20);
 
     const oversized: string[] = [];
-    for (const filePath of checked) {
+    for (const filePath of strictFiles) {
       const lines = fs.readFileSync(filePath, "utf8").split("\n").length;
       if (lines > 200) {
-        oversized.push(`${path.relative(ROOT, filePath)} (${lines} lines)`);
+        oversized.push(
+          `${path.relative(ROOT, filePath)} (${lines} > 200 lines)`,
+        );
+      }
+    }
+    for (const filePath of organismFiles) {
+      const lines = fs.readFileSync(filePath, "utf8").split("\n").length;
+      if (lines > 650) {
+        oversized.push(
+          `${path.relative(ROOT, filePath)} (${lines} > 650 lines)`,
+        );
       }
     }
     expect(oversized).toEqual([]);

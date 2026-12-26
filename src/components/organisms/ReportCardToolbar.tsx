@@ -64,8 +64,7 @@ export function ReportCardToolbar({
   smsTriggerRef,
   onOpenSms,
 }: ReportCardToolbarProps) {
-  const activeMode: ReportViewMode =
-    viewMode ?? (batch ? "batch" : "single");
+  const activeMode: ReportViewMode = viewMode ?? (batch ? "batch" : "single");
   const isTabulation = activeMode === "tabulation";
   const showWhatsApp = Boolean(selectedStudent && activeMode === "single");
 

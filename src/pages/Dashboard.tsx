@@ -349,790 +349,790 @@ export default function Dashboard() {
       <div
         className={`space-y-6 md:space-y-8 ${showInspectionReport ? "no-print" : ""}`}
       >
-      {/* Header — institutional bento style */}
-      <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
-              <span className="shrink-0">◆</span>
-              <span lang="en" className="truncate">
-                ULTIMATE SCHOOL RESULT COMMAND CENTER
-              </span>
+        {/* Header — institutional bento style */}
+        <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
+                <span className="shrink-0">◆</span>
+                <span lang="en" className="truncate">
+                  ULTIMATE SCHOOL RESULT COMMAND CENTER
+                </span>
+              </div>
+              <h1 className="text-[clamp(1.125rem,5vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
+                {school?.name || "সরকারি প্রাথমিক বিদ্যালয়"}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300">
+                  <span className="w-1.5 h-1.5 bg-bd-green-600 rounded-full animate-pulse shrink-0" />
+                  <span>প্রথম প্রান্তিক মূল্যায়ন</span>
+                </span>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
+                  শিক্ষাবর্ষ:{" "}
+                  <b className="ml-1 text-slate-900 dark:text-slate-100 tabular-nums">
+                    {toBn(
+                      school?.academicYear ||
+                        profile?.school?.academicYear ||
+                        new Date().getFullYear(),
+                    )}
+                  </b>
+                </span>
+              </div>
             </div>
-            <h1 className="text-[clamp(1.125rem,5vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
-              {school?.name || "সরকারি প্রাথমিক বিদ্যালয়"}
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300">
-                <span className="w-1.5 h-1.5 bg-bd-green-600 rounded-full animate-pulse shrink-0" />
-                <span>প্রথম প্রান্তিক মূল্যায়ন</span>
-              </span>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
-                শিক্ষাবর্ষ:{" "}
-                <b className="ml-1 text-slate-900 dark:text-slate-100 tabular-nums">
-                  {toBn(
-                    school?.academicYear ||
-                      profile?.school?.academicYear ||
-                      new Date().getFullYear(),
-                  )}
-                </b>
-              </span>
-            </div>
-          </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 w-full xl:w-auto shrink-0">
-            <div
-              role="group"
-              aria-label="ড্যাশবোর্ড ভিউ নির্বাচন"
-              className="grid grid-cols-2 lg:inline-flex gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-semibold w-full lg:w-auto"
-            >
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 w-full xl:w-auto shrink-0">
+              <div
+                role="group"
+                aria-label="ড্যাশবোর্ড ভিউ নির্বাচন"
+                className="grid grid-cols-2 lg:inline-flex gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-semibold w-full lg:w-auto"
+              >
+                <button
+                  type="button"
+                  aria-pressed={activeTab === "matrix"}
+                  onClick={() => setActiveTab("matrix")}
+                  className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                    activeTab === "matrix"
+                      ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
+                      : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                  }`}
+                >
+                  কমান্ড ম্যাট্রিক্স
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeTab === "analytics"}
+                  onClick={() => setActiveTab("analytics")}
+                  className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                    activeTab === "analytics"
+                      ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
+                      : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                  }`}
+                >
+                  গ্রাফ ও অ্যানালিটিক্স
+                </button>
+              </div>
               <button
                 type="button"
-                aria-pressed={activeTab === "matrix"}
-                onClick={() => setActiveTab("matrix")}
-                className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
-                  activeTab === "matrix"
-                    ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
-                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
-                }`}
+                onClick={() => setShowInspectionReport(true)}
+                className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/70 text-amber-950 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shadow-xs whitespace-nowrap"
               >
-                কমান্ড ম্যাট্রিক্স
+                <PrinterIcon size={14} className="shrink-0" />
+                <span>পরিদর্শন রিপোর্ট (A4)</span>
               </button>
-              <button
-                type="button"
-                aria-pressed={activeTab === "analytics"}
-                onClick={() => setActiveTab("analytics")}
-                className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
-                  activeTab === "analytics"
-                    ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
-                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
-                }`}
+              <Link
+                to="/app/roster"
+                className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-bd-green-800 text-white text-xs font-semibold hover:bg-bd-green-900 transition-colors shadow-xs whitespace-nowrap"
               >
-                গ্রাফ ও অ্যানালিটিক্স
-              </button>
+                + নতুন শিক্ষার্থী
+              </Link>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowInspectionReport(true)}
-              className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/70 text-amber-950 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shadow-xs whitespace-nowrap"
-            >
-              <PrinterIcon size={14} className="shrink-0" />
-              <span>পরিদর্শন রিপোর্ট (A4)</span>
-            </button>
-            <Link
-              to="/app/roster"
-              className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-bd-green-800 text-white text-xs font-semibold hover:bg-bd-green-900 transition-colors shadow-xs whitespace-nowrap"
-            >
-              + নতুন শিক্ষার্থী
-            </Link>
           </div>
         </div>
-      </div>
 
-      {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme (Dashboard Only) */}
-      <div className="relative isolate overflow-hidden rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
-        <div className="flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
-            <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • সার্বিক মূল্যায়ন মানদণ্ড</span>
-          </div>
+        {/* Main Gauge & KPI Bento Card — Bangladesh Flag Theme (Dashboard Only) */}
+        <div className="relative isolate overflow-hidden rounded-2xl md:rounded-3xl bd-flag-cockpit border border-emerald-500/30 p-4 sm:p-5 lg:p-8 shadow-2xl shadow-emerald-950/50 text-white">
+          <div className="flex flex-col items-center">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold shadow-sm mb-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-danger shadow-[0_0_10px_#f42a41] animate-pulse" />
+              <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • সার্বিক মূল্যায়ন মানদণ্ড</span>
+            </div>
 
-          <div className="relative isolate w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group overflow-visible">
-            <svg
-              className="w-full h-full transform -rotate-90 relative z-0 overflow-visible"
-              viewBox="0 0 200 200"
-            >
-              <defs>
-                <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
-                  <stop offset="0%" stopColor="#ff4d61" />
-                  <stop offset="55%" stopColor="#f42a41" />
-                  <stop offset="100%" stopColor="#b91c1c" />
-                </radialGradient>
-                <linearGradient
-                  id="bdRedProgressStroke"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="#ff7b8b" />
-                  <stop offset="40%" stopColor="#f42a41" />
-                  <stop offset="100%" stopColor="#d61e35" />
-                </linearGradient>
-                <filter
-                  id="bdSunGlowFilter"
-                  x="-30%"
-                  y="-30%"
-                  width="160%"
-                  height="160%"
-                >
-                  <feDropShadow
-                    dx="0"
-                    dy="0"
-                    stdDeviation="6"
-                    floodColor="#f42a41"
-                    floodOpacity="0.8"
-                  />
-                </filter>
-              </defs>
+            <div className="relative isolate w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group overflow-visible">
+              <svg
+                className="w-full h-full transform -rotate-90 relative z-0 overflow-visible"
+                viewBox="0 0 200 200"
+              >
+                <defs>
+                  <radialGradient id="bdRedSunCore" cx="42%" cy="42%" r="58%">
+                    <stop offset="0%" stopColor="#ff4d61" />
+                    <stop offset="55%" stopColor="#f42a41" />
+                    <stop offset="100%" stopColor="#b91c1c" />
+                  </radialGradient>
+                  <linearGradient
+                    id="bdRedProgressStroke"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#ff7b8b" />
+                    <stop offset="40%" stopColor="#f42a41" />
+                    <stop offset="100%" stopColor="#d61e35" />
+                  </linearGradient>
+                  <filter
+                    id="bdSunGlowFilter"
+                    x="-30%"
+                    y="-30%"
+                    width="160%"
+                    height="160%"
+                  >
+                    <feDropShadow
+                      dx="0"
+                      dy="0"
+                      stdDeviation="6"
+                      floodColor="#f42a41"
+                      floodOpacity="0.8"
+                    />
+                  </filter>
+                </defs>
 
-              <circle
-                cx="100"
-                cy="100"
-                r={gaugeRadius}
-                className="text-white/15"
-                strokeWidth="12"
-                stroke="currentColor"
-                fill="transparent"
-              />
-
-              <circle
-                cx="100"
-                cy="100"
-                r="64"
-                fill="url(#bdRedSunCore)"
-                stroke="#ff6b7d"
-                strokeWidth="1.5"
-                strokeOpacity="0.5"
-                className="animate-bd-sun origin-center"
-              />
-
-              {assessedMetrics.pct != null && (
                 <circle
                   cx="100"
                   cy="100"
                   r={gaugeRadius}
-                  stroke="url(#bdRedProgressStroke)"
-                  filter="url(#bdSunGlowFilter)"
-                  strokeWidth="13"
-                  strokeDasharray={gaugeCircumference}
-                  strokeDashoffset={gaugeDashoffset}
-                  strokeLinecap="round"
+                  className="text-white/15"
+                  strokeWidth="12"
+                  stroke="currentColor"
                   fill="transparent"
-                  className="transition-all duration-1000 ease-out"
                 />
-              )}
-            </svg>
 
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-4 select-none">
-              {assessedMetrics.pct != null ? (
-                <>
-                  <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] tabular-nums">
-                    {toBn(assessedMetrics.pct.toFixed(1))}%
-                  </span>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
-                    <span>সার্বিক গড়</span>
-                    {gaugeGrade && (
-                      <>
-                        <span className="opacity-70">•</span>
-                        <span>গ্রেড {gaugeGrade.grade}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 drop-shadow-xs">
-                    জাতীয় মানদণ্ড সূচক
-                  </span>
-                </>
-              ) : (
-                <span className="text-3xl text-white/60 font-bold">—</span>
-              )}
-            </div>
-          </div>
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="64"
+                  fill="url(#bdRedSunCore)"
+                  stroke="#ff6b7d"
+                  strokeWidth="1.5"
+                  strokeOpacity="0.5"
+                  className="animate-bd-sun origin-center"
+                />
 
-          <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
-            <div className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/35 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
-                {toBn(totalStudents)}
-              </div>
-              <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
-                মোট শিক্ষার্থী
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/35 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-950/50 hover:border-emerald-400/55 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
-                {toBn(activeClassCount)}
-              </div>
-              <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
-                সক্রিয় শ্রেণি
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-300/45 bg-emerald-900/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-900/55 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
-                {toBn(assessedMetrics.achieved)}
-              </div>
-              <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
-                অর্জিত (৮০%+)
-              </div>
-            </div>
-            <div className="rounded-xl border border-rose-300/45 bg-rose-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-950/55 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-rose-100 tabular-nums">
-                {toBn(assessedMetrics.atRisk)}
-              </div>
-              <div className="text-xs font-medium text-rose-50 mt-1 leading-snug">
-                ঝুঁকিপূর্ণ (&lt;৫০%)
+                {assessedMetrics.pct != null && (
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r={gaugeRadius}
+                    stroke="url(#bdRedProgressStroke)"
+                    filter="url(#bdSunGlowFilter)"
+                    strokeWidth="13"
+                    strokeDasharray={gaugeCircumference}
+                    strokeDashoffset={gaugeDashoffset}
+                    strokeLinecap="round"
+                    fill="transparent"
+                    className="transition-all duration-1000 ease-out"
+                  />
+                )}
+              </svg>
+
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-4 select-none">
+                {assessedMetrics.pct != null ? (
+                  <>
+                    <span className="text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] tabular-nums">
+                      {toBn(assessedMetrics.pct.toFixed(1))}%
+                    </span>
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
+                      <span>সার্বিক গড়</span>
+                      {gaugeGrade && (
+                        <>
+                          <span className="opacity-70">•</span>
+                          <span>গ্রেড {gaugeGrade.grade}</span>
+                        </>
+                      )}
+                    </div>
+                    <span className="mt-1 text-micro md:text-overline font-semibold text-emerald-100/90 drop-shadow-xs">
+                      জাতীয় মানদণ্ড সূচক
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-3xl text-white/60 font-bold">—</span>
+                )}
               </div>
             </div>
-            <div className="rounded-xl border border-amber-300/45 bg-amber-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-950/55 transition-all shadow-sm">
-              <div className="text-xl lg:text-2xl font-bold font-heading text-amber-100 tabular-nums">
-                {toBn(incomplete)}
-              </div>
-              <div className="text-xs font-medium text-amber-50 mt-1 leading-snug">
-                মূল্যায়ন বাকি
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Supplementary Academic Summary & Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4">
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            পাসের হার
-          </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
-            {evaluated ? overallPass.toFixed(1) + "%" : "—"}
-          </p>
-          <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-bd-green-600 rounded-full transition-all duration-500"
-              style={{ width: `${overallPass}%` }}
-            />
-          </div>
-          <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
-            {toBn(passed)} জন পাস • {toBn(failed)} ফেল
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            A+ ও সার্বিক গড়
-          </p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
-            {totalStudents ? overallAvg.toFixed(1) + "%" : "—"}
-          </p>
-          <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gold rounded-full transition-all duration-500"
-              style={{ width: `${overallAvg}%` }}
-            />
-          </div>
-          <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
-            A+ {toBn(aPlus)} জন • মূল্যায়িত {toBn(evaluated)} জন
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            দ্রুত অ্যাকশন
-          </p>
-          <div className="mt-2.5 space-y-1.5">
-            <Link
-              to="/app/attendance"
-              className="flex items-center justify-between text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 p-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 transition-colors"
-            >
-              <span>দৈনিক উপস্থিতি গ্রহণ</span>
-              <span>→</span>
-            </Link>
-            <Link
-              to="/app/report-card"
-              className="flex items-center justify-between text-xs font-semibold text-bd-green-800 dark:text-bd-green-300 hover:text-bd-green-900 dark:hover:text-bd-green-200 p-1.5 rounded-lg bg-bd-green-50/50 dark:bg-bd-green-950/40 hover:bg-bd-green-50 dark:hover:bg-bd-green-900/50 transition-colors"
-            >
-              <span>ফলাফল কার্ড প্রিন্ট</span>
-              <span>→</span>
-            </Link>
-            <Link
-              to="/app/import"
-              className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 p-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
-            >
-              <span>এক্সেল ইমপোর্ট/ব্যাকআপ</span>
-              <span>⤓</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {isEmpty ? (
-        <div className="rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center">
-          <EmptyIllustration className="w-40 h-32 mx-auto" />
-          <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100 mt-4">
-            এখনও কোনো শিক্ষার্থী নেই
-          </h3>
-          <p className="text-sm text-slate-700 dark:text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
-            শ্রেণি তালিকা থেকে নতুন শিক্ষার্থী যোগ করুন অথবা Excel ফাইল আপলোড করুন।
-          </p>
-          <Link
-            to="/app/roster"
-            className="inline-flex mt-6 px-6 py-2.5 rounded-xl bg-bd-green-800 text-white text-sm font-semibold hover:bg-bd-green-900 transition-all shadow-sm"
-          >
-            প্রথম শিক্ষার্থী যোগ করুন →
-          </Link>
-        </div>
-      ) : (
-        <>
-          {/* Master Class Performance Matrix (from v9 A4 Command Center) */}
-          {activeTab === "matrix" && (
-            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 overflow-hidden shadow-soft">
-              <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-base">
-                    শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স
-                  </h2>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    সর্বশেষ এক্সেল v9 A4 স্প্রেডশিট স্ট্রাকচার অনুযায়ী বাস্তবায়ন
-                  </p>
+            <div className="mt-6 lg:mt-8 grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-3 w-full max-w-4xl">
+              <div className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-white/15 hover:border-white/35 transition-all shadow-sm">
+                <div className="text-xl lg:text-2xl font-bold font-heading text-white tabular-nums">
+                  {toBn(totalStudents)}
                 </div>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-bd-green-50 dark:bg-bd-green-950/40 text-bd-green-800 dark:text-bd-green-300 border border-bd-green-200 dark:border-bd-green-800/40 font-semibold">
-                  {classSummaries.length} টি সক্রিয় শ্রেণি
-                </span>
+                <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
+                  মোট শিক্ষার্থী
+                </div>
               </div>
-              {/* Mobile Responsive Class Cards (zero horizontal clipping or awkward wrapped headers) */}
-              <div className="md:hidden p-3.5 sm:p-4 space-y-3">
-                {classSummaries.map((c) => (
-                  <div
-                    key={c.id}
-                    className="rounded-2xl border border-gray-200/90 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-4 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-xl bg-bd-green-800 text-white flex items-center justify-center text-xs font-heading font-bold shrink-0">
-                          {c.id}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-heading font-bold text-sm text-gray-900 dark:text-slate-100 truncate">
-                            {c.name}
-                          </p>
-                          <p className="text-xs text-slate-600 dark:text-slate-400">
-                            {c.count} জন শিক্ষার্থী • {c.subjectCount} টি বিষয়
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`inline-flex shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          c.status === "Excellent"
-                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/60"
-                            : c.status === "Good"
-                              ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border-blue-300 dark:border-blue-800/60"
-                              : c.status === "Review"
-                                ? "bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60"
-                                : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
-                        }`}
-                      >
-                        {c.status === "Excellent" ? (
-                          <span className="inline-flex items-center gap-1">
-                            <CheckCircleIcon
-                              size={12}
-                              className="text-emerald-700 dark:text-emerald-400"
-                            />
-                            <span>Excellent</span>
-                          </span>
-                        ) : c.status === "Good" ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
-                            <span>Good</span>
-                          </span>
-                        ) : c.status === "Review" ? (
-                          <span className="inline-flex items-center gap-1">
-                            <AlertCircleIcon
-                              size={12}
-                              className="text-amber-700 dark:text-amber-400"
-                            />
-                            <span>Review</span>
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 tabular-nums">
-                      <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
-                        <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
-                          শ্রেণির গড়
-                        </p>
-                        <p className="text-base font-heading font-bold text-gray-900 dark:text-slate-100 mt-0.5">
-                          {c.count ? `${c.avg.toFixed(1)}%` : "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
-                        <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
-                          শীর্ষ গড়
-                        </p>
-                        <p className="text-base font-heading font-bold text-bd-green-800 dark:text-emerald-400 mt-0.5">
-                          {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
-                            পাসের হার
-                          </p>
-                          <span className="text-xs font-heading font-bold text-gray-900 dark:text-slate-100">
-                            {c.count ? `${c.passRate.toFixed(0)}%` : "—"}
-                          </span>
-                        </div>
-                        <div className="mt-2 w-full h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-bd-green-600 rounded-full"
-                            style={{ width: `${c.passRate}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
-                        <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
-                          A+ ও উন্নতি
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
-                            A+ {c.aPlusCount}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              c.needsCareCount > 0
-                                ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300"
-                                : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                            }`}
-                          >
-                            {c.needsCareCount}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-gray-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
-                        অগ্রগতি: {c.passedCount + c.failedCount}/{c.count}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <Link
-                          to={`/app/roster?classId=${c.id}`}
-                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-800 dark:text-slate-200 text-xs font-heading font-semibold transition-colors"
-                        >
-                          রস্টার
-                        </Link>
-                        <Link
-                          to={`/app/report-card?classId=${c.id}`}
-                          className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold transition-colors"
-                        >
-                          ফলাফল কার্ড
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/35 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-950/50 hover:border-emerald-400/55 transition-all shadow-sm">
+                <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
+                  {toBn(activeClassCount)}
+                </div>
+                <div className="text-xs font-medium text-emerald-100 mt-1 leading-snug">
+                  সক্রিয় শ্রেণি
+                </div>
               </div>
+              <div className="rounded-xl border border-emerald-300/45 bg-emerald-900/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-900/55 transition-all shadow-sm">
+                <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
+                  {toBn(assessedMetrics.achieved)}
+                </div>
+                <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
+                  অর্জিত (৮০%+)
+                </div>
+              </div>
+              <div className="rounded-xl border border-rose-300/45 bg-rose-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-950/55 transition-all shadow-sm">
+                <div className="text-xl lg:text-2xl font-bold font-heading text-rose-100 tabular-nums">
+                  {toBn(assessedMetrics.atRisk)}
+                </div>
+                <div className="text-xs font-medium text-rose-50 mt-1 leading-snug">
+                  ঝুঁকিপূর্ণ (&lt;৫০%)
+                </div>
+              </div>
+              <div className="rounded-xl border border-amber-300/45 bg-amber-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-950/55 transition-all shadow-sm">
+                <div className="text-xl lg:text-2xl font-bold font-heading text-amber-100 tabular-nums">
+                  {toBn(incomplete)}
+                </div>
+                <div className="text-xs font-medium text-amber-50 mt-1 leading-snug">
+                  মূল্যায়ন বাকি
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-              {/* Tablet & Desktop Matrix Table (single-line Hind Siliguri headers + sticky Class column) */}
+        {/* Supplementary Academic Summary & Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              পাসের হার
+            </p>
+            <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
+              {evaluated ? overallPass.toFixed(1) + "%" : "—"}
+            </p>
+            <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                tabIndex={0}
-                role="region"
-                aria-label="শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স টেবিল"
-                className="hidden md:block overflow-x-auto focus-visible:outline-2 focus-visible:outline-emerald-700"
+                className="h-full bg-bd-green-600 rounded-full transition-all duration-500"
+                style={{ width: `${overallPass}%` }}
+              />
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
+              {toBn(passed)} জন পাস • {toBn(failed)} ফেল
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              A+ ও সার্বিক গড়
+            </p>
+            <p className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2 tabular-nums">
+              {totalStudents ? overallAvg.toFixed(1) + "%" : "—"}
+            </p>
+            <div className="mt-2.5 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gold rounded-full transition-all duration-500"
+                style={{ width: `${overallAvg}%` }}
+              />
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-1.5">
+              A+ {toBn(aPlus)} জন • মূল্যায়িত {toBn(evaluated)} জন
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 sm:p-5 shadow-soft">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              দ্রুত অ্যাকশন
+            </p>
+            <div className="mt-2.5 space-y-1.5">
+              <Link
+                to="/app/attendance"
+                className="flex items-center justify-between text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 p-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 transition-colors"
               >
-                <table className="w-full text-left border-collapse text-xs lg:text-sm">
-                  <caption className="sr-only">
-                    শ্রেণিভিত্তিক ফলাফল এবং পারফরম্যান্স সারাংশ
-                  </caption>
-                  <thead>
-                    <tr className="bg-gray-50/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-gray-200 dark:border-slate-700 text-xs font-heading">
-                      <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 px-4 py-3.5 font-semibold whitespace-nowrap border-r border-gray-200/70 dark:border-slate-700/70">
-                        শ্রেণি
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        শিক্ষার্থী
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        বিষয়
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        শ্রেণির গড় %
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        শীর্ষ গড় %
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        A+ প্রাপ্ত
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        উন্নতি প্রয়োজন
-                      </th>
-                      <th className="px-4 py-3.5 font-semibold text-center whitespace-nowrap">
-                        পাসের হার %
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        অগ্রগতি
-                      </th>
-                      <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                        অবস্থা
-                      </th>
-                      <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">
-                        অ্যাকশন
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-slate-800 tabular-nums">
-                    {classSummaries.map((c) => (
-                      <tr
-                        key={c.id}
-                        className="group hover:bg-bd-green-50/20 dark:hover:bg-slate-800/50 transition-colors"
-                      >
-                        <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-4 py-3.5 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                              {c.id}
-                            </span>
-                            <span className="font-heading font-semibold text-gray-900 dark:text-slate-100">
+                <span>দৈনিক উপস্থিতি গ্রহণ</span>
+                <span>→</span>
+              </Link>
+              <Link
+                to="/app/report-card"
+                className="flex items-center justify-between text-xs font-semibold text-bd-green-800 dark:text-bd-green-300 hover:text-bd-green-900 dark:hover:text-bd-green-200 p-1.5 rounded-lg bg-bd-green-50/50 dark:bg-bd-green-950/40 hover:bg-bd-green-50 dark:hover:bg-bd-green-900/50 transition-colors"
+              >
+                <span>ফলাফল কার্ড প্রিন্ট</span>
+                <span>→</span>
+              </Link>
+              <Link
+                to="/app/import"
+                className="flex items-center justify-between text-xs font-semibold text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 p-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+              >
+                <span>এক্সেল ইমপোর্ট/ব্যাকআপ</span>
+                <span>⤓</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {isEmpty ? (
+          <div className="rounded-2xl border-2 border-dashed border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center">
+            <EmptyIllustration className="w-40 h-32 mx-auto" />
+            <h3 className="font-heading font-semibold text-gray-900 dark:text-slate-100 mt-4">
+              এখনও কোনো শিক্ষার্থী নেই
+            </h3>
+            <p className="text-sm text-slate-700 dark:text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
+              শ্রেণি তালিকা থেকে নতুন শিক্ষার্থী যোগ করুন অথবা Excel ফাইল আপলোড করুন।
+            </p>
+            <Link
+              to="/app/roster"
+              className="inline-flex mt-6 px-6 py-2.5 rounded-xl bg-bd-green-800 text-white text-sm font-semibold hover:bg-bd-green-900 transition-all shadow-sm"
+            >
+              প্রথম শিক্ষার্থী যোগ করুন →
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Master Class Performance Matrix (from v9 A4 Command Center) */}
+            {activeTab === "matrix" && (
+              <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 overflow-hidden shadow-soft">
+                <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <h2 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-base">
+                      শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স
+                    </h2>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                      সর্বশেষ এক্সেল v9 A4 স্প্রেডশিট স্ট্রাকচার অনুযায়ী বাস্তবায়ন
+                    </p>
+                  </div>
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-bd-green-50 dark:bg-bd-green-950/40 text-bd-green-800 dark:text-bd-green-300 border border-bd-green-200 dark:border-bd-green-800/40 font-semibold">
+                    {classSummaries.length} টি সক্রিয় শ্রেণি
+                  </span>
+                </div>
+                {/* Mobile Responsive Class Cards (zero horizontal clipping or awkward wrapped headers) */}
+                <div className="md:hidden p-3.5 sm:p-4 space-y-3">
+                  {classSummaries.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl border border-gray-200/90 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/40 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-xl bg-bd-green-800 text-white flex items-center justify-center text-xs font-heading font-bold shrink-0">
+                            {c.id}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-heading font-bold text-sm text-gray-900 dark:text-slate-100 truncate">
                               {c.name}
-                            </span>
+                            </p>
+                            <p className="text-xs text-slate-600 dark:text-slate-400">
+                              {c.count} জন শিক্ষার্থী • {c.subjectCount} টি বিষয়
+                            </p>
                           </div>
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center font-medium text-gray-800 dark:text-slate-200 whitespace-nowrap">
-                          {c.count} জন
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {c.subjectCount} টি
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center font-semibold text-gray-900 dark:text-slate-100 whitespace-nowrap">
-                          {c.count ? `${c.avg.toFixed(1)}%` : "—"}
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center font-bold text-bd-green-800 dark:text-emerald-400 whitespace-nowrap">
-                          {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
-                            {c.aPlusCount}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300" : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
-                          >
-                            {c.needsCareCount}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
-                            <span className="font-bold text-gray-900 dark:text-slate-100">
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                            c.status === "Excellent"
+                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/60"
+                              : c.status === "Good"
+                                ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border-blue-300 dark:border-blue-800/60"
+                                : c.status === "Review"
+                                  ? "bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60"
+                                  : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {c.status === "Excellent" ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCircleIcon
+                                size={12}
+                                className="text-emerald-700 dark:text-emerald-400"
+                              />
+                              <span>Excellent</span>
+                            </span>
+                          ) : c.status === "Good" ? (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
+                              <span>Good</span>
+                            </span>
+                          ) : c.status === "Review" ? (
+                            <span className="inline-flex items-center gap-1">
+                              <AlertCircleIcon
+                                size={12}
+                                className="text-amber-700 dark:text-amber-400"
+                              />
+                              <span>Review</span>
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+                        <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
+                          <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
+                            শ্রেণির গড়
+                          </p>
+                          <p className="text-base font-heading font-bold text-gray-900 dark:text-slate-100 mt-0.5">
+                            {c.count ? `${c.avg.toFixed(1)}%` : "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
+                          <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
+                            শীর্ষ গড়
+                          </p>
+                          <p className="text-base font-heading font-bold text-bd-green-800 dark:text-emerald-400 mt-0.5">
+                            {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
+                              পাসের হার
+                            </p>
+                            <span className="text-xs font-heading font-bold text-gray-900 dark:text-slate-100">
                               {c.count ? `${c.passRate.toFixed(0)}%` : "—"}
                             </span>
-                            <div className="w-12 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden hidden lg:block">
-                              <div
-                                className="h-full bg-bd-green-600 rounded-full"
-                                style={{ width: `${c.passRate}%` }}
-                              />
-                            </div>
                           </div>
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {c.passedCount + c.failedCount}/{c.count}
-                        </td>
-                        <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${
-                              c.status === "Excellent"
-                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/60"
-                                : c.status === "Good"
-                                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border-blue-300 dark:border-blue-800/60"
-                                  : c.status === "Review"
-                                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60"
-                                    : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
-                            }`}
+                          <div className="mt-2 w-full h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-bd-green-600 rounded-full"
+                              style={{ width: `${c.passRate}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white dark:bg-slate-900/80 border border-gray-200/70 dark:border-slate-800 px-3 py-2.5">
+                          <p className="text-xs font-heading font-medium text-slate-600 dark:text-slate-400">
+                            A+ ও উন্নতি
+                          </p>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
+                              A+ {c.aPlusCount}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                c.needsCareCount > 0
+                                  ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300"
+                                  : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                              }`}
+                            >
+                              {c.needsCareCount}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-gray-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
+                          অগ্রগতি: {c.passedCount + c.failedCount}/{c.count}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            to={`/app/roster?classId=${c.id}`}
+                            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-800 dark:text-slate-200 text-xs font-heading font-semibold transition-colors"
                           >
-                            {c.status === "Excellent" ? (
-                              <span className="inline-flex items-center gap-1">
-                                <CheckCircleIcon
-                                  size={12}
-                                  className="text-emerald-700 dark:text-emerald-400"
-                                />
-                                <span>Excellent</span>
-                              </span>
-                            ) : c.status === "Good" ? (
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
-                                <span>Good</span>
-                              </span>
-                            ) : c.status === "Review" ? (
-                              <span className="inline-flex items-center gap-1">
-                                <AlertCircleIcon
-                                  size={12}
-                                  className="text-amber-700 dark:text-amber-400"
-                                />
-                                <span>Review</span>
-                              </span>
-                            ) : (
-                              "—"
-                            )}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Link
-                              to={`/app/roster?classId=${c.id}`}
-                              className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-medium transition-colors"
-                            >
-                              রস্টার
-                            </Link>
-                            <Link
-                              to={`/app/report-card?classId=${c.id}`}
-                              className="px-2.5 py-1 rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold transition-colors"
-                            >
-                              কার্ড
-                            </Link>
-                          </div>
-                        </td>
+                            রস্টার
+                          </Link>
+                          <Link
+                            to={`/app/report-card?classId=${c.id}`}
+                            className="px-3 py-1.5 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold transition-colors"
+                          >
+                            ফলাফল কার্ড
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tablet & Desktop Matrix Table (single-line Hind Siliguri headers + sticky Class column) */}
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="শ্রেণিভিত্তিক ফলাফল কমান্ড ম্যাট্রিক্স টেবিল"
+                  className="hidden md:block overflow-x-auto focus-visible:outline-2 focus-visible:outline-emerald-700"
+                >
+                  <table className="w-full text-left border-collapse text-xs lg:text-sm">
+                    <caption className="sr-only">
+                      শ্রেণিভিত্তিক ফলাফল এবং পারফরম্যান্স সারাংশ
+                    </caption>
+                    <thead>
+                      <tr className="bg-gray-50/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-gray-200 dark:border-slate-700 text-xs font-heading">
+                        <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 px-4 py-3.5 font-semibold whitespace-nowrap border-r border-gray-200/70 dark:border-slate-700/70">
+                          শ্রেণি
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          শিক্ষার্থী
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          বিষয়
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          শ্রেণির গড় %
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          শীর্ষ গড় %
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          A+ প্রাপ্ত
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          উন্নতি প্রয়োজন
+                        </th>
+                        <th className="px-4 py-3.5 font-semibold text-center whitespace-nowrap">
+                          পাসের হার %
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          অগ্রগতি
+                        </th>
+                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                          অবস্থা
+                        </th>
+                        <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">
+                          অ্যাকশন
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          {/* Analytics & Charts View */}
-          {activeTab === "analytics" && (
-            <Suspense
-              fallback={
-                <div className="h-72 flex items-center justify-center text-slate-500 font-medium">
-                  চার্ট লোড হচ্ছে...
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-slate-800 tabular-nums">
+                      {classSummaries.map((c) => (
+                        <tr
+                          key={c.id}
+                          className="group hover:bg-bd-green-50/20 dark:hover:bg-slate-800/50 transition-colors"
+                        >
+                          <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-4 py-3.5 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                                {c.id}
+                              </span>
+                              <span className="font-heading font-semibold text-gray-900 dark:text-slate-100">
+                                {c.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center font-medium text-gray-800 dark:text-slate-200 whitespace-nowrap">
+                            {c.count} জন
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {c.subjectCount} টি
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center font-semibold text-gray-900 dark:text-slate-100 whitespace-nowrap">
+                            {c.count ? `${c.avg.toFixed(1)}%` : "—"}
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center font-bold text-bd-green-800 dark:text-emerald-400 whitespace-nowrap">
+                            {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
+                              {c.aPlusCount}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300" : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
+                            >
+                              {c.needsCareCount}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <span className="font-bold text-gray-900 dark:text-slate-100">
+                                {c.count ? `${c.passRate.toFixed(0)}%` : "—"}
+                              </span>
+                              <div className="w-12 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden hidden lg:block">
+                                <div
+                                  className="h-full bg-bd-green-600 rounded-full"
+                                  style={{ width: `${c.passRate}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {c.passedCount + c.failedCount}/{c.count}
+                          </td>
+                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                c.status === "Excellent"
+                                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/60"
+                                  : c.status === "Good"
+                                    ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border-blue-300 dark:border-blue-800/60"
+                                    : c.status === "Review"
+                                      ? "bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60"
+                                      : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
+                              }`}
+                            >
+                              {c.status === "Excellent" ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <CheckCircleIcon
+                                    size={12}
+                                    className="text-emerald-700 dark:text-emerald-400"
+                                  />
+                                  <span>Excellent</span>
+                                </span>
+                              ) : c.status === "Good" ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
+                                  <span>Good</span>
+                                </span>
+                              ) : c.status === "Review" ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <AlertCircleIcon
+                                    size={12}
+                                    className="text-amber-700 dark:text-amber-400"
+                                  />
+                                  <span>Review</span>
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <Link
+                                to={`/app/roster?classId=${c.id}`}
+                                className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 text-xs font-medium transition-colors"
+                              >
+                                রস্টার
+                              </Link>
+                              <Link
+                                to={`/app/report-card?classId=${c.id}`}
+                                className="px-2.5 py-1 rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 text-bd-green-800 dark:text-emerald-300 text-xs font-semibold transition-colors"
+                              >
+                                কার্ড
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              }
-            >
-              <DashboardCharts
-                chartData={chartData}
-                gradeDist={gradeDist}
-                passed={passed}
-                failed={failed}
-                incomplete={incomplete}
-              />
-            </Suspense>
-          )}
+              </section>
+            )}
 
-          {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {/* Top High Achievers Leaderboard */}
-            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <TrophyIcon size={16} className="text-amber-600 shrink-0" />
-                  <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
-                    শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)
-                  </h3>
-                </div>
-                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  সর্বোচ্চ গড় স্কোর
-                </span>
-              </div>
-              <div className="space-y-2.5">
-                {topAchievers.map((item, index) => (
-                  <div
-                    key={item.student.id}
-                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/60 hover:bg-bd-green-50/30 dark:hover:bg-bd-green-950/30 transition-colors border border-gray-100 dark:border-slate-800"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                          index === 0
-                            ? "bg-gold text-gray-900 shadow-sm"
-                            : index === 1
-                              ? "bg-gray-300 text-gray-900"
-                              : index === 2
-                                ? "bg-amber-700 text-white"
-                                : "bg-gray-200 text-gray-900"
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="font-semibold text-gray-900 dark:text-slate-100 text-xs sm:text-sm truncate">
-                          {item.student.name}
-                        </div>
-                        <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                          শ্রেণি: {item.className} • রোল: {item.student.roll}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-bold text-bd-green-900 dark:text-emerald-300 text-xs sm:text-sm">
-                        {item.avg.toFixed(2)}%
-                      </div>
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-300 font-bold text-xs">
-                        {item.grade}
-                      </span>
-                    </div>
+            {/* Analytics & Charts View */}
+            {activeTab === "analytics" && (
+              <Suspense
+                fallback={
+                  <div className="h-72 flex items-center justify-center text-slate-500 font-medium">
+                    চার্ট লোড হচ্ছে...
                   </div>
-                ))}
-              </div>
-            </section>
+                }
+              >
+                <DashboardCharts
+                  chartData={chartData}
+                  gradeDist={gradeDist}
+                  passed={passed}
+                  failed={failed}
+                  incomplete={incomplete}
+                />
+              </Suspense>
+            )}
 
-            {/* Subject Competency & Skill Gap Breakdown */}
-            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-bd-green-700 dark:text-emerald-400 text-base">
-                    ■
+            {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              {/* Top High Achievers Leaderboard */}
+              <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <TrophyIcon size={16} className="text-amber-600 shrink-0" />
+                    <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      শীর্ষ মেধাবী শিক্ষার্থী (Top Performers)
+                    </h3>
+                  </div>
+                  <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                    সর্বোচ্চ গড় স্কোর
                   </span>
-                  <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
-                    বিষয়ভিত্তিক পারফরম্যান্স ও দক্ষতা
-                  </h3>
                 </div>
-                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  গড় ও পাসের হার
-                </span>
-              </div>
-              <div className="space-y-3">
-                {subjectStats.map((subj) => (
-                  <div key={subj.name} className="space-y-1">
-                    <div className="flex justify-between text-xs font-semibold text-gray-800 dark:text-slate-200">
-                      <span>{subj.name}</span>
-                      <span className="text-slate-700 dark:text-slate-300 font-medium">
-                        গড়:{" "}
-                        <b className="text-bd-green-800 dark:text-emerald-400">
-                          {subj.avgPct.toFixed(1)}%
-                        </b>{" "}
-                        • পাস:{" "}
-                        <b className="text-gray-900 dark:text-slate-100">
-                          {subj.passRate.toFixed(0)}%
-                        </b>
-                      </span>
+                <div className="space-y-2.5">
+                  {topAchievers.map((item, index) => (
+                    <div
+                      key={item.student.id}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/60 hover:bg-bd-green-50/30 dark:hover:bg-bd-green-950/30 transition-colors border border-gray-100 dark:border-slate-800"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                            index === 0
+                              ? "bg-gold text-gray-900 shadow-sm"
+                              : index === 1
+                                ? "bg-gray-300 text-gray-900"
+                                : index === 2
+                                  ? "bg-amber-700 text-white"
+                                  : "bg-gray-200 text-gray-900"
+                          }`}
+                        >
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-900 dark:text-slate-100 text-xs sm:text-sm truncate">
+                            {item.student.name}
+                          </div>
+                          <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                            শ্রেণি: {item.className} • রোল: {item.student.roll}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-bold text-bd-green-900 dark:text-emerald-300 text-xs sm:text-sm">
+                          {item.avg.toFixed(2)}%
+                        </div>
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-bd-green-100 dark:bg-emerald-950/60 text-bd-green-900 dark:text-emerald-300 font-bold text-xs">
+                          {item.grade}
+                        </span>
+                      </div>
                     </div>
-                    <div className="h-2 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          subj.passRate >= 80
-                            ? "bg-bd-green-600"
-                            : subj.passRate >= 60
-                              ? "bg-emerald-500"
-                              : subj.passRate >= 40
-                                ? "bg-amber-500"
-                                : "bg-red-500"
-                        }`}
-                        style={{ width: `${subj.passRate}%` }}
-                      />
-                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Subject Competency & Skill Gap Breakdown */}
+              <section className="rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 p-4 lg:p-5 shadow-soft min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-slate-800 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-bd-green-700 dark:text-emerald-400 text-base">
+                      ■
+                    </span>
+                    <h3 className="font-heading font-bold text-gray-900 dark:text-slate-100 text-sm">
+                      বিষয়ভিত্তিক পারফরম্যান্স ও দক্ষতা
+                    </h3>
                   </div>
-                ))}
-              </div>
-            </section>
-          </div>
+                  <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                    গড় ও পাসের হার
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {subjectStats.map((subj) => (
+                    <div key={subj.name} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold text-gray-800 dark:text-slate-200">
+                        <span>{subj.name}</span>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          গড়:{" "}
+                          <b className="text-bd-green-800 dark:text-emerald-400">
+                            {subj.avgPct.toFixed(1)}%
+                          </b>{" "}
+                          • পাস:{" "}
+                          <b className="text-gray-900 dark:text-slate-100">
+                            {subj.passRate.toFixed(0)}%
+                          </b>
+                        </span>
+                      </div>
+                      <div className="h-2 w-full bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            subj.passRate >= 80
+                              ? "bg-bd-green-600"
+                              : subj.passRate >= 60
+                                ? "bg-emerald-500"
+                                : subj.passRate >= 40
+                                  ? "bg-amber-500"
+                                  : "bg-red-500"
+                          }`}
+                          style={{ width: `${subj.passRate}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
 
-          {/* Attendance Best Trending Widget */}
-          <AttendanceTrendWidget
-            students={students ?? []}
-            classes={classes ?? []}
-            attendanceRecords={attendanceRecords ?? []}
-            allowQuickUpdate
-          />
+            {/* Attendance Best Trending Widget */}
+            <AttendanceTrendWidget
+              students={students ?? []}
+              classes={classes ?? []}
+              attendanceRecords={attendanceRecords ?? []}
+              allowQuickUpdate
+            />
 
-          {/* NCTB 2026 At-Risk Guardian Outreach Widget */}
-          <AtRiskGuardianWidget
-            students={students ?? []}
-            classes={classes ?? []}
-            scale={scale ?? []}
-            attendanceRecords={attendanceRecords ?? []}
-            schoolName={school?.name}
-          />
-        </>
-      )}
+            {/* NCTB 2026 At-Risk Guardian Outreach Widget */}
+            <AtRiskGuardianWidget
+              students={students ?? []}
+              classes={classes ?? []}
+              scale={scale ?? []}
+              attendanceRecords={attendanceRecords ?? []}
+              schoolName={school?.name}
+            />
+          </>
+        )}
       </div>
       {showInspectionReport && (
         <Suspense fallback={null}>

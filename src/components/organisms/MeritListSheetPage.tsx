@@ -109,7 +109,7 @@ export function MeritListSheetPage({
         </span>
       </div>
 
-      <div className="p-4 sm:p-5 space-y-4">
+      <div className="p-3.5 sm:p-5 print:p-3 space-y-3.5 print:space-y-2.5">
         {topThree.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-heading font-extrabold text-bd-green-950">
@@ -187,25 +187,25 @@ export function MeritListSheetPage({
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="bg-emerald-50 text-bd-green-950 border-b-2 border-bd-green-800">
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   মেধাক্রম
                 </th>
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   রোল
                 </th>
-                <th className="py-2 px-2.5 text-left font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-left font-heading font-extrabold whitespace-nowrap">
                   শিক্ষার্থীর নাম
                 </th>
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   প্রাপ্ত নম্বর
                 </th>
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   শতকরা
                 </th>
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   গ্রেড (GPA)
                 </th>
-                <th className="py-2 px-2.5 text-center font-heading font-extrabold whitespace-nowrap">
+                <th className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold whitespace-nowrap">
                   ফলাফল
                 </th>
               </tr>
@@ -220,7 +220,7 @@ export function MeritListSheetPage({
                       : "bg-white"
                   }
                 >
-                  <td className="py-2 px-2.5 text-center font-heading font-extrabold text-bd-green-950 tabular-nums whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-heading font-extrabold text-bd-green-950 tabular-nums whitespace-nowrap">
                     {row.rank ? (
                       <span
                         className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-extrabold ${
@@ -235,22 +235,22 @@ export function MeritListSheetPage({
                       "—"
                     )}
                   </td>
-                  <td className="py-2 px-2.5 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">
                     {padBn(row.student.roll)}
                   </td>
-                  <td className="py-2 px-2.5 font-heading font-bold text-slate-950 whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 font-heading font-bold text-slate-950 whitespace-nowrap print:whitespace-normal">
                     {row.student.name}
                   </td>
-                  <td className="py-2 px-2.5 text-center font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                     {toBn(row.total)}/{toBn(row.fullMarks)}
                   </td>
-                  <td className="py-2 px-2.5 text-center text-slate-800 tabular-nums whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center text-slate-800 tabular-nums whitespace-nowrap">
                     {toBn(row.avgPct.toFixed(1))}%
                   </td>
-                  <td className="py-2 px-2.5 text-center font-bold text-bd-green-950 tabular-nums whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-bold text-bd-green-950 tabular-nums whitespace-nowrap">
                     {row.grade} ({toBn(row.gpa.toFixed(2))})
                   </td>
-                  <td className="py-2 px-2.5 text-center font-bold whitespace-nowrap">
+                  <td className="py-2 px-2.5 print:px-1.5 print:py-1 text-center font-bold whitespace-nowrap">
                     {row.result === "Pass" ? (
                       <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-bd-green-900">
                         উত্তীর্ণ

@@ -361,7 +361,7 @@ export default function Dashboard() {
   return (
     <>
       <div
-        className={`space-y-6 md:space-y-8 ${showInspectionReport ? "no-print" : ""}`}
+        className={`space-y-6 md:space-y-8 ${showInspectionReport || showRemedialRegister ? "no-print" : ""}`}
       >
         {/* Header — institutional bento style */}
         <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">

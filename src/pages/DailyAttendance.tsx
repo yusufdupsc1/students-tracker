@@ -95,153 +95,157 @@ export default function DailyAttendance() {
   };
 
   return (
-    <div className="space-y-5 md:space-y-6 print:space-y-0">
-      <div className="no-print rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 text-bd-green-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-center shrink-0">
-              <CalendarIcon size={22} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-xl md:text-2xl font-heading font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                {activeTab === "monthly"
-                  ? "মাসিক হাজিরা রেজিস্টার ও উপবৃত্তি"
-                  : "দৈনিক উপস্থিতি"}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
-                {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"} • শ্রেণিভিত্তিক দৈনিক
-                হাজিরা গ্রহণ ও বিশ্লেষণ
-              </p>
+    <>
+      <div
+        className={`space-y-5 md:space-y-6 print:space-y-0 ${showHonourCerts ? "no-print" : ""}`}
+      >
+        <div className="no-print rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 text-bd-green-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                <CalendarIcon size={22} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-xl md:text-2xl font-heading font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                  {activeTab === "monthly"
+                    ? "মাসিক হাজিরা রেজিস্টার ও উপবৃত্তি"
+                    : "দৈনিক উপস্থিতি"}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
+                  {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"} • শ্রেণিভিত্তিক দৈনিক
+                  হাজিরা গ্রহণ ও বিশ্লেষণ
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+                <span>{toBn(activeClasses.length)} শ্রেণি</span>
+                <span>•</span>
+                <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
+              </div>
+
+              <div
+                className="inline-grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold gap-1"
+                role="tablist"
+                aria-label="উপস্থিতি ভিউ"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "daily"}
+                  onClick={() => setActiveTab("daily")}
+                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                    activeTab === "daily"
+                      ? "bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-xs font-bold"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  }`}
+                >
+                  দৈনিক হাজিরা
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "monthly"}
+                  onClick={() => setActiveTab("monthly")}
+                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                    activeTab === "monthly"
+                      ? "bg-bd-green-800 text-white shadow-xs font-bold"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  }`}
+                >
+                  মাসিক রেজিস্টার ও উপবৃত্তি
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
-              <span>{toBn(activeClasses.length)} শ্রেণি</span>
-              <span>•</span>
-              <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
-            </div>
-
-            <div
-              className="inline-grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold gap-1"
-              role="tablist"
-              aria-label="উপস্থিতি ভিউ"
-            >
+          {activeTab === "daily" && selectedExportClass && (
+            <div className="mt-3.5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+              <select
+                aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
+                value={String(selectedExportClass.id)}
+                onChange={(e) => setExportClassId(Number(e.target.value))}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
+              >
+                {activeClasses.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="month"
+                aria-label="মাসিক হাজিরা মাস"
+                value={exportMonth}
+                onChange={(e) => setExportMonth(e.target.value)}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
+              />
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === "daily"}
-                onClick={() => setActiveTab("daily")}
-                className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
-                  activeTab === "daily"
-                    ? "bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-xs font-bold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                }`}
+                disabled={exportingMonth}
+                onClick={() => void handleExportMonthlyRegister()}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-heading font-semibold transition-all whitespace-nowrap disabled:opacity-50"
               >
-                দৈনিক হাজিরা
+                <DownloadIcon size={15} />
+                <span>
+                  {exportingMonth ? "তৈরি হচ্ছে…" : "মাসিক হাজিরা (.xlsx)"}
+                </span>
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === "monthly"}
-                onClick={() => setActiveTab("monthly")}
-                className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
-                  activeTab === "monthly"
-                    ? "bg-bd-green-800 text-white shadow-xs font-bold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                }`}
+                onClick={() => setShowHonourCerts(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-bd-green-700/40 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 text-xs font-heading font-semibold transition-all whitespace-nowrap"
               >
-                মাসিক রেজিস্টার ও উপবৃত্তি
+                <AwardIcon size={15} />
+                <span>সম্মাননা সনদ (A4)</span>
               </button>
             </div>
-          </div>
+          )}
         </div>
 
-        {activeTab === "daily" && selectedExportClass && (
-          <div className="mt-3.5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
-            <select
-              aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
-              value={String(selectedExportClass.id)}
-              onChange={(e) => setExportClassId(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
-            >
-              {activeClasses.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="month"
-              aria-label="মাসিক হাজিরা মাস"
-              value={exportMonth}
-              onChange={(e) => setExportMonth(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
-            />
-            <button
-              type="button"
-              disabled={exportingMonth}
-              onClick={() => void handleExportMonthlyRegister()}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-heading font-semibold transition-all whitespace-nowrap disabled:opacity-50"
-            >
-              <DownloadIcon size={15} />
-              <span>
-                {exportingMonth ? "তৈরি হচ্ছে…" : "মাসিক হাজিরা (.xlsx)"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowHonourCerts(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-bd-green-700/40 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 text-xs font-heading font-semibold transition-all whitespace-nowrap"
-            >
-              <AwardIcon size={15} />
-              <span>সম্মাননা সনদ (A4)</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {activeTab === "monthly" ? (
-        <MonthlyAttendanceRegister
-          school={school}
-          classes={activeClasses}
-          selectedClass={selectedExportClass}
-          onClassChange={setExportClassId}
-          yearMonth={exportMonth}
-          onYearMonthChange={setExportMonth}
-          students={students ?? []}
-          attendanceRecords={attendanceRecords ?? []}
-          exportingXlsx={exportingMonth}
-          onExportXlsx={() => void handleExportMonthlyRegister()}
-        />
-      ) : (
-        <>
-          <div className="no-print">
-            <AttendanceWidget
-              classes={activeClasses}
-              students={students ?? []}
-              schoolId={schoolId}
-              fullHeight
-            />
-          </div>
-
-          <AbsenteeOutreachPanel
-            students={students ?? []}
-            classes={activeClasses}
-            attendanceRecords={attendanceRecords ?? []}
-            schoolName={school?.name}
+        {activeTab === "monthly" ? (
+          <MonthlyAttendanceRegister
             school={school}
+            classes={activeClasses}
+            selectedClass={selectedExportClass}
+            onClassChange={setExportClassId}
+            yearMonth={exportMonth}
+            onYearMonthChange={setExportMonth}
+            students={students ?? []}
+            attendanceRecords={attendanceRecords ?? []}
+            exportingXlsx={exportingMonth}
+            onExportXlsx={() => void handleExportMonthlyRegister()}
           />
+        ) : (
+          <>
+            <div className="no-print">
+              <AttendanceWidget
+                classes={activeClasses}
+                students={students ?? []}
+                schoolId={schoolId}
+                fullHeight
+              />
+            </div>
 
-          <div className="no-print">
-            <AttendanceTrendWidget
+            <AbsenteeOutreachPanel
               students={students ?? []}
               classes={activeClasses}
               attendanceRecords={attendanceRecords ?? []}
+              schoolName={school?.name}
+              school={school}
             />
-          </div>
-        </>
-      )}
+
+            <div className="no-print">
+              <AttendanceTrendWidget
+                students={students ?? []}
+                classes={activeClasses}
+                attendanceRecords={attendanceRecords ?? []}
+              />
+            </div>
+          </>
+        )}
+      </div>
 
       {showHonourCerts && (
         <Suspense fallback={null}>
@@ -256,6 +260,6 @@ export default function DailyAttendance() {
           />
         </Suspense>
       )}
-    </div>
+    </>
   );
 }

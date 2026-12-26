@@ -739,7 +739,7 @@ export default function ClassRoster() {
   return (
     <>
       <section
-        className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal ? "no-print" : ""}`}
+        className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal || showMeritDoorModal ? "no-print" : ""}`}
       >
         {/* Royal Emerald-Gold Sovereign Header Card */}
         <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">

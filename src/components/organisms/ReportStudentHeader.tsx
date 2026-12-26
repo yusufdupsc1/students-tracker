@@ -29,9 +29,9 @@ const TERM_PILLS: {
 ];
 
 /**
- * Sovereign Bangladesh Government Primary School executive banner header
- * aligned with NCTB 2026 Assessment Guideline, zero-overflow emblem & official seal,
- * term pill strip, and 3x2 student info grid.
+ * Print-friendly Sovereign Paper & Royal Emerald-Gold Report Card header
+ * aligned with NCTB 2026 Assessment Guideline, preserving original DPE emblem,
+ * low-ink archival white canvas, crisp metadata chips, and 3x2 student info grid.
  */
 export function ReportStudentHeader({
   school,
@@ -57,13 +57,19 @@ export function ReportStudentHeader({
 
   return (
     <>
-      {/* Top Sovereign Bottle-Green & Royal Gold Official Banner */}
-      <div className="rc-header -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 print:mx-0 print:mt-0 overflow-hidden">
-        <div className="rc-banner-top relative bg-gradient-to-br from-bd-green-950 via-bd-green-900 to-bd-green-800 text-white px-4 sm:px-6 pt-4 pb-6 border-b-2 border-amber-400/80 print:px-4 print:pt-2.5 print:pb-4">
-          <div className="grid grid-cols-1 sm:grid-cols-[104px_1fr_104px] print:grid-cols-[96px_1fr_96px] items-center gap-2.5 sm:gap-3">
-            {/* Left: Official Government Primary Education SVG Emblem (zero clipping) */}
+      {/* Print-Friendly Sovereign Paper Header */}
+      <div className="rc-header -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 print:mx-0 print:mt-0 overflow-hidden bg-white">
+        {/* Top Royal Emerald & Burnished Gold Sovereign Accent Bar */}
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 print:h-1"
+        />
+
+        <div className="rc-banner-top relative bg-white text-slate-900 px-4 sm:px-6 pt-4 pb-3.5 border-b-2 border-amber-400/80 print:px-3 print:pt-2 print:pb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-[92px_1fr_92px] print:grid-cols-[84px_1fr_84px] items-center gap-2.5 sm:gap-3">
+            {/* Left: Original Government Primary Education SVG Emblem */}
             <div className="flex justify-center sm:justify-start print:justify-start shrink-0">
-              <div className="rc-crest-ring inline-flex items-center justify-center rounded-2xl bg-white/10 p-1.5 ring-2 ring-amber-300/75 shadow-md print:p-1 print:rounded-xl shrink-0">
+              <div className="rc-crest-ring inline-flex items-center justify-center rounded-2xl bg-emerald-50 p-1.5 border-2 border-amber-500/80 shadow-xs print:p-1 print:rounded-xl shrink-0">
                 {safeLogoUrl ? (
                   <img
                     src={safeLogoUrl}
@@ -81,47 +87,45 @@ export function ReportStudentHeader({
               </div>
             </div>
 
-            {/* Center: Institutional Eyebrow, School Title & Official Metadata */}
+            {/* Center: Institutional Eyebrow, School Title & Print-Safe Metadata */}
             <div className="text-center min-w-0 px-1">
-              <div className="rc-gov-eyebrow text-micro sm:text-xs font-heading font-bold tracking-wide text-amber-200 leading-snug">
+              <div className="rc-gov-eyebrow text-micro sm:text-xs font-heading font-bold tracking-wide text-bd-green-800 leading-snug">
                 গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
               </div>
-              <div className="rc-school-name text-xl sm:text-2xl font-heading font-extrabold tracking-tight text-white mt-0.5 leading-tight break-words">
+              <div className="rc-school-name text-xl sm:text-2xl font-heading font-extrabold tracking-tight text-bd-green-950 mt-0.5 leading-tight break-words">
                 {school.name}
               </div>
               {addressParts.length > 0 && (
-                <div className="rc-school-address text-xs sm:text-sm font-medium text-emerald-100/95 mt-0.5 leading-snug">
-                  {addressParts.join(", ")}
+                <div className="rc-school-address text-xs sm:text-sm font-semibold text-slate-700 mt-0.5 leading-snug">
+                  {addressParts.join(" • ")}
                 </div>
               )}
-              <div className="rc-school-meta text-xs text-emerald-100 font-semibold mt-1 flex items-center justify-center gap-2 flex-wrap tabular-nums">
-                <span className="px-2 py-0.5 rounded bg-white/10 border border-white/15 whitespace-nowrap">
+              <div className="rc-school-meta text-micro sm:text-xs font-bold mt-1.5 flex items-center justify-center gap-1.5 flex-wrap tabular-nums">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-bd-green-950 border border-emerald-200 whitespace-nowrap">
                   EIIN: {toBn(school.eiin || "110540")}
                 </span>
-                <span className="text-amber-300">•</span>
-                <span className="whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-950 border border-amber-200 whitespace-nowrap">
                   শিক্ষাবর্ষ: {toBn(school.academicYear || "2026")}
                 </span>
-                <span className="text-amber-300">•</span>
-                <span className="whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-bd-green-950 border border-emerald-200 whitespace-nowrap">
                   মেয়াদ: {toBn(school.session || "2026-2027")}
                 </span>
               </div>
             </div>
 
-            {/* Right: Overflow-proof Official Institutional Shield Badge */}
+            {/* Right: Crisp Low-Ink Official Academic Copy Seal */}
             <div className="hidden sm:flex print:flex justify-end shrink-0">
-              <div className="rc-official-seal inline-flex flex-col items-center justify-center sm:min-w-[88px] px-2.5 py-1.5 rounded-xl border border-amber-300/75 bg-bd-green-950/75 text-center shadow-inner print:min-w-[82px] print:px-2 print:py-1">
+              <div className="rc-official-seal inline-flex flex-col items-center justify-center sm:min-w-[84px] px-2.5 py-1.5 rounded-xl border-2 border-amber-400/80 bg-amber-50 text-center print:min-w-[78px] print:px-2 print:py-1">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-bd-red-500 ring-1 ring-amber-300/80 shrink-0"
+                    className="h-2 w-2 rounded-full bg-bd-red-600 shrink-0"
                   />
-                  <span className="text-xs font-heading font-extrabold text-amber-200 leading-none tabular-nums">
+                  <span className="text-xs font-heading font-extrabold text-bd-green-950 leading-none tabular-nums">
                     {toBn(school.academicYear || "2026")}
                   </span>
                 </span>
-                <span className="text-micro font-heading font-bold text-emerald-100/95 leading-tight mt-1 whitespace-nowrap">
+                <span className="text-micro font-heading font-bold text-amber-900 leading-tight mt-1 whitespace-nowrap">
                   অফিশিয়াল কপি
                 </span>
               </div>
@@ -129,22 +133,24 @@ export function ReportStudentHeader({
           </div>
         </div>
 
-        {/* Soft Ivory-Mint Sub-Band with Gold-Trimmed Floating Title Pill & Term Pills */}
-        <div className="rc-banner-sub bg-gradient-to-b from-emerald-50/95 to-white border-b border-bd-green-700/35 px-3 pt-4 pb-2.5 text-center relative print:pt-3 print:pb-1.5">
-          <div className="rc-title-pill -mt-7 mb-2 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-1 rounded-full bg-white text-bd-green-950 font-heading text-xs sm:text-sm font-extrabold shadow-sm border-2 border-amber-400/75 ring-1 ring-bd-green-800/20 text-center leading-snug print:-mt-5 print:mb-1.5">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-bd-red-600 shrink-0"
-            />
-            <span>শিখন অগ্রগতি প্রতিবেদন (এনসিটিবি নির্দেশিকা ২০২৬)</span>
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-bd-green-700 shrink-0"
-            />
+        {/* Crisp Ivory-Emerald Title Ribbon & Term Selector Strip */}
+        <div className="rc-banner-sub bg-emerald-50 border-b border-emerald-200 px-3 py-2.5 text-center space-y-2 print:py-1.5 print:space-y-1">
+          <div>
+            <div className="rc-title-pill inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-1 rounded-full bg-bd-green-900 text-white font-heading text-xs sm:text-sm font-extrabold border-2 border-amber-400 shadow-2xs text-center leading-snug">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-amber-300 shrink-0"
+              />
+              <span>শিখন অগ্রগতি প্রতিবেদন (এনসিটিবি নির্দেশিকা ২০২৬)</span>
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-amber-300 shrink-0"
+              />
+            </div>
           </div>
 
           <div className="rc-class-line flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="px-3 py-0.5 rounded-full bg-emerald-50 text-bd-green-950 border border-bd-green-700/40 font-heading font-extrabold text-xs whitespace-nowrap">
+            <span className="px-3 py-0.5 rounded-full bg-amber-50 text-amber-950 border border-amber-300 font-heading font-extrabold text-xs whitespace-nowrap">
               শ্রেণি: {classConfig.name}
             </span>
             {TERM_PILLS.map((pill) => {
@@ -154,8 +160,8 @@ export function ReportStudentHeader({
                   key={pill.key}
                   className={`px-3 py-0.5 rounded-full font-heading font-bold text-xs border whitespace-nowrap ${
                     isActive
-                      ? "bg-bd-green-900 text-white border-amber-400/80 shadow-2xs"
-                      : "bg-white text-bd-green-900 border-bd-green-700/25"
+                      ? "bg-bd-green-900 text-white border-amber-400 shadow-2xs"
+                      : "bg-white text-bd-green-950 border-emerald-200"
                   }`}
                 >
                   {pill.label}

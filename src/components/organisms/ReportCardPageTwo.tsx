@@ -1,5 +1,6 @@
 import { findFLNRecord } from "../../lib/flnAnalytics";
 import { getFLSkills } from "../../lib/flnSkills";
+import { toBn } from "../../lib/numerals";
 import type { ClassConfig, FLNPhaseRecord, School, Student } from "../../types";
 import { SparklesIcon } from "../atoms";
 import { SignatureFooter } from "../molecules/SignatureFooter";
@@ -41,15 +42,31 @@ export function ReportCardPageTwo({
   attendancePct,
 }: ReportCardPageTwoProps) {
   return (
-    <div className="report-page page-back p-4 sm:p-6 shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-t-2 border-bd-green-800">
+    <div className="report-page page-back p-4 sm:p-6 bg-white shadow-soft-lg print:p-2 print:rounded-none print:max-w-none print:w-full print:shadow-none border-2 border-bd-green-900/80 rounded-xl">
       <div className="rc-top-strip h-1.5 w-full rounded-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 mb-2.5 print:mb-1 print:h-1" />
-      <div className="rc-back-header text-center mb-3 pb-2 border-b-2 border-amber-400/50">
-        <div className="rc-back-title text-xl sm:text-2xl font-heading font-extrabold text-bd-green-950">
-          FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন
+      <div className="rc-back-header text-center mb-3 pb-2.5 border-b-2 border-amber-400/70">
+        <p className="text-micro font-heading font-bold text-bd-green-800">
+          {school.name}
+        </p>
+        <div className="rc-back-title inline-flex items-center gap-1.5 mt-1 px-4 py-1 rounded-full bg-bd-green-900 text-white border-2 border-amber-400 text-sm sm:text-base font-heading font-extrabold">
+          <SparklesIcon size={13} className="shrink-0 text-amber-300" />
+          <span>FLN রুব্রিক দক্ষতা বিস্তারিত প্রতিবেদন</span>
         </div>
-        <div className="rc-back-student text-sm font-bold text-slate-700 mt-0.5">
-          {student.name} • রোল: {student.roll} • শ্রেণি: {classConfig.name}
-          {attendancePct != null ? ` • উপস্থিতি: ${attendancePct}%` : ""}
+        <div className="rc-back-student text-xs sm:text-sm font-bold text-slate-800 mt-1.5 flex flex-wrap items-center justify-center gap-1.5 tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-bd-green-950">
+            {student.name}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-950">
+            রোল: {toBn(student.roll)}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-bd-green-950">
+            শ্রেণি: {classConfig.name}
+          </span>
+          {attendancePct != null && (
+            <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-950">
+              উপস্থিতি: {toBn(attendancePct)}%
+            </span>
+          )}
         </div>
       </div>
 

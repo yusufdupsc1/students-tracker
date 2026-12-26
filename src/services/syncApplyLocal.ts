@@ -31,6 +31,39 @@ export interface ApplyRemoteEntityParams {
   readonly entityId: string;
   readonly remoteRecord: Record<string, unknown>;
   readonly nowIso: string;
+  /**
+   * When provided during bulk pulls/wave commits, attendance rows defer
+   * per-student percentage recomputation into this set so callers can run
+   * `recomputeStudentAttendanceBatchInTx` once per unique student.
+   */
+  readonly deferAttendanceRecalc?: Set<string> | undefined;
+}
+
+/**
+ * Recomputes cached `student.attendance` percentages once per unique student
+ * inside an active Dexie transaction (eliminates O(N*M) scans on bulk pulls).
+ */
+export async function recomputeStudentAttendanceBatchInTx(
+  schoolId: string,
+  studentIds: Iterable<string>,
+): Promise<void> {
+  const uniqueIds = Array.from(new Set(studentIds)).filter(Boolean);
+  if (uniqueIds.length === 0) return;
+  for (const studentId of uniqueIds) {
+    const studentLogs = (
+      await db.attendance.where("studentId").equals(studentId).toArray()
+    ).filter((r) => r.schoolId === schoolId);
+    if (studentLogs.length === 0) continue;
+    let present = 0;
+    for (const log of studentLogs) {
+      if (log.status === "present") present += 1;
+    }
+    const pct = Math.round((present / studentLogs.length) * 1000) / 10;
+    const st = await db.students.get(studentId);
+    if (st && st.attendance !== pct) {
+      await db.students.put({ ...st, attendance: pct });
+    }
+  }
 }
 
 /**
@@ -41,7 +74,14 @@ export interface ApplyRemoteEntityParams {
 export async function applyRemoteEntityLocallyInTx(
   params: ApplyRemoteEntityParams,
 ): Promise<void> {
-  const { schoolId, entity, entityId, remoteRecord, nowIso } = params;
+  const {
+    schoolId,
+    entity,
+    entityId,
+    remoteRecord,
+    nowIso,
+    deferAttendanceRecalc,
+  } = params;
   const serverVersion =
     typeof remoteRecord.version === "number" ? remoteRecord.version : 1;
 
@@ -133,22 +173,10 @@ export async function applyRemoteEntityLocallyInTx(
     }
     await db.attendance.put(merged);
     if (merged.studentId) {
-      const studentLogs = (
-        await db.attendance
-          .where("studentId")
-          .equals(merged.studentId)
-          .toArray()
-      ).filter((r) => r.schoolId === schoolId);
-      if (studentLogs.length > 0) {
-        let present = 0;
-        for (const log of studentLogs) {
-          if (log.status === "present") present += 1;
-        }
-        const pct = Math.round((present / studentLogs.length) * 1000) / 10;
-        const st = await db.students.get(merged.studentId);
-        if (st && st.attendance !== pct) {
-          await db.students.put({ ...st, attendance: pct });
-        }
+      if (deferAttendanceRecalc) {
+        deferAttendanceRecalc.add(merged.studentId);
+      } else {
+        await recomputeStudentAttendanceBatchInTx(schoolId, [merged.studentId]);
       }
     }
   } else if (entity === "fln") {

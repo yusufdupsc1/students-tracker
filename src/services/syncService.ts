@@ -41,7 +41,10 @@ import {
   type RealtimeChangeEvent,
 } from "../repositories/supabaseRealtimeClient";
 import { runLoggedServiceCall } from "./serviceLogger";
-import { applyRemoteEntityLocallyInTx } from "./syncApplyLocal";
+import {
+  applyRemoteEntityLocallyInTx,
+  recomputeStudentAttendanceBatchInTx,
+} from "./syncApplyLocal";
 import { createSyncEchoTracker } from "./syncEchoTracker";
 import {
   createSupabaseHttpTransport,
@@ -105,7 +108,11 @@ export interface SyncCoordinatorDeps {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_CONCURRENCY_CAP = 12;
+const DEFAULT_BATCH_RPC_SIZE = 25;
 const DEFAULT_MAX_BATCHES_PER_DRAIN = 250;
+const REALTIME_PULL_COOLDOWN_MS = 60_000;
+const POLLING_PULL_COOLDOWN_MS = 15_000;
+const DELTA_CURSOR_OVERLAP_MS = 2_000;
 const PARKED_ROLL_THRESHOLD = 100_000;
 const TEMP_PARK_ROLL_START = 900_000;
 
@@ -761,14 +768,158 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     return healed;
   }
 
+  type SinglePushOutcome =
+    "synced" | "retried" | "dead" | "conflict_manual" | "auto_merged";
+
+  function recordSinglePushSuccess(
+    item: SyncOutboxRecord,
+    pushRes: Awaited<ReturnType<SyncTransport["push"]>> | undefined,
+    waveSuccesses: WaveSuccessRecord[],
+  ): SinglePushOutcome {
+    waveSuccesses.push(pushRes ? { item, pushRes } : { item });
+    recordSelfPush(item.entity, item.entityId, pushRes?.serverVersion);
+    if (broadcastFn) {
+      const entityToTable: Partial<
+        Record<SyncEntity, RealtimeChangeEvent["table"]>
+      > = {
+        school: "schools",
+        student: "students",
+        marks: "students",
+        attendance: "attendance",
+        fln: "fln_phases",
+        mtr: "mtr_records",
+      };
+      const table = entityToTable[item.entity];
+      if (table) {
+        const normalizedRec = pushRes?.serverRecord
+          ? normalizeServerRecord(pushRes.serverRecord)
+          : undefined;
+        const recordPayload: Record<string, unknown> = {
+          ...item.payload,
+          ...(normalizedRec ?? {}),
+          id:
+            typeof normalizedRec?.id === "string" && normalizedRec.id
+              ? normalizedRec.id
+              : item.entityId,
+          schoolId: item.schoolId,
+          ...(typeof pushRes?.serverVersion === "number"
+            ? { version: pushRes.serverVersion }
+            : {}),
+        };
+        broadcastFn({
+          table,
+          eventType: item.operation === "delete" ? "DELETE" : "UPDATE",
+          record: item.operation === "delete" ? undefined : recordPayload,
+          oldRecord: item.operation === "delete" ? recordPayload : undefined,
+        });
+      }
+    }
+    circuitBreaker.recordSuccess();
+    lastSyncError = null;
+    return "synced";
+  }
+
+  async function handleSinglePushError(
+    actor: Actor,
+    item: SyncOutboxRecord,
+    transport: SyncTransport,
+    err: unknown,
+  ): Promise<SinglePushOutcome> {
+    const errObj = err as {
+      status?: number;
+      code?: string;
+      sqlState?: string;
+      message?: string;
+      name?: string;
+      retryAfterHeader?: string | null;
+      isTimeout?: boolean;
+      isNetworkError?: boolean;
+    };
+    const cls = classifySyncError(
+      {
+        status: errObj?.status,
+        code: errObj?.code,
+        sqlState: errObj?.sqlState,
+        message: errObj?.message,
+        name: errObj?.name,
+        retryAfterHeader: errObj?.retryAfterHeader,
+        isTimeout: errObj?.isTimeout,
+        isNetworkError: errObj?.isNetworkError,
+      },
+      nowMs(),
+    );
+
+    lastSyncError = cls.message;
+
+    if (cls.category === "conflict") {
+      const res = await handleConflict({ actor, item, transport, err });
+      if (res === "synced") return "synced";
+      if (res === "auto_merged") return "auto_merged";
+      return "conflict_manual";
+    }
+
+    if (cls.category === "permanent") {
+      await outboxRepo.markDead({
+        scope: actor.scope,
+        opId: item.opId,
+        attempts: item.attempts + 1,
+        lastError: cls.message,
+        lastErrorCode: cls.code,
+        nowMs: nowMs(),
+      });
+      return "dead";
+    }
+
+    // Transient -> circuit breaker + bounded exponential backoff with FULL jitter + Retry-After
+    const nextAttempts = item.attempts + 1;
+    const prevCbState = circuitBreaker.getSnapshot(nowMs()).state;
+    circuitBreaker.recordFailure(nowMs());
+    const nextCbState = circuitBreaker.getSnapshot(nowMs()).state;
+    if (nextCbState !== prevCbState) {
+      logger.warn("sync.circuit.transition", {
+        schoolId: actor.scope.schoolId,
+        fromStatus: prevCbState,
+        toStatus: nextCbState,
+        errorCode: cls.code,
+      });
+    }
+
+    if (nextAttempts >= retryPolicy.maxAttempts) {
+      await outboxRepo.markDead({
+        scope: actor.scope,
+        opId: item.opId,
+        attempts: nextAttempts,
+        lastError: `${cls.message} (সর্বোচ্চ ${retryPolicy.maxAttempts} বার চেষ্টার পর ব্যর্থ)`,
+        lastErrorCode: "MAX_ATTEMPTS_EXCEEDED",
+        nowMs: nowMs(),
+      });
+      return "dead";
+    }
+
+    const delayMs = computeRetryDelayMs({
+      attempts: item.attempts,
+      retryAfterMs: cls.retryAfterMs,
+      config: retryPolicy,
+      random,
+    });
+    await outboxRepo.markFailedRetry({
+      scope: actor.scope,
+      opId: item.opId,
+      attempts: nextAttempts,
+      nextAttemptAt: nowMs() + delayMs,
+      lastError: cls.message,
+      lastErrorCode: cls.code,
+      nowMs: nowMs(),
+    });
+    return "retried";
+  }
+
   async function processSingleItem(
     actor: Actor,
     item: SyncOutboxRecord,
     transport: SyncTransport,
     waveSuccesses: WaveSuccessRecord[],
-  ): Promise<
-    "synced" | "retried" | "dead" | "conflict_manual" | "auto_merged"
-  > {
+  ): Promise<SinglePushOutcome> {
     if (!isRemoteSyncEntity(item.entity)) {
       waveSuccesses.push({ item });
       return "synced";
@@ -777,135 +928,82 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       const pushRes = await runBounded((signal) =>
         transport.push(item, { signal }),
       );
-      waveSuccesses.push({ item, pushRes });
-      recordSelfPush(item.entity, item.entityId, pushRes?.serverVersion);
-      if (broadcastFn) {
-        const entityToTable: Partial<
-          Record<SyncEntity, RealtimeChangeEvent["table"]>
-        > = {
-          school: "schools",
-          student: "students",
-          marks: "students",
-          attendance: "attendance",
-          fln: "fln_phases",
-          mtr: "mtr_records",
-        };
-        const table = entityToTable[item.entity];
-        if (table) {
-          const normalizedRec = pushRes?.serverRecord
-            ? normalizeServerRecord(pushRes.serverRecord)
-            : undefined;
-          const recordPayload: Record<string, unknown> = {
-            ...item.payload,
-            ...(normalizedRec ?? {}),
-            id:
-              typeof normalizedRec?.id === "string" && normalizedRec.id
-                ? normalizedRec.id
-                : item.entityId,
-            schoolId: item.schoolId,
-            ...(typeof pushRes?.serverVersion === "number"
-              ? { version: pushRes.serverVersion }
-              : {}),
-          };
-          broadcastFn({
-            table,
-            eventType: item.operation === "delete" ? "DELETE" : "UPDATE",
-            record: item.operation === "delete" ? undefined : recordPayload,
-            oldRecord: item.operation === "delete" ? recordPayload : undefined,
-          });
+      return recordSinglePushSuccess(item, pushRes, waveSuccesses);
+    } catch (err) {
+      return handleSinglePushError(actor, item, transport, err);
+    }
+  }
+
+  async function processWaveBatch(
+    actor: Actor,
+    batch: readonly SyncOutboxRecord[],
+    transport: SyncTransport,
+    waveSuccesses: WaveSuccessRecord[],
+  ): Promise<SinglePushOutcome[]> {
+    const remoteItems = batch.filter((item) => isRemoteSyncEntity(item.entity));
+    if (!transport.pushBatch || remoteItems.length < 2) {
+      return Promise.all(
+        batch.map((item) =>
+          processSingleItem(actor, item, transport, waveSuccesses),
+        ),
+      );
+    }
+    try {
+      const batchResults = await runBounded((signal) =>
+        transport.pushBatch!(remoteItems, { signal }),
+      );
+      const resultByOpId = new Map(batchResults.map((r) => [r.opId, r]));
+      const outcomes: SinglePushOutcome[] = [];
+      for (const item of batch) {
+        if (!isRemoteSyncEntity(item.entity)) {
+          waveSuccesses.push({ item });
+          outcomes.push("synced");
+          continue;
+        }
+        const entry = resultByOpId.get(item.opId);
+        if (entry?.ok) {
+          outcomes.push(
+            recordSinglePushSuccess(item, entry.result, waveSuccesses),
+          );
+        } else {
+          outcomes.push(
+            await handleSinglePushError(
+              actor,
+              item,
+              transport,
+              entry?.error ??
+                new SyncTransportError("Missing batch sync result for op", {
+                  status: 500,
+                  code: "BATCH_ITEM_MISSING",
+                }),
+            ),
+          );
         }
       }
-      circuitBreaker.recordSuccess();
-      lastSyncError = null;
-      return "synced";
+      return outcomes;
     } catch (err) {
-      const errObj = err as {
-        status?: number;
-        code?: string;
-        sqlState?: string;
-        message?: string;
-        name?: string;
-        retryAfterHeader?: string | null;
-        isTimeout?: boolean;
-        isNetworkError?: boolean;
-      };
-      const cls = classifySyncError(
-        {
-          status: errObj?.status,
-          code: errObj?.code,
-          sqlState: errObj?.sqlState,
-          message: errObj?.message,
-          name: errObj?.name,
-          retryAfterHeader: errObj?.retryAfterHeader,
-          isTimeout: errObj?.isTimeout,
-          isNetworkError: errObj?.isNetworkError,
-        },
-        nowMs(),
+      const errCode = (err as { code?: string } | undefined)?.code;
+      if (errCode === "BATCH_RPC_UNAVAILABLE") {
+        // Gracefully fall back to parallel single-item HTTP/2 pushes before SQL migration is pushed
+        return Promise.all(
+          batch.map((item) =>
+            processSingleItem(actor, item, transport, waveSuccesses),
+          ),
+        );
+      }
+      // Network/timeout/5xx on the whole batch request -> route each remote item through standard backoff
+      return Promise.all(
+        batch.map((item) =>
+          isRemoteSyncEntity(item.entity)
+            ? handleSinglePushError(actor, item, transport, err)
+            : Promise.resolve(
+                (() => {
+                  waveSuccesses.push({ item });
+                  return "synced" as const;
+                })(),
+              ),
+        ),
       );
-
-      lastSyncError = cls.message;
-
-      if (cls.category === "conflict") {
-        const res = await handleConflict({ actor, item, transport, err });
-        if (res === "synced") return "synced";
-        if (res === "auto_merged") return "auto_merged";
-        return "conflict_manual";
-      }
-
-      if (cls.category === "permanent") {
-        await outboxRepo.markDead({
-          scope: actor.scope,
-          opId: item.opId,
-          attempts: item.attempts + 1,
-          lastError: cls.message,
-          lastErrorCode: cls.code,
-          nowMs: nowMs(),
-        });
-        return "dead";
-      }
-
-      // Transient -> circuit breaker + bounded exponential backoff with FULL jitter + Retry-After
-      const nextAttempts = item.attempts + 1;
-      const prevCbState = circuitBreaker.getSnapshot(nowMs()).state;
-      circuitBreaker.recordFailure(nowMs());
-      const nextCbState = circuitBreaker.getSnapshot(nowMs()).state;
-      if (nextCbState !== prevCbState) {
-        logger.warn("sync.circuit.transition", {
-          schoolId: actor.scope.schoolId,
-          fromStatus: prevCbState,
-          toStatus: nextCbState,
-          errorCode: cls.code,
-        });
-      }
-
-      if (nextAttempts >= retryPolicy.maxAttempts) {
-        await outboxRepo.markDead({
-          scope: actor.scope,
-          opId: item.opId,
-          attempts: nextAttempts,
-          lastError: `${cls.message} (সর্বোচ্চ ${retryPolicy.maxAttempts} বার চেষ্টার পর ব্যর্থ)`,
-          lastErrorCode: "MAX_ATTEMPTS_EXCEEDED",
-          nowMs: nowMs(),
-        });
-        return "dead";
-      }
-
-      const delayMs = computeRetryDelayMs({
-        attempts: item.attempts,
-        retryAfterMs: cls.retryAfterMs,
-        config: retryPolicy,
-        random,
-      });
-      await outboxRepo.markFailedRetry({
-        scope: actor.scope,
-        opId: item.opId,
-        attempts: nextAttempts,
-        nextAttemptAt: nowMs() + delayMs,
-        lastError: cls.message,
-        lastErrorCode: cls.code,
-        nowMs: nowMs(),
-      });
-      return "retried";
     }
   }
 
@@ -1043,7 +1141,13 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               }
 
               const isHalfOpen = afterGateState === "half_open";
-              const claimCap = isHalfOpen ? 1 : getConcurrencyCap();
+              const claimCap = isHalfOpen
+                ? 1
+                : deps.concurrencyCap !== undefined
+                  ? getConcurrencyCap()
+                  : transport.pushBatch
+                    ? DEFAULT_BATCH_RPC_SIZE
+                    : getConcurrencyCap();
               const batch = await outboxRepo.claimNextPerEntityBatch(
                 actor.scope,
                 ts,
@@ -1054,10 +1158,11 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
               lastSyncAttemptAt = new Date(ts).toISOString();
               const waveSuccesses: WaveSuccessRecord[] = [];
-              const results = await Promise.all(
-                batch.map((item) =>
-                  processSingleItem(actor, item, transport, waveSuccesses),
-                ),
+              const results = await processWaveBatch(
+                actor,
+                batch,
+                transport,
+                waveSuccesses,
               );
 
               // Commit ALL succeeded items in this wave in 1 bulk outbox delete + 1 reconciliation tx
@@ -1119,6 +1224,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                         db.mtrRecords,
                       ],
                       async () => {
+                        const deferredAttStudents = new Set<string>();
                         for (const rec of toReconcile) {
                           await applyRemoteEntityLocallyInTx({
                             schoolId: rec.schoolId,
@@ -1126,7 +1232,14 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                             entityId: rec.entityId,
                             remoteRecord: rec.remoteRecord,
                             nowIso,
+                            deferAttendanceRecalc: deferredAttStudents,
                           });
+                        }
+                        if (deferredAttStudents.size > 0) {
+                          await recomputeStudentAttendanceBatchInTx(
+                            actor.scope.schoolId,
+                            deferredAttStudents,
+                          );
                         }
                       },
                     );
@@ -1779,15 +1892,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
     // Never clobber an entity that has an unsent local outbox edit waiting to push.
     const pendingForSchool = await db.syncOutbox
-      .where("schoolId")
-      .equals(schoolId)
+      .where("[schoolId+status]")
+      .anyOf([
+        [schoolId, "pending"],
+        [schoolId, "inflight"],
+        [schoolId, "failed"],
+      ])
       .toArray();
     const hasPendingLocal = pendingForSchool.some(
       (o) =>
         o.entityId === entityId &&
-        (o.status === "pending" ||
-          o.status === "inflight" ||
-          o.status === "failed") &&
         (o.entity === entity || (entity === "student" && o.entity === "marks")),
     );
     if (hasPendingLocal) return;
@@ -1835,7 +1949,10 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     );
   }
 
-  async function pullRemoteSnapshot(actor: Actor): Promise<number> {
+  async function pullRemoteSnapshot(
+    actor: Actor,
+    opts?: { forceFull?: boolean },
+  ): Promise<number> {
     if (pulling || !isOnline()) return 0;
     const transport = resolveTransport();
     if (!transport?.pullSchoolSnapshot) return 0;
@@ -1843,24 +1960,61 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     pulling = true;
     try {
       const schoolId = actor.scope.schoolId;
+      const cursorKey = `syncPullCursor:${schoolId}`;
+      let sinceIso: string | undefined;
+      if (!opts?.forceFull) {
+        try {
+          const metaRow = await db.meta.get(cursorKey);
+          if (typeof metaRow?.value === "string" && metaRow.value.length > 0) {
+            sinceIso = metaRow.value;
+          }
+        } catch {
+          // Proceed with full pull if meta read fails
+        }
+      }
+
+      const pullStartedMs = nowMs();
       const snapshot = await runBounded((signal) =>
-        transport.pullSchoolSnapshot!(schoolId, { signal }),
+        transport.pullSchoolSnapshot!(schoolId, { signal, sinceIso }),
       );
+
+      const totalReturned =
+        snapshot.schools.length +
+        snapshot.students.length +
+        snapshot.attendance.length +
+        snapshot.flnPhases.length +
+        snapshot.mtrRecords.length;
+
+      // Fast path: 0 delta rows returned -> skip ALL IndexedDB write transactions!
+      if (totalReturned === 0) {
+        if (!sinceIso) {
+          const initialCursor = new Date(
+            Math.max(0, pullStartedMs - DELTA_CURSOR_OVERLAP_MS),
+          ).toISOString();
+          await db.meta
+            .put({
+              key: cursorKey,
+              value: initialCursor,
+              updatedAt: new Date(pullStartedMs).toISOString(),
+            })
+            .catch(() => {});
+        }
+        return 0;
+      }
+
       const pendingOutbox = await db.syncOutbox
-        .where("schoolId")
-        .equals(schoolId)
+        .where("[schoolId+status]")
+        .anyOf([
+          [schoolId, "pending"],
+          [schoolId, "inflight"],
+          [schoolId, "failed"],
+        ])
         .toArray();
       const protectedIds = new Set<string>();
       for (const item of pendingOutbox) {
-        if (
-          item.status === "pending" ||
-          item.status === "inflight" ||
-          item.status === "failed"
-        ) {
-          protectedIds.add(`${item.entity}:${item.entityId}`);
-          if (item.entity === "marks") {
-            protectedIds.add(`student:${item.entityId}`);
-          }
+        protectedIds.add(`${item.entity}:${item.entityId}`);
+        if (item.entity === "marks") {
+          protectedIds.add(`student:${item.entityId}`);
         }
       }
 
@@ -1871,7 +2025,10 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         rows: readonly Record<string, unknown>[],
       ) => {
         if (rows.length === 0) return;
-        const applyRow = async (row: Record<string, unknown>) => {
+        const applyRow = async (
+          row: Record<string, unknown>,
+          deferAttSet?: Set<string>,
+        ) => {
           const id = typeof row.id === "string" ? row.id : "";
           if (!id || protectedIds.has(`${entity}:${id}`)) return;
           if (
@@ -1895,6 +2052,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             entityId: id,
             remoteRecord: row,
             nowIso,
+            deferAttendanceRecalc: deferAttSet,
           });
           applied += 1;
         };
@@ -1910,8 +2068,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               db.mtrRecords,
             ],
             async () => {
+              const deferAttSet =
+                entity === "attendance" ? new Set<string>() : undefined;
               for (const row of rows) {
-                await applyRow(row);
+                await applyRow(row, deferAttSet);
+              }
+              if (deferAttSet && deferAttSet.size > 0) {
+                await recomputeStudentAttendanceBatchInTx(
+                  schoolId,
+                  deferAttSet,
+                );
               }
             },
           );
@@ -1948,6 +2114,28 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       await applyEntityRows("attendance", snapshot.attendance);
       await applyEntityRows("fln", snapshot.flnPhases);
       await applyEntityRows("mtr", snapshot.mtrRecords);
+
+      // Advance incremental delta cursor (2s overlap protects against clock skew)
+      const parsedServerMs = snapshot.serverCursorIso
+        ? Date.parse(snapshot.serverCursorIso)
+        : NaN;
+      const candidateCursorMs = Number.isFinite(parsedServerMs)
+        ? Math.max(0, parsedServerMs - DELTA_CURSOR_OVERLAP_MS)
+        : Math.max(0, pullStartedMs - DELTA_CURSOR_OVERLAP_MS);
+      const prevCursorMs = sinceIso ? Date.parse(sinceIso) : 0;
+      const nextCursorMs = Math.max(
+        Number.isFinite(prevCursorMs) ? prevCursorMs : 0,
+        candidateCursorMs,
+      );
+      if (nextCursorMs > 0) {
+        await db.meta
+          .put({
+            key: cursorKey,
+            value: new Date(nextCursorMs).toISOString(),
+            updatedAt: nowIso,
+          })
+          .catch(() => {});
+      }
 
       if (applied > 0) {
         notify();
@@ -2011,6 +2199,20 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       let stopped = false;
       let instantPushTimer: ReturnType<typeof setTimeout> | null = null;
       let pendingDrainRequested = false;
+      let lastPullAtMs = 0;
+
+      const runDeltaPull = (force = false) => {
+        if (stopped || !isOnline()) return Promise.resolve(0);
+        const now = nowMs();
+        const cooldown = realtimeConnected
+          ? REALTIME_PULL_COOLDOWN_MS
+          : POLLING_PULL_COOLDOWN_MS;
+        if (!force && lastPullAtMs > 0 && now - lastPullAtMs < cooldown) {
+          return Promise.resolve(0);
+        }
+        lastPullAtMs = now;
+        return pullRemoteSnapshot(actor);
+      };
 
       const runInstantDrain = () => {
         if (stopped || !isOnline()) return;
@@ -2072,7 +2274,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         if (stopped) return;
         await drainOnce(actor);
         if (stopped) return;
-        await pullRemoteSnapshot(actor);
+        await runDeltaPull(true);
       });
 
       const onOnline = () => {
@@ -2080,7 +2282,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           notify();
           void drainOnce(actor).then(() => {
             if (!stopped) {
-              void pullRemoteSnapshot(actor);
+              void runDeltaPull(true);
               realtime?.reconnectNow();
             }
           });
@@ -2099,7 +2301,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         ) {
           void drainOnce(actor).then(() => {
             if (!stopped) {
-              void pullRemoteSnapshot(actor);
+              void runDeltaPull(true);
               if (!realtimeConnected) {
                 realtime?.reconnectNow();
               }
@@ -2132,7 +2334,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         if (!stopped && hasStoredCloudSession()) {
           void drainOnce(actor).then(() => {
             if (!stopped) {
-              void pullRemoteSnapshot(actor);
+              void runDeltaPull(true);
               void realtime?.refreshToken();
             }
           });
@@ -2145,7 +2347,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         if (!stopped && isOnline() && !isHidden) {
           void drainOnce(actor).then(() => {
             if (!stopped) {
-              void pullRemoteSnapshot(actor);
+              void runDeltaPull(false);
             }
           });
         }

@@ -1,6 +1,8 @@
 import { useMemo, useState, lazy, Suspense } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
+import { DEFAULT_CLASSES, DEFAULT_GRADING_SCALE } from "../db/seed";
+import { useDbFallbackTimeout } from "../hooks/useDbFallbackTimeout";
 import {
   calculateAverage,
   lookupGpaAndGrade,
@@ -26,6 +28,7 @@ import {
 import "../print.css";
 
 const EXCELLENT_PASS_RATE = 80;
+const EMPTY_STUDENTS: Student[] = [];
 
 const DashboardCharts = lazy(() => import("./DashboardCharts"));
 const SchoolInspectionReportModal = lazy(() =>
@@ -57,55 +60,73 @@ export default function Dashboard() {
   const [showInspectionReport, setShowInspectionReport] = useState(false);
   const [showRemedialRegister, setShowRemedialRegister] = useState(false);
 
-  const classes = useLiveQuery(
-    () =>
+  const dbTimedOut = useDbFallbackTimeout(2000);
+
+  // Single batched IndexedDB read instead of 6 competing live queries, eliminating
+  // skeleton hangs during heavy background sync or fresh cloud hydration.
+  const dashboardData = useLiveQuery(async () => {
+    const [
+      scopedClasses,
+      scopedStudents,
+      scopedScale,
+      scopedAttendance,
+      scopedMtr,
+      scopedSchool,
+    ] = await Promise.all([
       schoolId
         ? db.classes.where("schoolId").equals(schoolId).toArray()
         : db.classes.toArray(),
-    [schoolId],
-  );
-  const students = useLiveQuery(
-    () =>
       schoolId
         ? db.students.where("schoolId").equals(schoolId).toArray()
         : db.students.toArray(),
-    [schoolId],
-  );
-  const scale = useLiveQuery(
-    () =>
       schoolId
         ? db.gradingScale.where("schoolId").equals(schoolId).toArray()
         : db.gradingScale.toArray(),
-    [schoolId],
-  );
-  const attendanceRecords = useLiveQuery(
-    () =>
       schoolId
         ? db.attendance.where("schoolId").equals(schoolId).toArray()
         : db.attendance.toArray(),
-    [schoolId],
-  );
-  const mtrRecords = useLiveQuery(
-    () =>
       schoolId
         ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
         : db.mtrRecords.toArray(),
-    [schoolId],
-  );
-  const school = useLiveQuery(
-    () =>
       schoolId
         ? db.school.get(schoolId).then((r) => r ?? db.school.get("school"))
         : db.school.get("school"),
-    [schoolId],
-  );
+    ]);
 
-  const ready =
-    !!classes &&
-    !!students &&
-    !!scale &&
-    classes.length > 0 &&
-    scale.length > 0;
+    const resolvedClasses =
+      scopedClasses.length > 0
+        ? scopedClasses
+        : schoolId
+          ? await db.classes.toArray()
+          : [];
+    const resolvedScale =
+      scopedScale.length > 0
+        ? scopedScale
+        : schoolId
+          ? await db.gradingScale.toArray()
+          : [];
+
+    return {
+      classes: resolvedClasses.length > 0 ? resolvedClasses : DEFAULT_CLASSES,
+      students: scopedStudents,
+      scale: resolvedScale.length > 0 ? resolvedScale : DEFAULT_GRADING_SCALE,
+      attendanceRecords: scopedAttendance,
+      mtrRecords: scopedMtr,
+      school: scopedSchool,
+    };
+  }, [schoolId]);
+
+  const classes =
+    dashboardData?.classes ?? (dbTimedOut ? DEFAULT_CLASSES : undefined);
+  const students =
+    dashboardData?.students ?? (dbTimedOut ? EMPTY_STUDENTS : undefined);
+  const scale =
+    dashboardData?.scale ?? (dbTimedOut ? DEFAULT_GRADING_SCALE : undefined);
+  const attendanceRecords = dashboardData?.attendanceRecords;
+  const mtrRecords = dashboardData?.mtrRecords;
+  const school = dashboardData?.school;
+
+  const ready = !!classes && !!students && !!scale;
   const classMap = useMemo(
     () => new Map((classes ?? []).map((c) => [c.id, c])),
     [classes],

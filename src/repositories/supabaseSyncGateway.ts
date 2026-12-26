@@ -65,12 +65,21 @@ export interface SyncRemoteFetchResult {
   readonly record?: Record<string, unknown> | undefined;
 }
 
+export interface SyncBatchItemResult {
+  readonly opId: string;
+  readonly ok: boolean;
+  readonly result?: SyncPushResult | undefined;
+  readonly error?: SyncTransportError | undefined;
+}
+
 export interface SyncRemoteSnapshot {
   readonly schools: readonly Record<string, unknown>[];
   readonly students: readonly Record<string, unknown>[];
   readonly attendance: readonly Record<string, unknown>[];
   readonly flnPhases: readonly Record<string, unknown>[];
   readonly mtrRecords: readonly Record<string, unknown>[];
+  /** Max `updatedAt` ISO timestamp observed across returned rows (for incremental delta cursor). */
+  readonly serverCursorIso?: string | undefined;
 }
 
 export interface SyncTransport {
@@ -78,6 +87,10 @@ export interface SyncTransport {
     item: SyncOutboxRecord,
     opts: { signal: AbortSignal },
   ) => Promise<SyncPushResult>;
+  pushBatch?: (
+    items: readonly SyncOutboxRecord[],
+    opts: { signal: AbortSignal },
+  ) => Promise<readonly SyncBatchItemResult[]>;
   fetchEntity: (
     schoolId: string,
     entity: SyncEntity,
@@ -86,7 +99,7 @@ export interface SyncTransport {
   ) => Promise<SyncRemoteFetchResult>;
   pullSchoolSnapshot?: (
     schoolId: string,
-    opts: { signal: AbortSignal },
+    opts: { signal: AbortSignal; sinceIso?: string | undefined },
   ) => Promise<SyncRemoteSnapshot>;
 }
 
@@ -321,6 +334,8 @@ export function createSupabaseHttpTransport(
   let cachedTokenAt = 0;
   const TOKEN_CACHE_TTL_MS = 25_000;
 
+  let batchRpcAvailable = true;
+
   function invalidateTokenCache(): void {
     cachedToken = undefined;
     cachedTokenAt = 0;
@@ -407,6 +422,116 @@ export function createSupabaseHttpTransport(
       return parseSupabasePushResponse(rawData);
     },
 
+    async pushBatch(
+      items: readonly SyncOutboxRecord[],
+      opts: { signal: AbortSignal },
+    ): Promise<readonly SyncBatchItemResult[]> {
+      if (!batchRpcAvailable) {
+        throw new SyncTransportError("apply_sync_batch RPC unavailable", {
+          status: 404,
+          code: "BATCH_RPC_UNAVAILABLE",
+        });
+      }
+      if (items.length === 0) return [];
+      const headers = await buildHeaders();
+      const url = `${baseUrl}/rest/v1/rpc/apply_sync_batch`;
+      const opsPayload = items.map((item) => ({
+        opId: item.opId,
+        schoolId: item.schoolId,
+        entity: item.entity,
+        entityId: item.entityId,
+        classId: item.classId ?? null,
+        operation: item.operation,
+        baseVersion: item.baseVersion ?? null,
+        payload: item.payload,
+      }));
+      const res = await fetchWithTimeout({
+        fetchImpl,
+        url,
+        timeoutMs: Math.max(defaultTimeoutMs, 15_000),
+        externalSignal: opts.signal,
+        init: {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ p_ops: opsPayload }),
+        },
+      });
+
+      if (!res.ok) {
+        if (res.status === 401) invalidateTokenCache();
+        const parsedErr = await parseErrorResponse(res);
+        if (
+          res.status === 404 ||
+          parsedErr.code === "PGRST202" ||
+          parsedErr.sqlState === "42883"
+        ) {
+          batchRpcAvailable = false;
+          throw new SyncTransportError("apply_sync_batch RPC unavailable", {
+            status: res.status,
+            code: "BATCH_RPC_UNAVAILABLE",
+            sqlState: parsedErr.sqlState,
+          });
+        }
+        throw parsedErr;
+      }
+
+      const rawList: unknown = await res.json();
+      if (!Array.isArray(rawList)) {
+        batchRpcAvailable = false;
+        throw new SyncTransportError("apply_sync_batch RPC unavailable", {
+          status: 404,
+          code: "BATCH_RPC_UNAVAILABLE",
+        });
+      }
+      const { parseSupabasePushResponse } = await loadBoundarySchemas();
+      return rawList.map((entry: unknown, idx: number): SyncBatchItemResult => {
+        const rec =
+          entry && typeof entry === "object"
+            ? (entry as Record<string, unknown>)
+            : {};
+        const opId =
+          typeof rec.opId === "string" && rec.opId
+            ? rec.opId
+            : (items[idx]?.opId ?? "");
+        if (rec.ok === true) {
+          return {
+            opId,
+            ok: true,
+            result: parseSupabasePushResponse(rec.result),
+          };
+        }
+        const sqlState =
+          typeof rec.sqlState === "string" ? rec.sqlState : undefined;
+        const details =
+          typeof rec.details === "string" ? rec.details : undefined;
+        const msg =
+          typeof rec.message === "string" && rec.message
+            ? rec.message
+            : "Sync batch item failed";
+        const code =
+          typeof rec.code === "string" && rec.code
+            ? rec.code
+            : details === "VERSION_CONFLICT" || msg.includes("VERSION_CONFLICT")
+              ? "VERSION_CONFLICT"
+              : sqlState;
+        const status =
+          code === "VERSION_CONFLICT" || sqlState === "23505"
+            ? 409
+            : sqlState === "42501"
+              ? 403
+              : 400;
+        return {
+          opId,
+          ok: false,
+          error: new SyncTransportError(msg, {
+            status,
+            code,
+            sqlState,
+          }),
+        };
+      });
+    },
+
     async fetchEntity(
       schoolId: string,
       entity: SyncEntity,
@@ -460,9 +585,13 @@ export function createSupabaseHttpTransport(
 
     async pullSchoolSnapshot(
       schoolId: string,
-      opts: { signal: AbortSignal },
+      opts: { signal: AbortSignal; sinceIso?: string | undefined },
     ): Promise<SyncRemoteSnapshot> {
       const headers = await buildHeaders();
+      const sinceIso =
+        typeof opts.sinceIso === "string" && opts.sinceIso.trim().length > 0
+          ? opts.sinceIso.trim()
+          : undefined;
       const fetchTable = async (
         table: string,
         filterKey: "school_id" | "id" = "school_id",
@@ -471,6 +600,9 @@ export function createSupabaseHttpTransport(
           [filterKey]: `eq.${schoolId}`,
           select: "*",
         });
+        if (sinceIso) {
+          params.set("updated_at", `gt.${sinceIso}`);
+        }
         const res = await fetchWithTimeout({
           fetchImpl,
           url: `${baseUrl}/rest/v1/${table}?${params.toString()}`,
@@ -479,6 +611,7 @@ export function createSupabaseHttpTransport(
           init: { method: "GET", headers },
         });
         if (!res.ok) {
+          if (res.status === 401) invalidateTokenCache();
           throw await parseErrorResponse(res);
         }
         const raw: unknown = await res.json();
@@ -499,7 +632,35 @@ export function createSupabaseHttpTransport(
           fetchTable("fln_phases"),
           fetchTable("mtr_records"),
         ]);
-      return { schools, students, attendance, flnPhases, mtrRecords };
+
+      let maxUpdatedMs = 0;
+      for (const list of [
+        schools,
+        students,
+        attendance,
+        flnPhases,
+        mtrRecords,
+      ]) {
+        for (const row of list) {
+          if (typeof row.updatedAt === "string") {
+            const parsed = Date.parse(row.updatedAt);
+            if (Number.isFinite(parsed) && parsed > maxUpdatedMs) {
+              maxUpdatedMs = parsed;
+            }
+          }
+        }
+      }
+      const serverCursorIso =
+        maxUpdatedMs > 0 ? new Date(maxUpdatedMs).toISOString() : undefined;
+
+      return {
+        schools,
+        students,
+        attendance,
+        flnPhases,
+        mtrRecords,
+        serverCursorIso,
+      };
     },
   };
 }

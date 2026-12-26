@@ -642,7 +642,10 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
       anonKey: "anon",
       getAccessToken: () => "test-jwt",
       defaultTimeoutMs: 50,
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (url, init) => {
+        if (String(url).includes("apply_sync_batch")) {
+          return jsonResponse({ code: "PGRST202", message: "not found" }, 404);
+        }
         callIdx += 1;
         const body = JSON.parse(String(init?.body ?? "{}")) as {
           p_op_id: string;
@@ -1262,5 +1265,149 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     expect(pass1.autoMerged).toBe(1);
     expect(pass1.synced).toBe(1);
     expect(await db.syncConflicts.count()).toBe(0);
+  });
+
+  it("pushes multiple queued mutations via single pushBatch RPC and falls back cleanly when BATCH_RPC_UNAVAILABLE", async () => {
+    const admin = mustActor();
+    await db.classes.put(TEST_CLASS);
+    await saveStudent(admin, makeStudent({ roll: 31, name: "ব্যাচ ১" }));
+    await saveStudent(admin, makeStudent({ roll: 32, name: "ব্যাচ ২" }));
+    await saveStudent(admin, makeStudent({ roll: 33, name: "ব্যাচ ৩" }));
+
+    let batchCalls = 0;
+    let singleCalls = 0;
+    const batchCoord = createSyncCoordinator({
+      transport: {
+        push: async () => {
+          singleCalls += 1;
+          return { applied: true, serverVersion: 2 };
+        },
+        pushBatch: async (items) => {
+          batchCalls += 1;
+          return items.map((item) => ({
+            opId: item.opId,
+            ok: true,
+            result: { applied: true, serverVersion: 2 },
+          }));
+        },
+        fetchEntity: async () => ({ found: false }),
+      },
+      isOnline: () => true,
+    });
+
+    const summary = await batchCoord.drainOnce(admin);
+    expect(batchCalls).toBe(1);
+    expect(singleCalls).toBe(0);
+    expect(summary.synced).toBe(3);
+    expect(await db.syncOutbox.count()).toBe(0);
+
+    // Now test graceful fallback when apply_sync_batch is not deployed yet
+    await saveStudent(admin, makeStudent({ roll: 34, name: "ফলব্যাক ১" }));
+    await saveStudent(admin, makeStudent({ roll: 35, name: "ফলব্যাক ২" }));
+    let fallbackBatchCalls = 0;
+    let fallbackSingleCalls = 0;
+    const fallbackCoord = createSyncCoordinator({
+      transport: {
+        push: async () => {
+          fallbackSingleCalls += 1;
+          return { applied: true, serverVersion: 2 };
+        },
+        pushBatch: async () => {
+          fallbackBatchCalls += 1;
+          throw Object.assign(new Error("apply_sync_batch RPC unavailable"), {
+            status: 404,
+            code: "BATCH_RPC_UNAVAILABLE",
+          });
+        },
+        fetchEntity: async () => ({ found: false }),
+      },
+      isOnline: () => true,
+    });
+
+    const fallbackSummary = await fallbackCoord.drainOnce(admin);
+    expect(fallbackBatchCalls).toBe(1);
+    expect(fallbackSingleCalls).toBe(2);
+    expect(fallbackSummary.synced).toBe(2);
+    expect(await db.syncOutbox.count()).toBe(0);
+  });
+
+  it("tracks incremental delta cursor across pullRemoteSnapshot calls and recomputes attendance in batch", async () => {
+    const admin = mustActor();
+    await db.classes.put(TEST_CLASS);
+
+    const observedSince: Array<string | undefined> = [];
+    const coord = createSyncCoordinator({
+      transport: {
+        push: async () => ({ applied: true, serverVersion: 1 }),
+        fetchEntity: async () => ({ found: false }),
+        pullSchoolSnapshot: async (_schoolId, opts) => {
+          observedSince.push(opts.sinceIso);
+          if (observedSince.length === 1) {
+            return {
+              schools: [],
+              students: [
+                {
+                  id: "1_41",
+                  schoolId: "school",
+                  classId: 1,
+                  roll: 41,
+                  name: "ডেল্টা শিক্ষার্থী",
+                  marks: {},
+                  version: 2,
+                  updatedAt: "2026-12-26T10:00:00.000Z",
+                },
+              ],
+              attendance: [
+                {
+                  id: "1_41_2026-12-20",
+                  schoolId: "school",
+                  studentId: "1_41",
+                  classId: 1,
+                  date: "2026-12-20",
+                  status: "present",
+                  version: 1,
+                  updatedAt: "2026-12-26T10:00:05.000Z",
+                },
+                {
+                  id: "1_41_2026-12-21",
+                  schoolId: "school",
+                  studentId: "1_41",
+                  classId: 1,
+                  date: "2026-12-21",
+                  status: "absent",
+                  version: 1,
+                  updatedAt: "2026-12-26T10:00:10.000Z",
+                },
+              ],
+              flnPhases: [],
+              mtrRecords: [],
+              serverCursorIso: "2026-12-26T10:00:10.000Z",
+            };
+          }
+          return {
+            schools: [],
+            students: [],
+            attendance: [],
+            flnPhases: [],
+            mtrRecords: [],
+          };
+        },
+      },
+      isOnline: () => true,
+    });
+
+    const applied1 = await coord.pullRemoteSnapshot(admin);
+    expect(applied1).toBe(3);
+    expect(observedSince[0]).toBeUndefined();
+
+    const pulledStudent = await db.students.get("1_41");
+    expect(pulledStudent?.attendance).toBe(50);
+
+    const cursorMeta = await db.meta.get("syncPullCursor:school");
+    expect(typeof cursorMeta?.value).toBe("string");
+
+    const applied2 = await coord.pullRemoteSnapshot(admin);
+    expect(applied2).toBe(0);
+    expect(observedSince[1]).toBe(cursorMeta?.value);
   });
 });

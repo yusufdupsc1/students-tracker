@@ -142,7 +142,7 @@ export function AttendanceWidget({
   return (
     <section
       aria-label="দৈনিক উপস্থিতি"
-      className="rounded-2xl md:rounded-3xl border border-border bg-surface p-5 md:p-6 shadow-sm space-y-4"
+      className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-4 sm:p-5 md:p-6 shadow-sm space-y-4 sm:space-y-5"
     >
       <AttendanceSummaryHeader
         present={summary.present}
@@ -165,19 +165,22 @@ export function AttendanceWidget({
       />
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-danger">
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-200"
+        >
           {error}
         </p>
       )}
 
       {classStudents.length === 0 ? (
-        <p className="text-sm text-text-secondary py-4 text-center">
+        <p className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-400 py-8 text-center">
           এই শ্রেণিতে কোনো শিক্ষার্থী নেই।
         </p>
       ) : (
         <div
-          className={`divide-y divide-border-hairline rounded-xl border border-border ${
-            fullHeight ? "" : "max-h-[360px] overflow-y-auto"
+          className={`divide-y divide-slate-200/75 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden ${
+            fullHeight ? "" : "max-h-[420px] overflow-y-auto"
           }`}
         >
           {classStudents.map((s) => (

@@ -6,12 +6,12 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
-import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
+import { DataEntryHeaderCard } from "../components/organisms/DataEntryHeaderCard";
 import {
   computeSplitTotal,
   getClassAssessmentPolicy,
@@ -47,13 +47,9 @@ import {
 } from "../lib/marksEntry";
 import {
   DataEntryIcon,
-  FilterIcon,
   ClockIcon,
   CheckCircleIcon,
   AlertCircleIcon,
-  RosterIcon,
-  CopyIcon,
-  UndoIcon,
 } from "../components/atoms";
 import type {
   ClassConfig,
@@ -829,202 +825,73 @@ export default function DataEntryConsole({
   }
 
   const currentTermLabel = TERMS.find((t) => t.k === term)?.label ?? term;
+  const totalSlots = clsStudents.length * active.length;
+  let filledSlots = 0;
+  for (const s of clsStudents) {
+    const savedMarks = getStudentTermMarks(s, term);
+    const edits = cellEdits[s.id];
+    for (const sub of active) {
+      const editVal = edits?.[sub.name]?.value;
+      const raw = editVal !== undefined ? editVal : String(savedMarks[sub.name] ?? "");
+      if (parseLocalizedNumber(raw) != null) filledSlots += 1;
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      {!embedded && (
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100">
-              ডেটা এন্ট্রি কনসোল
-            </h1>
-            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
-              শ্রেণি ও প্রান্তিক বেছে নেওয়ার পর শিক্ষার্থীদের টার্ম নম্বর এন্ট্রি করুন এবং
-              অগ্রগতি দেখুন।
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/app/roster"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
-            >
-              <RosterIcon
-                size={16}
-                className="text-gray-500 dark:text-slate-400"
-              />
-              <span>ক্লাস রোস্টার</span>
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Controls */}
-      <div className="p-3 sm:p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl shadow-xs no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2 shrink-0">
-            <label
-              htmlFor="data-entry-class-select"
-              className="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0"
-            >
-              শ্রেণি:
-            </label>
-            <select
-              id="data-entry-class-select"
-              value={String(classId ?? "")}
-              onChange={(e) => {
-                debouncedSave.flush();
-                const nextClassId = e.target.value
-                  ? Number(e.target.value)
-                  : null;
-                lastScopeRef.current =
-                  nextClassId != null ? `${nextClassId}:term1` : null;
-                cellEditsRef.current = {};
-                setCellEdits({});
-                setRowSaveStatus({});
-                setGlobalSaveState("idle");
-                setGlobalSaveError(null);
-                setClassId(nextClassId);
-                setTerm("term1");
-              }}
-              className="flex-1 lg:flex-initial lg:min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
-              disabled={classes.length === 0}
-            >
-              <option value="">শ্রেণি বেছে নিন</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-              পরীক্ষা:
-            </span>
-            <div
-              role="group"
-              aria-label="পরীক্ষার প্রান্তিক নির্বাচন"
-              className="grid grid-cols-3 lg:inline-flex gap-1 p-1 rounded-lg bg-gray-100 dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 w-full lg:w-auto"
-            >
-              {TERMS.map((t) => (
-                <button
-                  key={t.k}
-                  type="button"
-                  aria-pressed={term === t.k}
-                  onClick={() => {
-                    debouncedSave.flush();
-                    if (classId != null) {
-                      lastScopeRef.current = `${classId}:${t.k}`;
-                    }
-                    cellEditsRef.current = {};
-                    setCellEdits({});
-                    setRowSaveStatus({});
-                    setGlobalSaveState("idle");
-                    setGlobalSaveError(null);
-                    setTerm(t.k);
-                  }}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap text-center ${
-                    term === t.k
-                      ? "bg-bd-green-800 text-white shadow-xs"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            role={globalSaveState === "error" ? "alert" : "status"}
-            className={`inline-flex items-center justify-center gap-1 px-2.5 h-[40px] sm:min-w-[116px] rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors duration-150 ${
-              globalSaveState === "saving"
-                ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
-                : globalSaveState === "saved"
-                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                  : globalSaveState === "error"
-                    ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
-                    : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
-            }`}
-          >
-            {globalSaveState === "saving" ? (
-              <>
-                <ClockIcon size={12} className="shrink-0" /> সংরক্ষণ হচ্ছে…
-              </>
-            ) : globalSaveState === "saved" ? (
-              <>
-                <CheckCircleIcon size={12} className="shrink-0" /> সংরক্ষিত
-              </>
-            ) : globalSaveState === "error" ? (
-              <>
-                <AlertCircleIcon size={12} className="shrink-0" /> ত্রুটি
-                {globalSaveError ? `: ${globalSaveError}` : ""}
-              </>
-            ) : (
-              <>
-                <CheckCircleIcon size={12} className="shrink-0" /> অটো-সেভ চালু
-              </>
-            )}
-          </span>
-          {term !== "term1" && (
-            <button
-              type="button"
-              onClick={() => void copyFromPreviousTerm()}
-              className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs text-center leading-snug whitespace-normal sm:whitespace-nowrap"
-              title="পূর্ববর্তী প্রান্তিক থেকে নম্বর কপি করুন"
-            >
-              <CopyIcon size={13} />
-              <span>পূর্ববর্তী প্রান্তিক থেকে কপি</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void fillAbsentAsBlank()}
-            className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-all shadow-xs text-center leading-snug whitespace-normal sm:whitespace-nowrap"
-            title="অনুপস্থিত শিক্ষার্থীদের জন্য ফাঁকা চিহ্নিত করুন"
-          >
-            <span>অনুপস্থিত = ফাঁকা</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowIncompleteOnly((prev) => !prev)}
-            aria-label="শুধু অসম্পূর্ণ (অসম্পূর্ণ শিক্ষার্থী)"
-            title="অসম্পূর্ণ শিক্ষার্থী"
-            className={`flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
-              showIncompleteOnly
-                ? "bg-rose-800 text-white shadow-xs"
-                : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700"
-            }`}
-          >
-            <FilterIcon size={13} />
-            <span>শুধু অসম্পূর্ণ</span>
-          </button>
-          {lastSnapshotId && (
-            <button
-              type="button"
-              onClick={() =>
-                void (async () => {
-                  if (!verifiedActor) return;
-                  await restoreSnapshotById(verifiedActor, lastSnapshotId);
-                  cellEditsRef.current = {};
-                  setCellEdits({});
-                  setRowSaveStatus({});
-                  setLastSnapshotId(null);
-                  show("পরিবর্তন ফিরে আনা হয়েছে", "success");
-                })()
-              }
-              className="flex-1 sm:flex-initial min-w-fit max-w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap"
-            >
-              <UndoIcon size={13} />
-              <span>পূর্বাবস্থায় আনুন</span>
-            </button>
-          )}
-        </div>
-      </div>
+    <div className="space-y-5">
+      <DataEntryHeaderCard
+        embedded={embedded}
+        classes={classes}
+        classId={classId}
+        classNameLabel={classConfig.name}
+        term={term}
+        terms={TERMS}
+        totalStudents={clsStudents.length}
+        filledSlots={filledSlots}
+        totalSlots={totalSlots}
+        globalSaveState={globalSaveState}
+        globalSaveError={globalSaveError}
+        showIncompleteOnly={showIncompleteOnly}
+        hasUndoSnapshot={Boolean(lastSnapshotId)}
+        onSelectClass={(nextClassId) => {
+          debouncedSave.flush();
+          lastScopeRef.current =
+            nextClassId != null ? `${nextClassId}:term1` : null;
+          cellEditsRef.current = {};
+          setCellEdits({});
+          setRowSaveStatus({});
+          setGlobalSaveState("idle");
+          setGlobalSaveError(null);
+          setClassId(nextClassId);
+          setTerm("term1");
+        }}
+        onSelectTerm={(nextTerm) => {
+          debouncedSave.flush();
+          if (classId != null) {
+            lastScopeRef.current = `${classId}:${nextTerm}`;
+          }
+          cellEditsRef.current = {};
+          setCellEdits({});
+          setRowSaveStatus({});
+          setGlobalSaveState("idle");
+          setGlobalSaveError(null);
+          setTerm(nextTerm);
+        }}
+        onCopyFromPreviousTerm={() => void copyFromPreviousTerm()}
+        onFillAbsentAsBlank={() => void fillAbsentAsBlank()}
+        onToggleIncompleteOnly={() => setShowIncompleteOnly((prev) => !prev)}
+        onUndo={() =>
+          void (async () => {
+            if (!verifiedActor || !lastSnapshotId) return;
+            await restoreSnapshotById(verifiedActor, lastSnapshotId);
+            cellEditsRef.current = {};
+            setCellEdits({});
+            setRowSaveStatus({});
+            setLastSnapshotId(null);
+            show("পরিবর্তন ফিরে আনা হয়েছে", "success");
+          })()
+        }
+      />
 
       {/* Bangladesh Primary Education (NCTB/DPE) Assessment Split Bar */}
       <div className="no-print px-3.5 py-2.5 rounded-xl border border-bd-green-200 dark:border-emerald-900/60 bg-bd-green-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">

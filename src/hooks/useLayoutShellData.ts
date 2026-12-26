@@ -15,9 +15,17 @@ import { storageStatus } from "../lib/persistence";
 import { useSyncStatus } from "./useSyncStatus";
 
 export function useLayoutShellData() {
-  const school = useLiveQuery(() => db.school.get("school"));
   const { profile, actor, signOut } = useAuth();
   const verifiedActor = actor ?? deriveActorFromVerifiedUser(profile);
+  const activeSchoolId = verifiedActor?.scope.schoolId;
+  const school = useLiveQuery(
+    async () =>
+      activeSchoolId
+        ? ((await db.school.get(activeSchoolId)) ??
+          (await db.school.get("school")))
+        : db.school.get("school"),
+    [activeSchoolId],
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();

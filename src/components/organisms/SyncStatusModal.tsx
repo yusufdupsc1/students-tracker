@@ -64,6 +64,16 @@ export function SyncStatusModal({
   const [exportedPreview, setExportedPreview] = useState<string | null>(null);
   const [activeConflict, setActiveConflict] =
     useState<SyncConflictRecord | null>(null);
+  const [backfillCooldownSec, setBackfillCooldownSec] = useState(0);
+  const [backfillFeedback, setBackfillFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (backfillCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setBackfillCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [backfillCooldownSec]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -130,9 +140,38 @@ export function SyncStatusModal({
               runtime={runtime}
               busyAction={busyAction}
               onRetry={() => void runAction("retry", () => onRetrySync())}
+              backfillCooldownSec={backfillCooldownSec}
+              backfillFeedback={backfillFeedback}
               onBackfill={
                 onBackfillLocal
-                  ? () => void runAction("backfill", () => onBackfillLocal())
+                  ? () =>
+                      void runAction("backfill", async () => {
+                        setBackfillFeedback(null);
+                        const res = (await onBackfillLocal()) as
+                          | {
+                              alreadyUpToDate?: boolean;
+                              synced?: number;
+                              skippedUnchanged?: number;
+                            }
+                          | null
+                          | undefined;
+                        if (res && typeof res === "object") {
+                          if (res.alreadyUpToDate) {
+                            setBackfillFeedback(
+                              "সব ডেটা ইতিমধ্যেই ক্লাউডে আপ-টু-ডেট আছে — কোনো অপ্রয়োজনীয় রাইট হয়নি ✓",
+                            );
+                          } else {
+                            const syncedN = res.synced ?? 0;
+                            const skippedN = res.skippedUnchanged ?? 0;
+                            setBackfillFeedback(
+                              skippedN > 0
+                                ? `${toBn(syncedN)}টি পরিবর্তিত রেকর্ড সিঙ্ক হয়েছে (${toBn(skippedN)}টি অপরিবর্তিত স্কিপ) ✓`
+                                : `${toBn(syncedN)}টি রেকর্ড ক্লাউডে সিঙ্ক হয়েছে ✓`,
+                            );
+                          }
+                          setBackfillCooldownSec(30);
+                        }
+                      })
                   : undefined
               }
               onExportDead={() =>

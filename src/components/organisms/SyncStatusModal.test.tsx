@@ -189,4 +189,56 @@ describe("Sync telemetry UI components", () => {
       expect(onResolveConflict).toHaveBeenCalledWith("c-1", "local"),
     );
   });
+
+  it("disables retry when fully synced and applies cooldown after up-to-date cloud check", async () => {
+    const onBackfillLocal = vi.fn().mockResolvedValue({
+      queuedSchool: 0,
+      queuedStudents: 0,
+      queuedDependent: 0,
+      clearedDead: 0,
+      clearedConflicts: 0,
+      synced: 0,
+      skippedUnchanged: 269,
+      alreadyUpToDate: true,
+    });
+
+    render(
+      <SyncStatusModal
+        isOpen
+        onClose={vi.fn()}
+        status="synced"
+        counts={{
+          pending: 0,
+          inflight: 0,
+          failed: 0,
+          dead: 0,
+          unresolvedConflicts: 0,
+        }}
+        runtime={EMPTY_RUNTIME}
+        deadItems={[]}
+        conflicts={[]}
+        onRetrySync={vi.fn().mockResolvedValue(undefined)}
+        onBackfillLocal={onBackfillLocal}
+        onReplayDead={vi.fn().mockResolvedValue(null)}
+        onExportDeadJson={vi.fn().mockResolvedValue("{}")}
+        onResolveConflict={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "সব ডেটা সিঙ্কড ✓" }),
+    ).toBeDisabled();
+
+    const verifyBtn = screen.getByRole("button", {
+      name: "ক্লাউড মিলিয়ে দেখুন",
+    });
+    expect(verifyBtn).toBeEnabled();
+    fireEvent.click(verifyBtn);
+
+    await waitFor(() => expect(onBackfillLocal).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText(/কোনো অপ্রয়োজনীয় রাইট হয়নি/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /আপ-টু-ডেট ✓/ })).toBeDisabled();
+  });
 });

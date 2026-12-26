@@ -1410,4 +1410,87 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     expect(applied2).toBe(0);
     expect(observedSince[1]).toBe(cursorMeta?.value);
   });
+
+  it("backfillLocalToCloud skips unchanged records matching remote snapshot with 0 server writes", async () => {
+    const admin = mustActor({
+      id: "admin-delta-bf",
+      role: "admin",
+      schoolId: "school",
+    });
+
+    await db.school.put({
+      id: "school",
+      name: "বেজখন্ড সঃ প্রাঃ বিদ্যালয়",
+      village: "বেজখন্ড",
+      postOffice: "",
+      upazila: "",
+      district: "",
+      updatedAt: "2026-12-26T10:00:00.000Z",
+    });
+    await db.students.put({
+      id: "1_1",
+      schoolId: "school",
+      classId: 1,
+      roll: 1,
+      name: "সুমাইয়া",
+      marks: { bangla: 80 },
+      updatedAt: "2026-12-26T10:00:00.000Z",
+    });
+
+    const pushedOps: string[] = [];
+    const coord = createSyncCoordinator({
+      transport: {
+        async fetchEntity() {
+          return { found: false };
+        },
+        async push(item) {
+          pushedOps.push(`${item.entity}:${item.entityId}`);
+          return { applied: true, serverVersion: 2 };
+        },
+        async pullSchoolSnapshot() {
+          return {
+            schools: [
+              {
+                id: "school",
+                name: "বেজখন্ড সঃ প্রাঃ বিদ্যালয়",
+                village: "বেজখন্ড",
+                postOffice: "",
+                upazila: "",
+                district: "",
+              },
+            ],
+            students: [
+              {
+                id: "1_1",
+                schoolId: "school",
+                classId: 1,
+                roll: 1,
+                name: "সুমাইয়া",
+                marks: { bangla: 80 },
+              },
+            ],
+            attendance: [],
+            flnPhases: [],
+            mtrRecords: [],
+          };
+        },
+      },
+      isOnline: () => true,
+    });
+
+    const res1 = await coord.backfillLocalToCloud(admin);
+    expect(res1.alreadyUpToDate).toBe(true);
+    expect(res1.synced).toBe(0);
+    expect(res1.skippedUnchanged).toBe(2);
+    expect(pushedOps).toHaveLength(0);
+
+    // Mutate only student marks -> only 1 student pushed, school still skipped
+    await db.students.update("1_1", { marks: { bangla: 92 } });
+    const res2 = await coord.backfillLocalToCloud(admin);
+    expect(res2.alreadyUpToDate).toBe(false);
+    expect(res2.queuedSchool).toBe(0);
+    expect(res2.queuedStudents).toBe(1);
+    expect(res2.skippedUnchanged).toBe(1);
+    expect(pushedOps).toEqual(["student:1_1"]);
+  });
 });

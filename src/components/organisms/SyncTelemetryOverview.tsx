@@ -18,6 +18,8 @@ export interface SyncTelemetryOverviewProps {
   readonly onRetry: () => void;
   readonly onBackfill?: (() => void) | undefined;
   readonly onExportDead: () => void;
+  readonly backfillCooldownSec?: number | undefined;
+  readonly backfillFeedback?: string | null | undefined;
 }
 
 /**
@@ -32,6 +34,8 @@ export function SyncTelemetryOverview({
   onRetry,
   onBackfill,
   onExportDead,
+  backfillCooldownSec = 0,
+  backfillFeedback,
 }: SyncTelemetryOverviewProps) {
   const remaining = counts.pending + counts.inflight;
   const [peakRemaining, setPeakRemaining] = useState(remaining);
@@ -51,6 +55,17 @@ export function SyncTelemetryOverview({
     peakRemaining > 0
       ? Math.min(100, Math.round((completed / peakRemaining) * 100))
       : 0;
+  const isAllSynced =
+    counts.pending === 0 &&
+    counts.inflight === 0 &&
+    counts.failed === 0 &&
+    deadCount === 0 &&
+    conflictsCount === 0 &&
+    runtime.online &&
+    runtime.configured &&
+    runtime.circuit.state === "closed" &&
+    !runtime.draining &&
+    !runtime.lastSyncError;
 
   return (
     <>
@@ -134,6 +149,14 @@ export function SyncTelemetryOverview({
             সর্বশেষ ত্রুটি: {runtime.lastSyncError}
           </p>
         )}
+        {backfillFeedback && (
+          <p
+            role="status"
+            className="text-bd-green-800 dark:text-emerald-300 font-medium break-words"
+          >
+            {backfillFeedback}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -141,6 +164,7 @@ export function SyncTelemetryOverview({
           <Button
             size="sm"
             disabled={
+              isAllSynced ||
               busyAction === "retry" ||
               busyAction === "backfill" ||
               runtime.draining ||
@@ -151,13 +175,16 @@ export function SyncTelemetryOverview({
           >
             {runtime.draining || busyAction === "retry"
               ? "সিঙ্ক হচ্ছে…"
-              : "এখনই সিঙ্ক চেষ্টা করুন"}
+              : isAllSynced
+                ? "সব ডেটা সিঙ্কড ✓"
+                : "এখনই সিঙ্ক চেষ্টা করুন"}
           </Button>
           {onBackfill && (
             <Button
               size="sm"
               variant="secondary"
               disabled={
+                backfillCooldownSec > 0 ||
                 busyAction === "backfill" ||
                 busyAction === "retry" ||
                 runtime.draining ||
@@ -167,8 +194,12 @@ export function SyncTelemetryOverview({
               onClick={onBackfill}
             >
               {busyAction === "backfill"
-                ? "ক্লাউডে পাঠানো হচ্ছে…"
-                : "লোকাল ডেটা ক্লাউডে পাঠান"}
+                ? "ক্লাউড যাচাই হচ্ছে…"
+                : backfillCooldownSec > 0
+                  ? `আপ-টু-ডেট ✓ (${toBn(backfillCooldownSec)}s)`
+                  : isAllSynced
+                    ? "ক্লাউড মিলিয়ে দেখুন"
+                    : "লোকাল ডেটা ক্লাউডে পাঠান"}
             </Button>
           )}
         </div>

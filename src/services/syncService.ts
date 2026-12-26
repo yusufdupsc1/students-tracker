@@ -78,7 +78,102 @@ export interface SyncBackfillResult {
   readonly clearedDead: number;
   readonly clearedConflicts: number;
   readonly synced: number;
+  readonly skippedUnchanged?: number;
+  readonly alreadyUpToDate?: boolean;
 }
+
+function canonicalizeSyncValue(val: unknown): unknown {
+  if (val === undefined || val === null || val === "") return null;
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+  if (typeof val === "boolean" || typeof val === "string") return val;
+  if (Array.isArray(val)) return val.map(canonicalizeSyncValue);
+  if (typeof val === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(val as Record<string, unknown>).sort()) {
+      const v = canonicalizeSyncValue((val as Record<string, unknown>)[k]);
+      if (v !== null) out[k] = v;
+    }
+    return Object.keys(out).length === 0 ? null : out;
+  }
+  return val;
+}
+
+function recordsMatchFields(
+  local: Record<string, unknown>,
+  remote: Record<string, unknown> | undefined,
+  fields: readonly string[],
+): boolean {
+  if (!remote || remote.deletedAt) return false;
+  for (const f of fields) {
+    const lv = canonicalizeSyncValue(local[f]);
+    const rv = canonicalizeSyncValue(remote[f]);
+    if (JSON.stringify(lv) !== JSON.stringify(rv)) return false;
+  }
+  return true;
+}
+
+const SCHOOL_DIFF_FIELDS = [
+  "name",
+  "village",
+  "postOffice",
+  "upazila",
+  "district",
+  "headTeacherName",
+  "eiin",
+  "academicYear",
+  "termWeights",
+  "atRiskCutoff",
+  "onTrackCutoff",
+  "logoUrl",
+  "headTeacherSignatureUrl",
+  "schoolSealUrl",
+] as const;
+
+const STUDENT_DIFF_FIELDS = [
+  "classId",
+  "roll",
+  "name",
+  "guardian",
+  "fatherName",
+  "motherName",
+  "phone",
+  "village",
+  "attendance",
+  "marks",
+  "termMarks",
+  "gender",
+  "dob",
+  "bloodGroup",
+  "photoUrl",
+  "specialNeeds",
+  "religion",
+] as const;
+
+const ATTENDANCE_DIFF_FIELDS = [
+  "studentId",
+  "classId",
+  "date",
+  "status",
+] as const;
+const FLN_DIFF_FIELDS = [
+  "studentId",
+  "classId",
+  "roll",
+  "phase",
+  "subject",
+  "scores",
+] as const;
+const MTR_DIFF_FIELDS = [
+  "studentId",
+  "classId",
+  "roll",
+  "phase",
+  "banglaReading",
+  "banglaWriting",
+  "englishReading",
+  "englishWriting",
+  "mathFourRules",
+] as const;
 
 export interface SyncRuntimeState {
   readonly online: boolean;
@@ -1486,7 +1581,13 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         let queuedDependent = 0;
         let clearedDead = 0;
         let clearedConflicts = 0;
+        let skippedUnchanged = 0;
         const activeStudentIds = new Set<string>();
+        let remoteSchoolById: Record<string, unknown> | undefined;
+        const remoteStudentsById = new Map<string, Record<string, unknown>>();
+        const remoteAttendanceById = new Map<string, Record<string, unknown>>();
+        const remoteFlnById = new Map<string, Record<string, unknown>>();
+        const remoteMtrById = new Map<string, Record<string, unknown>>();
 
         // Best-effort remote snapshot check so stale/graduated/soft-deleted remote students
         // and any colliding active remote occupants vacate UNIQUE(school_id, class_id, roll)
@@ -1517,6 +1618,37 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             const remoteSnap = await runBounded((signal) =>
               transport.pullSchoolSnapshot!(schoolId, { signal }),
             );
+
+            for (const row of remoteSnap.schools ?? []) {
+              const norm = normalizeServerRecord(row) ?? row;
+              if (typeof norm.id === "string" && norm.id === schoolId) {
+                remoteSchoolById = norm;
+              }
+            }
+            for (const row of remoteSnap.students ?? []) {
+              const norm = normalizeServerRecord(row) ?? row;
+              if (typeof norm.id === "string" && norm.id) {
+                remoteStudentsById.set(norm.id, norm);
+              }
+            }
+            for (const row of remoteSnap.attendance ?? []) {
+              const norm = normalizeServerRecord(row) ?? row;
+              if (typeof norm.id === "string" && norm.id) {
+                remoteAttendanceById.set(norm.id, norm);
+              }
+            }
+            for (const row of remoteSnap.flnPhases ?? []) {
+              const norm = normalizeServerRecord(row) ?? row;
+              if (typeof norm.id === "string" && norm.id) {
+                remoteFlnById.set(norm.id, norm);
+              }
+            }
+            for (const row of remoteSnap.mtrRecords ?? []) {
+              const norm = normalizeServerRecord(row) ?? row;
+              if (typeof norm.id === "string" && norm.id) {
+                remoteMtrById.set(norm.id, norm);
+              }
+            }
 
             // Reconcile local student UUIDs to canonical active remote UUIDs when
             // (classId, roll) matches (e.g. Excel imported on a fresh device before
@@ -1703,7 +1835,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             }
 
             const schoolRow = await db.school.get(schoolId);
-            if (schoolRow) {
+            if (
+              schoolRow &&
+              recordsMatchFields(
+                schoolRow as unknown as Record<string, unknown>,
+                remoteSchoolById,
+                SCHOOL_DIFF_FIELDS,
+              )
+            ) {
+              skippedUnchanged += 1;
+            } else if (schoolRow) {
               const ts = baseMs + seq++;
               const iso = new Date(ts).toISOString();
               await db.syncOutbox.put({
@@ -1793,15 +1934,35 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         );
 
         notify();
-        const phase1aSynced = await drainUntilSettled(actor);
+        const phase1aHasWork =
+          queuedSchool > 0 ||
+          staleRemoteStudents.length > 0 ||
+          collidingActiveRemoteStudents.length > 0;
+        const phase1aSynced = phase1aHasWork
+          ? await drainUntilSettled(actor)
+          : 0;
 
         // Phase 1B: Now that all stale/colliding remote slots are vacated on Postgres,
         // enqueue and drain ordered active local students (Class 5 -> Class 1).
+        const collidingIdSet = new Set(
+          collidingActiveRemoteStudents.map((c) => c.id),
+        );
         const phase1bBaseMs = nowMs();
         let phase1bSeq = 0;
         await db.transaction("rw", [db.syncOutbox], async () => {
           for (const student of orderedLocalStudents) {
             activeStudentIds.add(student.id);
+            if (
+              !collidingIdSet.has(student.id) &&
+              recordsMatchFields(
+                student as unknown as Record<string, unknown>,
+                remoteStudentsById.get(student.id),
+                STUDENT_DIFF_FIELDS,
+              )
+            ) {
+              skippedUnchanged += 1;
+              continue;
+            }
             const ts = phase1bBaseMs + phase1bSeq++;
             const iso = new Date(ts).toISOString();
             await db.syncOutbox.put({
@@ -1824,7 +1985,9 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         });
 
         notify();
-        const phase1Synced = phase1aSynced + (await drainUntilSettled(actor));
+        const phase1Synced =
+          phase1aSynced +
+          (queuedStudents > 0 ? await drainUntilSettled(actor) : 0);
 
         // Phase 2: Enqueue dependent child records (attendance, FLN, MTR) only for active students,
         // after parent students have been drained to Supabase.
@@ -1843,6 +2006,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             for (const row of attendanceRows) {
               if (row.schoolId && row.schoolId !== schoolId) continue;
               if (!activeStudentIds.has(row.studentId)) continue;
+              if (
+                recordsMatchFields(
+                  row as unknown as Record<string, unknown>,
+                  remoteAttendanceById.get(row.id),
+                  ATTENDANCE_DIFF_FIELDS,
+                )
+              ) {
+                skippedUnchanged += 1;
+                continue;
+              }
               const ts = phase2BaseMs + phase2Seq++;
               const iso = new Date(ts).toISOString();
               await db.syncOutbox.put({
@@ -1866,6 +2039,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             for (const row of flnRows) {
               if (row.schoolId && row.schoolId !== schoolId) continue;
               if (!activeStudentIds.has(row.studentId)) continue;
+              if (
+                recordsMatchFields(
+                  row as unknown as Record<string, unknown>,
+                  remoteFlnById.get(row.id),
+                  FLN_DIFF_FIELDS,
+                )
+              ) {
+                skippedUnchanged += 1;
+                continue;
+              }
               const ts = phase2BaseMs + phase2Seq++;
               const iso = new Date(ts).toISOString();
               await db.syncOutbox.put({
@@ -1889,6 +2072,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             for (const row of mtrRows) {
               if (row.schoolId && row.schoolId !== schoolId) continue;
               if (!activeStudentIds.has(row.studentId)) continue;
+              if (
+                recordsMatchFields(
+                  row as unknown as Record<string, unknown>,
+                  remoteMtrById.get(row.id),
+                  MTR_DIFF_FIELDS,
+                )
+              ) {
+                skippedUnchanged += 1;
+                continue;
+              }
               const ts = phase2BaseMs + phase2Seq++;
               const iso = new Date(ts).toISOString();
               await db.syncOutbox.put({
@@ -1917,6 +2110,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
         notifyCrossTabMutation("sync_backfill", { schoolId });
         notify();
+        const totalQueued =
+          queuedSchool +
+          queuedStudents +
+          queuedDependent +
+          staleRemoteStudents.length +
+          collidingActiveRemoteStudents.length;
         return {
           queuedSchool,
           queuedStudents,
@@ -1924,6 +2123,9 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           clearedDead,
           clearedConflicts,
           synced: phase1Synced + phase2Synced,
+          skippedUnchanged,
+          alreadyUpToDate:
+            totalQueued === 0 && clearedDead === 0 && clearedConflicts === 0,
         };
       },
     });

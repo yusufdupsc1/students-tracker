@@ -184,11 +184,45 @@ async function bootstrapApplication(): Promise<void> {
   // Boot preflight MUST pass BEFORE rendering the main app or AuthProvider.
   const preflight = await runBootPreflight();
   if (!preflight.ok) {
+    // If an older cached Service Worker bundle encounters a newer on-device
+    // IndexedDB schema after an update, automatically clear stale caches once
+    // (preserving all IndexedDB data) and reload the fresh bundle seamlessly.
+    if (preflight.blockingFailure?.code === "PREFLIGHT_UNSUPPORTED_SCHEMA") {
+      const healKey = "bdgps-sw-schema-heal-attempted";
+      let alreadyAttempted = false;
+      try {
+        alreadyAttempted = sessionStorage.getItem(healKey) === "1";
+      } catch {
+        alreadyAttempted = false;
+      }
+      if (!alreadyAttempted && navigator.onLine !== false) {
+        try {
+          sessionStorage.setItem(healKey, "1");
+        } catch {
+          // Ignore sessionStorage restrictions in private mode.
+        }
+        try {
+          const { clearBrowserCachePreservingData } =
+            await import("./lib/factoryReset");
+          await clearBrowserCachePreservingData();
+          window.location.reload();
+          return;
+        } catch (err) {
+          reportError(err, "main.autoHealStaleCache");
+        }
+      }
+    }
+
     root.render(
       <React.StrictMode>
         <PreflightFailureScreen
           report={preflight}
           onRetry={() => window.location.reload()}
+          onRefreshAppCache={async () => {
+            const { clearBrowserCachePreservingData } =
+              await import("./lib/factoryReset");
+            await clearBrowserCachePreservingData();
+          }}
           onDownloadRescueBackup={() => downloadRawRescueBackup()}
           onClearDatabase={() => clearAppIndexedDB()}
         />

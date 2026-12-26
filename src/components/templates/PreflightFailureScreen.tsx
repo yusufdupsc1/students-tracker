@@ -5,6 +5,8 @@ import { SchemaRecoveryPanel } from "../organisms/SchemaRecoveryPanel";
 export interface PreflightFailureScreenProps {
   readonly report: PreflightReport;
   readonly onRetry?: (() => void) | undefined;
+  /** Safely clear stale Service Worker / browser cache without deleting IndexedDB data, then reload. */
+  readonly onRefreshAppCache?: (() => Promise<void>) | undefined;
   /** Download a raw rescue export of every local store (schema-failure recovery). */
   readonly onDownloadRescueBackup?: (() => Promise<void>) | undefined;
   /** Irreversibly delete the app database, then start fresh. */
@@ -17,6 +19,7 @@ export interface PreflightFailureScreenProps {
 export function PreflightFailureScreen({
   report,
   onRetry,
+  onRefreshAppCache,
   onDownloadRescueBackup,
   onClearDatabase,
 }: PreflightFailureScreenProps) {
@@ -24,7 +27,9 @@ export function PreflightFailureScreen({
   const primary = report.blockingFailure ?? failedChecks[0];
   const showSchemaRecovery =
     primary?.code === "PREFLIGHT_UNSUPPORTED_SCHEMA" &&
-    (onDownloadRescueBackup !== undefined || onClearDatabase !== undefined);
+    (onRefreshAppCache !== undefined ||
+      onDownloadRescueBackup !== undefined ||
+      onClearDatabase !== undefined);
 
   const handleRetry = () => {
     if (onRetry) {
@@ -81,6 +86,7 @@ export function PreflightFailureScreen({
 
         {showSchemaRecovery && (
           <SchemaRecoveryPanel
+            onRefreshAppCache={onRefreshAppCache}
             onDownloadRescueBackup={onDownloadRescueBackup}
             onClearDatabase={onClearDatabase}
           />

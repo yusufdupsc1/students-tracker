@@ -13,7 +13,9 @@ import {
   type AppError,
 } from "./errors";
 
-export const APP_SUPPORTED_SCHEMA_VERSION = 17;
+// Single source of truth: always derived from the live Dexie schema definition
+// in src/db/schema.ts so future schema upgrades never drift out of sync.
+export const APP_SUPPORTED_SCHEMA_VERSION = db.verno;
 export const IDB_NATIVE_VERSION_MULTIPLIER = 10;
 export const MIN_REQUIRED_STORAGE_BYTES = 512 * 1024; // 512 KB headroom
 
@@ -371,9 +373,9 @@ export async function runBootPreflight(
           // Recovery is guided by the failure screen (rescue backup export
           // + confirmed wipe). Never instruct a teacher to use the console.
           fixBn:
-            'নিচের "উদ্ধার ব্যাকআপ" বোতামে প্রথমে ব্যাকআপ নিন। তারপর চাইলে ডেটাবেস মুছে নতুন করে শুরু করতে পারেন — মুছে ফেলার পর এই ডিভাইসের ডেটা আর ফিরে পাওয়া যাবে না।',
+            'প্রথমে নিচের "অ্যাপ আপডেট ও রিলোড করুন" বোতামে ক্লিক করে পুরনো ব্রাউজার ক্যাশ পরিষ্কার করুন (কোনো ডেটা মুছবে না)। এতেও সমাধান না হলে "উদ্ধার ব্যাকআপ" নিয়ে তারপর চাইলে ডেটাবেস রিসেট করতে পারেন।',
           fixEn:
-            "Use the rescue backup button below first. You may then clear the database and start fresh — cleared data on this device cannot be recovered.",
+            'Click "Update App & Reload" below first to clear stale browser cache without losing any data. Only if that fails, download a rescue backup before clearing the database.',
           error: appErr,
         });
       } else {

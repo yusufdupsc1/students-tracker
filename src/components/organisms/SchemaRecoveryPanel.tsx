@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "../atoms";
 
 export interface SchemaRecoveryPanelProps {
+  /** Safely clear stale Service Worker / browser cache without deleting IndexedDB data, then reload. */
+  readonly onRefreshAppCache?: (() => Promise<void>) | undefined;
   /** Download a raw rescue export of every local store. */
   readonly onDownloadRescueBackup?: (() => Promise<void>) | undefined;
   /** Irreversibly delete the app database, then start fresh. */
@@ -14,12 +16,28 @@ export interface SchemaRecoveryPanelProps {
  * old "run clearAppIndexedDB() in the console" instruction.
  */
 export function SchemaRecoveryPanel({
+  onRefreshAppCache,
   onDownloadRescueBackup,
   onClearDatabase,
 }: SchemaRecoveryPanelProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
+
+  const runRefreshCache = async () => {
+    if (!onRefreshAppCache) return;
+    setRecoveryBusy(true);
+    setRecoveryError(null);
+    try {
+      await onRefreshAppCache();
+      window.location.reload();
+    } catch {
+      setRecoveryBusy(false);
+      setRecoveryError(
+        "অ্যাপ ক্যাশ পরিষ্কার করা যায়নি। ব্রাউজার রিফ্রেশ করে আবার চেষ্টা করুন।",
+      );
+    }
+  };
 
   const runRescue = async () => {
     if (!onDownloadRescueBackup) return;
@@ -70,6 +88,17 @@ export function SchemaRecoveryPanel({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
+        {onRefreshAppCache && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              void runRefreshCache();
+            }}
+            disabled={recoveryBusy}
+          >
+            অ্যাপ আপডেট ও রিলোড করুন (ডেটা নিরাপদ থাকবে)
+          </Button>
+        )}
         {onDownloadRescueBackup && (
           <Button
             variant="primary"

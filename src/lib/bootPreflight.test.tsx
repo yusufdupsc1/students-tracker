@@ -130,7 +130,12 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
     const report = await runBootPreflight(
       makeHealthyDeps({
         indexedDB: {
-          databases: async () => [{ name: "BejkhondaResultDB", version: 180 }],
+          databases: async () => [
+            {
+              name: "BejkhondaResultDB",
+              version: (APP_SUPPORTED_SCHEMA_VERSION + 1) * 10,
+            },
+          ],
           open: (() => {
             throw new Error("unused");
           }) as unknown as IDBFactory["open"],
@@ -138,7 +143,7 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
       }),
     );
     expect(report.ok).toBe(false);
-    expect(report.existingSchemaVersion).toBe(18);
+    expect(report.existingSchemaVersion).toBe(APP_SUPPORTED_SCHEMA_VERSION + 1);
     expect(report.blockingFailure?.id).toBe("schema_version");
     expect(report.blockingFailure?.code).toBe("PREFLIGHT_UNSUPPORTED_SCHEMA");
   });
@@ -227,7 +232,12 @@ describe("runBootPreflight failure matrix & recovery UI", () => {
     const report = await runBootPreflight(
       makeHealthyDeps({
         indexedDB: {
-          databases: async () => [{ name: "BejkhondaResultDB", version: 180 }],
+          databases: async () => [
+            {
+              name: "BejkhondaResultDB",
+              version: (APP_SUPPORTED_SCHEMA_VERSION + 1) * 10,
+            },
+          ],
           open: (() => {
             throw new Error("unused");
           }) as unknown as IDBFactory["open"],

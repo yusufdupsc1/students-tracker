@@ -32,6 +32,11 @@ const SchoolInspectionReportModal = lazy(() =>
     default: m.SchoolInspectionReportModal,
   })),
 );
+const RemedialRegisterModal = lazy(() =>
+  import("../components/organisms/RemedialRegisterModal").then((m) => ({
+    default: m.RemedialRegisterModal,
+  })),
+);
 
 function derive(
   student: Student,
@@ -49,6 +54,7 @@ export default function Dashboard() {
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
   const [showInspectionReport, setShowInspectionReport] = useState(false);
+  const [showRemedialRegister, setShowRemedialRegister] = useState(false);
 
   const classes = useLiveQuery(
     () =>
@@ -76,6 +82,13 @@ export default function Dashboard() {
       schoolId
         ? db.attendance.where("schoolId").equals(schoolId).toArray()
         : db.attendance.toArray(),
+    [schoolId],
+  );
+  const mtrRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
+        : db.mtrRecords.toArray(),
     [schoolId],
   );
   const school = useLiveQuery(
@@ -418,6 +431,14 @@ export default function Dashboard() {
               >
                 <PrinterIcon size={14} className="shrink-0" />
                 <span>পরিদর্শন রিপোর্ট (A4)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRemedialRegister(true)}
+                className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-700/70 text-red-900 dark:text-red-200 text-xs font-semibold hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors shadow-xs whitespace-nowrap"
+              >
+                <AlertCircleIcon size={14} className="shrink-0" />
+                <span>নিরাময়মূলক রেজিস্টার (A4)</span>
               </button>
               <Link
                 to="/app/roster"
@@ -1144,6 +1165,20 @@ export default function Dashboard() {
             attendanceRecords={attendanceRecords ?? []}
             scale={scale ?? []}
             onClose={() => setShowInspectionReport(false)}
+          />
+        </Suspense>
+      )}
+      {showRemedialRegister && (
+        <Suspense fallback={null}>
+          <RemedialRegisterModal
+            isOpen={showRemedialRegister}
+            school={school}
+            classes={classes ?? []}
+            students={students ?? []}
+            attendanceRecords={attendanceRecords ?? []}
+            mtrRecords={mtrRecords ?? []}
+            scale={scale ?? []}
+            onClose={() => setShowRemedialRegister(false)}
           />
         </Suspense>
       )}

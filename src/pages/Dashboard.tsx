@@ -20,11 +20,18 @@ import {
   CheckCircleIcon,
   AlertCircleIcon,
   TrophyIcon,
+  PrinterIcon,
 } from "../components/atoms";
+import "../print.css";
 
 const EXCELLENT_PASS_RATE = 80;
 
 const DashboardCharts = lazy(() => import("./DashboardCharts"));
+const SchoolInspectionReportModal = lazy(() =>
+  import("../components/organisms/SchoolInspectionReportModal").then((m) => ({
+    default: m.SchoolInspectionReportModal,
+  })),
+);
 
 function derive(
   student: Student,
@@ -41,6 +48,7 @@ export default function Dashboard() {
   const { profile } = useAuth();
   const schoolId = profile?.school?.id || profile?.school_id || SCHOOL_ID;
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
+  const [showInspectionReport, setShowInspectionReport] = useState(false);
 
   const classes = useLiveQuery(
     () =>
@@ -337,7 +345,10 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8">
+    <>
+      <div
+        className={`space-y-6 md:space-y-8 ${showInspectionReport ? "no-print" : ""}`}
+      >
       {/* Header — institutional bento style */}
       <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
@@ -400,6 +411,14 @@ export default function Dashboard() {
                 গ্রাফ ও অ্যানালিটিক্স
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowInspectionReport(true)}
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/70 text-amber-950 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shadow-xs whitespace-nowrap"
+            >
+              <PrinterIcon size={14} className="shrink-0" />
+              <span>পরিদর্শন রিপোর্ট (A4)</span>
+            </button>
             <Link
               to="/app/roster"
               className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-bd-green-800 text-white text-xs font-semibold hover:bg-bd-green-900 transition-colors shadow-xs whitespace-nowrap"
@@ -1114,6 +1133,20 @@ export default function Dashboard() {
           />
         </>
       )}
-    </div>
+      </div>
+      {showInspectionReport && (
+        <Suspense fallback={null}>
+          <SchoolInspectionReportModal
+            isOpen={showInspectionReport}
+            school={school}
+            classes={classes ?? []}
+            students={students ?? []}
+            attendanceRecords={attendanceRecords ?? []}
+            scale={scale ?? []}
+            onClose={() => setShowInspectionReport(false)}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }

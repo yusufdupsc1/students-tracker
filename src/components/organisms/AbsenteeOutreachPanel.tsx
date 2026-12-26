@@ -7,9 +7,11 @@ import { getTodayIsoDate } from "../../lib/attendance";
 import { toBn } from "../../lib/numerals";
 import { validateBdPhone } from "../../lib/phone";
 import { buildDeviceSmsLink, buildWhatsAppLink } from "../../lib/smsGateway";
-import type { AttendanceRecord, ClassConfig, Student } from "../../types";
+import type { AttendanceRecord, ClassConfig, School, Student } from "../../types";
+import { GuardianNoticeModal, type GuardianNoticeItem } from "./GuardianNoticeModal";
 import {
   AlertCircleIcon,
+  PrinterIcon,
   SmsIcon,
   StudentAvatar,
   WhatsAppIcon,
@@ -20,6 +22,7 @@ export interface AbsenteeOutreachPanelProps {
   readonly classes: readonly ClassConfig[];
   readonly attendanceRecords: readonly AttendanceRecord[];
   readonly schoolName?: string | undefined;
+  readonly school?: School | undefined;
 }
 
 /**
@@ -31,7 +34,9 @@ export function AbsenteeOutreachPanel({
   classes,
   attendanceRecords,
   schoolName,
+  school,
 }: AbsenteeOutreachPanelProps) {
+  const [noticeItems, setNoticeItems] = useState<GuardianNoticeItem[] | null>(null);
   const [targetDate, setTargetDate] = useState<string>(() => getTodayIsoDate());
   const [classFilter, setClassFilter] = useState<string>("all");
   const absentees = useMemo(
@@ -55,7 +60,8 @@ export function AbsenteeOutreachPanel({
     (i) => i.consecutiveAbsentDays >= 3,
   ).length;
   return (
-    <section className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3.5">
+    <>
+    <section className="no-print rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
@@ -97,6 +103,25 @@ export function AbsenteeOutreachPanel({
               </option>
             ))}
           </select>
+          {visible.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setNoticeItems(
+                  visible.map((v) => ({
+                    student: v.student,
+                    className: v.className,
+                    date: v.date,
+                    consecutiveAbsentDays: v.consecutiveAbsentDays,
+                  })),
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold shadow-xs transition-all whitespace-nowrap"
+            >
+              <PrinterIcon size={14} />
+              <span>সব নোটিশ প্রিন্ট ({toBn(visible.length)})</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -162,45 +187,72 @@ export function AbsenteeOutreachPanel({
                   </div>
                 </div>
 
-                {phoneVal.valid && phoneVal.normalizedLocal && (
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <a
-                      href={`tel:${phoneVal.normalizedLocal}`}
-                      className="inline-flex items-center justify-center px-2.5 py-1.5 min-h-[36px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap"
-                    >
-                      কল
-                    </a>
-                    {phoneVal.whatsappNumber && (
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {phoneVal.valid && phoneVal.normalizedLocal && (
+                    <>
                       <a
-                        href={buildWhatsAppLink(
-                          phoneVal.whatsappNumber,
+                        href={`tel:${phoneVal.normalizedLocal}`}
+                        className="inline-flex items-center justify-center px-2.5 py-1.5 min-h-[36px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap"
+                      >
+                        কল
+                      </a>
+                      {phoneVal.whatsappNumber && (
+                        <a
+                          href={buildWhatsAppLink(
+                            phoneVal.whatsappNumber,
+                            notice,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg bg-whatsapp hover:opacity-90 text-white text-xs font-semibold whitespace-nowrap"
+                        >
+                          <WhatsAppIcon size={14} />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+                      <a
+                        href={buildDeviceSmsLink(
+                          phoneVal.normalizedLocal,
                           notice,
                         )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg bg-whatsapp hover:opacity-90 text-white text-xs font-semibold whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap"
                       >
-                        <WhatsAppIcon size={14} />
-                        <span>WhatsApp</span>
+                        <SmsIcon size={14} />
+                        <span>SMS</span>
                       </a>
-                    )}
-                    <a
-                      href={buildDeviceSmsLink(
-                        phoneVal.normalizedLocal,
-                        notice,
-                      )}
-                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap"
-                    >
-                      <SmsIcon size={14} />
-                      <span>SMS</span>
-                    </a>
-                  </div>
-                )}
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNoticeItems([
+                        {
+                          student: item.student,
+                          className: item.className,
+                          date: item.date,
+                          consecutiveAbsentDays: item.consecutiveAbsentDays,
+                        },
+                      ])
+                    }
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 text-amber-900 dark:text-amber-200 text-xs font-semibold whitespace-nowrap"
+                  >
+                    <PrinterIcon size={13} />
+                    <span>নোটিশ</span>
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
       )}
     </section>
+    <GuardianNoticeModal
+      isOpen={Boolean(noticeItems && noticeItems.length > 0)}
+      items={noticeItems ?? []}
+      school={school}
+      attendanceRecords={attendanceRecords}
+      onClose={() => setNoticeItems(null)}
+    />
+    </>
   );
 }

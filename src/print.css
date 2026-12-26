@@ -678,4 +678,14 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+
+  /* Official Guardian Attendance & Stipend Warning Notice — 2 per A4 portrait page */
+  .guardian-notice-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

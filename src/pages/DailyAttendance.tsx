@@ -201,25 +201,30 @@ export default function DailyAttendance() {
         />
       ) : (
         <>
-          <AttendanceWidget
-            classes={activeClasses}
-            students={students ?? []}
-            schoolId={schoolId}
-            fullHeight
-          />
+          <div className="no-print">
+            <AttendanceWidget
+              classes={activeClasses}
+              students={students ?? []}
+              schoolId={schoolId}
+              fullHeight
+            />
+          </div>
 
           <AbsenteeOutreachPanel
             students={students ?? []}
             classes={activeClasses}
             attendanceRecords={attendanceRecords ?? []}
             schoolName={school?.name}
+            school={school}
           />
 
-          <AttendanceTrendWidget
-            students={students ?? []}
-            classes={activeClasses}
-            attendanceRecords={attendanceRecords ?? []}
-          />
+          <div className="no-print">
+            <AttendanceTrendWidget
+              students={students ?? []}
+              classes={activeClasses}
+              attendanceRecords={attendanceRecords ?? []}
+            />
+          </div>
         </>
       )}
     </div>

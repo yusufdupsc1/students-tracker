@@ -11,12 +11,19 @@ import type {
   School,
   GradingScaleRow,
   ClassConfig,
+  FLNPhase,
+  FLNPhaseRecord,
   MTRRecord,
   MTRSkillStatus,
   Student,
   SubjectSlot,
   TermKey,
 } from "../types";
+import {
+  getFlnSkills,
+  sanitizeLegacyFlnScores,
+  type FLNSubject,
+} from "../domain/flnRubrics";
 import { makeSubjectId } from "./classes";
 import { computeImportDiff, type ImportDiff } from "./importDiff";
 import {
@@ -58,6 +65,18 @@ const MTR_PHASE_SHEETS: Array<{
   { prefix: "MTR ", phase: "baseline" },
   { prefix: "MTR ২য় ", phase: "midline" },
   { prefix: "MTR ৩য় ", phase: "endline" },
+];
+
+const FLN_PHASE_PREFIXES: Array<{ prefix: string; phase: FLNPhase }> = [
+  { prefix: "", phase: "baseline" },
+  { prefix: "মিড ", phase: "midline" },
+  { prefix: "এন্ড ", phase: "endline" },
+];
+
+const FLN_SUBJECT_PREFIXES: Array<{ label: string; subject: FLNSubject }> = [
+  { label: "বাংলা রুব্রিক ", subject: "bangla" },
+  { label: "ইংরেজি রুব্রিক ", subject: "english" },
+  { label: "গণিত রুব্রিক ", subject: "math" },
 ];
 
 function parseMtrSkill(raw: unknown): MTRSkillStatus {
@@ -434,8 +453,22 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
         const rollRaw = num(cellVal(tws, r, 1));
         if (rollRaw == null || !Number.isInteger(rollRaw) || rollRaw <= 0)
           continue;
-        const target = studentByClassRoll.get(`${classId}_${rollRaw}`);
-        if (!target) continue;
+        let target = studentByClassRoll.get(`${classId}_${rollRaw}`);
+        if (!target) {
+          const midYearName = normalizeAndValidateText(cellVal(tws, r, 3));
+          if (!midYearName) continue;
+          const blankMarks: Record<string, number | null> = {};
+          for (const bs of baseSubjects) blankMarks[bs.name] = null;
+          target = {
+            id: `${classId}_${rollRaw}`,
+            classId,
+            roll: rollRaw,
+            name: midYearName,
+            marks: blankMarks,
+          };
+          students.push(target);
+          studentByClassRoll.set(`${classId}_${rollRaw}`, target);
+        }
 
         const termMarksMap: Record<string, number | null> = {};
         let hasAnyMark = false;
@@ -523,17 +556,82 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
     }
   }
 
+  // --- Optional FLN rubric sheets (45 sheets: baseline/midline/endline x bangla/english/math x 5 classes) ---
+  const flnPhases: FLNPhaseRecord[] = [];
+  const seenFlnKeys = new Set<string>();
+  for (const { prefix: phasePrefix, phase } of FLN_PHASE_PREFIXES) {
+    for (const { label: subjLabel, subject } of FLN_SUBJECT_PREFIXES) {
+      const skills = getFlnSkills(subject);
+      for (const [sheetName, classId] of CLASS_SHEETS) {
+        const fws = wb.Sheets[`${phasePrefix}${subjLabel}${sheetName}`];
+        if (!fws) continue;
+        // FLN rubric data rows start at r = 5 (r = 2 is header)
+        const rowSet = new Set<number>();
+        for (const addr of Object.keys(fws)) {
+          if (addr.startsWith("!")) continue;
+          try {
+            const coord = XLSX.utils.decode_cell(addr);
+            if (coord.r >= 5 && coord.r <= 250) rowSet.add(coord.r);
+          } catch {
+            // ignore malformed cell keys
+          }
+        }
+        const sortedRows = Array.from(rowSet).sort((a, b) => a - b);
+        for (const r of sortedRows) {
+          const rollRaw = num(cellVal(fws, r, 1));
+          if (rollRaw == null || !Number.isInteger(rollRaw) || rollRaw <= 0)
+            continue;
+          const student = studentByClassRoll.get(`${classId}_${rollRaw}`);
+          if (!student) continue;
+
+          const rawScores: Record<string, number | null> = {};
+          let hasAnyScore = false;
+          // Columns c = 3..9 map 1-to-1 to the first 7 domain FLN skills
+          const maxCols = Math.min(7, skills.length);
+          for (let i = 0; i < maxCols; i++) {
+            const skill = skills[i];
+            if (!skill) continue;
+            const val = num(cellVal(fws, r, 3 + i));
+            if (val !== null && Number.isFinite(val) && val >= 0) {
+              rawScores[skill.key] = val;
+              hasAnyScore = true;
+            } else {
+              rawScores[skill.key] = null;
+            }
+          }
+          if (!hasAnyScore) continue;
+
+          const sanitizedScores = sanitizeLegacyFlnScores(subject, rawScores);
+          const flnId = `${classId}_${rollRaw}_${phase}_${subject}`;
+          if (seenFlnKeys.has(flnId)) continue;
+          seenFlnKeys.add(flnId);
+
+          flnPhases.push({
+            id: flnId,
+            studentId: student.id,
+            classId,
+            roll: rollRaw,
+            phase,
+            subject,
+            scores: sanitizedScores,
+          });
+        }
+      }
+    }
+  }
+
   return validateImportResult({
     school,
     gradingScale,
     classes,
     students,
     ...(mtrRecords.length > 0 ? { mtrRecords } : {}),
+    ...(flnPhases.length > 0 ? { flnPhases } : {}),
     issues,
   });
 }
 
-export const MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+export const MAX_IMPORT_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
 
 function hasSpreadsheetMagicBytes(bytes: Uint8Array): boolean {
   if (bytes.length < 4) return false;
@@ -553,7 +651,7 @@ function hasSpreadsheetMagicBytes(bytes: Uint8Array): boolean {
 
 export async function importXlsxFile(file: File): Promise<ValidatedImport> {
   if (file.size > MAX_IMPORT_SIZE_BYTES) {
-    throw new Error("ফাইলটি অনেক বড় (১০ MB-এর বেশি)");
+    throw new Error("ফাইলটি অনেক বড় (২০ MB-এর বেশি)");
   }
   const XLSX = await import("xlsx");
   const buf = await file.arrayBuffer();
@@ -573,11 +671,33 @@ export interface ApplyImportResult {
     students: number;
     gradingScale: number;
     mtrRecords?: number | undefined;
+    flnPhases?: number | undefined;
   };
   diff: ImportDiff;
 }
 
-/** Replace roster/marks with validated import contents while preserving app-only profile fields & MTR records. */
+function mergeMarkMaps(
+  existing: Record<string, number | null> | undefined,
+  incoming: Record<string, number | null> | undefined,
+): Record<string, number | null> {
+  const out: Record<string, number | null> = { ...(existing ?? {}) };
+  if (incoming) {
+    for (const [subj, val] of Object.entries(incoming)) {
+      if (val !== null && val !== undefined) {
+        out[subj] = val;
+      } else if (!(subj in out)) {
+        out[subj] = null;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Non-destructively merge validated import contents (school, gradingScale, classes,
+ * students, Term 1/2/3 marks, MTR competency records, and FLN rubric phases) into
+ * IndexedDB with zero unique-index conflicts and zero loss of app-only fields.
+ */
 export async function applyImport(
   result: ValidatedImport,
   options?: { dryRun?: boolean; schoolId?: string },
@@ -586,7 +706,8 @@ export async function applyImport(
     throw new Error("ইমপোর্ট প্রত্যাখ্যান করা হয়েছে: ইমপোর্ট ডেটা স্কিমা যাচাইকৃত নয়");
   }
   const validated = validateImportResult(result);
-  const { school, gradingScale, classes, students, mtrRecords } = validated;
+  const { school, gradingScale, classes, students, mtrRecords, flnPhases } =
+    validated;
 
   if (classes.length === 0 || students.length === 0) {
     throw new Error(
@@ -602,6 +723,9 @@ export async function applyImport(
     ...(mtrRecords && mtrRecords.length > 0
       ? { mtrRecords: mtrRecords.length }
       : {}),
+    ...(flnPhases && flnPhases.length > 0
+      ? { flnPhases: flnPhases.length }
+      : {}),
   };
 
   if (options?.dryRun) {
@@ -613,7 +737,7 @@ export async function applyImport(
     };
   }
 
-  // Always capture a rollback snapshot before destructive replacement
+  // Always capture a rollback snapshot before merging
   await captureSnapshot("ইমপোর্টের পূর্বে স্বয়ংক্রিয় ব্যাকআপ");
 
   const effectiveSchoolId = options?.schoolId || school.id || SCHOOL_ID;
@@ -622,14 +746,21 @@ export async function applyImport(
   ): T[] =>
     stampSchoolId(rows.map((r) => ({ ...r, schoolId: effectiveSchoolId })));
 
-  // Existing MTR records are NEVER cleared; if the workbook contains MTR sheets,
-  // they are merged non-destructively alongside existing MTR data.
-  const txTables =
-    mtrRecords && mtrRecords.length > 0
-      ? [db.school, db.gradingScale, db.classes, db.students, db.mtrRecords]
-      : [db.school, db.gradingScale, db.classes, db.students];
+  // Existing students, MTR records, FLN phases, and attendance are NEVER wiped;
+  // incoming workbook rows merge non-destructively by natural keys so unique
+  // compound indexes (&[schoolId+classId+roll], &[schoolId+studentId+phase],
+  // &[schoolId+studentId+phase+subject]) never throw ConstraintError.
+  const txTables = [
+    db.school,
+    db.gradingScale,
+    db.classes,
+    db.students,
+    ...(mtrRecords && mtrRecords.length > 0 ? [db.mtrRecords] : []),
+    ...(flnPhases && flnPhases.length > 0 ? [db.flnPhases] : []),
+  ];
 
   await db.transaction("rw", txTables, async () => {
+    const nowIso = new Date().toISOString();
     const existingSchool = await db.school.get(effectiveSchoolId);
     const mergedSchool: School = {
       ...(existingSchool ?? {}),
@@ -641,14 +772,17 @@ export async function applyImport(
         existingSchool?.headTeacherSignatureUrl,
       schoolSealUrl: school.schoolSealUrl ?? existingSchool?.schoolSealUrl,
       version: existingSchool?.version ?? school.version,
+      updatedAt: nowIso,
     };
 
     // Preserve stable UUIDv7 PKs, OCC versions, phone/profile metadata, and
-    // non-overridden termMarks for existing students matched by (schoolId, classId, roll).
-    const existingStudents = await db.students.toArray();
+    // non-overridden marks/termMarks for existing students matched by (schoolId, classId, roll).
+    const existingStudents = (await db.students.toArray()).filter(
+      (s) => !s.schoolId || s.schoolId === effectiveSchoolId,
+    );
     const existingByNaturalKey = new Map<string, Student>(
       existingStudents.map((s) => [
-        `${s.schoolId ?? effectiveSchoolId}_${s.classId}_${s.roll}`,
+        `${effectiveSchoolId}_${s.classId}_${s.roll}`,
         s,
       ]),
     );
@@ -660,24 +794,36 @@ export async function applyImport(
         const reconciledId = existing?.id ?? s.id;
         reconciledIdByClassRoll.set(`${s.classId}_${s.roll}`, reconciledId);
         if (!existing) {
-          return { ...s, id: reconciledId };
+          return { ...s, id: reconciledId, updatedAt: nowIso };
         }
+        const mergedMarks = mergeMarkMaps(existing.marks, s.marks);
         const mergedTermMarks: Student["termMarks"] =
           s.termMarks || existing.termMarks
             ? {
                 ...(existing.termMarks ?? {}),
                 ...(s.termMarks ?? {}),
-                term1: s.termMarks?.term1 ?? { ...s.marks },
-                ...(s.termMarks?.term2 !== undefined
-                  ? { term2: s.termMarks.term2 }
-                  : existing.termMarks?.term2 !== undefined
-                    ? { term2: existing.termMarks.term2 }
-                    : {}),
-                ...(s.termMarks?.term3 !== undefined
-                  ? { term3: s.termMarks.term3 }
-                  : existing.termMarks?.term3 !== undefined
-                    ? { term3: existing.termMarks.term3 }
-                    : {}),
+                term1: mergeMarkMaps(
+                  existing.termMarks?.term1 ?? existing.marks,
+                  s.termMarks?.term1 ?? s.marks,
+                ),
+                ...(s.termMarks?.term2 !== undefined ||
+                existing.termMarks?.term2 !== undefined
+                  ? {
+                      term2: mergeMarkMaps(
+                        existing.termMarks?.term2,
+                        s.termMarks?.term2,
+                      ),
+                    }
+                  : {}),
+                ...(s.termMarks?.term3 !== undefined ||
+                existing.termMarks?.term3 !== undefined
+                  ? {
+                      term3: mergeMarkMaps(
+                        existing.termMarks?.term3,
+                        s.termMarks?.term3,
+                      ),
+                    }
+                  : {}),
                 ...(existing.termMarks?.split !== undefined
                   ? { split: existing.termMarks.split }
                   : {}),
@@ -687,6 +833,7 @@ export async function applyImport(
           ...existing,
           ...s,
           id: reconciledId,
+          marks: mergedMarks,
           guardian: s.guardian || existing.guardian,
           village: s.village || existing.village,
           attendance: s.attendance ?? existing.attendance,
@@ -705,40 +852,105 @@ export async function applyImport(
           admissionDate: s.admissionDate ?? existing.admissionDate,
           previousSchool: s.previousSchool ?? existing.previousSchool,
           version: existing.version ?? s.version,
+          updatedAt: nowIso,
           ...(mergedTermMarks ? { termMarks: mergedTermMarks } : {}),
         };
       }),
     );
 
-    await db.school.clear();
-    await db.gradingScale.clear();
-    await db.classes.clear();
-    await db.students.clear();
+    // Scoped upsert — never clears other tenants or unmentioned students
     await db.school.put(mergedSchool);
-    await db.gradingScale.bulkPut(stampWithTenant(gradingScale));
+    if (gradingScale.length > 0) {
+      const staleGradeKeys = (await db.gradingScale.toArray())
+        .filter((g) => !g.schoolId || g.schoolId === effectiveSchoolId)
+        .map((g) => g.minPercent);
+      if (staleGradeKeys.length > 0) {
+        await db.gradingScale.bulkDelete(staleGradeKeys);
+      }
+      await db.gradingScale.bulkPut(stampWithTenant(gradingScale));
+    }
     await db.classes.bulkPut(stampWithTenant(classes));
     await db.students.bulkPut(reconciledStudents);
 
     if (mtrRecords && mtrRecords.length > 0) {
-      const existingMtrs = await db.mtrRecords.toArray();
-      const existingMtrById = new Map(existingMtrs.map((m) => [m.id, m]));
-      const nowIso = new Date().toISOString();
-      const mergedMtrs: MTRRecord[] = stampWithTenant(
-        mtrRecords.map((m) => {
-          const prev = existingMtrById.get(m.id);
-          const reconciledStudentId =
-            reconciledIdByClassRoll.get(`${m.classId}_${m.roll}`) ??
-            m.studentId;
-          return {
-            ...(prev ?? {}),
-            ...m,
-            studentId: reconciledStudentId,
-            version: prev?.version ?? m.version,
-            updatedAt: nowIso,
-          };
-        }),
+      const existingMtrs = (await db.mtrRecords.toArray()).filter(
+        (m) => !m.schoolId || m.schoolId === effectiveSchoolId,
       );
-      await db.mtrRecords.bulkPut(mergedMtrs);
+      const existingMtrById = new Map(existingMtrs.map((m) => [m.id, m]));
+      const existingMtrByNatural = new Map(
+        existingMtrs.map((m) => [
+          `${effectiveSchoolId}_${m.studentId}_${m.phase ?? "baseline"}`,
+          m,
+        ]),
+      );
+      const mergedMtrById = new Map<string, MTRRecord>();
+      for (const m of mtrRecords) {
+        const reconciledStudentId =
+          reconciledIdByClassRoll.get(`${m.classId}_${m.roll}`) ?? m.studentId;
+        const phase = m.phase ?? "baseline";
+        const naturalKey = `${effectiveSchoolId}_${reconciledStudentId}_${phase}`;
+        const prev =
+          existingMtrByNatural.get(naturalKey) ?? existingMtrById.get(m.id);
+        const canonicalId = prev?.id ?? m.id;
+        const pickSkill = (
+          incomingSkill: MTRSkillStatus,
+          prevSkill: MTRSkillStatus | undefined,
+        ): MTRSkillStatus =>
+          incomingSkill !== "unassessed"
+            ? incomingSkill
+            : (prevSkill ?? "unassessed");
+        mergedMtrById.set(canonicalId, {
+          ...(prev ?? {}),
+          ...m,
+          id: canonicalId,
+          schoolId: effectiveSchoolId,
+          studentId: reconciledStudentId,
+          phase,
+          banglaReading: pickSkill(m.banglaReading, prev?.banglaReading),
+          mathFourRules: pickSkill(m.mathFourRules, prev?.mathFourRules),
+          englishReading: pickSkill(m.englishReading, prev?.englishReading),
+          version: prev?.version ?? m.version,
+          updatedAt: nowIso,
+        });
+      }
+      await db.mtrRecords.bulkPut(stampWithTenant([...mergedMtrById.values()]));
+    }
+
+    if (flnPhases && flnPhases.length > 0) {
+      const existingFlns = (await db.flnPhases.toArray()).filter(
+        (f) => !f.schoolId || f.schoolId === effectiveSchoolId,
+      );
+      const existingFlnById = new Map(existingFlns.map((f) => [f.id, f]));
+      const existingFlnByNatural = new Map(
+        existingFlns.map((f) => [
+          `${effectiveSchoolId}_${f.studentId}_${f.phase}_${f.subject}`,
+          f,
+        ]),
+      );
+      const mergedFlnById = new Map<string, FLNPhaseRecord>();
+      for (const f of flnPhases) {
+        const reconciledStudentId =
+          reconciledIdByClassRoll.get(`${f.classId}_${f.roll}`) ?? f.studentId;
+        const naturalKey = `${effectiveSchoolId}_${reconciledStudentId}_${f.phase}_${f.subject}`;
+        const prev =
+          existingFlnByNatural.get(naturalKey) ?? existingFlnById.get(f.id);
+        const canonicalId = prev?.id ?? f.id;
+        const mergedScores = sanitizeLegacyFlnScores(
+          f.subject,
+          mergeMarkMaps(prev?.scores, f.scores),
+        );
+        mergedFlnById.set(canonicalId, {
+          ...(prev ?? {}),
+          ...f,
+          id: canonicalId,
+          schoolId: effectiveSchoolId,
+          studentId: reconciledStudentId,
+          scores: mergedScores,
+          version: prev?.version ?? f.version,
+          updatedAt: nowIso,
+        });
+      }
+      await db.flnPhases.bulkPut(stampWithTenant([...mergedFlnById.values()]));
     }
   });
 

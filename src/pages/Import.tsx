@@ -170,9 +170,9 @@ export default function Import() {
     setFileName(file.name);
     setResult(null);
 
-    const maxSize = 10 * 1024 * 1024;
+    const maxSize = 20 * 1024 * 1024;
     if (file.size > maxSize) {
-      setError("ফাইলটি অনেক বড় (১০ MB-এর বেশি)।");
+      setError("ফাইলটি অনেক বড় (২০ MB-এর বেশি)।");
       return;
     }
 
@@ -257,11 +257,10 @@ export default function Import() {
     setBusy(true);
     try {
       if (!verifiedActor) throw new Error("লগইন প্রয়োজন");
-      const outcome = await importRoster(
-        verifiedActor,
-        result,
-        commitOpIdRef.current ? { opId: commitOpIdRef.current } : {},
-      );
+      const outcome = await importRoster(verifiedActor, result, {
+        ...(commitOpIdRef.current ? { opId: commitOpIdRef.current } : {}),
+        force: Boolean(alreadyImportedMsg),
+      });
       commitOpIdRef.current = null;
       setResult(null);
       setDiff(null);
@@ -848,6 +847,16 @@ export default function Import() {
                   {c.subjects.length} বিষয়
                 </span>
               ))}
+              {(result.mtrRecords?.length ?? 0) > 0 && (
+                <span className="rounded-full bg-bd-green-50 dark:bg-slate-800 border border-bd-green-200 dark:border-slate-700 px-3 py-1 text-xs font-medium text-bd-green-800 dark:text-bd-green-300">
+                  MTR দক্ষতা: {result.mtrRecords?.length} টি
+                </span>
+              )}
+              {(result.flnPhases?.length ?? 0) > 0 && (
+                <span className="rounded-full bg-bd-green-50 dark:bg-slate-800 border border-bd-green-200 dark:border-slate-700 px-3 py-1 text-xs font-medium text-bd-green-800 dark:text-bd-green-300">
+                  FLN রুব্রিক: {result.flnPhases?.length} টি
+                </span>
+              )}
             </div>
 
             {result.issues.length > 0 && (
@@ -1299,7 +1308,7 @@ export default function Import() {
         }
         message={
           pendingConfirm?.kind === "commit" && result
-            ? `${fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট"} থেকে ${result.students.length} জন শিক্ষার্থী — বর্তমান সব ডেটা প্রতিস্থাপিত হবে। নিশ্চিত?`
+            ? `${fileType === "csv" ? "CSV" : fileType === "json" ? "JSON" : "স্প্রেডশিট"} থেকে ${result.students.length} জন শিক্ষার্থী নিরাপদে ডেটাবেজের সাথে মার্জ করা হবে (ফোন, ছবি, হাজিরা ও অন্যান্য তথ্য সংরক্ষিত থাকবে)। নিশ্চিত?`
             : pendingConfirm?.kind === "backup"
               ? "আন-এনক্রিপ্টেড ব্যাকআপ থেকে সব ডেটা পুনরুদ্ধার করা হবে (বর্তমান ডেটা মুছে যাবে)। চালিয়ে যাবেন?"
               : pendingConfirm?.kind === "demo"

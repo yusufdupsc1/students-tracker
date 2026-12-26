@@ -415,5 +415,172 @@ describe("importXlsx", () => {
       expect(savedMtr?.studentId).toBe("uuid-keep-me");
       expect(savedMtr?.mathFourRules).toBe("no");
     });
+
+    it("merges FLN rubrics, prevents legacy MTR/FLN unique-index conflicts, preserves unmentioned students, and succeeds on repeated imports", async () => {
+      const XLSX = await import("xlsx");
+      const { applyImport } = await import("./importXlsx");
+      const { db } = await import("../db/schema");
+      const { SCHOOL_ID } = await import("./schoolScope");
+      await Promise.all([
+        db.school.clear(),
+        db.gradingScale.clear(),
+        db.classes.clear(),
+        db.students.clear(),
+        db.mtrRecords.clear(),
+        db.flnPhases.clear(),
+      ]);
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.aoa_to_sheet([
+          [],
+          [],
+          [],
+          [],
+          ["", "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"],
+          [],
+          [],
+          [],
+          [],
+          [],
+          ["", "গ্রাম: বেজখন্ড, পোস্ট: মাত্রাই, উপজেলা: কালাই, জেলা: জয়পুরহাট।"],
+          [],
+          [],
+          [],
+          [],
+          [0, "F", 0, "Fail", "উন্নতি প্রয়োজন"],
+          [80, "A+", 5, "Pass", "অসাধারণ"],
+        ]),
+        "Settings",
+      );
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.aoa_to_sheet([
+          [],
+          [],
+          [],
+          ["", "", "", "", "", "", 50, 50],
+          ["", "রোল", "", "নাম", "অভিভাবক", "গ্রাম", "বাংলা", "ইংরেজি"],
+          ["", 1, "", "সুমাইয়া", "রহিম", "বেজখন্ড", 46, 48],
+        ]),
+        "প্রথম",
+      );
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.aoa_to_sheet([
+          [],
+          [],
+          ["ক্র.", "রোল", "নাম", "বাংলা", "গণিত", "ইংরেজি"],
+          [1, 1, "সুমাইয়া", "হ্যাঁ", "হ্যাঁ", "হ্যাঁ"],
+        ]),
+        "MTR প্রথম",
+      );
+      // FLN rubric with raw values exceeding domain maxScores (eng_2: 10 > 8, eng_4: 40 > 10)
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.aoa_to_sheet([
+          [],
+          [],
+          [
+            "ক্র.",
+            "রোল",
+            "নাম",
+            "Letter Knowledge",
+            "Familiar Word",
+            "Nonword",
+            "ORF",
+            "RC",
+            "LC",
+            "Vocab",
+          ],
+          [],
+          [],
+          [1, 1, "সুমাইয়া", 52, 10, 4, 40, 0.6, 0.7, 3],
+        ]),
+        "মিড ইংরেজি রুব্রিক প্রথম",
+      );
+
+      // Seed existing student, extra app-only student (Roll 99), and legacy-ID MTR & FLN rows
+      await db.students.bulkPut([
+        {
+          id: "01950000-0000-7000-8000-000000000101",
+          schoolId: SCHOOL_ID,
+          classId: 1,
+          roll: 1,
+          name: "সুমাইয়া",
+          guardianPhone: "01799999999",
+          marks: { বাংলা: 40 },
+          version: 5,
+        },
+        {
+          id: "01950000-0000-7000-8000-000000000199",
+          schoolId: SCHOOL_ID,
+          classId: 1,
+          roll: 99,
+          name: "নতুন শিক্ষার্থী",
+          marks: { বাংলা: 35 },
+          version: 1,
+        },
+      ]);
+      // Legacy MTR ID without "_baseline" suffix (same natural key: schoolId + studentId + baseline)
+      await db.mtrRecords.put({
+        id: "1_1",
+        schoolId: SCHOOL_ID,
+        studentId: "01950000-0000-7000-8000-000000000101",
+        classId: 1,
+        roll: 1,
+        phase: "baseline",
+        banglaReading: "no",
+        mathFourRules: "unassessed",
+        englishReading: "unassessed",
+        version: 2,
+      });
+      // Legacy FLN ID (same natural key: schoolId + studentId + midline + english)
+      await db.flnPhases.put({
+        id: "01950000-0000-7000-8000-000000000201",
+        schoolId: SCHOOL_ID,
+        studentId: "01950000-0000-7000-8000-000000000101",
+        classId: 1,
+        roll: 1,
+        phase: "midline",
+        subject: "english",
+        scores: { eng_8: 9 },
+        version: 3,
+      });
+
+      const parsed = await parseWorkbook(wb);
+      expect(parsed.flnPhases).toHaveLength(1);
+      expect(parsed.flnPhases?.[0]?.scores.eng_1).toBe(52);
+      expect(parsed.flnPhases?.[0]?.scores.eng_2).toBe(8); // clamped cleanly
+      expect(parsed.flnPhases?.[0]?.scores.eng_4).toBe(10); // clamped cleanly
+
+      // First import + second repeated import — both must succeed with 0 ConstraintErrors
+      await applyImport(parsed, { schoolId: SCHOOL_ID });
+      await applyImport(parsed, { schoolId: SCHOOL_ID });
+
+      const allStudents = await db.students.toArray();
+      expect(allStudents).toHaveLength(2);
+      const roll99 = allStudents.find((s) => s.roll === 99);
+      expect(roll99?.name).toBe("নতুন শিক্ষার্থী");
+      const roll1 = allStudents.find((s) => s.roll === 1);
+      expect(roll1?.id).toBe("01950000-0000-7000-8000-000000000101");
+      expect(roll1?.guardianPhone).toBe("01799999999");
+      expect(roll1?.version).toBe(5);
+
+      // Legacy MTR & FLN rows updated in-place (same PK, zero duplicates)
+      const allMtrs = await db.mtrRecords.toArray();
+      expect(allMtrs).toHaveLength(1);
+      expect(allMtrs[0]?.id).toBe("1_1");
+      expect(allMtrs[0]?.banglaReading).toBe("yes");
+      expect(allMtrs[0]?.version).toBe(2);
+
+      const allFlns = await db.flnPhases.toArray();
+      expect(allFlns).toHaveLength(1);
+      expect(allFlns[0]?.id).toBe("01950000-0000-7000-8000-000000000201");
+      expect(allFlns[0]?.scores.eng_1).toBe(52);
+      expect(allFlns[0]?.scores.eng_8).toBe(9); // preserved existing skill
+      expect(allFlns[0]?.version).toBe(3);
+    });
   });
 });

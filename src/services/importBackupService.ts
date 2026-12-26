@@ -79,6 +79,20 @@ export function computeImportContentHash(
             .sort((a, b) => a.id.localeCompare(b.id)),
         }
       : {}),
+    ...(result.flnPhases && result.flnPhases.length > 0
+      ? {
+          flnPhases: [...result.flnPhases]
+            .map((f) => ({
+              id: f.id,
+              classId: f.classId,
+              roll: f.roll,
+              phase: f.phase,
+              subject: f.subject,
+              scores: f.scores,
+            }))
+            .sort((a, b) => a.id.localeCompare(b.id)),
+        }
+      : {}),
   });
 }
 
@@ -215,7 +229,12 @@ export const applyBackupAuthorized = restoreBackup;
 export async function importRoster(
   actor: Actor,
   result: ValidatedImport,
-  options?: { dryRun?: boolean; opId?: string; contentHash?: string },
+  options?: {
+    dryRun?: boolean;
+    opId?: string;
+    contentHash?: string;
+    force?: boolean;
+  },
 ): Promise<IdempotentImportResult> {
   return runLoggedServiceCall({
     actor,
@@ -283,7 +302,11 @@ export async function importRoster(
                 db.meta.get(metaKey),
                 db.students.where("schoolId").equals(schoolId).count(),
               ]);
-              if (lastHashRow?.value === contentHash && existingCount > 0) {
+              if (
+                !options?.force &&
+                lastHashRow?.value === contentHash &&
+                existingCount > 0
+              ) {
                 const dryOutcome = await applyImport(result, { dryRun: true });
                 return {
                   ...dryOutcome,

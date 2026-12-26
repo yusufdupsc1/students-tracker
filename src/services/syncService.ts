@@ -1503,7 +1503,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           tempRoll: number;
           record: Record<string, unknown>;
         }> = [];
-        const localStudentsAll = (await db.students.toArray()).filter(
+        let localStudentsAll = (await db.students.toArray()).filter(
           (s) => !s.schoolId || s.schoolId === schoolId,
         );
         const localIdSet = new Set(localStudentsAll.map((s) => s.id));
@@ -1517,6 +1517,87 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
             const remoteSnap = await runBounded((signal) =>
               transport.pullSchoolSnapshot!(schoolId, { signal }),
             );
+
+            // Reconcile local student UUIDs to canonical active remote UUIDs when
+            // (classId, roll) matches (e.g. Excel imported on a fresh device before
+            // initial pull). Prevents unnecessary remote deletions, 23505 roll
+            // collisions, and orphaned remote attendance/FLN/MTR records.
+            const activeRemoteBySlot = new Map<string, string>();
+            for (const row of remoteSnap.students) {
+              const norm = normalizeServerRecord(row) ?? row;
+              const rid = typeof norm.id === "string" ? norm.id : "";
+              const rClass = Number(norm.classId);
+              const rRoll = Number(norm.roll);
+              if (
+                rid &&
+                !norm.deletedAt &&
+                Number.isFinite(rClass) &&
+                Number.isFinite(rRoll) &&
+                rRoll < PARKED_ROLL_THRESHOLD
+              ) {
+                activeRemoteBySlot.set(`${rClass}:${rRoll}`, rid);
+              }
+            }
+            const idRemap = new Map<string, string>();
+            for (const st of localStudentsAll) {
+              const remoteCanonicalId = activeRemoteBySlot.get(
+                `${st.classId}:${st.roll}`,
+              );
+              if (
+                remoteCanonicalId &&
+                remoteCanonicalId !== st.id &&
+                !localIdSet.has(remoteCanonicalId)
+              ) {
+                idRemap.set(st.id, remoteCanonicalId);
+              }
+            }
+            if (idRemap.size > 0) {
+              await db.transaction(
+                "rw",
+                [db.students, db.attendance, db.flnPhases, db.mtrRecords],
+                async () => {
+                  for (const [oldId, newId] of idRemap.entries()) {
+                    const st = await db.students.get(oldId);
+                    if (!st) continue;
+                    await db.students.delete(oldId);
+                    await db.students.put({ ...st, id: newId });
+                  }
+                  const [attAll, flnAll, mtrAll] = await Promise.all([
+                    db.attendance.toArray(),
+                    db.flnPhases.toArray(),
+                    db.mtrRecords.toArray(),
+                  ]);
+                  for (const a of attAll) {
+                    const mapped = idRemap.get(a.studentId);
+                    if (mapped) {
+                      await db.attendance.put({ ...a, studentId: mapped });
+                    }
+                  }
+                  for (const f of flnAll) {
+                    const mapped = idRemap.get(f.studentId);
+                    if (mapped) {
+                      await db.flnPhases.put({ ...f, studentId: mapped });
+                    }
+                  }
+                  for (const m of mtrAll) {
+                    const mapped = idRemap.get(m.studentId);
+                    if (mapped) {
+                      await db.mtrRecords.put({ ...m, studentId: mapped });
+                    }
+                  }
+                },
+              );
+              localStudentsAll = (await db.students.toArray()).filter(
+                (s) => !s.schoolId || s.schoolId === schoolId,
+              );
+              localIdSet.clear();
+              localSlotOwner.clear();
+              for (const st of localStudentsAll) {
+                localIdSet.add(st.id);
+                localSlotOwner.set(`${st.classId}:${st.roll}`, st.id);
+              }
+            }
+
             const usedRollsByClass = new Map<number, Set<number>>();
             const getUsed = (cid: number): Set<number> => {
               let set = usedRollsByClass.get(cid);

@@ -1,5 +1,7 @@
 import type {
   ClassConfig,
+  FLNPhase,
+  FLNPhaseRecord,
   GradingScaleRow,
   MTRRecord,
   MTRSkillStatus,
@@ -8,6 +10,12 @@ import type {
   SubjectSlot,
   TermKey,
 } from "../types";
+import {
+  sanitizeLegacyFlnScores,
+  VALID_FLN_PHASES,
+  VALID_FLN_SUBJECTS,
+  type FLNSubject,
+} from "../domain/flnRubrics";
 import {
   generateUuidV7,
   MAX_SUBJECT_FULL_MARKS,
@@ -33,6 +41,8 @@ export interface ImportResult {
   students: Student[];
   /** Optional MTR competency records extracted from workbook MTR sheets. */
   mtrRecords?: MTRRecord[] | undefined;
+  /** Optional FLN rubric assessment records extracted from workbook FLN rubric sheets. */
+  flnPhases?: FLNPhaseRecord[] | undefined;
   /** Non-fatal warnings (e.g. missing roll) — import still proceeds. */
   issues: string[];
 }
@@ -393,6 +403,93 @@ function validateMtrRecords(raw: unknown): MTRRecord[] | undefined {
   return out;
 }
 
+const VALID_FLN_PHASE_SET = new Set<FLNPhase>(VALID_FLN_PHASES);
+const VALID_FLN_SUBJECT_SET = new Set<FLNSubject>(VALID_FLN_SUBJECTS);
+
+function validateFlnPhases(raw: unknown): FLNPhaseRecord[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    throw new Error("FLN রুব্রিক রেকর্ডের গঠন সঠিক নয়");
+  }
+  const out: FLNPhaseRecord[] = [];
+  const seenKeys = new Set<string>();
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const clean = cleanPlainObject(item);
+    const classId = parseLocalizedNumber(
+      clean.classId as string | number | null | undefined,
+    );
+    const roll = parseLocalizedNumber(
+      clean.roll as string | number | null | undefined,
+    );
+    if (
+      classId === null ||
+      !Number.isInteger(classId) ||
+      classId < 1 ||
+      roll === null ||
+      !Number.isInteger(roll) ||
+      roll < 1
+    ) {
+      continue;
+    }
+    const phase =
+      typeof clean.phase === "string" &&
+      VALID_FLN_PHASE_SET.has(clean.phase as FLNPhase)
+        ? (clean.phase as FLNPhase)
+        : null;
+    const subject =
+      typeof clean.subject === "string" &&
+      VALID_FLN_SUBJECT_SET.has(clean.subject as FLNSubject)
+        ? (clean.subject as FLNSubject)
+        : null;
+    if (!phase || !subject) continue;
+
+    const rawScores = isPlainObject(clean.scores)
+      ? cleanPlainObject(clean.scores)
+      : {};
+    const parsedScores: Record<string, number | null> = {};
+    for (const [k, v] of Object.entries(rawScores)) {
+      if (v === null || v === undefined || v === "") {
+        parsedScores[k] = null;
+      } else {
+        const n = parseLocalizedNumber(v as string | number);
+        if (n !== null && Number.isFinite(n)) parsedScores[k] = n;
+      }
+    }
+    const scores = sanitizeLegacyFlnScores(subject, parsedScores);
+    const hasScore = Object.values(scores).some(
+      (v) => typeof v === "number" && Number.isFinite(v),
+    );
+    if (!hasScore) continue;
+
+    const naturalKey = `${classId}_${roll}_${phase}_${subject}`;
+    if (seenKeys.has(naturalKey)) continue;
+    seenKeys.add(naturalKey);
+
+    const id =
+      typeof clean.id === "string" && clean.id.trim() !== ""
+        ? clean.id.trim()
+        : naturalKey;
+    const studentId =
+      typeof clean.studentId === "string" && clean.studentId.trim() !== ""
+        ? clean.studentId.trim()
+        : `${classId}_${roll}`;
+    out.push({
+      ...(typeof clean.schoolId === "string" && clean.schoolId.trim()
+        ? { schoolId: clean.schoolId.trim() }
+        : {}),
+      id,
+      studentId,
+      classId,
+      roll,
+      phase,
+      subject,
+      scores,
+    });
+  }
+  return out;
+}
+
 export function isValidatedImport(value: unknown): value is ValidatedImport {
   return (
     isPlainObject(value) &&
@@ -414,6 +511,7 @@ export function validateImportResult(input: unknown): ValidatedImport {
   const classes = validateClasses(input.classes);
   const students = validateStudents(input.students);
   const mtrRecords = validateMtrRecords(input.mtrRecords);
+  const flnPhases = validateFlnPhases(input.flnPhases);
   const issues = Array.isArray(input.issues)
     ? input.issues.map((i) => normalizeAndValidateText(i)).filter(Boolean)
     : [];
@@ -424,6 +522,7 @@ export function validateImportResult(input: unknown): ValidatedImport {
     classes,
     students,
     ...(mtrRecords && mtrRecords.length > 0 ? { mtrRecords } : {}),
+    ...(flnPhases && flnPhases.length > 0 ? { flnPhases } : {}),
     issues,
   };
   Object.defineProperty(result, VALIDATED_IMPORT_TAG, {

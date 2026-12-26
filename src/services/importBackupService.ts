@@ -64,6 +64,21 @@ export function computeImportContentHash(
         termMarks: s.termMarks ?? null,
       }))
       .sort((a, b) => a.classId - b.classId || a.roll - b.roll),
+    ...(result.mtrRecords && result.mtrRecords.length > 0
+      ? {
+          mtrRecords: [...result.mtrRecords]
+            .map((m) => ({
+              id: m.id,
+              classId: m.classId,
+              roll: m.roll,
+              phase: m.phase ?? "baseline",
+              banglaReading: m.banglaReading,
+              mathFourRules: m.mathFourRules,
+              englishReading: m.englishReading,
+            }))
+            .sort((a, b) => a.id.localeCompare(b.id)),
+        }
+      : {}),
   });
 }
 
@@ -281,7 +296,10 @@ export async function importRoster(
                 };
               }
 
-              const applied = await applyImport(result, options);
+              const applied = await applyImport(result, {
+                ...options,
+                schoolId,
+              });
               await db.meta.put({
                 key: metaKey,
                 value: contentHash,

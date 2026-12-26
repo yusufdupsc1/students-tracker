@@ -11,8 +11,11 @@ import type {
   School,
   GradingScaleRow,
   ClassConfig,
+  MTRRecord,
+  MTRSkillStatus,
   Student,
   SubjectSlot,
+  TermKey,
 } from "../types";
 import { makeSubjectId } from "./classes";
 import { computeImportDiff, type ImportDiff } from "./importDiff";
@@ -39,6 +42,49 @@ const CLASS_SHEETS: [string, number][] = [
   ["চতুর্থ", 4],
   ["পঞ্চম", 5],
 ];
+
+const EXTRA_TERM_SHEETS: Array<{
+  prefix: string;
+  termKey: Exclude<TermKey, "term1">;
+}> = [
+  { prefix: "২য় ", termKey: "term2" },
+  { prefix: "৩য় ", termKey: "term3" },
+];
+
+const MTR_PHASE_SHEETS: Array<{
+  prefix: string;
+  phase: NonNullable<MTRRecord["phase"]>;
+}> = [
+  { prefix: "MTR ", phase: "baseline" },
+  { prefix: "MTR ২য় ", phase: "midline" },
+  { prefix: "MTR ৩য় ", phase: "endline" },
+];
+
+function parseMtrSkill(raw: unknown): MTRSkillStatus {
+  const v = str(raw).toLowerCase();
+  if (!v) return "unassessed";
+  if (
+    v === "হ্যাঁ" ||
+    v === "yes" ||
+    v === "y" ||
+    v === "true" ||
+    v === "1" ||
+    v === "✓"
+  ) {
+    return "yes";
+  }
+  if (
+    v === "না" ||
+    v === "no" ||
+    v === "n" ||
+    v === "false" ||
+    v === "0" ||
+    v === "✗"
+  ) {
+    return "no";
+  }
+  return "unassessed";
+}
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -355,11 +401,134 @@ export async function parseWorkbook(wb: WorkBook): Promise<ValidatedImport> {
     }
   }
 
+  // --- Optional 2nd & 3rd Term sheets (e.g. "২য় প্রথম", "৩য় প্রথম") ---
+  const studentByClassRoll = new Map<string, Student>();
+  for (const st of students) {
+    studentByClassRoll.set(`${st.classId}_${st.roll}`, st);
+  }
+  const classSubjectsById = new Map<number, SubjectSlot[]>();
+  for (const cc of classes) {
+    classSubjectsById.set(cc.id, cc.subjects);
+  }
+
+  for (const { prefix, termKey } of EXTRA_TERM_SHEETS) {
+    for (const [sheetName, classId] of CLASS_SHEETS) {
+      const tws = wb.Sheets[`${prefix}${sheetName}`];
+      if (!tws) continue;
+      const baseSubjects = classSubjectsById.get(classId) ?? [];
+      if (baseSubjects.length === 0) continue;
+
+      const { rowIndices } = getSheetBounds(XLSX, tws);
+      // Resolve subject name per column (prefer explicit header, fall back to Term 1 subject order)
+      const colSubjects: Array<{ col: number; name: string }> = [];
+      for (let i = 0; i < baseSubjects.length; i++) {
+        const col = 6 + i;
+        const headerVal = normalizeAndValidateText(cellVal(tws, 4, col));
+        const matched =
+          baseSubjects.find((s) => s.name === headerVal)?.name ??
+          baseSubjects[i]?.name;
+        if (matched) colSubjects.push({ col, name: matched });
+      }
+
+      for (const r of rowIndices) {
+        const rollRaw = num(cellVal(tws, r, 1));
+        if (rollRaw == null || !Number.isInteger(rollRaw) || rollRaw <= 0)
+          continue;
+        const target = studentByClassRoll.get(`${classId}_${rollRaw}`);
+        if (!target) continue;
+
+        const termMarksMap: Record<string, number | null> = {};
+        let hasAnyMark = false;
+        for (const { col, name: subjName } of colSubjects) {
+          const val = num(cellVal(tws, r, col));
+          if (val !== null && val >= 0) {
+            termMarksMap[subjName] = val;
+            hasAnyMark = true;
+          } else {
+            termMarksMap[subjName] = null;
+          }
+        }
+
+        // Fill missing guardian / village if Term 1 sheet left them blank
+        if (!target.guardian) {
+          const g = normalizeAndValidateText(cellVal(tws, r, 4));
+          if (g) target.guardian = g;
+        }
+        if (!target.village) {
+          const v = normalizeAndValidateText(cellVal(tws, r, 5));
+          if (v) target.village = v;
+        }
+
+        if (hasAnyMark) {
+          target.termMarks = {
+            ...(target.termMarks ?? {}),
+            term1: target.termMarks?.term1 ?? { ...target.marks },
+            [termKey]: termMarksMap,
+          };
+        }
+      }
+    }
+  }
+
+  // --- Optional MTR competency sheets ("MTR প্রথম", "MTR ২য় প্রথম", "MTR ৩য় প্রথম") ---
+  const mtrRecords: MTRRecord[] = [];
+  const seenMtrIds = new Set<string>();
+  for (const { prefix, phase } of MTR_PHASE_SHEETS) {
+    for (const [sheetName, classId] of CLASS_SHEETS) {
+      const mws = wb.Sheets[`${prefix}${sheetName}`];
+      if (!mws) continue;
+      // MTR data rows start at r = 3 (row 2 is header)
+      const rowSet = new Set<number>();
+      for (const addr of Object.keys(mws)) {
+        if (addr.startsWith("!")) continue;
+        try {
+          const coord = XLSX.utils.decode_cell(addr);
+          if (coord.r >= 3 && coord.r <= 200) rowSet.add(coord.r);
+        } catch {
+          // ignore malformed cell keys
+        }
+      }
+      const sortedRows = Array.from(rowSet).sort((a, b) => a - b);
+      for (const r of sortedRows) {
+        const rollRaw = num(cellVal(mws, r, 1));
+        if (rollRaw == null || !Number.isInteger(rollRaw) || rollRaw <= 0)
+          continue;
+        const student = studentByClassRoll.get(`${classId}_${rollRaw}`);
+        if (!student) continue;
+
+        const banglaReading = parseMtrSkill(cellVal(mws, r, 3));
+        const mathFourRules = parseMtrSkill(cellVal(mws, r, 4));
+        const englishReading = parseMtrSkill(cellVal(mws, r, 5));
+        if (
+          banglaReading === "unassessed" &&
+          mathFourRules === "unassessed" &&
+          englishReading === "unassessed"
+        ) {
+          continue;
+        }
+        const mtrId = `${classId}_${rollRaw}_${phase}`;
+        if (seenMtrIds.has(mtrId)) continue;
+        seenMtrIds.add(mtrId);
+        mtrRecords.push({
+          id: mtrId,
+          studentId: student.id,
+          classId,
+          roll: rollRaw,
+          phase,
+          banglaReading,
+          mathFourRules,
+          englishReading,
+        });
+      }
+    }
+  }
+
   return validateImportResult({
     school,
     gradingScale,
     classes,
     students,
+    ...(mtrRecords.length > 0 ? { mtrRecords } : {}),
     issues,
   });
 }
@@ -403,20 +572,21 @@ export interface ApplyImportResult {
     classes: number;
     students: number;
     gradingScale: number;
+    mtrRecords?: number | undefined;
   };
   diff: ImportDiff;
 }
 
-/** Replace all app data with validated import contents (dry-run or atomic single tx with auto-snapshot). */
+/** Replace roster/marks with validated import contents while preserving app-only profile fields & MTR records. */
 export async function applyImport(
   result: ValidatedImport,
-  options?: { dryRun?: boolean },
+  options?: { dryRun?: boolean; schoolId?: string },
 ): Promise<ApplyImportResult> {
   if (!isValidatedImport(result)) {
     throw new Error("ইমপোর্ট প্রত্যাখ্যান করা হয়েছে: ইমপোর্ট ডেটা স্কিমা যাচাইকৃত নয়");
   }
   const validated = validateImportResult(result);
-  const { school, gradingScale, classes, students } = validated;
+  const { school, gradingScale, classes, students, mtrRecords } = validated;
 
   if (classes.length === 0 || students.length === 0) {
     throw new Error(
@@ -429,6 +599,9 @@ export async function applyImport(
     classes: classes.length,
     students: students.length,
     gradingScale: gradingScale.length,
+    ...(mtrRecords && mtrRecords.length > 0
+      ? { mtrRecords: mtrRecords.length }
+      : {}),
   };
 
   if (options?.dryRun) {
@@ -443,39 +616,131 @@ export async function applyImport(
   // Always capture a rollback snapshot before destructive replacement
   await captureSnapshot("ইমপোর্টের পূর্বে স্বয়ংক্রিয় ব্যাকআপ");
 
-  // The spreadsheet has no MTR data, so existing MTR records are intentionally
-  // PRESERVED (never cleared) to avoid silent data loss on import.
-  await db.transaction(
-    "rw",
-    [db.school, db.gradingScale, db.classes, db.students],
-    async () => {
-      // Preserve stable UUIDv7 PKs for existing students matched by (schoolId, classId, roll)
-      const effectiveSchoolId = school.id || SCHOOL_ID;
-      const existingStudents = await db.students.toArray();
-      const idByNaturalKey = new Map(
-        existingStudents.map((s) => [
-          `${s.schoolId ?? effectiveSchoolId}_${s.classId}_${s.roll}`,
-          s.id,
-        ]),
-      );
-      const reconciledStudents = stampSchoolId(
-        students.map((s) => {
-          const nk = `${s.schoolId ?? effectiveSchoolId}_${s.classId}_${s.roll}`;
-          const existingId = idByNaturalKey.get(nk);
-          return existingId ? { ...s, id: existingId } : s;
+  const effectiveSchoolId = options?.schoolId || school.id || SCHOOL_ID;
+  const stampWithTenant = <T extends { schoolId?: string | undefined }>(
+    rows: T[],
+  ): T[] =>
+    stampSchoolId(rows.map((r) => ({ ...r, schoolId: effectiveSchoolId })));
+
+  // Existing MTR records are NEVER cleared; if the workbook contains MTR sheets,
+  // they are merged non-destructively alongside existing MTR data.
+  const txTables =
+    mtrRecords && mtrRecords.length > 0
+      ? [db.school, db.gradingScale, db.classes, db.students, db.mtrRecords]
+      : [db.school, db.gradingScale, db.classes, db.students];
+
+  await db.transaction("rw", txTables, async () => {
+    const existingSchool = await db.school.get(effectiveSchoolId);
+    const mergedSchool: School = {
+      ...(existingSchool ?? {}),
+      ...school,
+      id: effectiveSchoolId,
+      logoUrl: school.logoUrl ?? existingSchool?.logoUrl,
+      headTeacherSignatureUrl:
+        school.headTeacherSignatureUrl ??
+        existingSchool?.headTeacherSignatureUrl,
+      schoolSealUrl: school.schoolSealUrl ?? existingSchool?.schoolSealUrl,
+      version: existingSchool?.version ?? school.version,
+    };
+
+    // Preserve stable UUIDv7 PKs, OCC versions, phone/profile metadata, and
+    // non-overridden termMarks for existing students matched by (schoolId, classId, roll).
+    const existingStudents = await db.students.toArray();
+    const existingByNaturalKey = new Map<string, Student>(
+      existingStudents.map((s) => [
+        `${s.schoolId ?? effectiveSchoolId}_${s.classId}_${s.roll}`,
+        s,
+      ]),
+    );
+    const reconciledIdByClassRoll = new Map<string, string>();
+    const reconciledStudents = stampWithTenant(
+      students.map((s) => {
+        const nk = `${effectiveSchoolId}_${s.classId}_${s.roll}`;
+        const existing = existingByNaturalKey.get(nk);
+        const reconciledId = existing?.id ?? s.id;
+        reconciledIdByClassRoll.set(`${s.classId}_${s.roll}`, reconciledId);
+        if (!existing) {
+          return { ...s, id: reconciledId };
+        }
+        const mergedTermMarks: Student["termMarks"] =
+          s.termMarks || existing.termMarks
+            ? {
+                ...(existing.termMarks ?? {}),
+                ...(s.termMarks ?? {}),
+                term1: s.termMarks?.term1 ?? { ...s.marks },
+                ...(s.termMarks?.term2 !== undefined
+                  ? { term2: s.termMarks.term2 }
+                  : existing.termMarks?.term2 !== undefined
+                    ? { term2: existing.termMarks.term2 }
+                    : {}),
+                ...(s.termMarks?.term3 !== undefined
+                  ? { term3: s.termMarks.term3 }
+                  : existing.termMarks?.term3 !== undefined
+                    ? { term3: existing.termMarks.term3 }
+                    : {}),
+                ...(existing.termMarks?.split !== undefined
+                  ? { split: existing.termMarks.split }
+                  : {}),
+              }
+            : undefined;
+        return {
+          ...existing,
+          ...s,
+          id: reconciledId,
+          guardian: s.guardian || existing.guardian,
+          village: s.village || existing.village,
+          attendance: s.attendance ?? existing.attendance,
+          guardianPhone: s.guardianPhone ?? existing.guardianPhone,
+          phone: s.phone ?? existing.phone,
+          email: s.email ?? existing.email,
+          dob: s.dob ?? existing.dob,
+          gender: s.gender ?? existing.gender,
+          bloodGroup: s.bloodGroup ?? existing.bloodGroup,
+          religion: s.religion ?? existing.religion,
+          section: s.section ?? existing.section,
+          group: s.group ?? existing.group,
+          specialNeeds: s.specialNeeds ?? existing.specialNeeds,
+          photoUrl: s.photoUrl ?? existing.photoUrl,
+          address: s.address ?? existing.address,
+          admissionDate: s.admissionDate ?? existing.admissionDate,
+          previousSchool: s.previousSchool ?? existing.previousSchool,
+          version: existing.version ?? s.version,
+          ...(mergedTermMarks ? { termMarks: mergedTermMarks } : {}),
+        };
+      }),
+    );
+
+    await db.school.clear();
+    await db.gradingScale.clear();
+    await db.classes.clear();
+    await db.students.clear();
+    await db.school.put(mergedSchool);
+    await db.gradingScale.bulkPut(stampWithTenant(gradingScale));
+    await db.classes.bulkPut(stampWithTenant(classes));
+    await db.students.bulkPut(reconciledStudents);
+
+    if (mtrRecords && mtrRecords.length > 0) {
+      const existingMtrs = await db.mtrRecords.toArray();
+      const existingMtrById = new Map(existingMtrs.map((m) => [m.id, m]));
+      const nowIso = new Date().toISOString();
+      const mergedMtrs: MTRRecord[] = stampWithTenant(
+        mtrRecords.map((m) => {
+          const prev = existingMtrById.get(m.id);
+          const reconciledStudentId =
+            reconciledIdByClassRoll.get(`${m.classId}_${m.roll}`) ??
+            m.studentId;
+          return {
+            ...(prev ?? {}),
+            ...m,
+            studentId: reconciledStudentId,
+            version: prev?.version ?? m.version,
+            updatedAt: nowIso,
+          };
         }),
       );
-
-      await db.school.clear();
-      await db.gradingScale.clear();
-      await db.classes.clear();
-      await db.students.clear();
-      await db.school.put(school);
-      await db.gradingScale.bulkPut(stampSchoolId(gradingScale));
-      await db.classes.bulkPut(stampSchoolId(classes));
-      await db.students.bulkPut(reconciledStudents);
-    },
-  );
+      await db.mtrRecords.bulkPut(mergedMtrs);
+    }
+  });
 
   return {
     dryRun: false,

@@ -1,6 +1,8 @@
 import type {
   ClassConfig,
   GradingScaleRow,
+  MTRRecord,
+  MTRSkillStatus,
   School,
   Student,
   SubjectSlot,
@@ -29,6 +31,8 @@ export interface ImportResult {
   gradingScale: GradingScaleRow[];
   classes: ClassConfig[];
   students: Student[];
+  /** Optional MTR competency records extracted from workbook MTR sheets. */
+  mtrRecords?: MTRRecord[] | undefined;
   /** Non-fatal warnings (e.g. missing roll) — import still proceeds. */
   issues: string[];
 }
@@ -323,6 +327,72 @@ function validateStudents(raw: unknown): Student[] {
   });
 }
 
+const VALID_MTR_STATUSES = new Set<MTRSkillStatus>(["yes", "no", "unassessed"]);
+const VALID_MTR_PHASES = new Set<NonNullable<MTRRecord["phase"]>>([
+  "baseline",
+  "midline",
+  "endline",
+]);
+
+function validateMtrRecords(raw: unknown): MTRRecord[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    throw new Error("MTR রেকর্ডের গঠন সঠিক নয়");
+  }
+  const out: MTRRecord[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const clean = cleanPlainObject(item);
+    const classId = parseLocalizedNumber(
+      clean.classId as string | number | null | undefined,
+    );
+    const roll = parseLocalizedNumber(
+      clean.roll as string | number | null | undefined,
+    );
+    if (
+      classId === null ||
+      !Number.isInteger(classId) ||
+      classId < 1 ||
+      roll === null ||
+      !Number.isInteger(roll) ||
+      roll < 1
+    ) {
+      continue;
+    }
+    const phaseRaw =
+      typeof clean.phase === "string" &&
+      VALID_MTR_PHASES.has(clean.phase as NonNullable<MTRRecord["phase"]>)
+        ? (clean.phase as NonNullable<MTRRecord["phase"]>)
+        : "baseline";
+    const normSkill = (v: unknown): MTRSkillStatus =>
+      typeof v === "string" && VALID_MTR_STATUSES.has(v as MTRSkillStatus)
+        ? (v as MTRSkillStatus)
+        : "unassessed";
+    const id =
+      typeof clean.id === "string" && clean.id.trim() !== ""
+        ? clean.id.trim()
+        : `${classId}_${roll}_${phaseRaw}`;
+    const studentId =
+      typeof clean.studentId === "string" && clean.studentId.trim() !== ""
+        ? clean.studentId.trim()
+        : `${classId}_${roll}`;
+    out.push({
+      ...(typeof clean.schoolId === "string" && clean.schoolId.trim()
+        ? { schoolId: clean.schoolId.trim() }
+        : {}),
+      id,
+      studentId,
+      classId,
+      roll,
+      phase: phaseRaw,
+      banglaReading: normSkill(clean.banglaReading),
+      mathFourRules: normSkill(clean.mathFourRules),
+      englishReading: normSkill(clean.englishReading),
+    });
+  }
+  return out;
+}
+
 export function isValidatedImport(value: unknown): value is ValidatedImport {
   return (
     isPlainObject(value) &&
@@ -343,6 +413,7 @@ export function validateImportResult(input: unknown): ValidatedImport {
   const gradingScale = validateGradingScale(input.gradingScale);
   const classes = validateClasses(input.classes);
   const students = validateStudents(input.students);
+  const mtrRecords = validateMtrRecords(input.mtrRecords);
   const issues = Array.isArray(input.issues)
     ? input.issues.map((i) => normalizeAndValidateText(i)).filter(Boolean)
     : [];
@@ -352,6 +423,7 @@ export function validateImportResult(input: unknown): ValidatedImport {
     gradingScale,
     classes,
     students,
+    ...(mtrRecords && mtrRecords.length > 0 ? { mtrRecords } : {}),
     issues,
   };
   Object.defineProperty(result, VALIDATED_IMPORT_TAG, {

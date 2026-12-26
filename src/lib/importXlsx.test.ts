@@ -321,5 +321,99 @@ describe("importXlsx", () => {
         } as never),
       ).rejects.toThrow();
     });
+
+    it("parses Term 2 + MTR sheets and preserves app-only guardianPhone & version on applyImport", async () => {
+      const { applyImport } = await import("./importXlsx");
+      const XLSX = await import("xlsx");
+      const { db } = await import("../db/schema");
+
+      const term1Ws = XLSX.utils.aoa_to_sheet([
+        ["বিদ্যালয়"],
+        [],
+        [],
+        [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          50,
+          50,
+        ],
+        ["#", "রোল", "মেধা", "নাম", "অভিভাবক", "গ্রাম", "বাংলা", "English"],
+        [1, 1, 1, "মেঘনা", "মাজেদা", "হিমাইল", 48, 49],
+      ]);
+      const term2Ws = XLSX.utils.aoa_to_sheet([
+        ["বিদ্যালয়"],
+        [],
+        [],
+        [
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          50,
+          50,
+        ],
+        ["#", "রোল", "মেধা", "নাম", "অভিভাবক", "গ্রাম", "বাংলা", "English"],
+        [1, 1, 1, "মেঘনা", "মাজেদা", "হিমাইল", 50, 47],
+      ]);
+      const mtrMidWs = XLSX.utils.aoa_to_sheet([
+        ["বিদ্যালয়"],
+        ["MTR"],
+        ["#", "রোল", "নাম", "বাংলা", "গণিত", "English"],
+        [1, 1, "মেঘনা", "হ্যাঁ", "না", "হ্যাঁ"],
+      ]);
+      const wb = {
+        Sheets: {
+          প্রথম: term1Ws,
+          "২য় প্রথম": term2Ws,
+          "MTR ২য় প্রথম": mtrMidWs,
+        },
+        SheetNames: ["প্রথম", "২য় প্রথম", "MTR ২য় প্রথম"],
+      } as unknown as WorkBook;
+
+      const parsed = await parseWorkbook(wb);
+      expect(parsed.students).toHaveLength(1);
+      expect(parsed.students[0]?.termMarks?.term2).toEqual({
+        বাংলা: 50,
+        English: 47,
+      });
+      expect(parsed.mtrRecords).toHaveLength(1);
+      expect(parsed.mtrRecords?.[0]).toMatchObject({
+        id: "1_1_midline",
+        phase: "midline",
+        banglaReading: "yes",
+        mathFourRules: "no",
+        englishReading: "yes",
+      });
+
+      await db.students.clear();
+      await db.mtrRecords.clear();
+      await db.students.put({
+        schoolId: "school",
+        id: "uuid-keep-me",
+        classId: 1,
+        roll: 1,
+        name: "মেঘনা",
+        guardianPhone: "+8801711111111",
+        version: 4,
+        marks: { বাংলা: 30 },
+      });
+
+      await applyImport(parsed);
+      const saved = await db.students.get("uuid-keep-me");
+      expect(saved?.guardianPhone).toBe("+8801711111111");
+      expect(saved?.version).toBe(4);
+      expect(saved?.marks?.["বাংলা"]).toBe(48);
+      expect(saved?.termMarks?.term2?.["বাংলা"]).toBe(50);
+
+      const savedMtr = await db.mtrRecords.get("1_1_midline");
+      expect(savedMtr?.studentId).toBe("uuid-keep-me");
+      expect(savedMtr?.mathFourRules).toBe("no");
+    });
   });
 });

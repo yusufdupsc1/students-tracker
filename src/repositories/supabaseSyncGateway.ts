@@ -113,6 +113,10 @@ const SERVER_TO_CAMEL_KEY: Record<string, string> = {
   logo_data_url: "logoDataUrl",
   head_teacher: "headTeacher",
   class_teacher: "classTeacher",
+  photo_url: "photoUrl",
+  special_needs: "specialNeeds",
+  head_teacher_signature_url: "headTeacherSignatureUrl",
+  school_seal_url: "schoolSealUrl",
 };
 
 /**

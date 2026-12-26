@@ -4,16 +4,16 @@ import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { useInFlightAction } from "../hooks/useInFlightAction";
-import type {
-  School,
-  ClassConfig,
-  GradingScaleRow,
-  SubjectSlot,
-} from "../types";
+import type { School, ClassConfig, SubjectSlot } from "../types";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { SchoolSealSignatureCard } from "../components/molecules/SchoolSealSignatureCard";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
+import {
+  SettingsGradingScaleCard,
+  type ScaleRowLocal,
+} from "../components/organisms/SettingsGradingScaleCard";
+import { SettingsDangerStorageCard } from "../components/organisms/SettingsDangerStorageCard";
 import { can } from "../auth/policy";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import {
@@ -23,8 +23,6 @@ import {
   saveSchoolProfileAuthorized,
 } from "../services";
 import { stampSchoolId } from "../lib/schoolScope";
-import { clearBrowserCachePreservingData } from "../lib/factoryReset";
-import { downloadBackup } from "../lib/backup";
 import { reportError } from "../lib/errorReporter";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
@@ -34,9 +32,7 @@ import {
   MAX_LOGO_DATA_URL_LENGTH,
   validateLogoDataUrl,
 } from "../lib/sanitization";
-import { TrashIcon, CheckIcon, ShieldCheckIcon } from "../components/atoms";
-
-type ScaleRowLocal = GradingScaleRow & { _uid: string };
+import { CheckIcon, ShieldCheckIcon } from "../components/atoms";
 
 function Field({
   label,
@@ -406,120 +402,15 @@ export default function Settings() {
       </section>
 
       {/* Grading scale */}
-      <section className="glass-card p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 className="text-lg font-heading font-semibold text-bd-green-900 dark:text-emerald-300">
-            গ্রেড স্কেল
-          </h2>
-          <button
-            type="button"
-            className="btn-primary rounded-lg px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap"
-            onClick={addScaleRow}
-          >
-            + সারি যোগ করুন
-          </button>
-        </div>
-        <div
-          tabIndex={0}
-          role="region"
-          aria-label="গ্রেড স্কেল কনফিগারেশন টেবিল"
-          className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-700"
-        >
-          <table className="w-full text-left border-collapse">
-            <caption className="sr-only">গ্রেড স্কেল ও শতাংশ হার</caption>
-            <thead>
-              <tr className="text-xs sm:text-sm text-bd-green-800 dark:text-emerald-300 bg-bd-green-50/50 dark:bg-slate-800/80">
-                <th className="py-2.5 px-2 sm:px-3 font-semibold">ন্যূনতম %</th>
-                <th className="py-2.5 px-2 sm:px-3 font-semibold">GPA</th>
-                <th className="py-2.5 px-2 sm:px-3 font-semibold">গ্রেড</th>
-                <th className="py-2.5 px-2 sm:px-3 text-right font-semibold">
-                  অ্যাকশন
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {scaleSorted.map((r) => (
-                <tr
-                  key={r._uid}
-                  className="border-t border-bd-green-100 dark:border-slate-800"
-                >
-                  <td className="py-2 px-2 sm:px-3">
-                    <input
-                      type="number"
-                      className="w-full max-w-[76px] sm:max-w-[96px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none tabular-nums"
-                      value={r.minPercent}
-                      onChange={(e) =>
-                        updateScaleRow(r._uid, {
-                          minPercent: Number(e.target.value),
-                        })
-                      }
-                      aria-label={`ন্যূনতম % (${r.grade || "গ্রেড"})`}
-                    />
-                  </td>
-                  <td className="py-2 px-2 sm:px-3">
-                    <input
-                      type="number"
-                      step="0.01"
-                      className="w-full max-w-[68px] sm:max-w-[84px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none tabular-nums"
-                      value={r.gpa}
-                      onChange={(e) =>
-                        updateScaleRow(r._uid, { gpa: Number(e.target.value) })
-                      }
-                      aria-label={`GPA (${r.grade || "গ্রেড"})`}
-                    />
-                  </td>
-                  <td className="py-2 px-2 sm:px-3">
-                    <input
-                      className="w-full max-w-[68px] sm:max-w-[84px] rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
-                      value={r.grade}
-                      onChange={(e) =>
-                        updateScaleRow(r._uid, { grade: e.target.value })
-                      }
-                      aria-label={`গ্রেড (ন্যূনতম ${r.minPercent}%)`}
-                    />
-                  </td>
-                  <td className="py-2 px-2 sm:px-3 text-right">
-                    <button
-                      type="button"
-                      className="text-bd-red-600 dark:text-rose-400 text-xs sm:text-sm font-semibold hover:text-bd-red-800 dark:hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors whitespace-nowrap"
-                      onClick={() => removeScaleRow(r._uid)}
-                      aria-label={`সারি মুছুন (${r.grade || "গ্রেড"})`}
-                    >
-                      মুছুন
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {scaleSorted.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="py-3 px-3 text-slate-600 dark:text-slate-400 font-medium"
-                  >
-                    কোনো সারি নেই
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {scaleDuplicate && (
-          <p className="mt-3 text-sm text-bd-red-700 font-medium">
-            ন্যূনতম % এর মান ডুপ্লিকেট হতে পারবে না (রেঞ্জ ওভারল্যাপ)।
-          </p>
-        )}
-        {!scaleValid && !scaleDuplicate && (
-          <p className="mt-3 text-sm text-bd-red-700 font-medium">
-            {scale.length === 0
-              ? "কমপক্ষে একটি গ্রেড সারি থাকতে হবে।"
-              : "সব সারিতে বৈধ % (০–১০০), GPA ও গ্রেড থাকতে হবে।"}
-          </p>
-        )}
-        <p className="mt-3 text-xs text-slate-700 dark:text-slate-400 font-medium">
-          এই টেবিলটিই গ্রেডের একমাত্র উৎস (single source of truth) — লোকালেই
-          সংরক্ষিত।
-        </p>
-      </section>
+      <SettingsGradingScaleCard
+        scaleSorted={scaleSorted}
+        scaleCount={scale.length}
+        scaleDuplicate={scaleDuplicate}
+        scaleValid={scaleValid}
+        onAddRow={addScaleRow}
+        onUpdateRow={updateScaleRow}
+        onRemoveRow={removeScaleRow}
+      />
 
       {/* Per-class subjects */}
       <section className="space-y-4">
@@ -863,113 +754,17 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Storage health & record counts */}
-      <section className="glass-card p-6 border border-emerald-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-soft">
-        <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-800 dark:text-emerald-400">
-            <ShieldCheckIcon size={18} />
-          </div>
-          <h2 className="text-lg font-heading font-bold text-gray-950 dark:text-slate-100">
-            স্টোরেজ স্বাস্থ্য ও রেকর্ড হিসাব
-          </h2>
-        </div>
-        {storage === null ? (
-          <p className="text-sm text-slate-700 dark:text-slate-400 font-medium">
-            স্টোরেজ তথ্য উপলব্ধ নয়।
-          </p>
-        ) : (
-          <div className="text-sm space-y-2 mt-3 text-slate-700 dark:text-slate-300">
-            <div>
-              স্থায়ী স্টোরেজ:{" "}
-              {storage.persisted ? (
-                <span className="text-bd-green-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
-                  অনুমোদিত (Granted) <CheckIcon size={12} />
-                </span>
-              ) : (
-                <span className="text-amber-950 dark:text-amber-300 font-bold">
-                  সাধারণ (Best-effort — চাপে ডেটা মুছে যেতে পারে)
-                </span>
-              )}
-            </div>
-            {storageWarning && (
-              <p className="text-xs text-amber-950 dark:text-amber-300 font-semibold">
-                {storageWarning}
-              </p>
-            )}
-            {storage.quota > 0 && (
-              <div className="text-slate-700 dark:text-slate-300 font-medium">
-                ব্যবহার: {(storage.usage / 1048576).toFixed(2)} MB / মোট{" "}
-                {(storage.quota / 1048576).toFixed(0)} MB
-              </div>
-            )}
-            <div className="text-slate-700 dark:text-slate-300 font-medium">
-              রেকর্ড: শিক্ষার্থী {studentCount} • ফ্লন ফেজ {flnPhaseCount} • মটর{" "}
-              {mtrRecordCount} • স্ন্যাপশট {snapshotCount}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Browser Cache Refresh — safe, preserves all user data */}
-      <section className="glass-card p-6 border border-sky-200 dark:border-sky-800/50 bg-sky-50/30 dark:bg-sky-950/20">
-        <h2 className="text-lg font-heading font-semibold mb-2 text-sky-900 dark:text-sky-200">
-          ব্রাউজার ক্যাশ পরিষ্কার ও অ্যাপ রিফ্রেশ
-        </h2>
-        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-4 leading-relaxed">
-          নতুন আপডেট না দেখা গেলে বা পুরনো ক্যাশ আটকে থাকলে এই বাটন চাপুন।{" "}
-          <b>IndexedDB-এর কোনো শিক্ষার্থী বা নম্বর মুছবে না</b> — শুধু পুরনো ব্রাউজার
-          ক্যাশ ও সার্ভিস ওয়ার্কার পরিষ্কার করে নতুন সংস্করণ লোড হবে।
-        </p>
-        <button
-          type="button"
-          onClick={() =>
-            void (async () => {
-              await clearBrowserCachePreservingData();
-              window.location.reload();
-            })()
-          }
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white px-5 py-2.5 text-sm font-bold transition-colors shadow-sm"
-        >
-          <span>ব্রাউজার ক্যাশ পরিষ্কার ও রিফ্রেশ করুন</span>
-        </button>
-      </section>
-
-      {/* Factory Reset — local lite DB */}
-      <section className="glass-card p-4 sm:p-6 border-2 border-bd-red-200 dark:border-rose-900/40 bg-bd-red-50/30 dark:bg-rose-950/20">
-        <h2 className="text-lg font-heading font-semibold mb-2 text-bd-red-700 dark:text-rose-400">
-          ডেঞ্জার জোন — সব ডেটা রিসেট
-        </h2>
-        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-4">
-          এই বাটন চাপলে <b>IndexedDB + LocalStorage</b> এর সব ডেটা (স্কুল,
-          শিক্ষার্থী, ইউজার, সেশন) মুছে যাবে এবং ব্রাউজার রিফ্রেশ হয়ে আবার{" "}
-          <b>নতুন করে সাইন আপ</b> করতে হবে। Vercel এ deploy এর পর নতুন ইউজাররা
-          এখান থেকেই শুরু করবে — কোনো ইমেইল ভেরিফিকেশন লাগে না।
-        </p>
-        <div className="flex flex-wrap flex-col sm:flex-row gap-3">
-          <button
-            type="button"
-            onClick={() => void downloadBackup()}
-            className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border-2 border-bd-green-600 dark:border-emerald-500 text-bd-green-700 dark:text-emerald-300 px-5 py-2.5 text-sm font-bold hover:bg-bd-green-50 dark:hover:bg-emerald-950/50 transition-colors"
-          >
-            ⤓ আগে ব্যাকআপ ডাউনলোড করুন (সুপারিশকৃত)
-          </button>
-          {canResetSchool && (
-            <button
-              type="button"
-              disabled={resetAction.inFlight}
-              onClick={() => setResetDialogOpen(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-bd-red-600 text-white px-5 py-2.5 text-sm font-bold hover:bg-bd-red-700 transition-colors shadow-sm disabled:opacity-50"
-            >
-              <TrashIcon size={16} />
-              <span>সব ডেটা মুছে ফেলুন (Factory Reset)</span>
-            </button>
-          )}
-        </div>
-        <p className="mt-3 text-xs text-slate-700 font-medium">
-          টিপস: নতুন ইউজার ইমেইল + পাসওয়ার্ড (৬ অক্ষর) দিয়ে সাইন আপ করবে → তাৎক্ষণিক
-          লগইন → কোনো ইমেইল ভেরিফিকেশন নেই।
-        </p>
-      </section>
+      <SettingsDangerStorageCard
+        storage={storage}
+        storageWarning={storageWarning}
+        studentCount={studentCount}
+        flnPhaseCount={flnPhaseCount}
+        mtrRecordCount={mtrRecordCount}
+        snapshotCount={snapshotCount}
+        canResetSchool={canResetSchool}
+        resetInFlight={resetAction.inFlight}
+        onOpenResetDialog={() => setResetDialogOpen(true)}
+      />
 
       {/* Saved indicator */}
       {showSaved && (

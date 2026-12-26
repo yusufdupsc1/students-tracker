@@ -1,3 +1,4 @@
+import { PwaInstallButton } from "./PwaInstallButton";
 import { APP_VERSION } from "../../lib/factoryReset";
 import type { LocalProfile } from "../../types";
 
@@ -19,6 +20,7 @@ export function SidebarUserFooter({
 }: SidebarUserFooterProps) {
   return (
     <div className="relative p-3 border-t border-white/10">
+      <PwaInstallButton variant="sidebar" />
       <div className="relative">
         <button
           type="button"

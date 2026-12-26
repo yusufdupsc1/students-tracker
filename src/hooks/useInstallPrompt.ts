@@ -1,67 +1,52 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { reportError } from "../lib/errorReporter";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
+import {
+  getPwaInstallSnapshot,
+  subscribePwaInstall,
+  triggerPwaInstall,
+} from "../lib/pwaInstall";
 
 const DISMISS_KEY = "pwa-install-dismissed";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
+function readInitialDismissed(): boolean {
+  try {
+    const dismissedUntil = localStorage.getItem(DISMISS_KEY);
+    return Boolean(dismissedUntil && Number(dismissedUntil) > Date.now());
+  } catch (err) {
+    reportError(err, "useInstallPrompt.readDismissal");
+    return false;
+  }
+}
+
 export function useInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const snapshot = useSyncExternalStore(
+    subscribePwaInstall,
+    getPwaInstallSnapshot,
+    getPwaInstallSnapshot,
+  );
+  const [dismissed, setDismissed] = useState<boolean>(readInitialDismissed);
 
-  useEffect(() => {
-    const isStandaloneMode =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone ===
-        true;
-    setIsStandalone(isStandaloneMode);
-
-    try {
-      const dismissedUntil = localStorage.getItem(DISMISS_KEY);
-      if (dismissedUntil && Number(dismissedUntil) > Date.now()) {
-        setDismissed(true);
-      }
-    } catch (err) {
-      reportError(err, "useInstallPrompt.readDismissal");
-    }
-
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+  const install = useCallback(async () => {
+    return triggerPwaInstall();
   }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return;
-    try {
-      await deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-    } catch (err) {
-      reportError(err, "useInstallPrompt.install");
-    } finally {
-      setDeferredPrompt(null);
-    }
-  };
-
-  const dismiss = () => {
+  const dismiss = useCallback(() => {
     setDismissed(true);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now() + SEVEN_DAYS_MS));
     } catch (err) {
       reportError(err, "useInstallPrompt.saveDismissal");
     }
-  };
+  }, []);
+
+  const canPrompt = snapshot.deferredPrompt !== null;
 
   return {
-    visible: !isStandalone && !dismissed && deferredPrompt !== null,
+    visible: !snapshot.isStandalone && !dismissed && canPrompt,
+    canPrompt,
+    isStandalone: snapshot.isStandalone,
+    isIos: snapshot.isIos,
     install,
     dismiss,
   };

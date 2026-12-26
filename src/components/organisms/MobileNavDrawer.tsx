@@ -8,6 +8,7 @@ import {
   type NavItem,
 } from "../../lib/layoutNavConfig";
 import { DarkModeToggle } from "../molecules/DarkModeToggle";
+import { PwaInstallButton } from "./PwaInstallButton";
 import { MobileNavGroups } from "./MobileNavGroups";
 
 export interface MobileNavDrawerProps {
@@ -84,6 +85,8 @@ export function MobileNavDrawer({
         </div>
 
         <MobileNavGroups groups={groups} onNavigate={onClose} />
+
+        <PwaInstallButton variant="drawer" />
 
         <button
           type="button"

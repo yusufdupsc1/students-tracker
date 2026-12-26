@@ -25,10 +25,12 @@ import {
 } from "./lib/persistence";
 import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
+import { initPwaInstallCapture } from "./lib/pwaInstall";
 import { notifySwNeedRefresh } from "./lib/swUpdate";
 
 // Install global structured error & unhandledrejection handlers immediately.
 installGlobalErrorHandlers();
+initPwaInstallCapture();
 
 // Recover automatically (at most once per 30s) when a stale cached index.html
 // requests a deleted code-split asset hash after a new Vercel deployment.

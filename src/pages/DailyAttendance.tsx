@@ -118,15 +118,15 @@ export default function DailyAttendance() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
+              <div className="inline-flex items-center self-start sm:self-auto gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
                 <span>{toBn(activeClasses.length)} শ্রেণি</span>
                 <span>•</span>
                 <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
               </div>
 
               <div
-                className="inline-grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold gap-1"
+                className="grid grid-cols-2 w-full sm:w-auto sm:inline-grid rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold gap-1"
                 role="tablist"
                 aria-label="উপস্থিতি ভিউ"
               >
@@ -135,7 +135,7 @@ export default function DailyAttendance() {
                   role="tab"
                   aria-selected={activeTab === "daily"}
                   onClick={() => setActiveTab("daily")}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                  className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[38px] rounded-lg transition-all text-center leading-snug touch-manipulation active:scale-95 ${
                     activeTab === "daily"
                       ? "bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
@@ -148,7 +148,7 @@ export default function DailyAttendance() {
                   role="tab"
                   aria-selected={activeTab === "monthly"}
                   onClick={() => setActiveTab("monthly")}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                  className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[38px] rounded-lg transition-all text-center leading-snug touch-manipulation active:scale-95 ${
                     activeTab === "monthly"
                       ? "bg-bd-green-800 text-white shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"

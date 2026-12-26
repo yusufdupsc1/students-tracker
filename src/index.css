@@ -171,26 +171,52 @@ html.dark .dm-error-text {
    Printable Paper Preservation (Report Card, Testimonial, TC & Student ID)
    Always maintains pristine print-friendly white paper & crisp ink even in dark mode
    ========================================================================== */
-.dark :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card),
-:is(.report-card-two-page, .doc-cert-sheet, .doc-id-card) {
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  ),
+:is(
+  .report-card-two-page,
+  .doc-cert-sheet,
+  .doc-id-card,
+  .landscape-register-sheet
+) {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) {
   color: #1e293b !important; /* slate-800 on white (contrast > 12:1) */
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.text-slate-500, .text-gray-500) {
   color: #475569 !important; /* slate-600 on white (contrast > 7:1) */
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(
     .text-bd-green-950,
     .text-bd-green-900,
@@ -202,35 +228,67 @@ html.dark .dm-error-text {
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.text-bd-green-700, .text-emerald-800, .text-emerald-700) {
   color: #047857 !important; /* emerald-700 on white */
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.text-bd-red-600, .text-bd-red-700) {
   color: #b91c1c !important; /* red-700 on white */
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.text-amber-950, .text-amber-900, .text-amber-800) {
   color: #78350f !important; /* burnished amber-900 on white */
 }
 
-.dark :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card) .bg-white {
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  .bg-white {
   background-color: #ffffff !important;
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.bg-gray-50, .bg-slate-50) {
   background-color: #f8fafc !important;
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(
     .bg-bd-green-50,
     .bg-bd-green-50\/50,
@@ -245,7 +303,12 @@ html.dark .dm-error-text {
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   .bg-bd-green-100 {
   background-color: #d1fae5 !important;
   color: #065f46 !important;
@@ -253,21 +316,38 @@ html.dark .dm-error-text {
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.bg-amber-50, .bg-amber-50\/50, .bg-amber-100) {
   background-color: #fffbeb !important;
   color: #78350f !important;
   border-color: #fde68a !important;
 }
 
-.dark :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card) .bg-blue-50 {
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  .bg-blue-50 {
   background-color: #eff6ff !important;
   color: #1e3a8a !important;
   border-color: #bfdbfe !important;
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(
     .border-emerald-200,
     .border-emerald-200\/80,
@@ -279,15 +359,138 @@ html.dark .dm-error-text {
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   :is(.border-amber-200, .border-amber-200\/80) {
   border-color: #fde68a !important;
 }
 
 .dark
-  :is(.report-card-two-page, .doc-cert-sheet, .doc-id-card)
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
   .border-slate-500 {
   border-color: #64748b !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(.text-slate-900, .text-slate-800) {
+  color: #0f172a !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(.text-rose-900, .text-rose-800) {
+  color: #9f1239 !important; /* rose-800 on white */
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(.bg-slate-50\/70, .bg-slate-100) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(.bg-emerald-50\/60, .bg-emerald-50\/70) {
+  background-color: #f0fdf4 !important;
+  color: #064e3b !important;
+  border-color: #a7f3d0 !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  .bg-emerald-100 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(.bg-rose-50, .bg-rose-50\/40, .bg-rose-50\/70, .bg-rose-50\/80) {
+  background-color: #fff1f2 !important;
+  color: #9f1239 !important;
+  border-color: #fecdd3 !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  .bg-rose-100 {
+  background-color: #ffe4e6 !important;
+  color: #881337 !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  .bg-amber-50\/80 {
+  background-color: #fffbeb !important;
+  color: #78350f !important;
+}
+
+.dark
+  :is(
+    .report-card-two-page,
+    .doc-cert-sheet,
+    .doc-id-card,
+    .landscape-register-sheet
+  )
+  :is(
+    .border-emerald-300,
+    .border-amber-300,
+    .border-rose-200,
+    .border-slate-200,
+    .border-slate-300
+  ) {
+  border-color: #cbd5e1 !important;
 }
 
 /* Windows High Contrast / Forced Colors: preserve print preview sheets */
@@ -297,7 +500,9 @@ html.dark .dm-error-text {
   .doc-cert-sheet,
   .doc-cert-sheet *,
   .doc-id-card,
-  .doc-id-card * {
+  .doc-id-card *,
+  .landscape-register-sheet,
+  .landscape-register-sheet * {
     forced-color-adjust: none !important;
   }
 }

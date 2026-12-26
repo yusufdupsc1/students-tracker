@@ -661,8 +661,14 @@
   .landscape-register-sheet table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 8.5pt !important;
-    line-height: 1.25 !important;
+    font-size: 7.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .landscape-register-sheet th,
+  .landscape-register-sheet td {
+    padding: 2px 2px !important;
+    position: static !important;
   }
 
   .landscape-register-sheet thead {

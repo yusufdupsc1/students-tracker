@@ -106,7 +106,7 @@ export function ReportCardToolbar({
             <button
               type="button"
               onClick={() => selectMode("single")}
-              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+              className={`px-3 py-2 min-h-11 rounded-lg transition-colors touch-manipulation select-none active:scale-95 whitespace-nowrap flex items-center justify-center ${
                 activeMode === "single"
                   ? "bg-surface text-accent shadow-xs font-bold"
                   : "text-text-secondary hover:text-text-primary"
@@ -118,7 +118,7 @@ export function ReportCardToolbar({
               type="button"
               onClick={() => selectMode("batch")}
               aria-label="পুরো শ্রেণি প্রিন্ট"
-              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+              className={`px-3 py-2 min-h-11 rounded-lg transition-colors touch-manipulation select-none active:scale-95 whitespace-nowrap flex items-center justify-center ${
                 activeMode === "batch"
                   ? "bg-bd-green-800 text-white shadow-xs font-bold"
                   : "text-text-secondary hover:text-text-primary"
@@ -130,7 +130,7 @@ export function ReportCardToolbar({
               type="button"
               onClick={() => selectMode("tabulation")}
               aria-label="ট্যাবুলেশন শিট প্রিন্ট"
-              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+              className={`px-3 py-2 min-h-11 rounded-lg transition-colors touch-manipulation select-none active:scale-95 whitespace-nowrap flex items-center justify-center ${
                 activeMode === "tabulation"
                   ? "bg-bd-green-800 text-white shadow-xs font-bold"
                   : "text-text-secondary hover:text-text-primary"
@@ -151,7 +151,7 @@ export function ReportCardToolbar({
               ref={waTriggerRef}
               type="button"
               onClick={onOpenWhatsApp}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-heading font-semibold shadow-sm transition-all whitespace-nowrap"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-heading font-semibold shadow-sm transition-colors touch-manipulation select-none active:scale-95 whitespace-nowrap"
             >
               <WhatsAppIcon size={16} className="shrink-0" />
               <span>অভিভাবক বার্তা (WhatsApp)</span>

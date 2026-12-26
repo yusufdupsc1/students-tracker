@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import {
   calculateSubjectAnnualSplit,
   getStudentTermSplit,
@@ -41,7 +41,7 @@ export interface ReportCardSheetProps {
 /**
  * Two-page A4 printable academic & FLN report card container organism.
  */
-export function ReportCardSheet({
+export const ReportCardSheet = memo(function ReportCardSheet({
   student,
   classConfig,
   scale,
@@ -141,4 +141,4 @@ export function ReportCardSheet({
       />
     </div>
   );
-}
+});

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import "../print.css";
 import { PageLoader } from "../components/atoms";
 import { EmptyState } from "../components/molecules/EmptyState";
 import { ClassTabulationSheet } from "../components/organisms/ClassTabulationSheet";
 import { PrintPreflightModal } from "../components/organisms/PrintPreflightModal";
-import { ReportCardSheet } from "../components/organisms/ReportCardSheet";
+import { ReportCardBatchStack } from "../components/organisms/ReportCardBatchStack";
 import {
   ReportCardToolbar,
   type ReportViewMode,
@@ -16,18 +16,16 @@ import { useReportCardData } from "../hooks/useReportCardData";
 import type { IncompleteStudentSummary } from "../lib/reportCard";
 import { exportTabulationSheetXlsx } from "../lib/tabulationExport";
 
-/**
- * Pure composition page orchestrating the A4 two-page academic & FLN Report Card
- * and the A4 Landscape Class Tabulation Sheet.
- */
+/** A4 two-page Report Card & Landscape Tabulation Sheet page. */
 export default function ReportCard() {
   const rc = useReportCardData();
   const printAction = usePrintAction();
   const waTriggerRef = useRef<HTMLButtonElement>(null);
   const smsTriggerRef = useRef<HTMLButtonElement>(null);
-  const [viewMode, setViewMode] = useState<ReportViewMode>(() =>
-    rc.batch ? "batch" : "single",
-  );
+  const initialMode: ReportViewMode = rc.batch ? "batch" : "single";
+  const [viewMode, setViewMode] = useState<ReportViewMode>(initialMode);
+  const [renderedMode, setRenderedMode] = useState<ReportViewMode>(initialMode);
+  const [isPending, startTransition] = useTransition();
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSmsModal, setShowSmsModal] = useState(false);
   const [exportingTabulation, setExportingTabulation] = useState(false);
@@ -42,7 +40,10 @@ export default function ReportCard() {
 
   const handleViewModeChange = (mode: ReportViewMode) => {
     setViewMode(mode);
-    rc.setBatch(mode === "batch");
+    startTransition(() => {
+      setRenderedMode(mode);
+      rc.setBatch(mode === "batch");
+    });
   };
 
   const handlePrint = () => {
@@ -66,9 +67,7 @@ export default function ReportCard() {
   };
 
   const handleExportTabulation = async () => {
-    if (!rc.classConfig || !rc.scale || !rc.school || rc.sorted.length === 0) {
-      return;
-    }
+    if (!rc.classConfig || !rc.scale || !rc.school || !rc.sorted.length) return;
     setExportingTabulation(true);
     try {
       await exportTabulationSheetXlsx({
@@ -121,7 +120,13 @@ export default function ReportCard() {
         onOpenSms={() => setShowSmsModal(true)}
       />
 
-      {viewMode === "tabulation" ? (
+      {isPending && (
+        <p className="no-print text-center text-xs font-semibold text-accent animate-pulse">
+          ভিউ প্রস্তুত হচ্ছে…
+        </p>
+      )}
+
+      {renderedMode === "tabulation" ? (
         rc.sorted.length === 0 ? (
           <EmptyState title="এই শ্রেণিতে শিক্ষার্থী নেই" />
         ) : (
@@ -138,21 +143,17 @@ export default function ReportCard() {
       ) : rc.targets.length === 0 ? (
         <EmptyState title="এই শ্রেণিতে শিক্ষার্থী নেই" />
       ) : (
-        <div className="rc-print-stack space-y-6 print:space-y-0">
-          {rc.targets.map((student) => (
-            <ReportCardSheet
-              key={student.id}
-              student={student}
-              classConfig={rc.classConfig!}
-              scale={rc.scale!}
-              school={rc.school!}
-              flnRecords={rc.flnRecords}
-              attendanceRecords={rc.attendanceRecords}
-              rank={rc.ranks[student.id]}
-              term={rc.term}
-            />
-          ))}
-        </div>
+        <ReportCardBatchStack
+          targets={rc.targets}
+          classConfig={rc.classConfig}
+          scale={rc.scale}
+          school={rc.school}
+          flnRecords={rc.flnRecords}
+          attendanceRecords={rc.attendanceRecords}
+          ranks={rc.ranks}
+          term={rc.term}
+          flushAll={printAction.inFlight}
+        />
       )}
 
       {showWaModal && rc.selected && (

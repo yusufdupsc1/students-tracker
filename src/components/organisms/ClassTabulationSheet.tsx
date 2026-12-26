@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { NCTB_2026_ATTENDANCE_MIN_PERCENT } from "../../lib/assessmentSplit";
 import { computeStudentAttendanceRate } from "../../lib/attendance";
 import {
@@ -56,7 +56,7 @@ interface TabulationRowModel {
  * (শ্রেণিভিত্তিক ট্যাবুলেশন শিট / ফলাফল রেজিস্টার) ready for DPE/ATEO inspection
  * and direct browser printing without Excel.
  */
-export function ClassTabulationSheet({
+export const ClassTabulationSheet = memo(function ClassTabulationSheet({
   school,
   classConfig,
   students,
@@ -493,4 +493,4 @@ export function ClassTabulationSheet({
       </div>
     </section>
   );
-}
+});

@@ -298,7 +298,7 @@ export function MeritAndRoomDoorModal({
               </button>
             </div>
 
-            <div className="w-full md:w-auto md:min-w-[170px] flex-1">
+            <div className="w-full sm:w-auto sm:flex-1 md:min-w-[170px]">
               <label
                 htmlFor="merit-exam-title"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"

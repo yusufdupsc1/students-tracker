@@ -30,7 +30,7 @@ import { exportClassRosterXlsx } from "../lib/rosterExport";
 import { sanitizeStudentPhotoUrl } from "../lib/studentPhoto";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import { parseAndValidateStudentDraft } from "../lib/studentDraft";
-import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { parseAppSearchParams } from "../lib/lightweightParsers";
 import { reportError } from "../lib/errorReporter";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import { useInFlightAction } from "../hooks/useInFlightAction";

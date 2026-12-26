@@ -10,7 +10,7 @@ import {
   DEFAULT_GRADING_SCALE,
   DEFAULT_SCHOOL,
 } from "../db/seed";
-import { parseJsonBoundary } from "./boundarySchemas";
+import { parseJsonBoundary } from "./lightweightParsers";
 import { parseLocalizedNumber } from "./numerals";
 import {
   normalizeAndValidateText,

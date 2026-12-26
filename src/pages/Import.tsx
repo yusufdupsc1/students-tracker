@@ -15,7 +15,7 @@ import {
   type EncryptedBackup,
 } from "../lib/encryptedBackup";
 import { db } from "../db/schema";
-import { parseJsonBoundary } from "../lib/boundarySchemas";
+import { parseJsonBoundary } from "../lib/lightweightParsers";
 import { reportError } from "../lib/errorReporter";
 import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { type ImportDiff } from "../lib/importDiff";

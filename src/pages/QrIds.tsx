@@ -12,13 +12,19 @@ import type { ClassConfig } from "../types";
 import { StudentIdCardSheet } from "../components/organisms/StudentIdCardSheet";
 import { TestimonialCertificate } from "../components/organisms/TestimonialCertificate";
 import { TransferCertificate } from "../components/organisms/TransferCertificate";
+import { IssuedDocsRegister } from "../components/organisms/IssuedDocsRegister";
+import {
+  loadIssuedDocuments,
+  type IssuedDocumentRecord,
+} from "../lib/issuedDocuments";
 
-type DocTab = "id" | "testimonial" | "tc";
+type DocTab = "id" | "testimonial" | "tc" | "register";
 
 const DOC_TABS: readonly { readonly id: DocTab; readonly label: string }[] = [
   { id: "id", label: "আইডি কার্ড (ID Card)" },
   { id: "testimonial", label: "প্রত্যয়ন পত্র" },
-  { id: "tc", label: "ছাড়পত্র (Transfer Certificate)" },
+  { id: "tc", label: "ছাড়পত্র (TC)" },
+  { id: "register", label: "ইস্যু রেজিস্টার" },
 ];
 
 export default function QrIds() {
@@ -43,6 +49,9 @@ export default function QrIds() {
   );
   const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({});
   const [generating, setGenerating] = useState(false);
+  const [issuedRecords, setIssuedRecords] = useState<IssuedDocumentRecord[]>(
+    () => loadIssuedDocuments(),
+  );
   const runId = useRef(0);
 
   const school = useLiveQuery(() => db.school.get("school"));
@@ -276,6 +285,7 @@ export default function QrIds() {
             classes={allClasses}
             scale={scale}
             attendanceRecords={attendanceRecords}
+            onIssued={() => setIssuedRecords(loadIssuedDocuments())}
           />
         ) : (
           <p className="text-sm text-text-secondary">
@@ -292,12 +302,25 @@ export default function QrIds() {
             classes={allClasses}
             scale={scale}
             attendanceRecords={attendanceRecords}
+            onIssued={() => setIssuedRecords(loadIssuedDocuments())}
           />
         ) : (
           <p className="text-sm text-text-secondary">
             ছাড়পত্র তৈরির জন্য শ্রেণিতে শিক্ষার্থী যুক্ত করুন।
           </p>
         ))}
+
+      {activeTab === "register" && (
+        <IssuedDocsRegister
+          records={issuedRecords}
+          onRecordsChange={setIssuedRecords}
+          onOpenDocument={(rec) => {
+            setClassId(rec.classId);
+            setSelectedStudentId(rec.studentId);
+            setActiveTab(rec.type);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -8,7 +8,7 @@ import {
   DEFAULT_GRADING_SCALE,
   DEFAULT_SCHOOL,
 } from "../db/seed";
-import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { parseAppSearchParams } from "../lib/lightweightParsers";
 import { SCHOOL_ID } from "../lib/schoolScope";
 import {
   calculateAnnualMeritRank,

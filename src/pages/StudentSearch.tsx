@@ -12,9 +12,9 @@ import {
 } from "../lib/calculations";
 import { computeStudentAttendanceRate } from "../lib/attendance";
 import {
-  RecentSearchesSchema,
-  readValidatedStorageValue,
-} from "../lib/boundarySchemas";
+  isRecentSearches,
+  readValidatedStorage,
+} from "../lib/lightweightParsers";
 import { toBn } from "../lib/numerals";
 import { useAuth } from "../contexts/AuthContext";
 import type {
@@ -98,10 +98,10 @@ export default function StudentSearch() {
   const [filterClass, setFilterClass] = useState<number | "all">("all");
   const [recent, setRecent] = useState<string[]>(() => {
     return (
-      readValidatedStorageValue({
+      readValidatedStorage({
         storage: typeof localStorage !== "undefined" ? localStorage : undefined,
         key: RECENT_KEY,
-        schema: RecentSearchesSchema,
+        validate: isRecentSearches,
         parseAsJson: true,
         source: "StudentSearch.recentSearches",
         removeOnInvalid: true,

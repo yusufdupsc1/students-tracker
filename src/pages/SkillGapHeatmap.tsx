@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import "../print.css";
 import { Link, useSearchParams } from "react-router-dom";
-import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { parseAppSearchParams } from "../lib/lightweightParsers";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";

@@ -22,7 +22,7 @@ import {
   saveFlnPhaseBatchAuthorized,
 } from "../services";
 import { type FlnStudentPatch } from "../lib/marksEntry";
-import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { parseAppSearchParams } from "../lib/lightweightParsers";
 import { reportError } from "../lib/errorReporter";
 import { useToast } from "../contexts/ToastContext";
 import {

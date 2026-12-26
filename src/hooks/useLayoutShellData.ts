@@ -5,7 +5,7 @@ import { can, deriveActorFromVerifiedUser } from "../auth/policy";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
 import { downloadBackup, getBackupFreshness } from "../lib/backup";
-import { parseAppSearchParams } from "../lib/boundarySchemas";
+import { parseAppSearchParams } from "../lib/lightweightParsers";
 import { CLASS_NAMES } from "../lib/classes";
 import { reportError } from "../lib/errorReporter";
 import type { NavItem } from "../lib/layoutNavConfig";

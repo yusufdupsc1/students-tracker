@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { readValidatedStorageValue, validateEnvVars } from "./boundarySchemas";
+import { readValidatedStorage, validateEnvVars } from "./lightweightParsers";
 import { reportError } from "./errorReporter";
 
 const CLOUD_AUTH_STORAGE_KEY = "bejkhonda-cloud-auth";
@@ -7,15 +6,41 @@ const CLOUD_AUTH_EVENT = "bejkhonda-cloud-auth-change";
 const AUTH_TIMEOUT_MS = 8_000;
 const REFRESH_BUFFER_MS = 60_000;
 
-export const CloudAuthSessionSchema = z.object({
-  accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
-  expiresAtMs: z.number().finite().positive(),
-  userId: z.string().min(1),
-  email: z.string().min(1),
-});
+export interface CloudAuthSession {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly expiresAtMs: number;
+  readonly userId: string;
+  readonly email: string;
+}
 
-export type CloudAuthSession = z.infer<typeof CloudAuthSessionSchema>;
+function isCloudAuthSession(val: unknown): val is CloudAuthSession {
+  if (!val || typeof val !== "object") return false;
+  const r = val as Record<string, unknown>;
+  return (
+    typeof r.accessToken === "string" &&
+    r.accessToken.length > 0 &&
+    typeof r.refreshToken === "string" &&
+    r.refreshToken.length > 0 &&
+    typeof r.expiresAtMs === "number" &&
+    Number.isFinite(r.expiresAtMs) &&
+    r.expiresAtMs > 0 &&
+    typeof r.userId === "string" &&
+    r.userId.length > 0 &&
+    typeof r.email === "string" &&
+    r.email.length > 0
+  );
+}
+
+export const CloudAuthSessionSchema = {
+  safeParse(
+    val: unknown,
+  ): { success: true; data: CloudAuthSession } | { success: false } {
+    return isCloudAuthSession(val)
+      ? { success: true, data: val }
+      : { success: false };
+  },
+};
 
 interface SupabaseAuthConfig {
   readonly url: string;
@@ -86,10 +111,10 @@ export function isSupabaseEnvConfigured(): boolean {
 
 export function getStoredCloudSession(): CloudAuthSession | null {
   if (typeof window === "undefined") return null;
-  return readValidatedStorageValue({
+  return readValidatedStorage({
     storage: window.localStorage,
     key: CLOUD_AUTH_STORAGE_KEY,
-    schema: CloudAuthSessionSchema,
+    validate: isCloudAuthSession,
     parseAsJson: true,
     source: "supabaseAuth.getStoredCloudSession",
     removeOnInvalid: true,

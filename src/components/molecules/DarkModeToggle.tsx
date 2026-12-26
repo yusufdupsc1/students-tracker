@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  ThemePreferenceSchema,
-  readValidatedStorageValue,
-} from "../../lib/boundarySchemas";
+  isThemePreference,
+  readValidatedStorage,
+} from "../../lib/lightweightParsers";
 import { reportError } from "../../lib/errorReporter";
 import { ThemeToggleButton } from "../atoms/ThemeToggleButton";
 
@@ -11,10 +11,10 @@ const THEME_CHANGE_EVENT = "bejkhonda-theme-change";
 function getInitialDark(): boolean {
   if (typeof window === "undefined") return false;
   if (document.documentElement.classList.contains("dark")) return true;
-  const saved = readValidatedStorageValue({
+  const saved = readValidatedStorage({
     storage: window.localStorage,
     key: "theme",
-    schema: ThemePreferenceSchema,
+    validate: isThemePreference,
     parseAsJson: false,
     source: "DarkModeToggle.initialTheme",
     removeOnInvalid: true,

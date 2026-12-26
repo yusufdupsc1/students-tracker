@@ -1,4 +1,8 @@
 import { useState } from "react";
+import {
+  getNextDocumentSerial,
+  recordIssuedDocument,
+} from "../../lib/issuedDocuments";
 import { toBn } from "../../lib/numerals";
 import { resolveStudentDocumentContext } from "../../lib/studentDocuments";
 import type {
@@ -17,6 +21,7 @@ export interface TransferCertificateProps {
   readonly classes?: readonly ClassConfig[] | undefined;
   readonly scale?: readonly GradingScaleRow[] | undefined;
   readonly attendanceRecords?: readonly AttendanceRecord[] | undefined;
+  readonly onIssued?: (() => void) | undefined;
 }
 
 /**
@@ -28,6 +33,7 @@ export function TransferCertificate({
   classes,
   scale,
   attendanceRecords,
+  onIssued,
 }: TransferCertificateProps) {
   const ctx = resolveStudentDocumentContext({
     student,
@@ -43,9 +49,15 @@ export function TransferCertificate({
       ? `${ctx.nextClassName} শ্রেণিতে ভর্তির যোগ্য`
       : `${ctx.className} শ্রেণিতে অধ্যয়নযোগ্য`;
 
-  const [tcNo, setTcNo] = useState(
-    `TC-${ctx.academicYear}-${student.classId}${String(student.roll).padStart(2, "0")}`,
+  const [tcNo, setTcNo] = useState(() =>
+    getNextDocumentSerial(
+      "tc",
+      ctx.academicYear,
+      student.classId,
+      student.roll,
+    ),
   );
+  const [savedNotice, setSavedNotice] = useState(false);
   const [leavingDate, setLeavingDate] = useState(todayIso);
   const [reason, setReason] = useState("অভিভাবকের ইচ্ছায় / বাসস্থান পরিবর্তন");
   const [conduct, setConduct] = useState("উত্তম ও সন্তোষজনক");
@@ -84,49 +96,82 @@ export function TransferCertificate({
 
   return (
     <div className="space-y-4">
-      {/* Editable Controls (hidden on print) */}
-      <div className="no-print rounded-xl border border-border bg-surface-raised p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-        <label className="block min-w-0">
-          <span className="font-bold text-text-secondary">ছাড়পত্র নং (TC)</span>
-          <input
-            value={tcNo}
-            onChange={(e) => setTcNo(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className="font-bold text-text-secondary">ত্যাগের তারিখ</span>
-          <input
-            type="date"
-            value={leavingDate}
-            onChange={(e) => setLeavingDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className="font-bold text-text-secondary">ভর্তির যোগ্যতা</span>
-          <input
-            value={eligibility}
-            onChange={(e) => setEligibility(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className="font-bold text-text-secondary">ত্যাগের কারণ</span>
-          <input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
-          />
-        </label>
-        <label className="block min-w-0">
-          <span className="font-bold text-text-secondary">আচরণ ও চরিত্র</span>
-          <input
-            value={conduct}
-            onChange={(e) => setConduct(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
-          />
-        </label>
+      {/* Editable Controls + Register Save (hidden on print) */}
+      <div className="no-print rounded-xl border border-border bg-surface-raised p-3.5 space-y-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <label className="block min-w-0">
+            <span className="font-bold text-text-secondary">
+              ছাড়পত্র নং (TC)
+            </span>
+            <input
+              value={tcNo}
+              onChange={(e) => setTcNo(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
+            />
+          </label>
+          <label className="block min-w-0">
+            <span className="font-bold text-text-secondary">ত্যাগের তারিখ</span>
+            <input
+              type="date"
+              value={leavingDate}
+              onChange={(e) => setLeavingDate(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
+            />
+          </label>
+          <label className="block min-w-0">
+            <span className="font-bold text-text-secondary">ভর্তির যোগ্যতা</span>
+            <input
+              value={eligibility}
+              onChange={(e) => setEligibility(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
+            />
+          </label>
+          <label className="block min-w-0">
+            <span className="font-bold text-text-secondary">ত্যাগের কারণ</span>
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
+            />
+          </label>
+          <label className="block min-w-0">
+            <span className="font-bold text-text-secondary">আচরণ ও চরিত্র</span>
+            <input
+              value={conduct}
+              onChange={(e) => setConduct(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
+          <span className="text-micro font-semibold text-text-secondary">
+            {savedNotice
+              ? "✓ ছাড়পত্র রেজিস্টারে সংরক্ষিত হয়েছে"
+              : "প্রিন্টের আগে রেজিস্টারে সংরক্ষণ করলে ATEO অডিট রেকর্ড থাকবে।"}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              recordIssuedDocument({
+                type: "tc",
+                serialNo: tcNo.trim() || "TC",
+                studentId: student.id,
+                studentName: student.name,
+                classId: student.classId,
+                className: ctx.className,
+                roll: student.roll,
+                issueDate: leavingDate,
+                summary: `${reason} • ${eligibility}`,
+              });
+              setSavedNotice(true);
+              onIssued?.();
+              window.print();
+            }}
+            className="px-3.5 py-2 rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white font-heading font-bold text-xs shadow-xs"
+          >
+            রেজিস্টারে সংরক্ষণ ও প্রিন্ট
+          </button>
+        </div>
       </div>
 
       <OfficialCertFrame

@@ -2,9 +2,13 @@ import { useRef, useState } from "react";
 import "../print.css";
 import { PageLoader } from "../components/atoms";
 import { EmptyState } from "../components/molecules/EmptyState";
+import { ClassTabulationSheet } from "../components/organisms/ClassTabulationSheet";
 import { PrintPreflightModal } from "../components/organisms/PrintPreflightModal";
 import { ReportCardSheet } from "../components/organisms/ReportCardSheet";
-import { ReportCardToolbar } from "../components/organisms/ReportCardToolbar";
+import {
+  ReportCardToolbar,
+  type ReportViewMode,
+} from "../components/organisms/ReportCardToolbar";
 import { SmsShareModal } from "../components/organisms/SmsShareModal";
 import { WhatsAppShareModal } from "../components/organisms/WhatsAppShareModal";
 import { usePrintAction } from "../hooks/useInFlightAction";
@@ -13,13 +17,17 @@ import type { IncompleteStudentSummary } from "../lib/reportCard";
 import { exportTabulationSheetXlsx } from "../lib/tabulationExport";
 
 /**
- * Pure composition page orchestrating the A4 two-page academic & FLN Report Card.
+ * Pure composition page orchestrating the A4 two-page academic & FLN Report Card
+ * and the A4 Landscape Class Tabulation Sheet.
  */
 export default function ReportCard() {
   const rc = useReportCardData();
   const printAction = usePrintAction();
   const waTriggerRef = useRef<HTMLButtonElement>(null);
   const smsTriggerRef = useRef<HTMLButtonElement>(null);
+  const [viewMode, setViewMode] = useState<ReportViewMode>(() =>
+    rc.batch ? "batch" : "single",
+  );
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSmsModal, setShowSmsModal] = useState(false);
   const [exportingTabulation, setExportingTabulation] = useState(false);
@@ -32,8 +40,17 @@ export default function ReportCard() {
     return <PageLoader text="ফলাফল কার্ড তৈরি হচ্ছে…" />;
   }
 
+  const handleViewModeChange = (mode: ReportViewMode) => {
+    setViewMode(mode);
+    rc.setBatch(mode === "batch");
+  };
+
   const handlePrint = () => {
     if (printAction.inFlight) return;
+    if (viewMode === "tabulation") {
+      void printAction.run();
+      return;
+    }
     const incomplete = rc.getPreflightIncomplete();
     if (incomplete.length > 0) {
       setPreflightIncomplete(incomplete);
@@ -87,7 +104,11 @@ export default function ReportCard() {
         term={rc.term}
         onTermChange={rc.setTerm}
         batch={rc.batch}
-        onBatchChange={rc.setBatch}
+        onBatchChange={(nextBatch) =>
+          handleViewModeChange(nextBatch ? "batch" : "single")
+        }
+        viewMode={viewMode}
+        onViewModeChange={handleViewModeChange}
         batchIncompleteCount={rc.batchIncomplete.length}
         targetsCount={rc.targets.length}
         printInFlight={printAction.inFlight}
@@ -100,7 +121,21 @@ export default function ReportCard() {
         onOpenSms={() => setShowSmsModal(true)}
       />
 
-      {rc.targets.length === 0 ? (
+      {viewMode === "tabulation" ? (
+        rc.sorted.length === 0 ? (
+          <EmptyState title="এই শ্রেণিতে শিক্ষার্থী নেই" />
+        ) : (
+          <ClassTabulationSheet
+            school={rc.school}
+            classConfig={rc.classConfig}
+            students={rc.sorted}
+            scale={rc.scale}
+            attendanceRecords={rc.attendanceRecords}
+            ranks={rc.ranks}
+            term={rc.term}
+          />
+        )
+      ) : rc.targets.length === 0 ? (
         <EmptyState title="এই শ্রেণিতে শিক্ষার্থী নেই" />
       ) : (
         <div className="rc-print-stack space-y-6 print:space-y-0">

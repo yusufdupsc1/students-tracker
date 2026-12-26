@@ -13,6 +13,8 @@ import {
 import { StudentDocShortcuts } from "../molecules/StudentDocShortcuts";
 import { ReportCardFilters } from "./ReportCardFilters";
 
+export type ReportViewMode = "single" | "batch" | "tabulation";
+
 export interface ReportCardToolbarProps {
   readonly allClasses: readonly ClassConfig[];
   readonly classId: number;
@@ -24,6 +26,8 @@ export interface ReportCardToolbarProps {
   readonly onTermChange: (term: ReportTerm) => void;
   readonly batch: boolean;
   readonly onBatchChange: (batch: boolean) => void;
+  readonly viewMode?: ReportViewMode;
+  readonly onViewModeChange?: (mode: ReportViewMode) => void;
   readonly batchIncompleteCount: number;
   readonly targetsCount: number;
   readonly printInFlight: boolean;
@@ -47,6 +51,8 @@ export function ReportCardToolbar({
   onTermChange,
   batch,
   onBatchChange,
+  viewMode,
+  onViewModeChange,
   batchIncompleteCount,
   targetsCount,
   printInFlight,
@@ -58,7 +64,18 @@ export function ReportCardToolbar({
   smsTriggerRef,
   onOpenSms,
 }: ReportCardToolbarProps) {
-  const showWhatsApp = Boolean(selectedStudent && !batch);
+  const activeMode: ReportViewMode =
+    viewMode ?? (batch ? "batch" : "single");
+  const isTabulation = activeMode === "tabulation";
+  const showWhatsApp = Boolean(selectedStudent && activeMode === "single");
+
+  const selectMode = (mode: ReportViewMode) => {
+    if (onViewModeChange) {
+      onViewModeChange(mode);
+    } else {
+      onBatchChange(mode === "batch");
+    }
+  };
 
   return (
     <div className="no-print space-y-3">
@@ -70,24 +87,28 @@ export function ReportCardToolbar({
             </div>
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-heading font-extrabold text-text-primary leading-tight">
-                ফলাফল কার্ড (Report Card)
+                {isTabulation
+                  ? "শ্রেণিভিত্তিক ট্যাবুলেশন শিট"
+                  : "ফলাফল কার্ড (Report Card)"}
               </h1>
               <p className="text-xs text-text-secondary mt-0.5">
-                A4 প্রিন্ট, WhatsApp ও SMS অভিভাবক প্রগ্রেস রিপোর্ট
+                {isTabulation
+                  ? "A4 ল্যান্ডস্কেপ প্রিন্ট ও DPE/ATEO ফলাফল রেজিস্টার"
+                  : "A4 প্রিন্ট, WhatsApp ও SMS অভিভাবক প্রগ্রেস রিপোর্ট"}
               </p>
             </div>
           </div>
 
           <div
-            className="grid grid-cols-2 lg:inline-grid w-full lg:w-auto rounded-xl bg-surface-raised p-1 border border-border text-xs sm:text-sm font-heading font-semibold gap-1 shrink-0"
+            className="grid grid-cols-1 sm:grid-cols-3 lg:inline-grid w-full lg:w-auto rounded-xl bg-surface-raised p-1 border border-border text-xs sm:text-sm font-heading font-semibold gap-1 shrink-0"
             role="group"
             aria-label="প্রিন্ট মোড"
           >
             <button
               type="button"
-              onClick={() => onBatchChange(false)}
-              className={`px-3.5 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
-                !batch
+              onClick={() => selectMode("single")}
+              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+                activeMode === "single"
                   ? "bg-surface text-accent shadow-xs font-bold"
                   : "text-text-secondary hover:text-text-primary"
               }`}
@@ -96,15 +117,27 @@ export function ReportCardToolbar({
             </button>
             <button
               type="button"
-              onClick={() => onBatchChange(true)}
+              onClick={() => selectMode("batch")}
               aria-label="পুরো শ্রেণি প্রিন্ট"
-              className={`px-3.5 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
-                batch
+              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+                activeMode === "batch"
                   ? "bg-bd-green-800 text-white shadow-xs font-bold"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
               পুরো শ্রেণি প্রিন্ট ({toBn(sortedStudents.length)})
+            </button>
+            <button
+              type="button"
+              onClick={() => selectMode("tabulation")}
+              aria-label="ট্যাবুলেশন শিট প্রিন্ট"
+              className={`px-3 py-2 min-h-11 rounded-lg transition-all whitespace-nowrap flex items-center justify-center ${
+                activeMode === "tabulation"
+                  ? "bg-bd-green-800 text-white shadow-xs font-bold"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              ট্যাবুলেশন শিট
             </button>
           </div>
         </div>
@@ -155,13 +188,22 @@ export function ReportCardToolbar({
 
           <button
             type="button"
-            disabled={printInFlight || targetsCount === 0}
+            disabled={
+              printInFlight ||
+              (isTabulation ? sortedStudents.length === 0 : targetsCount === 0)
+            }
             onClick={onPrint}
             aria-label="প্রিন্ট করুন"
             className="btn-primary w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 min-h-11 text-xs sm:text-sm font-heading font-semibold rounded-xl disabled:opacity-50 whitespace-nowrap"
           >
             <PrinterIcon size={16} className="shrink-0" />
-            <span>{printInFlight ? "প্রস্তুত হচ্ছে…" : "প্রিন্ট করুন"}</span>
+            <span>
+              {printInFlight
+                ? "প্রস্তুত হচ্ছে…"
+                : isTabulation
+                  ? "ট্যাবুলেশন প্রিন্ট (A4)"
+                  : "প্রিন্ট করুন"}
+            </span>
           </button>
         </div>
 
@@ -174,7 +216,7 @@ export function ReportCardToolbar({
           onStudentChange={onStudentChange}
           term={term}
           onTermChange={onTermChange}
-          batch={batch}
+          batch={batch || isTabulation}
         />
         {showWhatsApp && selectedStudent && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">

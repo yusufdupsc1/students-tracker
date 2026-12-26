@@ -637,4 +637,45 @@
     page-break-inside: avoid !important;
     box-shadow: none !important;
   }
+
+  /* Named A4 Landscape page for Class Tabulation Sheet & Monthly Attendance Register */
+  @page landscape-register {
+    size: A4 landscape;
+    margin: 6mm;
+  }
+
+  .landscape-register-sheet {
+    page: landscape-register;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .landscape-register-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 8.5pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .landscape-register-sheet thead {
+    display: table-header-group !important;
+  }
+
+  .landscape-register-sheet tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .landscape-register-footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }

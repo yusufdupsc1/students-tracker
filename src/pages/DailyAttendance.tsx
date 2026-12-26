@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import "../print.css";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
@@ -9,8 +10,11 @@ import { toBn } from "../lib/numerals";
 import { AbsenteeOutreachPanel } from "../components/organisms/AbsenteeOutreachPanel";
 import { AttendanceWidget } from "../components/organisms/AttendanceWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
+import { MonthlyAttendanceRegister } from "../components/organisms/MonthlyAttendanceRegister";
 import { CalendarIcon, DownloadIcon } from "../components/atoms";
 import type { Student } from "../types";
+
+type AttendanceTab = "daily" | "monthly";
 
 export default function DailyAttendance() {
   const { profile } = useAuth();
@@ -57,6 +61,7 @@ export default function DailyAttendance() {
   }, [classes, studentListByClass]);
 
   const totalStudents = students?.length ?? 0;
+  const [activeTab, setActiveTab] = useState<AttendanceTab>("daily");
   const [exportMonth, setExportMonth] = useState<string>(() =>
     getTodayIsoDate().slice(0, 7),
   );
@@ -83,8 +88,8 @@ export default function DailyAttendance() {
   };
 
   return (
-    <div className="space-y-5 md:space-y-6">
-      <div className="rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
+    <div className="space-y-5 md:space-y-6 print:space-y-0">
+      <div className="no-print rounded-2xl md:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 text-bd-green-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-center shrink-0">
@@ -92,7 +97,9 @@ export default function DailyAttendance() {
             </span>
             <div className="min-w-0">
               <h1 className="text-xl md:text-2xl font-heading font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                দৈনিক উপস্থিতি
+                {activeTab === "monthly"
+                  ? "মাসিক হাজিরা রেজিস্টার ও উপবৃত্তি"
+                  : "দৈনিক উপস্থিতি"}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
                 {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"} • শ্রেণিভিত্তিক দৈনিক
@@ -101,14 +108,49 @@ export default function DailyAttendance() {
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
-            <span>{toBn(activeClasses.length)} শ্রেণি</span>
-            <span>•</span>
-            <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+              <span>{toBn(activeClasses.length)} শ্রেণি</span>
+              <span>•</span>
+              <span>মোট {toBn(totalStudents)} শিক্ষার্থী</span>
+            </div>
+
+            <div
+              className="inline-grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold gap-1"
+              role="tablist"
+              aria-label="উপস্থিতি ভিউ"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "daily"}
+                onClick={() => setActiveTab("daily")}
+                className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                  activeTab === "daily"
+                    ? "bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-xs font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                }`}
+              >
+                দৈনিক হাজিরা
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "monthly"}
+                onClick={() => setActiveTab("monthly")}
+                className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-all whitespace-nowrap ${
+                  activeTab === "monthly"
+                    ? "bg-bd-green-800 text-white shadow-xs font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                }`}
+              >
+                মাসিক রেজিস্টার ও উপবৃত্তি
+              </button>
+            </div>
           </div>
         </div>
 
-        {selectedExportClass && (
+        {activeTab === "daily" && selectedExportClass && (
           <div className="mt-3.5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
             <select
               aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
@@ -144,25 +186,42 @@ export default function DailyAttendance() {
         )}
       </div>
 
-      <AttendanceWidget
-        classes={activeClasses}
-        students={students ?? []}
-        schoolId={schoolId}
-        fullHeight
-      />
+      {activeTab === "monthly" ? (
+        <MonthlyAttendanceRegister
+          school={school}
+          classes={activeClasses}
+          selectedClass={selectedExportClass}
+          onClassChange={setExportClassId}
+          yearMonth={exportMonth}
+          onYearMonthChange={setExportMonth}
+          students={students ?? []}
+          attendanceRecords={attendanceRecords ?? []}
+          exportingXlsx={exportingMonth}
+          onExportXlsx={() => void handleExportMonthlyRegister()}
+        />
+      ) : (
+        <>
+          <AttendanceWidget
+            classes={activeClasses}
+            students={students ?? []}
+            schoolId={schoolId}
+            fullHeight
+          />
 
-      <AbsenteeOutreachPanel
-        students={students ?? []}
-        classes={activeClasses}
-        attendanceRecords={attendanceRecords ?? []}
-        schoolName={school?.name}
-      />
+          <AbsenteeOutreachPanel
+            students={students ?? []}
+            classes={activeClasses}
+            attendanceRecords={attendanceRecords ?? []}
+            schoolName={school?.name}
+          />
 
-      <AttendanceTrendWidget
-        students={students ?? []}
-        classes={activeClasses}
-        attendanceRecords={attendanceRecords ?? []}
-      />
+          <AttendanceTrendWidget
+            students={students ?? []}
+            classes={activeClasses}
+            attendanceRecords={attendanceRecords ?? []}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
@@ -98,10 +99,23 @@ export default function DataEntryConsole({
   const { show, showUndo } = useToast();
   const schoolId =
     verifiedActor?.scope.schoolId || profile?.school?.id || profile?.school_id;
-  const [classId, setClassId] = useState<number | null>(null);
-  const [term, setTerm] = useState<TermKey>("term1");
+  const [searchParams] = useSearchParams();
+  const initialClassParam = Number(searchParams.get("classId"));
+  const initialTermParam = searchParams.get("term");
+  const [classId, setClassId] = useState<number | null>(
+    Number.isInteger(initialClassParam) && initialClassParam > 0
+      ? initialClassParam
+      : null,
+  );
+  const [term, setTerm] = useState<TermKey>(
+    initialTermParam === "term2" || initialTermParam === "term3"
+      ? initialTermParam
+      : "term1",
+  );
   const [entryMode, setEntryMode] = useState<"split" | "total">("split");
-  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(
+    searchParams.get("incomplete") === "1",
+  );
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
   const [cellEdits, setCellEdits] = useState<
     Record<string, Record<string, CellEdit>>

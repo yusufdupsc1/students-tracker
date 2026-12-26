@@ -16,6 +16,7 @@ import { SCHOOL_ID } from "../lib/schoolScope";
 import { EmptyIllustration } from "../components/atoms";
 import { AtRiskGuardianWidget } from "../components/organisms/AtRiskGuardianWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
+import { MarksCompletionTrackerWidget } from "../components/organisms/MarksCompletionTrackerWidget";
 import {
   CheckCircleIcon,
   AlertCircleIcon,
@@ -1135,6 +1136,12 @@ export default function Dashboard() {
                 </div>
               </section>
             </div>
+
+            {/* Subject-wise Marks Entry Completion Tracker */}
+            <MarksCompletionTrackerWidget
+              classes={classes ?? []}
+              students={students ?? []}
+            />
 
             {/* Attendance Best Trending Widget */}
             <AttendanceTrendWidget

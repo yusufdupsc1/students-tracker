@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import "../print.css";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
@@ -11,8 +11,14 @@ import { AbsenteeOutreachPanel } from "../components/organisms/AbsenteeOutreachP
 import { AttendanceWidget } from "../components/organisms/AttendanceWidget";
 import { AttendanceTrendWidget } from "../components/organisms/AttendanceTrendWidget";
 import { MonthlyAttendanceRegister } from "../components/organisms/MonthlyAttendanceRegister";
-import { CalendarIcon, DownloadIcon } from "../components/atoms";
+import { AwardIcon, CalendarIcon, DownloadIcon } from "../components/atoms";
 import type { Student } from "../types";
+
+const AttendanceHonourCertModal = lazy(() =>
+  import("../components/organisms/AttendanceHonourCertModal").then((m) => ({
+    default: m.AttendanceHonourCertModal,
+  })),
+);
 
 type AttendanceTab = "daily" | "monthly";
 
@@ -62,6 +68,7 @@ export default function DailyAttendance() {
 
   const totalStudents = students?.length ?? 0;
   const [activeTab, setActiveTab] = useState<AttendanceTab>("daily");
+  const [showHonourCerts, setShowHonourCerts] = useState(false);
   const [exportMonth, setExportMonth] = useState<string>(() =>
     getTodayIsoDate().slice(0, 7),
   );
@@ -182,6 +189,14 @@ export default function DailyAttendance() {
                 {exportingMonth ? "তৈরি হচ্ছে…" : "মাসিক হাজিরা (.xlsx)"}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowHonourCerts(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-bd-green-700/40 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 text-xs font-heading font-semibold transition-all whitespace-nowrap"
+            >
+              <AwardIcon size={15} />
+              <span>সম্মাননা সনদ (A4)</span>
+            </button>
           </div>
         )}
       </div>
@@ -226,6 +241,20 @@ export default function DailyAttendance() {
             />
           </div>
         </>
+      )}
+
+      {showHonourCerts && (
+        <Suspense fallback={null}>
+          <AttendanceHonourCertModal
+            isOpen={showHonourCerts}
+            school={school}
+            classes={activeClasses}
+            students={students ?? []}
+            attendanceRecords={attendanceRecords ?? []}
+            defaultMonth={exportMonth}
+            onClose={() => setShowHonourCerts(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

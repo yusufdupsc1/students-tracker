@@ -935,101 +935,202 @@ function OfficialForm({
     achievedPct: number | null;
   };
 }) {
+  const logoSrc = school.logoUrl || "/dpe-logo.svg";
+  const address = [
+    school.village,
+    school.postOffice,
+    school.upazila,
+    school.district,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const academicYear = school.academicYear || String(new Date().getFullYear());
+  const printedDateBn = new Date().toLocaleDateString("bn-BD", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const rowsData = OFFICIAL_ROWS.map((row) => ({
+    ...row,
+    counts: skillCounts(row.classId, row.skill),
+  }));
+
+  const totals = rowsData.reduce(
+    (acc, r) => ({
+      total: acc.total + r.counts.total,
+      yes: acc.yes + r.counts.yes,
+      no: acc.no + r.counts.no,
+      unassessed: acc.unassessed + r.counts.unassessed,
+    }),
+    { total: 0, yes: 0, no: 0, unassessed: 0 },
+  );
+  const totalAssessed = totals.yes + totals.no;
+  const totalPct =
+    totalAssessed > 0 ? (totals.yes / totalAssessed) * 100 : null;
+
   return (
-    <div className="official-print mx-auto max-w-[800px] border-2 border-bd-green-800 dark:border-slate-700 rounded-2xl p-6 bg-white dark:bg-slate-900 shadow-soft-lg">
-      <div className="text-center">
-        <div className="text-2xl font-heading font-bold text-bd-green-900 dark:text-bd-green-300">
-          {school.name}
+    <div className="doc-cert-sheet official-print w-full overflow-hidden print:overflow-visible mx-auto max-w-4xl print:max-w-none bg-white text-slate-900 border-2 border-bd-green-800 rounded-2xl print:rounded-none p-3.5 sm:p-6 print:p-4 shadow-md print:shadow-none">
+      {/* Top Emerald-Gold Accent Bar */}
+      <div
+        aria-hidden="true"
+        className="-mx-3.5 -mt-3.5 sm:-mx-6 sm:-mt-6 print:-mx-4 print:-mt-4 mb-4 h-1.5 bg-gradient-to-r from-bd-green-800 via-amber-500 to-bd-green-800"
+      />
+
+      {/* Print-Friendly Archival Official Header */}
+      <div className="border-b-2 border-bd-green-800 pb-3 mb-3 flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+          <img
+            src={logoSrc}
+            alt="বিদ্যালয় লোগো"
+            className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-amber-950 leading-snug break-words">
+              গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
+            </p>
+            <h2 className="text-base sm:text-xl font-heading font-extrabold text-bd-green-950 leading-snug break-words">
+              {school.name}
+            </h2>
+            {address && (
+              <p className="text-xs text-slate-600 font-medium break-words">
+                {address}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="text-sm text-gray-600 dark:text-slate-400 font-medium">
-          {school.village}, {school.postOffice}, {school.upazila},{" "}
-          {school.district}
-        </div>
-        <div className="mt-2 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <div className="mt-2 text-sm font-heading font-semibold text-gold">
-          <span lang="en" className="tracking-[0.2em]">
-            MID TERM REVIEW (MTR)
-          </span>{" "}
-          — সরকারি ফর্ম
+        <div className="w-full sm:w-auto text-left sm:text-right print:text-right shrink-0 text-xs text-slate-700 leading-snug space-y-0.5">
+          <div className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 border border-bd-green-800 font-heading font-bold text-bd-green-950">
+            MID TERM REVIEW (MTR) — সরকারি ফর্ম
+          </div>
+          <p>
+            শিক্ষাবর্ষ: <strong>{toBn(academicYear)}</strong>
+          </p>
+          <p>তারিখ: {printedDateBn}</p>
         </div>
       </div>
 
+      {/* Responsive & Print-Safe Low-Ink Table */}
       <div
         tabIndex={0}
         role="region"
         aria-label="সরকারি এমটিআর ফর্ম টেবিল"
-        className="overflow-x-auto"
+        className="w-full overflow-x-auto rounded-lg border border-slate-300 print:overflow-visible print:border-0"
       >
-        <table className="mt-4 w-full border-collapse text-sm">
+        <table className="w-full border-collapse text-xs sm:text-sm print:text-xs">
           <thead>
-            <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white">
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+            <tr className="bg-emerald-50 text-bd-green-950 border-b-2 border-bd-green-800">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 ক্রমিক
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-left font-semibold">
+              <th className="border border-slate-300 px-2.5 py-2 print:px-2 print:py-1.5 text-left font-heading font-extrabold">
                 শ্রেণি ও বিষয়
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 মোট
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 সক্ষম
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 অক্ষম
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 মূল্যায়ন বাকি
               </th>
-              <th className="border border-bd-green-700 px-3 py-2 text-center font-semibold">
+              <th className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center font-heading font-extrabold whitespace-nowrap">
                 % অর্জন
               </th>
             </tr>
           </thead>
           <tbody>
-            {OFFICIAL_ROWS.map((row, i) => {
-              const c = skillCounts(row.classId, row.skill);
+            {rowsData.map((row, i) => {
+              const c = row.counts;
               return (
                 <tr
                   key={row.label}
-                  className="hover:bg-bd-green-50/30 dark:hover:bg-slate-800/50 transition-colors duration-150"
+                  className={i % 2 === 1 ? "bg-slate-50" : "bg-white"}
                 >
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                    {i + 1}
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+                    {toBn(i + 1)}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 font-medium">
+                  <td className="border border-slate-300 px-2.5 py-1.5 print:px-2 print:py-1 font-semibold text-slate-900">
                     {row.label}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                    {c.total}
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">
+                    {toBn(c.total)}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                    {c.yes}
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center font-bold text-bd-green-950 tabular-nums whitespace-nowrap">
+                    {toBn(c.yes)}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                    {c.no}
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center font-bold text-bd-red-700 tabular-nums whitespace-nowrap">
+                    {toBn(c.no)}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
-                    {c.unassessed}
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center text-slate-700 tabular-nums whitespace-nowrap">
+                    {toBn(c.unassessed)}
                   </td>
-                  <td className="border border-bd-green-200 dark:border-slate-700 px-3 py-2 text-center">
+                  <td className="border border-slate-300 px-2 py-1.5 print:px-1.5 print:py-1 text-center font-bold text-amber-950 tabular-nums whitespace-nowrap">
                     {c.achievedPct != null
-                      ? c.achievedPct.toFixed(1) + "%"
+                      ? `${toBn(c.achievedPct.toFixed(1))}%`
                       : "—"}
                   </td>
                 </tr>
               );
             })}
+            <tr className="bg-emerald-50 font-heading font-extrabold text-bd-green-950 border-t-2 border-bd-green-800">
+              <td
+                colSpan={2}
+                className="border border-slate-300 px-2.5 py-2 print:px-2 print:py-1.5 text-right"
+              >
+                সর্বমোট
+              </td>
+              <td className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center tabular-nums whitespace-nowrap">
+                {toBn(totals.total)}
+              </td>
+              <td className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center tabular-nums whitespace-nowrap">
+                {toBn(totals.yes)}
+              </td>
+              <td className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center text-bd-red-700 tabular-nums whitespace-nowrap">
+                {toBn(totals.no)}
+              </td>
+              <td className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center tabular-nums whitespace-nowrap">
+                {toBn(totals.unassessed)}
+              </td>
+              <td className="border border-slate-300 px-2 py-2 print:px-1.5 print:py-1.5 text-center text-amber-950 tabular-nums whitespace-nowrap">
+                {totalPct != null ? `${toBn(totalPct.toFixed(1))}%` : "—"}
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
 
-      <div className="mt-6 flex justify-between text-sm">
-        <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
-          শিক্ষক
+      {/* Triple Official Signature Block (div, never footer) */}
+      <div className="mt-8 print:mt-6 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 sm:gap-6 text-center text-xs text-slate-700">
+        <div className="flex flex-col items-center justify-end">
+          <div className="h-9" />
+          <div className="w-full border-t border-slate-500 pt-1.5 font-heading font-bold text-slate-800">
+            শ্রেণি শিক্ষক
+          </div>
         </div>
-        <div className="border-t border-gray-400 dark:border-slate-600 pt-2 w-1/3 text-center text-gray-600 dark:text-slate-400">
-          প্রধান শিক্ষক
+        <div className="flex flex-col items-center justify-end">
+          {school.headTeacherSignatureUrl ? (
+            <img
+              src={school.headTeacherSignatureUrl}
+              alt="প্রধান শিক্ষকের স্বাক্ষর"
+              className="h-9 object-contain mb-0.5"
+            />
+          ) : (
+            <div className="h-9" />
+          )}
+          <div className="w-full border-t border-slate-500 pt-1.5 font-heading font-bold text-slate-800">
+            প্রধান শিক্ষক
+          </div>
+        </div>
+        <div className="flex flex-col items-center justify-end">
+          <div className="h-9" />
+          <div className="w-full border-t border-slate-500 pt-1.5 font-heading font-bold text-slate-800">
+            সহকারী উপজেলা শিক্ষা অফিসার (ATEO)
+          </div>
         </div>
       </div>
     </div>

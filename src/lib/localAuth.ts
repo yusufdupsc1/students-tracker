@@ -979,6 +979,7 @@ export async function signInLocal(
     assignedClassIds:
       effectiveStored.assignedClassIds ??
       (effectiveStored.role === "teacher" ? [] : "all"),
+    customPrivileges: effectiveStored.customPrivileges,
     school_id: stored.schoolId,
     school,
     created_at: stored.createdAt,
@@ -1062,6 +1063,7 @@ export async function loadProfileLocal(
     approved: true,
     assignedClassIds:
       user.assignedClassIds ?? (user.role === "teacher" ? [] : "all"),
+    customPrivileges: user.customPrivileges,
     school_id: user.schoolId,
     school,
     created_at: user.createdAt,
@@ -1176,6 +1178,7 @@ export async function hydrateLocalUserFromCloud(params: {
     role: userRecord.role,
     approved: true,
     assignedClassIds: userRecord.assignedClassIds,
+    customPrivileges: userRecord.customPrivileges,
     school_id: userRecord.schoolId,
     school,
     created_at: userRecord.createdAt,

@@ -1,5 +1,13 @@
 import { db, type AuditLogRow, type LocalUser } from "../db/schema";
-import { assertCan, type Actor, type Role } from "../auth/policy";
+import {
+  assertCan,
+  VALID_ACCESS_PRIVILEGES,
+  type AccessPrivilege,
+  type Actor,
+  type Role,
+} from "../auth/policy";
+import { generateUuidV7 } from "../domain/ids";
+import { hashPassword } from "../lib/localAuth";
 import { unwrapResult, validateUserRecord } from "../domain";
 import { appendAuditEntry } from "../repositories/auditRepo";
 import { runIdempotentInTx } from "../repositories/idempotencyRepo";
@@ -405,3 +413,406 @@ export async function deleteUser(
 }
 
 export const deleteUserAuthorized = deleteUser;
+
+
+function sanitizePrivileges(
+  privileges?: readonly AccessPrivilege[] | undefined,
+): AccessPrivilege[] | undefined {
+  if (!Array.isArray(privileges)) return undefined;
+  const deduped: AccessPrivilege[] = [];
+  for (const p of privileges) {
+    if (VALID_ACCESS_PRIVILEGES.has(p) && !deduped.includes(p)) {
+      deduped.push(p);
+    }
+  }
+  return deduped;
+}
+
+function redactUserForAudit(user: LocalUser): Record<string, unknown> {
+  const { passwordHash: _redacted, ...rest } = user;
+  void _redacted;
+  return { ...rest, passwordHash: "[REDACTED]" };
+}
+
+export interface AdminCreateUserInput {
+  readonly email: string;
+  readonly fullName: string;
+  readonly password: string;
+  readonly role: Role;
+  readonly assignedClassIds?: readonly number[] | "all" | undefined;
+  readonly customPrivileges?: readonly AccessPrivilege[] | undefined;
+  readonly approved?: boolean | undefined;
+}
+
+export interface AdminUpdateUserInput {
+  readonly email?: string | undefined;
+  readonly fullName?: string | undefined;
+  readonly password?: string | undefined;
+  readonly role?: Role | undefined;
+  readonly assignedClassIds?: readonly number[] | "all" | undefined;
+  readonly customPrivileges?: readonly AccessPrivilege[] | undefined;
+  readonly approved?: boolean | undefined;
+}
+
+export async function createUserByAdmin(
+  actor: Actor,
+  input: AdminCreateUserInput,
+  opts?: { opId?: string | undefined },
+): Promise<LocalUser> {
+  return runLoggedServiceCall({
+    actor,
+    operation: "createUserByAdmin",
+    opId: opts?.opId,
+    meta: { entity: "user", role: input.role },
+    fn: async (logMeta) => {
+      assertCan(actor, "manage", {
+        type: "users",
+        schoolId: actor.scope.schoolId,
+      });
+
+      const normalizedEmail = input.email.trim().toLowerCase();
+      const trimmedName = input.fullName.trim();
+      const rawPassword = input.password;
+
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        throw new ValidationError({
+          code: "INVALID_EMAIL",
+          userMessage: {
+            bn: "সঠিক ইমেইল ঠিকানা লিখুন",
+            en: "Please enter a valid email address",
+          },
+        });
+      }
+      if (!trimmedName) {
+        throw new ValidationError({
+          code: "INVALID_NAME",
+          userMessage: {
+            bn: "ব্যবহারকারীর নাম আবশ্যক",
+            en: "Full name is required",
+          },
+        });
+      }
+      if (!rawPassword || rawPassword.length < 8) {
+        throw new ValidationError({
+          code: "WEAK_PASSWORD",
+          userMessage: {
+            bn: "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে",
+            en: "Password must be at least 8 characters long",
+          },
+        });
+      }
+
+      const passwordHash = await hashPassword(rawPassword);
+      const repo = createScopedRepositories(actor.scope);
+      let createdUser!: LocalUser;
+
+      await db.transaction(
+        "rw",
+        [db.users, db.auditLogs, db.processedOps, db.syncOutbox],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: opts?.opId,
+            actor,
+            operation: "createUserByAdmin",
+            payload: {
+              email: normalizedEmail,
+              fullName: trimmedName,
+              role: input.role,
+              assignedClassIds: input.assignedClassIds ?? null,
+              customPrivileges: input.customPrivileges ?? null,
+              approved: input.approved ?? true,
+            },
+            fn: async ({ opId }) => {
+              const existingAll = await repo.users.list();
+              if (
+                existingAll.some(
+                  (u) => u.email.trim().toLowerCase() === normalizedEmail,
+                )
+              ) {
+                throw new ValidationError({
+                  code: "DUPLICATE_EMAIL",
+                  userMessage: {
+                    bn: "এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে",
+                    en: "An account with this email already exists",
+                  },
+                  context: { email: normalizedEmail },
+                });
+              }
+
+              const now = new Date().toISOString();
+              const nextClasses =
+                input.assignedClassIds === "all"
+                  ? "all"
+                  : Array.isArray(input.assignedClassIds)
+                    ? [...input.assignedClassIds]
+                    : sanitizeClassAssignments(input.role, undefined);
+              const nextPrivileges = sanitizePrivileges(input.customPrivileges);
+
+              const candidate: LocalUser = {
+                id: generateUuidV7(),
+                email: normalizedEmail,
+                fullName: trimmedName,
+                passwordHash,
+                role: input.role,
+                approved: input.approved ?? true,
+                assignedClassIds: nextClasses,
+                ...(nextPrivileges !== undefined
+                  ? { customPrivileges: nextPrivileges }
+                  : {}),
+                schoolId: actor.scope.schoolId,
+                createdAt: now,
+                updatedAt: now,
+                passwordChangedAt: now,
+              };
+
+              unwrapResult(
+                validateUserRecord(candidate),
+                "userService.createUserByAdmin",
+              );
+
+              const { saved } = await repo.users.putWithOcc(candidate);
+
+              await appendAuditEntry({
+                actor,
+                action: "manage",
+                resourceType: "users",
+                resourceId: saved.id,
+                before: null,
+                after: redactUserForAudit(saved),
+              });
+              await enqueueOutboxInTx({
+                opId,
+                actor,
+                entity: "user",
+                entityId: saved.id,
+                operation: "upsert",
+                payload: redactUserForAudit(saved),
+              });
+              return saved;
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          createdUser = result;
+        },
+      );
+
+      return createdUser;
+    },
+  });
+}
+
+export const createUserByAdminAuthorized = createUserByAdmin;
+
+export async function updateUserByAdmin(
+  actor: Actor,
+  userId: string,
+  patch: AdminUpdateUserInput,
+  opts?: { expectedVersion?: number | undefined; opId?: string | undefined },
+): Promise<LocalUser> {
+  return runLoggedServiceCall({
+    actor,
+    operation: "updateUserByAdmin",
+    opId: opts?.opId,
+    meta: { entity: "user", entityId: userId },
+    fn: async (logMeta) => {
+      assertCan(actor, "manage", {
+        type: "users",
+        schoolId: actor.scope.schoolId,
+        resourceId: userId,
+      });
+
+      let nextPasswordHash: string | undefined;
+      if (patch.password !== undefined && patch.password !== "") {
+        if (patch.password.length < 8) {
+          throw new ValidationError({
+            code: "WEAK_PASSWORD",
+            userMessage: {
+              bn: "নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে",
+              en: "New password must be at least 8 characters long",
+            },
+          });
+        }
+        nextPasswordHash = await hashPassword(patch.password);
+      }
+
+      const repo = createScopedRepositories(actor.scope);
+      let savedUser!: LocalUser;
+
+      await db.transaction(
+        "rw",
+        [db.users, db.auditLogs, db.processedOps, db.syncOutbox],
+        async () => {
+          const {
+            result,
+            replayed,
+            opId: resolvedOpId,
+          } = await runIdempotentInTx({
+            opId: opts?.opId,
+            actor,
+            operation: "updateUserByAdmin",
+            payload: {
+              userId,
+              email: patch.email ?? null,
+              fullName: patch.fullName ?? null,
+              passwordChanged: Boolean(nextPasswordHash),
+              role: patch.role ?? null,
+              assignedClassIds: patch.assignedClassIds ?? null,
+              customPrivileges: patch.customPrivileges ?? null,
+              approved: patch.approved ?? null,
+              expectedVersion: opts?.expectedVersion ?? null,
+            },
+            fn: async ({ opId }) => {
+              const allUsers = await repo.users.list();
+              const existing = allUsers.find((u) => u.id === userId);
+              if (!existing) {
+                throw new NotFoundError({
+                  code: "USER_NOT_FOUND",
+                  userMessage: {
+                    bn: "ব্যবহারকারী পাওয়া যায়নি",
+                    en: `User "${userId}" not found`,
+                  },
+                  context: { userId },
+                });
+              }
+
+              const nextEmail =
+                patch.email !== undefined
+                  ? patch.email.trim().toLowerCase()
+                  : existing.email;
+              if (!nextEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+                throw new ValidationError({
+                  code: "INVALID_EMAIL",
+                  userMessage: {
+                    bn: "সঠিক ইমেইল ঠিকানা লিখুন",
+                    en: "Please enter a valid email address",
+                  },
+                });
+              }
+              if (
+                allUsers.some(
+                  (u) =>
+                    u.id !== userId &&
+                    u.email.trim().toLowerCase() === nextEmail,
+                )
+              ) {
+                throw new ValidationError({
+                  code: "DUPLICATE_EMAIL",
+                  userMessage: {
+                    bn: "এই ইমেইল অন্য একজন ব্যবহারকারীর নামে নিবন্ধিত",
+                    en: "Another account already uses this email",
+                  },
+                  context: { email: nextEmail },
+                });
+              }
+
+              const nextName =
+                patch.fullName !== undefined
+                  ? patch.fullName.trim()
+                  : existing.fullName;
+              if (!nextName) {
+                throw new ValidationError({
+                  code: "INVALID_NAME",
+                  userMessage: {
+                    bn: "ব্যবহারকারীর নাম আবশ্যক",
+                    en: "Full name is required",
+                  },
+                });
+              }
+
+              const nextRole: Role = patch.role ?? existing.role;
+              const nextApproved =
+                patch.approved !== undefined
+                  ? patch.approved
+                  : (existing.approved ?? true);
+
+              if (
+                existing.role === "admin" &&
+                existing.approved !== false &&
+                (nextRole !== "admin" || !nextApproved) &&
+                countApprovedAdmins(allUsers) <= 1
+              ) {
+                throw new ValidationError({
+                  code: "LAST_ADMIN_PROTECTED",
+                  userMessage: {
+                    bn: "সর্বশেষ সক্রিয় অ্যাডমিনের ভূমিকা পরিবর্তন বা নিষ্ক্রিয় করা যাবে না",
+                    en: "Cannot demote or disable the last approved admin",
+                  },
+                  context: { userId, nextRole, nextApproved },
+                });
+              }
+
+              const now = new Date().toISOString();
+              const nextClasses =
+                patch.assignedClassIds !== undefined
+                  ? patch.assignedClassIds === "all"
+                    ? "all"
+                    : [...patch.assignedClassIds]
+                  : existing.assignedClassIds;
+              const nextPrivileges =
+                patch.customPrivileges !== undefined
+                  ? sanitizePrivileges(patch.customPrivileges)
+                  : existing.customPrivileges;
+
+              const candidate: LocalUser = {
+                ...existing,
+                email: nextEmail,
+                fullName: nextName,
+                passwordHash: nextPasswordHash ?? existing.passwordHash,
+                role: nextRole,
+                approved: nextApproved,
+                assignedClassIds: nextClasses,
+                ...(nextPrivileges !== undefined
+                  ? { customPrivileges: nextPrivileges }
+                  : {}),
+                updatedAt: now,
+                ...(nextPasswordHash ? { passwordChangedAt: now } : {}),
+              };
+
+              unwrapResult(
+                validateUserRecord(candidate),
+                "userService.updateUserByAdmin",
+              );
+
+              const { saved, before } = await repo.users.putWithOcc(
+                candidate,
+                opts?.expectedVersion,
+              );
+
+              await appendAuditEntry({
+                actor,
+                action: "manage",
+                resourceType: "users",
+                resourceId: userId,
+                before: redactUserForAudit(before ?? existing),
+                after: redactUserForAudit(saved),
+              });
+              await enqueueOutboxInTx({
+                opId,
+                actor,
+                entity: "user",
+                entityId: saved.id,
+                operation: "upsert",
+                baseVersion: (before ?? existing).version,
+                baseSnapshot: redactUserForAudit(before ?? existing),
+                payload: redactUserForAudit(saved),
+              });
+              return saved;
+            },
+          });
+          logMeta.replayed = replayed;
+          logMeta.opId = resolvedOpId;
+          savedUser = result;
+        },
+      );
+
+      return savedUser;
+    },
+  });
+}
+
+export const updateUserByAdminAuthorized = updateUserByAdmin;

@@ -34,6 +34,7 @@ import type {
   SyncOutboxRecord,
   SyncConflictRecord,
   Role,
+  AccessPrivilege,
 } from "../types";
 
 export const DB_INIT_TIMEOUT_MS = 4000;
@@ -76,6 +77,7 @@ export interface LocalUser {
   role: Role;
   approved?: boolean | undefined;
   assignedClassIds?: number[] | "all" | undefined;
+  customPrivileges?: AccessPrivilege[] | undefined;
   schoolId: string; // FK → School.id
   createdAt: string;
   updatedAt: string;

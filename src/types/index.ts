@@ -1,6 +1,9 @@
 // Domain types — Bejkhonda School Management (1-5)
 
+import type { AccessPrivilege } from "../auth/policy";
+
 export type Role = "admin" | "head_teacher" | "teacher" | "viewer";
+export type { AccessPrivilege };
 
 export interface LocalProfile {
   id: string;
@@ -10,6 +13,7 @@ export interface LocalProfile {
   role: Role;
   approved?: boolean | undefined;
   assignedClassIds?: number[] | "all" | undefined;
+  customPrivileges?: AccessPrivilege[] | undefined;
   school_id: string;
   schoolId?: string | undefined;
   school: School;

@@ -78,6 +78,11 @@ const ExamAdmitSeatModal = lazy(() =>
     default: m.ExamAdmitSeatModal,
   })),
 );
+const MeritAndRoomDoorModal = lazy(() =>
+  import("../components/organisms/MeritAndRoomDoorModal").then((m) => ({
+    default: m.MeritAndRoomDoorModal,
+  })),
+);
 import {
   handleKeyboardNavigation,
   validateCellValue,
@@ -164,6 +169,7 @@ export default function ClassRoster() {
   const [lastSnapshotId, setLastSnapshotId] = useState<number | null>(null);
   const [exportingRoster, setExportingRoster] = useState(false);
   const [showAdmitSeatModal, setShowAdmitSeatModal] = useState(false);
+  const [showMeritDoorModal, setShowMeritDoorModal] = useState(false);
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
@@ -778,6 +784,15 @@ export default function ClassRoster() {
                 >
                   <PrinterIcon size={14} className="shrink-0" />
                   <span>প্রবেশপত্র ও সিট (A4)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMeritDoorModal(true)}
+                  disabled={sorted.length === 0}
+                  className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-amber-50 dark:bg-amber-950/40 border border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-950 dark:text-amber-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+                >
+                  <PrinterIcon size={14} className="shrink-0" />
+                  <span>মেধাতালিকা ও কক্ষ শিট</span>
                 </button>
                 <Link
                   to={`/app/report-card?classId=${classId}&term=${term}`}
@@ -1556,6 +1571,19 @@ export default function ClassRoster() {
             students={sorted}
             activeTerm={term}
             onClose={() => setShowAdmitSeatModal(false)}
+          />
+        </Suspense>
+      )}
+      {showMeritDoorModal && (
+        <Suspense fallback={null}>
+          <MeritAndRoomDoorModal
+            isOpen={showMeritDoorModal}
+            school={school}
+            classConfig={classConfig}
+            students={sorted}
+            scale={scaleRows}
+            activeTerm={term}
+            onClose={() => setShowMeritDoorModal(false)}
           />
         </Suspense>
       )}

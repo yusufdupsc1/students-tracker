@@ -384,13 +384,13 @@ export default function Dashboard() {
               <div
                 role="group"
                 aria-label="ড্যাশবোর্ড ভিউ নির্বাচন"
-                className="grid grid-cols-2 lg:inline-flex gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-semibold w-full lg:w-auto"
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs font-semibold w-full lg:w-auto shrink-0"
               >
                 <button
                   type="button"
                   aria-pressed={activeTab === "matrix"}
                   onClick={() => setActiveTab("matrix")}
-                  className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                  className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
                     activeTab === "matrix"
                       ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
                       : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
@@ -402,7 +402,7 @@ export default function Dashboard() {
                   type="button"
                   aria-pressed={activeTab === "analytics"}
                   onClick={() => setActiveTab("analytics")}
-                  className={`px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
+                  className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
                     activeTab === "analytics"
                       ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
                       : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"

@@ -897,8 +897,8 @@ export default function DataEntryConsole({
       />
 
       {/* Bangladesh Primary Education (NCTB/DPE) Assessment Split Bar */}
-      <div className="no-print px-3.5 py-2.5 rounded-xl border border-bd-green-200 dark:border-emerald-900/60 bg-bd-green-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="text-xs sm:text-sm font-heading font-semibold text-bd-green-950 dark:text-emerald-200 flex flex-wrap items-center gap-2">
+      <div className="no-print px-3.5 py-2.5 rounded-xl border border-bd-green-200 dark:border-emerald-900/60 bg-bd-green-50/70 dark:bg-emerald-950/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="min-w-0 text-xs sm:text-sm font-heading font-semibold text-bd-green-950 dark:text-emerald-200 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-bd-green-800 text-white text-xs font-bold">
             এনসিটিবি মূল্যায়ন
           </span>
@@ -916,7 +916,7 @@ export default function DataEntryConsole({
         <div
           role="group"
           aria-label="নম্বর এন্ট্রি মোড"
-          className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-lg bg-white dark:bg-slate-900 border border-bd-green-200 dark:border-slate-700"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-white dark:bg-slate-900 border border-bd-green-200 dark:border-slate-700 w-full lg:w-auto shrink-0"
         >
           <button
             type="button"
@@ -925,7 +925,7 @@ export default function DataEntryConsole({
               debouncedSave.flush();
               setEntryMode("split");
             }}
-            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
+            className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-nowrap ${
               entryMode === "split"
                 ? "bg-bd-green-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
@@ -940,7 +940,7 @@ export default function DataEntryConsole({
               debouncedSave.flush();
               setEntryMode("total");
             }}
-            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-normal sm:whitespace-nowrap ${
+            className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-nowrap ${
               entryMode === "total"
                 ? "bg-bd-green-800 text-white shadow-xs"
                 : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"

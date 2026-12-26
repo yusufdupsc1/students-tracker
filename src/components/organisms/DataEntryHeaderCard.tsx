@@ -149,8 +149,8 @@ export function DataEntryHeaderCard({
         </div>
 
         {/* Class, Term & Action Controls */}
-        <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3 min-w-0">
+        <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 min-w-0">
             <div className="flex items-center gap-2 shrink-0">
               <label
                 htmlFor="data-entry-class-select"
@@ -183,7 +183,7 @@ export function DataEntryHeaderCard({
               <div
                 role="group"
                 aria-label="পরীক্ষার প্রান্তিক নির্বাচন"
-                className="grid grid-cols-3 lg:inline-flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 w-full lg:w-auto"
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 w-full sm:w-auto shrink-0"
               >
                 {terms.map((t) => (
                   <button
@@ -191,7 +191,7 @@ export function DataEntryHeaderCard({
                     type="button"
                     aria-pressed={term === t.k}
                     onClick={() => onSelectTerm(t.k)}
-                    className={`px-2.5 sm:px-3 py-1.5 min-h-9 rounded-lg text-xs font-heading font-semibold transition-all whitespace-nowrap text-center ${
+                    className={`flex-1 sm:flex-initial min-w-fit px-2.5 sm:px-3 py-1.5 min-h-9 rounded-lg text-xs font-heading font-semibold transition-all whitespace-nowrap text-center ${
                       term === t.k
                         ? "bg-bd-green-800 text-white shadow-xs"
                         : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700"

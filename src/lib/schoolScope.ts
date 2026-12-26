@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 /**
  * School scope — single source of truth for the local lite-mode tenant id.
  *
@@ -90,7 +91,6 @@ export async function normalizeSchoolId(): Promise<number> {
       }
     },
   );
-  if (fixed > 0)
-    console.log(`[SchoolScope] Healed ${fixed} row(s) missing schoolId ✓`);
+  if (fixed > 0) logger.info("school_scope.healed", { count: fixed });
   return fixed;
 }

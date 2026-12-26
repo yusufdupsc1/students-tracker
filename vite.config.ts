@@ -25,9 +25,9 @@ export default defineConfig({
       // Fonts are runtime-cached by sw.ts, not precached (first-install size).
       includeAssets: ['icons/*', 'favicon.ico', 'favicon.svg'],
       manifest: {
-        name: 'Bejkhonda School',
-        short_name: 'বেজখণ্ড',
-        description: 'Offline student result, MTR and QR tracking for Bejkhonda School',
+        name: 'BD Primary School Tracker',
+        short_name: 'প্রাথমিক শিক্ষা',
+        description: 'Offline-first student result, FLN, MTR, attendance & official certificate suite for Bangladesh Government Primary Schools',
         version: pkgVersion,
         theme_color: '#047857',
         background_color: '#ffffff',

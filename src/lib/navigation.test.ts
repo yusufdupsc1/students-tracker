@@ -108,7 +108,7 @@ describe("getAppRouteTitle", () => {
     expect(getAppRouteTitle("/app/search")).toBe("শিক্ষার্থী অনুসন্ধান");
     expect(getAppRouteTitle("/app/import")).toBe("ইমপোর্ট ও ব্যাকআপ");
     expect(getAppRouteTitle("/app/settings")).toBe("সিস্টেম সেটিংস");
-    expect(getAppRouteTitle("/app/qr-ids")).toBe("ডিজিটাল QR আইডি");
+    expect(getAppRouteTitle("/app/qr-ids")).toBe("আইডি কার্ড ও সনদপত্র");
     expect(getAppRouteTitle("/app/admin")).toBe("অ্যাডমিন ড্যাশবোর্ড");
     expect(getAppRouteTitle("/login")).toBe("লগইন");
     expect(getAppRouteTitle("/signup")).toBe("সাইন আপ");

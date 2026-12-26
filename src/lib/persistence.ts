@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 /** Persistent storage helpers — ensure IndexedDB survives storage pressure and browser restarts */
 
 import { reportError } from "./errorReporter";
@@ -11,13 +12,13 @@ export async function requestPersistentStorage(): Promise<boolean> {
       return false;
     }
     if (await navigator.storage.persisted()) {
-      console.log("[Storage] Persistent storage already granted ✓");
+      logger.info("storage.persist_already_granted", { outcome: "ok" });
       return true;
     }
     const granted = await navigator.storage.persist();
-    console.log(
-      `[Storage] Persistent storage ${granted ? "granted ✓" : "denied — data may be evicted under pressure"}`,
-    );
+    logger.info("storage.persist_request", {
+      outcome: granted ? "granted" : "denied",
+    });
     if (!granted) {
       // Try to show a subtle hint in console for debugging
       console.warn(

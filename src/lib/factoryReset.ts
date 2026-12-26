@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 /**
  * Factory Reset — safe upgrade handling + manual wipe.
  *
@@ -28,9 +29,7 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
 
     if (!savedVersion) {
       localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
-      console.log(
-        `[Upgrade] First install v${APP_VERSION} — no migration needed`,
-      );
+      logger.info("upgrade.first_install", { status: APP_VERSION });
       return false;
     }
 
@@ -40,9 +39,10 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
     // 1. Clear stale PWA caches + SW registrations so new assets load.
     // 2. Heal data written by older versions (schoolId backfill).
     // 3. Record the new version. No reload needed.
-    console.log(
-      `[Upgrade] ${savedVersion} → ${APP_VERSION}: refreshing caches (data preserved)`,
-    );
+    logger.info("upgrade.cache_refresh", {
+      fromStatus: savedVersion,
+      toStatus: APP_VERSION,
+    });
 
     if ("caches" in window) {
       try {
@@ -55,7 +55,7 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
             !n.startsWith("workbox-precache-") && n !== "bejkhonda-html-v1",
         );
         await Promise.all(staleNames.map((n) => caches.delete(n)));
-        console.log("[Upgrade] Outdated CacheStorage cleared ✓");
+        logger.info("upgrade.stale_caches_cleared", { outcome: "ok" });
       } catch (err) {
         reportError(err, "factoryReset.clearStaleCaches");
       }
@@ -84,9 +84,7 @@ export async function allyFactoryResetIfNeeded(): Promise<boolean> {
     }
 
     localStorage.setItem(APP_VERSION_KEY, APP_VERSION);
-    console.log(
-      `[Upgrade] ✅ Upgraded to v${APP_VERSION} — all local data preserved`,
-    );
+    logger.info("upgrade.complete", { toStatus: APP_VERSION, outcome: "ok" });
     return false;
   } catch (e) {
     reportError(e, "factoryReset.allyFactoryResetIfNeeded");

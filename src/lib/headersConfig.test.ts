@@ -155,4 +155,15 @@ describe("HTTP security, caching, and robots header configs", () => {
     expect(nginxConf).toContain("listen 8080;");
     expect(nginxConf).toContain("include /etc/nginx/mime.types;");
   });
+
+  it("allows same-origin camera=(self) in Permissions-Policy for student photo, seal & signature capture", () => {
+    const vercelPerm = vercelJson.headers
+      .find((entry) => entry.source === "/(.*)")
+      ?.headers.find(
+        (h) => h.key.toLowerCase() === "permissions-policy",
+      )?.value;
+    expect(vercelPerm).toContain("camera=(self)");
+    expect(vercelPerm).not.toContain("camera=()");
+    expect(snippetConf).toContain("camera=(self)");
+  });
 });

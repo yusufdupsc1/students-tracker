@@ -101,9 +101,11 @@ export function ReportStudentHeader({
                 </div>
               )}
               <div className="rc-school-meta text-micro sm:text-xs font-bold mt-1.5 flex items-center justify-center gap-1.5 flex-wrap tabular-nums">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-bd-green-950 border border-emerald-200 whitespace-nowrap">
-                  EIIN: {toBn(school.eiin || "110540")}
-                </span>
+                {school.eiin && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-bd-green-950 border border-emerald-200 whitespace-nowrap">
+                    EIIN: {toBn(school.eiin)}
+                  </span>
+                )}
                 <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-950 border border-amber-200 whitespace-nowrap">
                   শিক্ষাবর্ষ: {toBn(school.academicYear || "2026")}
                 </span>

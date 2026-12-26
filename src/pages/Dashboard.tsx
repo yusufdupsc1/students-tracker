@@ -349,7 +349,7 @@ export default function Dashboard() {
               </span>
             </div>
             <h1 className="text-[clamp(1.125rem,5vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
-              {school?.name || "বেজখন্ড সঃ প্রাঃ বিদ্যালয়"}
+              {school?.name || "সরকারি প্রাথমিক বিদ্যালয়"}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300">

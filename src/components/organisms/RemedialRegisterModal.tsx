@@ -22,6 +22,7 @@ import {
   PrinterIcon,
   SparklesIcon,
 } from "../atoms";
+import { RemedialGuardianOutreach } from "../molecules/RemedialGuardianOutreach";
 import {
   REMEDIAL_ACTION_OPTIONS,
   REMEDIAL_STATUS_OPTIONS,
@@ -599,6 +600,22 @@ export function RemedialRegisterModal({
                       onChange={(e) => setNote(row.student.id, e.target.value)}
                       placeholder="শিক্ষকের সংক্ষিপ্ত মন্তব্য / পরবর্তী তারিখ (ঐচ্ছিক)..."
                       className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-700"
+                    />
+
+                    <RemedialGuardianOutreach
+                      schoolName={school?.name || "সরকারি প্রাথমিক বিদ্যালয়"}
+                      studentName={row.student.name}
+                      className={row.className}
+                      roll={row.student.roll}
+                      guardianPhone={
+                        row.student.guardianPhone || row.student.phone
+                      }
+                      termLabel={termLabel}
+                      reasons={row.reasons}
+                      actionLabels={REMEDIAL_ACTION_OPTIONS.filter((o) =>
+                        entry.actions.includes(o.id),
+                      ).map((o) => o.shortLabel)}
+                      note={entry.note}
                     />
                   </div>
                 );

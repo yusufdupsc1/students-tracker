@@ -18,7 +18,7 @@ export interface OfficialCertFrameProps {
 
 /**
  * Print-friendly archival ivory-white, royal emerald & burnished gold A4 certificate frame
- * with dark-mode paper isolation, dynamic school crest, passport photo, and seal/signature footer.
+ * with dark-mode paper isolation, full-width responsive title ribbon, dynamic crest, and signature block.
  */
 export function OfficialCertFrame({
   ctx,
@@ -33,9 +33,9 @@ export function OfficialCertFrame({
   children,
 }: OfficialCertFrameProps) {
   return (
-    <article className="doc-cert-sheet relative mx-auto w-full max-w-3xl overflow-hidden bg-white text-slate-900 p-3 sm:p-6 print:p-4 rounded-2xl print:rounded-none border-4 border-double border-bd-green-900 shadow-lg print:shadow-none">
+    <article className="doc-cert-sheet relative mx-auto w-full max-w-3xl overflow-hidden bg-white text-slate-900 p-2.5 sm:p-6 print:p-4 rounded-2xl print:rounded-none border-4 border-double border-bd-green-900 shadow-lg print:shadow-none">
       {/* Inner Burnished Gold Ornamental Frame */}
-      <div className="relative bg-white border-2 border-amber-500/80 rounded-xl print:rounded-none p-4 sm:p-7 print:p-6 space-y-5 print:space-y-4">
+      <div className="relative bg-white border-2 border-amber-500/80 rounded-xl print:rounded-none p-3.5 sm:p-7 print:p-6 space-y-4 sm:space-y-5 print:space-y-4">
         {/* Corner Emerald Accents */}
         <span
           aria-hidden="true"
@@ -63,24 +63,24 @@ export function OfficialCertFrame({
         </div>
 
         {/* Dynamic Official Header */}
-        <header className="relative text-center space-y-1 border-b-2 border-amber-400/70 pb-3.5">
+        <header className="relative text-center space-y-1 border-b-2 border-amber-400/70 pb-3">
           <div className="flex justify-center mb-1.5">
             {ctx.schoolLogoUrl ? (
               <img
                 src={ctx.schoolLogoUrl}
                 alt={ctx.schoolName}
-                className="w-14 h-14 object-contain rounded-full border-2 border-amber-500/80 bg-white p-1 shadow-xs"
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain rounded-full border-2 border-amber-500/80 bg-white p-1 shadow-xs"
               />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-emerald-50 border-2 border-amber-500/80 p-1.5 flex items-center justify-center shadow-xs">
-                <AppLogoMark className="w-11 h-11" />
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-50 border-2 border-amber-500/80 p-1.5 flex items-center justify-center shadow-xs">
+                <AppLogoMark className="w-9 h-9 sm:w-11 sm:h-11" />
               </div>
             )}
           </div>
           <p className="text-xs font-bold tracking-wide text-bd-green-800">
             গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
           </p>
-          <h2 className="text-lg sm:text-2xl font-heading font-extrabold text-bd-green-950 break-words">
+          <h2 className="text-base sm:text-2xl font-heading font-extrabold text-bd-green-950 break-words leading-snug">
             {ctx.schoolName}
           </h2>
           {ctx.addressLine && (
@@ -97,9 +97,20 @@ export function OfficialCertFrame({
           </div>
         </header>
 
-        {/* Serial, Royal Title Ribbon & Passport Photo */}
-        <div className="relative grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 items-center gap-3">
-          <div className="text-xs font-semibold text-slate-700 space-y-0.5 order-2 sm:order-1 print:order-1">
+        {/* Full-Width Responsive Print-Friendly Title Ribbon */}
+        <div className="relative text-center space-y-1">
+          <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 px-4 sm:px-6 py-2 rounded-xl bg-emerald-50 border-2 border-bd-green-800 text-bd-green-950 font-heading font-extrabold text-sm sm:text-lg leading-snug shadow-xs">
+            <ShieldCheckIcon size={16} className="shrink-0 text-amber-700" />
+            <span className="break-words">{badgeTitle}</span>
+          </div>
+          <p className="text-micro sm:text-xs font-bold tracking-wider uppercase text-amber-900">
+            {badgeSubtitle}
+          </p>
+        </div>
+
+        {/* Serial Metadata & Passport Photo Row */}
+        <div className="relative flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="w-full sm:w-auto text-xs sm:text-sm font-semibold text-slate-700 space-y-1 text-center sm:text-left print:text-left">
             <p className="break-words">
               <span className="text-slate-500">{serialLabel}:</span>{" "}
               <b className="text-slate-900">{serialValue}</b>
@@ -110,17 +121,7 @@ export function OfficialCertFrame({
             </p>
           </div>
 
-          <div className="text-center order-1 sm:order-2 print:order-2">
-            <span className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-1.5 rounded-full bg-bd-green-900 text-white font-heading font-extrabold text-sm sm:text-base border-2 border-amber-400 shadow-xs">
-              <ShieldCheckIcon size={15} className="shrink-0 text-amber-300" />
-              <span>{badgeTitle}</span>
-            </span>
-            <p className="text-micro font-bold tracking-wider uppercase text-amber-900 mt-1">
-              {badgeSubtitle}
-            </p>
-          </div>
-
-          <div className="flex justify-center sm:justify-end print:justify-end order-3">
+          <div className="flex justify-center sm:justify-end print:justify-end shrink-0">
             <StudentAvatar
               name={studentName}
               photoUrl={studentPhotoUrl}
@@ -134,10 +135,10 @@ export function OfficialCertFrame({
         {/* Dynamic Certificate Content */}
         <div className="relative">{children}</div>
 
-        {/* Official Signature & Seal Footer */}
-        <footer className="relative pt-8 print:pt-6 flex flex-wrap sm:flex-nowrap print:flex-nowrap items-end justify-between gap-4 text-xs sm:text-sm">
+        {/* Official Signature & Seal Block */}
+        <div className="relative pt-8 print:pt-6 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-6 sm:gap-4 text-xs sm:text-sm">
           {ctx.classTeacherName ? (
-            <div className="text-center sm:min-w-[130px] print:min-w-[130px] space-y-0.5">
+            <div className="w-full sm:w-auto text-center sm:min-w-[130px] print:min-w-[130px] space-y-0.5">
               <div className="border-t-2 border-slate-700 pt-1 font-heading font-bold text-slate-900">
                 শ্রেণি শিক্ষক
               </div>
@@ -156,12 +157,12 @@ export function OfficialCertFrame({
               />
             </div>
           ) : (
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/50 bg-emerald-50 flex items-center justify-center text-micro text-bd-green-900 font-bold text-center px-2">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/50 bg-emerald-50 flex items-center justify-center text-micro text-bd-green-900 font-bold text-center px-2 shrink-0">
               বিদ্যালয়ের সীল
             </div>
           )}
 
-          <div className="text-center sm:min-w-[160px] print:min-w-[160px] space-y-0.5">
+          <div className="w-full sm:w-auto text-center sm:min-w-[160px] print:min-w-[160px] space-y-0.5">
             {ctx.headTeacherSignatureUrl && (
               <img
                 src={ctx.headTeacherSignatureUrl}
@@ -179,7 +180,7 @@ export function OfficialCertFrame({
             )}
             <p className="text-micro text-slate-600">{ctx.schoolName}</p>
           </div>
-        </footer>
+        </div>
       </div>
     </article>
   );

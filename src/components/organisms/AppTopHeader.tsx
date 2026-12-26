@@ -94,7 +94,7 @@ export function AppTopHeader({
             type="button"
             onClick={onOpenSyncModal}
             aria-label={`সিঙ্ক অবস্থা: ${syncPillLabel}`}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] max-w-[128px] sm:max-w-none rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${pillStyle}`}
+            className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 min-h-[44px] min-w-[84px] max-w-[128px] sm:min-w-[116px] sm:max-w-none rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 tabular-nums ${pillStyle}`}
           >
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotStyle}`} />
             <span className="truncate">{syncPillLabel}</span>
@@ -154,7 +154,7 @@ export function AppTopHeader({
             type="button"
             onClick={onOpenSyncModal}
             aria-label={`সিঙ্ক অবস্থা: ${syncPillLabel}`}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 min-h-[44px] rounded-full text-xs font-semibold border transition-colors ${pillStyle}`}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 min-h-[44px] min-w-[120px] rounded-full text-xs font-semibold border transition-colors whitespace-nowrap tabular-nums ${pillStyle}`}
           >
             <span className={`w-2 h-2 rounded-full ${dotStyle}`} />
             <span>{syncPillLabel}</span>

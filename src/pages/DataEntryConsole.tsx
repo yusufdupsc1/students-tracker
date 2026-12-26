@@ -861,31 +861,37 @@ export default function DataEntryConsole({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {globalSaveState === "saving" && (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 whitespace-nowrap"
-            >
-              <ClockIcon size={12} /> সংরক্ষণ হচ্ছে…
-            </span>
-          )}
-          {globalSaveState === "saved" && (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap"
-            >
-              <CheckCircleIcon size={12} /> সংরক্ষিত
-            </span>
-          )}
-          {globalSaveState === "error" && (
-            <span
-              role="alert"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap"
-            >
-              <AlertCircleIcon size={12} /> ত্রুটি
-              {globalSaveError ? `: ${globalSaveError}` : ""}
-            </span>
-          )}
+          <span
+            role={globalSaveState === "error" ? "alert" : "status"}
+            className={`inline-flex items-center justify-center gap-1 px-2.5 h-[40px] sm:min-w-[116px] rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors duration-150 ${
+              globalSaveState === "saving"
+                ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                : globalSaveState === "saved"
+                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                  : globalSaveState === "error"
+                    ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                    : "bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+            }`}
+          >
+            {globalSaveState === "saving" ? (
+              <>
+                <ClockIcon size={12} className="shrink-0" /> সংরক্ষণ হচ্ছে…
+              </>
+            ) : globalSaveState === "saved" ? (
+              <>
+                <CheckCircleIcon size={12} className="shrink-0" /> সংরক্ষিত
+              </>
+            ) : globalSaveState === "error" ? (
+              <>
+                <AlertCircleIcon size={12} className="shrink-0" /> ত্রুটি
+                {globalSaveError ? `: ${globalSaveError}` : ""}
+              </>
+            ) : (
+              <>
+                <CheckCircleIcon size={12} className="shrink-0" /> অটো-সেভ চালু
+              </>
+            )}
+          </span>
           {term !== "term1" && (
             <button
               type="button"
@@ -1392,44 +1398,47 @@ export default function DataEntryConsole({
                         {RESULT_LABEL[result]}
                       </span>
                     </td>
-                    <td className="no-print px-3.5 py-3 text-center align-middle whitespace-nowrap">
-                      {rowStatus.state !== "idle" && (
-                        <div
-                          className={`inline-flex items-center gap-1 text-micro font-medium ${
-                            rowStatus.state === "saving"
-                              ? "text-blue-600 dark:text-blue-400"
+                    <td className="no-print px-2 py-3 text-center align-middle whitespace-nowrap w-28 min-w-28 max-w-28">
+                      <div
+                        className={`inline-flex items-center justify-center gap-1 min-h-[18px] text-micro font-medium transition-opacity duration-150 ${
+                          rowStatus.state === "idle"
+                            ? "opacity-0 pointer-events-none"
+                            : rowStatus.state === "saving"
+                              ? "text-blue-600 dark:text-blue-400 opacity-100"
                               : rowStatus.state === "saved"
-                                ? "text-emerald-600 dark:text-emerald-400"
+                                ? "text-emerald-600 dark:text-emerald-400 opacity-100"
                                 : rowStatus.state === "dirty"
-                                  ? "text-amber-600 dark:text-amber-400"
-                                  : "text-rose-600 dark:text-rose-400"
-                          }`}
-                          aria-live="polite"
-                        >
-                          {rowStatus.state === "saving" && (
-                            <>
-                              <span className="animate-spin">⟳</span>
-                              সংরক্ষণ হচ্ছে…
-                            </>
-                          )}
-                          {rowStatus.state === "saved" && (
-                            <>
-                              <CheckCircleIcon size={10} />
-                              সংরক্ষিত
-                            </>
-                          )}
-                          {rowStatus.state === "dirty" && (
-                            <>
-                              <ClockIcon size={10} /> অপেক্ষমান
-                            </>
-                          )}
-                          {rowStatus.state === "error" && (
-                            <>
-                              <AlertCircleIcon size={10} /> ত্রুটি
-                            </>
-                          )}
-                        </div>
-                      )}
+                                  ? "text-amber-600 dark:text-amber-400 opacity-100"
+                                  : "text-rose-600 dark:text-rose-400 opacity-100"
+                        }`}
+                        aria-live="polite"
+                      >
+                        {rowStatus.state === "saving" && (
+                          <>
+                            <span className="inline-flex w-3 h-3 items-center justify-center animate-spin shrink-0">
+                              ⟳
+                            </span>
+                            সংরক্ষণ হচ্ছে…
+                          </>
+                        )}
+                        {rowStatus.state === "saved" && (
+                          <>
+                            <CheckCircleIcon size={10} />
+                            সংরক্ষিত
+                          </>
+                        )}
+                        {rowStatus.state === "dirty" && (
+                          <>
+                            <ClockIcon size={10} /> অপেক্ষমান
+                          </>
+                        )}
+                        {rowStatus.state === "error" && (
+                          <>
+                            <AlertCircleIcon size={10} className="shrink-0" />{" "}
+                            ত্রুটি
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

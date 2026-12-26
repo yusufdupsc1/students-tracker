@@ -749,11 +749,24 @@ export default function FLNRubricEntry() {
               <span>বাতিল করুন</span>
             </button>
           )}
-          {anyDirty && (
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1 whitespace-nowrap">
-              <ClockIcon size={12} /> অসংরক্ষিত পরিবর্তন
-            </span>
-          )}
+          <span
+            aria-live="polite"
+            className={`min-h-[36px] sm:min-w-[138px] inline-flex items-center justify-center gap-1 text-xs font-medium whitespace-nowrap transition-opacity duration-150 ${
+              anyDirty
+                ? "text-amber-700 dark:text-amber-400 opacity-100"
+                : "text-emerald-700 dark:text-emerald-400 opacity-80"
+            }`}
+          >
+            {anyDirty ? (
+              <>
+                <ClockIcon size={12} className="shrink-0" /> অসংরক্ষিত পরিবর্তন
+              </>
+            ) : (
+              <>
+                <CheckCircleIcon size={12} className="shrink-0" /> সব সংরক্ষিত
+              </>
+            )}
+          </span>
         </div>
       </div>
 
@@ -990,47 +1003,51 @@ export default function FLNRubricEntry() {
                   >
                     <td className="py-2 px-3 text-left font-medium text-gray-900 dark:text-slate-100">
                       <div>{s.name}</div>
-                      <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                        <span className="text-overline text-gray-500 dark:text-slate-400 tabular-nums">
+                      <div className="flex items-center gap-2 mt-0.5 min-h-[18px] whitespace-nowrap">
+                        <span className="text-overline text-gray-500 dark:text-slate-400 tabular-nums shrink-0">
                           রোল {s.roll}
                         </span>
-                        {rowStatus.state !== "idle" && (
-                          <span
-                            className={`inline-flex items-center gap-1 text-micro font-medium ${
-                              rowStatus.state === "saving"
-                                ? "text-blue-600"
+                        <span
+                          className={`inline-flex items-center gap-1 text-micro font-medium min-w-[82px] transition-opacity duration-150 ${
+                            rowStatus.state === "idle"
+                              ? "opacity-0 pointer-events-none"
+                              : rowStatus.state === "saving"
+                                ? "text-blue-600 opacity-100"
                                 : rowStatus.state === "saved"
-                                  ? "text-emerald-600"
+                                  ? "text-emerald-600 opacity-100"
                                   : rowStatus.state === "dirty"
-                                    ? "text-amber-600"
-                                    : "text-rose-600"
-                            }`}
-                            aria-live="polite"
-                          >
-                            {rowStatus.state === "saving" && (
-                              <>
-                                <span className="animate-spin">⟳</span>
-                                সংরক্ষণ হচ্ছে…
-                              </>
-                            )}
-                            {rowStatus.state === "saved" && (
-                              <>
-                                <CheckCircleIcon size={10} />
-                                সংরক্ষিত
-                              </>
-                            )}
-                            {rowStatus.state === "dirty" && (
-                              <>
-                                <ClockIcon size={10} /> অপেক্ষমান
-                              </>
-                            )}
-                            {rowStatus.state === "error" && (
-                              <>
-                                <XCircleIcon size={10} /> ত্রুটি
-                              </>
-                            )}
-                          </span>
-                        )}
+                                    ? "text-amber-600 opacity-100"
+                                    : "text-rose-600 opacity-100"
+                          }`}
+                          aria-live="polite"
+                        >
+                          {rowStatus.state === "saving" && (
+                            <>
+                              <span className="inline-flex w-3 h-3 items-center justify-center animate-spin shrink-0">
+                                ⟳
+                              </span>
+                              সংরক্ষণ হচ্ছে…
+                            </>
+                          )}
+                          {rowStatus.state === "saved" && (
+                            <>
+                              <CheckCircleIcon size={10} className="shrink-0" />
+                              সংরক্ষিত
+                            </>
+                          )}
+                          {rowStatus.state === "dirty" && (
+                            <>
+                              <ClockIcon size={10} className="shrink-0" />{" "}
+                              অপেক্ষমান
+                            </>
+                          )}
+                          {rowStatus.state === "error" && (
+                            <>
+                              <XCircleIcon size={10} className="shrink-0" />{" "}
+                              ত্রুটি
+                            </>
+                          )}
+                        </span>
                       </div>
                     </td>
                     {subtaskRows}
@@ -1058,31 +1075,35 @@ export default function FLNRubricEntry() {
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {saving && (
-              <span
-                role="status"
-                className="text-xs font-bold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                <ClockIcon size={12} /> সংরক্ষণ হচ্ছে…
-              </span>
-            )}
-            {!saving && saveError && (
-              <span
-                role="alert"
-                className="text-xs font-bold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                <AlertCircleIcon size={12} /> ত্রুটি: {saveError}
-              </span>
-            )}
-            {!saving && !saveError && saved && (
-              <span
-                role="status"
-                className="text-xs font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                <CheckCircleIcon size={12} /> স্বয়ংক্রিয় সংরক্ষিত
-              </span>
-            )}
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
+            <span
+              role={saveError ? "alert" : "status"}
+              className={`sm:min-w-[144px] min-h-[20px] inline-flex items-center sm:justify-end gap-1 text-xs font-bold whitespace-nowrap transition-opacity duration-150 ${
+                saving
+                  ? "text-blue-700 dark:text-blue-300 opacity-100"
+                  : saveError
+                    ? "text-rose-700 dark:text-rose-300 opacity-100"
+                    : saved
+                      ? "text-emerald-700 dark:text-emerald-300 opacity-100"
+                      : "opacity-0 pointer-events-none"
+              }`}
+            >
+              {saving ? (
+                <>
+                  <ClockIcon size={12} className="shrink-0" /> সংরক্ষণ হচ্ছে…
+                </>
+              ) : saveError ? (
+                <>
+                  <AlertCircleIcon size={12} className="shrink-0" /> ত্রুটি:{" "}
+                  {saveError}
+                </>
+              ) : (
+                <>
+                  <CheckCircleIcon size={12} className="shrink-0" /> স্বয়ংক্রিয়
+                  সংরক্ষিত
+                </>
+              )}
+            </span>
             <button
               type="button"
               onClick={() => void saveAllScores()}

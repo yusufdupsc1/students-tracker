@@ -43,7 +43,7 @@ export function AttendanceSummaryHeader({
               aria-hidden="true"
             />
             <span>
-              আজ উপস্থিত {toBn(present)} / মোট {toBn(total)}
+              উপস্থিত {toBn(present)}/{toBn(total)}
             </span>
             {total > 0 && (
               <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-emerald-200/70 dark:bg-emerald-900/80 text-emerald-950 dark:text-emerald-100 text-micro font-extrabold">
@@ -51,24 +51,36 @@ export function AttendanceSummaryHeader({
               </span>
             )}
           </span>
-          {absent > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 text-xs font-bold tabular-nums">
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"
-                aria-hidden="true"
-              />
-              অনুপস্থিত {toBn(absent)}
-            </span>
-          )}
-          {leave > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs font-bold tabular-nums">
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
-                aria-hidden="true"
-              />
-              ছুটি {toBn(leave)}
-            </span>
-          )}
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-bold tabular-nums transition-colors duration-150 ${
+              absent > 0
+                ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200"
+                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/70 text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                absent > 0 ? "bg-rose-500" : "bg-slate-400 dark:bg-slate-500"
+              }`}
+              aria-hidden="true"
+            />
+            অনুপস্থিত {toBn(absent)}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-bold tabular-nums transition-colors duration-150 ${
+              leave > 0
+                ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200"
+                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/70 text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                leave > 0 ? "bg-amber-500" : "bg-slate-400 dark:bg-slate-500"
+              }`}
+              aria-hidden="true"
+            />
+            ছুটি {toBn(leave)}
+          </span>
         </div>
       </div>
 
@@ -78,7 +90,7 @@ export function AttendanceSummaryHeader({
           aria-hidden="true"
         >
           <div
-            className="h-full rounded-full bg-gradient-to-r from-bd-green-700 via-emerald-600 to-teal-500 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-bd-green-700 via-emerald-600 to-teal-500 transition-[width] duration-300"
             style={{ width: `${Math.min(100, Math.max(0, presentPct))}%` }}
           />
         </div>

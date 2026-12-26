@@ -45,7 +45,7 @@ export function AttendanceStudentRow({
 
   return (
     <div
-      className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-3.5 py-3.5 sm:px-4 border-l-4 transition-colors ${statusAccent}`}
+      className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-3.5 py-3.5 sm:px-4 border-l-4 transition-colors duration-150 ${statusAccent}`}
     >
       <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
@@ -54,16 +54,21 @@ export function AttendanceStudentRow({
         <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed break-words">
           {student.name}
         </span>
-        {rate.pct != null && (
-          <span
-            className={`inline-flex items-center text-micro font-bold px-2.5 py-0.5 rounded-full border tabular-nums shrink-0 ${getRateBadgeClass(rate.pct)}`}
-          >
-            {toBn(rate.pct)}%
-            {rate.totalDays > 0
-              ? ` (${toBn(rate.presentDays)}/${toBn(rate.totalDays)} দিন)`
-              : ""}
-          </span>
-        )}
+        <span
+          className={`inline-flex items-center text-micro font-bold px-2.5 py-0.5 rounded-full border tabular-nums shrink-0 transition-colors duration-150 ${
+            rate.pct != null
+              ? getRateBadgeClass(rate.pct)
+              : "bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-slate-700/70"
+          }`}
+        >
+          {rate.pct != null
+            ? `${toBn(rate.pct)}%${
+                rate.totalDays > 0
+                  ? ` (${toBn(rate.presentDays)}/${toBn(rate.totalDays)} দিন)`
+                  : ""
+              }`
+            : "নতুন"}
+        </span>
       </div>
 
       <div className="w-full md:w-auto md:shrink-0">

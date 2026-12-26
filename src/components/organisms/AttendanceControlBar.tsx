@@ -48,7 +48,7 @@ export function AttendanceControlBar({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => onClassChange(c.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-all border whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 border whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-600 ${
                   isActive
                     ? "bg-gradient-to-r from-bd-green-800 to-emerald-700 text-white border-emerald-700/80 shadow-sm"
                     : "bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-slate-700/80 hover:bg-emerald-50/70 dark:hover:bg-slate-800 hover:border-emerald-300/70 dark:hover:border-emerald-700/60"
@@ -81,7 +81,7 @@ export function AttendanceControlBar({
                 value={classId}
                 onChange={(e) => onClassChange(Number(e.target.value))}
                 aria-label="উপস্থিতির শ্রেণি নির্বাচন"
-                className="w-full appearance-none rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 pr-9 min-h-[44px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                className="w-full appearance-none rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 pr-9 min-h-[44px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-colors duration-150"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -104,15 +104,15 @@ export function AttendanceControlBar({
               value={date}
               onChange={(e) => onDateChange(e.target.value)}
               aria-label="উপস্থিতির তারিখ"
-              className="w-full rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all tabular-nums"
+              className="w-full rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 min-h-[44px] text-sm font-medium text-slate-900 dark:text-slate-100 focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-colors duration-150 tabular-nums"
             />
           </label>
 
           <button
             type="button"
             onClick={onMarkAllPresent}
-            disabled={!canSaveAttendance || saving || classStudentsCount === 0}
-            className="xl:col-span-3 w-full rounded-xl bg-gradient-to-r from-bd-green-800 to-emerald-700 hover:from-bd-green-900 hover:to-emerald-800 active:scale-[0.99] text-white min-h-[44px] py-2.5 px-4 text-sm font-bold shadow-sm inline-flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-emerald-600"
+            disabled={!canSaveAttendance || classStudentsCount === 0}
+            className="xl:col-span-3 w-full rounded-xl bg-gradient-to-r from-bd-green-800 to-emerald-700 hover:from-bd-green-900 hover:to-emerald-800 text-white min-h-[44px] h-[44px] py-2.5 px-4 text-sm font-bold shadow-sm inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-emerald-600"
           >
             <CheckIcon size={16} className="shrink-0" />
             <span>সবাই উপস্থিত</span>
@@ -120,27 +120,22 @@ export function AttendanceControlBar({
 
           <div
             aria-live="polite"
-            className={`xl:col-span-3 w-full rounded-xl border min-h-[44px] py-2.5 px-3.5 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+            className={`xl:col-span-3 w-full rounded-xl border h-[44px] py-2.5 px-3.5 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 ${
               canSaveAttendance
                 ? "border-emerald-200/90 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300"
                 : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"
             }`}
           >
-            {saving ? (
-              <span
-                className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"
-                aria-hidden="true"
-              />
-            ) : (
-              <CheckIcon
-                size={15}
-                className={
-                  canSaveAttendance
-                    ? "text-emerald-700 dark:text-emerald-400 shrink-0"
-                    : "text-slate-500 dark:text-slate-400 shrink-0"
-                }
-              />
-            )}
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 transition-colors duration-150 ${
+                saving
+                  ? "bg-amber-500"
+                  : canSaveAttendance
+                    ? "bg-emerald-600 dark:bg-emerald-400"
+                    : "bg-slate-400"
+              }`}
+              aria-hidden="true"
+            />
             <span className="truncate">
               {saving
                 ? "অটো-সেভ হচ্ছে…"

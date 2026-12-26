@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import type { SyncUiStatus } from "../../hooks/useSyncStatus";
 import type { LocalProfile, School } from "../../types";
 import { AppLogoMark, CalendarIcon } from "../atoms";
@@ -57,7 +57,11 @@ export function AppTopHeader({
   return (
     <>
       <header className="app-topbar md:hidden sticky top-0 z-30 bg-surface border-b border-border px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shadow-2xs no-print">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        <Link
+          to="/app"
+          aria-label="হোম ড্যাশবোর্ডে ফিরে যান"
+          className="flex items-center gap-2 min-w-0 flex-1 rounded-xl hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-bd-green-700/50 transition-opacity"
+        >
           <AppLogoMark size={32} />
           <div className="min-w-0">
             <h1 className="font-heading font-bold text-text-primary truncate text-sm leading-tight">
@@ -68,7 +72,7 @@ export function AppTopHeader({
               {contextBadge ? ` • ${contextBadge}` : ""}
             </p>
           </div>
-        </div>
+        </Link>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <NavLink
             to="/app/attendance"

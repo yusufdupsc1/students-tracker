@@ -126,48 +126,51 @@ export function ExamAdmitSeatModal({
       aria-label="পরীক্ষার প্রবেশপত্র ও আসন বিন্যাস প্রিন্ট"
       className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs overflow-y-auto print:static print:inset-auto print:bg-white print:backdrop-blur-none print:overflow-visible"
     >
-      {/* Sticky Non-Print Control Toolbar */}
-      <div className="no-print sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 py-3 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 truncate">
-                পরীক্ষার প্রবেশপত্র ও সিট-প্ল্যান (পূর্ণ A4 — শূন্য কাগজ অপচয়)
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                {classConfig.name} • নির্বাচিত:{" "}
-                <b className="text-slate-900 dark:text-slate-100 tabular-nums">
-                  {toBn(filteredStudents.length)} জন
-                </b>{" "}
-                • মোট পৃষ্ঠা:{" "}
-                <b className="text-bd-green-800 dark:text-emerald-300 tabular-nums">
-                  {toBn(pages.length)} টি A4
-                </b>{" "}
-                • প্রতি পাতায় {toBn(cardsPerPage)} টি
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                disabled={filteredStudents.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold shadow-xs transition-colors disabled:opacity-50"
-              >
-                <PrinterIcon size={14} className="shrink-0" />
-                <span>প্রিন্ট করুন (A4)</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="বন্ধ করুন"
-                className="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                <CloseIcon size={16} />
-              </button>
-            </div>
+      {/* Slim Sticky Top Action Bar (never blocks mobile scroll) */}
+      <div className="no-print sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-700 shadow-xs">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-lg font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 truncate">
+              প্রবেশপত্র ও সিট-প্ল্যান (A4)
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
+              {classConfig.name} •{" "}
+              <b className="text-slate-900 dark:text-slate-100 tabular-nums">
+                {toBn(filteredStudents.length)} জন
+              </b>{" "}
+              •{" "}
+              <b className="text-bd-green-800 dark:text-emerald-300 tabular-nums">
+                {toBn(pages.length)} পৃষ্ঠা A4
+              </b>{" "}
+              ({toBn(cardsPerPage)}টি/পাতা)
+            </p>
           </div>
 
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={filteredStudents.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold shadow-xs transition-colors disabled:opacity-50 whitespace-nowrap"
+            >
+              <PrinterIcon size={14} className="shrink-0" />
+              <span>প্রিন্ট (A4)</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="বন্ধ করুন"
+              className="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <CloseIcon size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable Filter Controls (scrolls naturally out of view on mobile) */}
+      <div className="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-3 space-y-3">
           {/* Mode Toggle + Density + Exam Controls */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
             <div className="md:col-span-4 space-y-1">

@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   ADMIN_SYSTEM_ITEM,
   BASE_SYSTEM_ITEMS,
@@ -60,7 +60,11 @@ export function AppSidebar({
       <div className="absolute inset-0 bg-gradient-to-b from-white/[0.04] to-transparent pointer-events-none" />
 
       <div className="relative px-6 py-7 border-b border-white/10">
-        <div className="flex items-center gap-3">
+        <Link
+          to="/app"
+          aria-label="হোম ড্যাশবোর্ডে ফিরে যান"
+          className="flex items-center gap-3 rounded-xl hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 transition-opacity"
+        >
           <AppLogoMark size={42} />
           <div className="min-w-0">
             <h1 className="text-body font-heading font-bold leading-tight truncate">
@@ -72,7 +76,7 @@ export function AppSidebar({
                 : "অফলাইন PWA • স্মার্ট রেজাল্ট"}
             </p>
           </div>
-        </div>
+        </Link>
 
         <div className="mt-4 flex items-center gap-2 text-xs">
           <span

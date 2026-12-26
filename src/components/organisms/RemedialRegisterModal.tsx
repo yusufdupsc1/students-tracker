@@ -360,7 +360,7 @@ export function RemedialRegisterModal({
     >
       <div className="min-h-full p-3 sm:p-5 print:p-0 flex flex-col items-center">
         {/* Sticky Screen Toolbar */}
-        <div className="no-print sticky top-2 z-20 w-full max-w-5xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3 sm:p-4 mb-4 space-y-3">
+        <div className="no-print static md:sticky md:top-2 z-20 w-full max-w-5xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3 sm:p-4 mb-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">

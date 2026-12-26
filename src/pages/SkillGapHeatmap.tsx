@@ -15,12 +15,14 @@ import {
   ClockIcon,
   SparklesIcon,
 } from "../components/atoms";
+import { AppLogoMark } from "../components/atoms/AppLogoMark";
 import { computeSkillGapMatrix } from "../lib/flnAnalytics";
 import {
   computeClassDailyAttendanceSummary,
   getTodayIsoDate,
 } from "../lib/attendance";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { validateLogoDataUrl } from "../lib/sanitization";
 import {
   PHASE_LABELS,
   SUBJECT_LABELS,
@@ -44,16 +46,23 @@ const HEATMAP_PHASES: {
   { id: "endline", label: "৩য় / এন্ডলাইন" },
 ];
 
-function getHeatColor(pct: number | null) {
+/**
+ * Low-ink archival heatmap band classes (always rendered on white paper inside .doc-cert-sheet).
+ */
+function getArchivalHeatClass(pct: number | null) {
   if (pct == null) {
-    return "bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-medium";
+    return "bg-slate-50 border border-slate-200 text-slate-500 font-medium";
   }
-  if (pct >= 50) return "bg-rose-500 text-white font-bold";
-  if (pct >= 35)
-    return "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 font-semibold";
-  if (pct >= 20)
-    return "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 font-semibold";
-  return "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-medium";
+  if (pct >= 50) {
+    return "bg-rose-100 border border-rose-200 text-rose-900 font-extrabold";
+  }
+  if (pct >= 35) {
+    return "bg-rose-50 border border-rose-200 text-rose-800 font-bold";
+  }
+  if (pct >= 20) {
+    return "bg-amber-50 border border-amber-300 text-amber-900 font-bold";
+  }
+  return "bg-emerald-50 border border-emerald-300 text-bd-green-900 font-bold";
 }
 
 export default function SkillGapHeatmap() {
@@ -148,366 +157,466 @@ export default function SkillGapHeatmap() {
 
   const subjectLabel = SUBJECT_LABELS[activeSubject];
   const phaseLabel = PHASE_LABELS[phase];
+  const safeLogoUrl = validateLogoDataUrl(school?.logoUrl);
+  const safeSig = validateLogoDataUrl(school?.headTeacherSignatureUrl);
+  const safeSeal = validateLogoDataUrl(school?.schoolSealUrl);
 
   return (
-    <div className="skill-gap-print-page space-y-4 print:space-y-2">
-      {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 print:hidden">
+    <div className="skill-gap-print-page space-y-4 print:space-y-0">
+      {/* On-Screen Top Header (Hidden in Print) */}
+      <div className="no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs font-semibold mb-2 max-w-full">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
             <span className="truncate">EGRA/EGMA ডায়াগনস্টিক ইঞ্জিন</span>
           </div>
-          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug break-words">
+          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">
             স্কিল-গ্যাপ হিটম্যাপ{" "}
             <span className="inline-block">(Skill-Gap Heatmap)</span>
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1.5 leading-relaxed break-words">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed break-words">
             {school?.name || "বিদ্যালয়"} • প্রতিটি সাব-টাস্কে কত% শিক্ষার্থী ঝুঁকিপূর্ণ
             (at-risk) অঞ্চলে রয়েছে — সরাসরি রিমিডিয়াল ইন্টারভেনশন গাইড।
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
           <Link
             to="/app/fln"
-            className="flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs transition-all whitespace-nowrap touch-manipulation active:scale-95"
           >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
-            <span>FLN ককপিটে যান</span>
+            <ArrowLeftIcon className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+            <span>FLN ককপিট</span>
           </Link>
           <button
             type="button"
             disabled={printAction.inFlight}
             onClick={() => void printAction.run()}
-            className="flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap disabled:opacity-50"
+            className="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[42px] text-xs sm:text-sm font-heading font-semibold rounded-xl shadow-sm transition-all whitespace-nowrap touch-manipulation active:scale-95 disabled:opacity-50"
           >
             <PrinterIcon className="w-4 h-4 shrink-0" />
-            <span>হিটম্যাপ প্রিন্ট করুন</span>
+            <span>প্রিন্ট করুন (A4)</span>
           </button>
         </div>
       </div>
 
-      {/* Print-Only Official Header Banner */}
-      <div className="hidden print:block border-b border-gray-300 pb-1.5 mb-1.5">
-        <div className="flex justify-between items-center text-xs text-gray-700">
-          <div>
-            <span className="font-bold text-gray-900 text-sm">
-              {school?.name || "বিদ্যালয়"}
-            </span>
-            <span className="text-gray-500 ml-1.5">
-              ({school?.upazila ? `${school.upazila}, ` : ""}
-              {school?.district || "বাংলাদেশ"})
-            </span>
+      {/* On-Screen Control Panel: Subject + Phase + Cutoff (Hidden in Print) */}
+      <div className="no-print rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+          {/* Subject Tabs */}
+          <div
+            className="lg:col-span-4 grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700"
+            role="tablist"
+            aria-label="বিষয় নির্বাচন"
+          >
+            {HEATMAP_SUBJECTS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeSubject === tab.id}
+                onClick={() => setActiveSubject(tab.id)}
+                className={`px-2 py-2 min-h-[36px] rounded-lg text-xs font-semibold transition-all text-center leading-tight touch-manipulation active:scale-95 ${
+                  activeSubject === tab.id
+                    ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs font-bold"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <div className="font-semibold text-bd-green-900 text-xs">
-            EGRA/EGMA স্কিল-গ্যাপ ডায়াগনস্টিক রিপোর্ট •{" "}
-            {toBn(school?.academicYear || "2026")}
-          </div>
-        </div>
-        <div className="flex items-center gap-2.5 text-micro text-gray-600 mt-0.5">
-          <span>
-            বিষয়: <b className="text-gray-900">{subjectLabel}</b>
-          </span>
-          <span>•</span>
-          <span>
-            পর্যায়: <b className="text-gray-900">{phaseLabel}</b>
-          </span>
-          <span>•</span>
-          <span>
-            কাটঅফ: <b className="text-gray-900">&lt; {toBn(cutoff)}%</b>
-          </span>
-          <span>•</span>
-          <span>
-            মূল্যায়িত এন্ট্রি:{" "}
-            <b className="text-gray-900">
-              {toBn(matrix.totalEvaluatedEntries)} টি
-            </b>
-          </span>
-        </div>
-      </div>
 
-      {/* Control Panel: Subject + Phase + Cutoff (Hidden in print) */}
-      <div className="no-print glass-card p-3 sm:p-4 border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl flex flex-wrap items-stretch justify-between gap-2.5 shadow-xs overflow-hidden">
-        <div className="flex flex-wrap items-stretch gap-1 p-1 bg-gray-100/90 dark:bg-slate-800 rounded-lg flex-[2] basis-[270px] max-w-full lg:flex-initial">
-          {HEATMAP_SUBJECTS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSubject(tab.id)}
-              className={`flex-1 min-w-fit px-3 py-1.5 min-h-[30px] rounded-md text-xs font-semibold transition-all text-center whitespace-nowrap ${
-                activeSubject === tab.id
-                  ? "bg-white dark:bg-slate-900 text-bd-green-900 dark:text-emerald-300 shadow-xs"
-                  : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 flex-1 basis-[240px] max-w-full lg:flex-initial">
-          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 whitespace-nowrap">
-            পর্যায়:
-          </span>
-          <div className="flex flex-wrap items-stretch flex-1 min-w-0 p-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100/90 dark:bg-slate-800 gap-1 text-xs">
+          {/* Phase Tabs */}
+          <div
+            className="lg:col-span-5 grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700"
+            role="tablist"
+            aria-label="মূল্যায়ন পর্যায়"
+          >
             {HEATMAP_PHASES.map((p) => (
               <button
                 key={p.id}
                 type="button"
+                role="tab"
+                aria-selected={phase === p.id}
                 onClick={() => setPhase(p.id)}
-                className={`flex-1 min-w-fit px-2.5 py-1.5 min-h-[30px] rounded-md font-medium transition-all text-center whitespace-nowrap ${
+                className={`px-2 py-2 min-h-[36px] rounded-lg text-xs font-medium transition-all text-center leading-tight touch-manipulation active:scale-95 ${
                   phase === p.id
-                    ? "bg-bd-green-800 text-white font-semibold shadow-xs"
-                    : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                    ? "bg-bd-green-800 text-white font-bold shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
               >
                 {p.label}
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="flex items-center justify-between gap-2.5 bg-gray-50 dark:bg-slate-800/80 px-3 py-1.5 min-h-[38px] rounded-lg border border-gray-200/80 dark:border-slate-700 flex-1 basis-[210px] max-w-full lg:flex-initial">
-          <div className="inline-flex items-center gap-1.5 shrink-0">
-            <SlidersIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
-            <label className="text-xs font-medium text-gray-600 dark:text-slate-300 whitespace-nowrap">
-              ঝুঁকিপূর্ণ কাটঅফ:{" "}
-              <span className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
-                {toBn(cutoff)}%
+          {/* Cutoff Slider */}
+          <div className="lg:col-span-3 flex items-center justify-between gap-2.5 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 min-h-[42px] rounded-xl border border-slate-200/80 dark:border-slate-700">
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+              <SlidersIcon className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              <label
+                htmlFor="skill-gap-cutoff"
+                className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
+              >
+                কাটঅফ:{" "}
+                <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {toBn(cutoff)}%
+                </span>
+              </label>
+            </div>
+            <input
+              id="skill-gap-cutoff"
+              type="range"
+              min={20}
+              max={60}
+              step={5}
+              value={cutoff}
+              onChange={(e) => setCutoff(Number(e.target.value))}
+              className="flex-1 w-full min-w-0 accent-bd-green-800 cursor-pointer"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Printable Sovereign Paper A4 Landscape Diagnostic Report (Dark-Mode Proof) */}
+      <section
+        aria-label="EGRA/EGMA স্কিল-গ্যাপ হিটম্যাপ প্রতিবেদন"
+        className="doc-cert-sheet landscape-register-sheet rounded-2xl border-2 border-bd-green-800 bg-white text-slate-900 shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none print:overflow-visible"
+      >
+        {/* Top Archival Accent Bar */}
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-bd-green-800 via-amber-500 to-bd-green-800 print:h-1"
+        />
+
+        <div className="p-3.5 sm:p-5 lg:p-6 print:p-1.5 space-y-3.5 print:space-y-2">
+          {/* Official DPE Header */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between print:flex-row print:items-center print:justify-between gap-3 pb-3 border-b-2 border-bd-green-800/30 print:pb-1.5">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              {safeLogoUrl ? (
+                <img
+                  src={safeLogoUrl}
+                  alt="বিদ্যালয়ের লোগো"
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-contain border border-emerald-200 bg-white p-1 shrink-0 print:w-9 print:h-9"
+                />
+              ) : (
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-center shrink-0 print:w-9 print:h-9">
+                  <AppLogoMark size={30} />
+                </div>
+              )}
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-xs font-bold tracking-wide text-bd-green-800 leading-snug">
+                  গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
+                </p>
+                <h2 className="text-base sm:text-lg lg:text-xl font-heading font-extrabold text-slate-900 leading-tight print:text-sm">
+                  {school?.name || "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়"}
+                </h2>
+                <p className="text-xs font-semibold text-amber-900 leading-snug">
+                  EGRA/EGMA স্কিল-গ্যাপ হিটম্যাপ ও রিমিডিয়াল ডায়াগনস্টিক প্রতিবেদন •
+                  শিক্ষাবর্ষ {toBn(school?.academicYear || "2026")}
+                </p>
+                <p className="text-xs text-slate-600 leading-snug">
+                  {school?.upazila ? `${school.upazila}, ` : ""}
+                  {school?.district || "বাংলাদেশ"} • মূল্যায়িত এন্ট্রি:{" "}
+                  {toBn(matrix.totalEvaluatedEntries)} টি
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 md:justify-end print:justify-end shrink-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-bd-green-950 text-xs font-heading font-bold">
+                বিষয়: {subjectLabel}
               </span>
-            </label>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold">
+                পর্যায়: {phaseLabel}
+              </span>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold tabular-nums">
+                কাটঅফ: &lt; {toBn(cutoff)}%
+              </span>
+            </div>
           </div>
-          <input
-            type="range"
-            min={20}
-            max={60}
-            step={5}
-            value={cutoff}
-            onChange={(e) => setCutoff(Number(e.target.value))}
-            className="flex-1 w-full min-w-0 max-w-[120px] accent-bd-green-800 cursor-pointer"
-          />
-        </div>
-      </div>
 
-      {/* Heatmap Legend */}
-      <div className="flex flex-wrap items-center gap-4 print:gap-2.5 text-xs print:text-micro font-medium text-gray-600 dark:text-slate-400 px-1 print:py-0">
-        <span className="font-semibold text-gray-700 dark:text-slate-300">
-          ব্যান্ড নির্দেশিকা:
-        </span>
-        <div className="flex items-center gap-1.5">
-          <CheckCircleIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <span>নিরাপদ (&lt; ২০% ঝুঁকি)</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <ClockIcon className="w-4 h-4 text-amber-500" />
-          <span>সতর্কতা (২০% - ৪৯% ঝুঁকি)</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <AlertCircleIcon className="w-4 h-4 text-rose-500" />
-          <span>জরুরি রিমিডিয়াল প্রয়োজন (≥ ৫০% ঝুঁকি)</span>
-        </div>
-        {schoolAttendanceSummary.cumulativePct != null && (
-          <div className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-bold tabular-nums">
-            <span>
-              সার্বিক উপস্থিতি: {toBn(schoolAttendanceSummary.cumulativePct)}%
-              {schoolAttendanceSummary.recorded > 0
-                ? ` • আজ ${toBn(schoolAttendanceSummary.present)}/${toBn(schoolAttendanceSummary.total)}`
-                : ""}
-            </span>
+          {/* Heatmap Legend + Overall Attendance Pill */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 print:py-1 print:px-2">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+              <span className="font-bold text-slate-900">ব্যান্ড নির্দেশিকা:</span>
+              <span className="inline-flex items-center gap-1 text-bd-green-900 font-semibold">
+                <CheckCircleIcon className="w-3.5 h-3.5 text-bd-green-700 shrink-0" />
+                নিরাপদ (&lt; ২০%)
+              </span>
+              <span className="inline-flex items-center gap-1 text-amber-900 font-semibold">
+                <ClockIcon className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                সতর্কতা (২০%–৪৯%)
+              </span>
+              <span className="inline-flex items-center gap-1 text-rose-900 font-semibold">
+                <AlertCircleIcon className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                জরুরি রিমিডিয়াল (≥ ৫০%)
+              </span>
+            </div>
+
+            {schoolAttendanceSummary.cumulativePct != null && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-bd-green-950 font-bold tabular-nums">
+                <span>
+                  সার্বিক উপস্থিতি: {toBn(schoolAttendanceSummary.cumulativePct)}%
+                  {schoolAttendanceSummary.recorded > 0
+                    ? ` • আজ ${toBn(schoolAttendanceSummary.present)}/${toBn(schoolAttendanceSummary.total)}`
+                    : ""}
+                </span>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Main Heatmap Matrix Table */}
-      <div className="glass-card border border-gray-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl print:rounded-lg overflow-hidden shadow-sm print:shadow-none">
-        <div className="overflow-x-auto pb-2 print:pb-0">
-          <table className="w-full text-center border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="bg-gray-50/80 dark:bg-slate-800/80 border-b border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300">
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 text-left font-bold min-w-[110px] print:min-w-0 print:text-micro align-middle">
-                  শ্রেণি
-                </th>
-                {matrix.skills.map((st) => (
-                  <th
-                    key={st.key}
-                    className="py-3 px-2.5 print:py-1 print:px-1 font-semibold min-w-[104px] sm:min-w-[114px] print:min-w-0 print:text-micro align-top"
-                  >
-                    <div className="text-micro sm:text-xs leading-snug break-words">
-                      {st.label}
-                    </div>
-                    <div className="text-micro text-slate-500 dark:text-slate-400 font-normal mt-1 tabular-nums whitespace-nowrap">
-                      পূর্ণমান: {toBn(st.maxScore)}
-                    </div>
+          {/* Mobile Horizontal Scroll Hint */}
+          <div className="no-print flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 xl:hidden">
+            <span>← বামে-ডানে সোয়াইপ করে সব সাব-টাস্ক ও উপস্থিতি দেখুন →</span>
+          </div>
+
+          {/* Main Heatmap Matrix Table (Low-Ink Archival Table + Sticky Mobile Class Column) */}
+          <div className="w-full overflow-x-auto rounded-xl border border-slate-300 print:rounded-none print:border-slate-400 print:overflow-visible">
+            <table className="w-full text-center border-collapse text-xs text-slate-900 tabular-nums">
+              <thead>
+                <tr className="bg-emerald-50 text-bd-green-950 font-heading border-b-2 border-bd-green-800">
+                  <th className="sticky left-0 z-10 bg-emerald-50 print:static border border-slate-300 py-2.5 px-2.5 text-left sm:min-w-[116px] font-extrabold align-middle">
+                    শ্রেণি
                   </th>
-                ))}
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-gray-900 dark:text-slate-100 bg-gray-100/80 dark:bg-slate-800 min-w-[108px] print:min-w-0 print:text-micro align-middle leading-snug">
-                  গড় ঝুঁকিপূর্ণ %
-                </th>
-                <th className="py-3 px-3.5 print:py-1 print:px-1.5 font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50/80 dark:bg-emerald-950/40 min-w-[96px] print:min-w-0 print:text-micro align-middle whitespace-nowrap">
-                  উপস্থিতি
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-              {matrix.rows.map((row) => {
-                const clsAtt = classAttendanceById.get(row.classId);
-                return (
-                  <tr
-                    key={row.classId}
-                    className="hover:bg-gray-50/40 dark:hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="py-2.5 px-3.5 print:py-0.5 print:px-1.5 text-left font-bold text-gray-900 dark:text-slate-100 print:text-caption">
-                      {row.className} শ্রেণি
-                      <div className="text-overline print:text-micro font-normal text-gray-400 tabular-nums">
-                        মূল্যায়ন: {toBn(row.evaluatedStudents)}/
-                        {toBn(row.totalStudents)} জন
+                  {matrix.skills.map((st) => (
+                    <th
+                      key={st.key}
+                      className="border border-slate-300 py-2 px-1.5 font-bold sm:min-w-[96px] align-top"
+                    >
+                      <div className="leading-snug break-words">{st.label}</div>
+                      <div className="text-micro text-slate-600 font-normal mt-0.5 whitespace-nowrap">
+                        পূর্ণমান: {toBn(st.maxScore)}
                       </div>
-                    </td>
-                    {matrix.skills.map((st) => {
-                      const taskStat = row.tasks[st.key];
-                      const pct = taskStat?.atRiskPct ?? null;
-                      return (
-                        <td key={st.key} className="p-2 print:p-0.5">
-                          <div
-                            className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md transition-all duration-200 ${getHeatColor(
-                              pct,
-                            )}`}
-                          >
-                            <div className="text-sm print:text-xs font-heading font-semibold tabular-nums">
-                              {pct != null ? `${toBn(pct)}%` : "—"}
-                            </div>
-                            <div className="text-micro opacity-80 mt-0.5 tabular-nums">
-                              {taskStat && taskStat.evaluatedCount > 0
-                                ? `${toBn(taskStat.atRiskCount)}/${toBn(taskStat.evaluatedCount)} জন`
-                                : "অপেক্ষমান"}
-                            </div>
-                          </div>
-                        </td>
-                      );
-                    })}
-                    <td className="p-2 print:p-0.5 bg-gray-50/60 dark:bg-slate-800/40">
-                      <div
-                        className={`py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md font-bold font-heading text-sm print:text-xs tabular-nums ${getHeatColor(
-                          row.avgRiskPct,
-                        )}`}
+                    </th>
+                  ))}
+                  <th className="border border-slate-300 py-2 px-2 font-extrabold bg-amber-50 text-amber-950 sm:min-w-[84px] align-middle leading-snug">
+                    গড় ঝুঁকিপূর্ণ %
+                  </th>
+                  <th className="border border-slate-300 py-2 px-2 font-extrabold bg-emerald-100 text-bd-green-950 sm:min-w-[84px] align-middle whitespace-nowrap">
+                    উপস্থিতি
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.rows.map((row, idx) => {
+                  const clsAtt = classAttendanceById.get(row.classId);
+                  const rowBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50/70";
+                  const stickyBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50";
+                  return (
+                    <tr key={row.classId} className={rowBg}>
+                      <td
+                        className={`sticky left-0 z-10 print:static ${stickyBg} border border-slate-300 py-2 px-2.5 text-left font-bold text-slate-900 align-middle`}
                       >
-                        {row.avgRiskPct != null
-                          ? `${toBn(row.avgRiskPct)}%`
-                          : "—"}
-                      </div>
-                    </td>
-                    <td className="p-2 print:p-0.5 bg-emerald-50/40 dark:bg-emerald-950/20">
-                      <div className="py-1.5 px-2 print:py-0.5 print:px-1 rounded-xl print:rounded-md bg-white/90 dark:bg-slate-900/80 border border-emerald-200/70 dark:border-emerald-800/40 tabular-nums">
-                        <div className="text-sm print:text-xs font-heading font-bold text-emerald-800 dark:text-emerald-300">
-                          {clsAtt?.cumulativePct != null
-                            ? `${toBn(clsAtt.cumulativePct)}%`
+                        <div className="whitespace-nowrap">
+                          {row.className} শ্রেণি
+                        </div>
+                        <div className="text-micro font-medium text-slate-600 whitespace-nowrap">
+                          মূল্যায়ন: {toBn(row.evaluatedStudents)}/
+                          {toBn(row.totalStudents)} জন
+                        </div>
+                      </td>
+                      {matrix.skills.map((st) => {
+                        const taskStat = row.tasks[st.key];
+                        const pct = taskStat?.atRiskPct ?? null;
+                        return (
+                          <td
+                            key={st.key}
+                            className="border border-slate-300 p-1.5 print:p-1 align-middle"
+                          >
+                            <div
+                              className={`py-1 px-1.5 rounded-lg print:rounded-sm ${getArchivalHeatClass(
+                                pct,
+                              )}`}
+                            >
+                              <div className="font-heading font-bold">
+                                {pct != null ? `${toBn(pct)}%` : "—"}
+                              </div>
+                              <div className="text-micro font-normal mt-0.5 whitespace-nowrap">
+                                {taskStat && taskStat.evaluatedCount > 0
+                                  ? `${toBn(taskStat.atRiskCount)}/${toBn(taskStat.evaluatedCount)} জন`
+                                  : "অপেক্ষমান"}
+                              </div>
+                            </div>
+                          </td>
+                        );
+                      })}
+                      <td className="border border-slate-300 p-1.5 print:p-1 bg-amber-50/50 align-middle">
+                        <div
+                          className={`py-1 px-1.5 rounded-lg print:rounded-sm font-heading font-extrabold ${getArchivalHeatClass(
+                            row.avgRiskPct,
+                          )}`}
+                        >
+                          {row.avgRiskPct != null
+                            ? `${toBn(row.avgRiskPct)}%`
                             : "—"}
                         </div>
-                        <div className="text-micro text-slate-600 dark:text-slate-400">
-                          {clsAtt && clsAtt.recorded > 0
-                            ? `আজ ${toBn(clsAtt.present)}/${toBn(clsAtt.total)}`
-                            : "দৈনিক বাকি"}
+                      </td>
+                      <td className="border border-slate-300 p-1.5 print:p-1 bg-emerald-50/40 align-middle">
+                        <div className="py-1 px-1.5 rounded-lg print:rounded-sm bg-white border border-emerald-200">
+                          <div className="font-heading font-extrabold text-bd-green-900">
+                            {clsAtt?.cumulativePct != null
+                              ? `${toBn(clsAtt.cumulativePct)}%`
+                              : "—"}
+                          </div>
+                          <div className="text-micro text-slate-600 whitespace-nowrap">
+                            {clsAtt && clsAtt.recorded > 0
+                              ? `আজ ${toBn(clsAtt.present)}/${toBn(clsAtt.total)}`
+                              : "দৈনিক বাকি"}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="bg-gray-100/90 dark:bg-slate-800 border-t-2 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-slate-100 font-bold">
-                <td className="py-2.5 px-3.5 print:py-1 print:px-1.5 text-left print:text-micro">
-                  বিদ্যালয় সার্বিক গড়
-                </td>
-                {matrix.skills.map((st) => {
-                  const avg = matrix.schoolTasks[st.key]?.atRiskPct ?? null;
-                  return (
-                    <td key={st.key} className="p-2 print:p-0.5">
-                      <div
-                        className={`py-1 px-1.5 print:py-0.5 print:px-1 rounded-lg text-xs print:text-micro tabular-nums ${getHeatColor(avg)}`}
-                      >
-                        {avg != null ? `${toBn(avg)}%` : "—"}
-                      </div>
-                    </td>
+                      </td>
+                    </tr>
                   );
                 })}
-                <td className="p-2 print:p-0.5 bg-gray-200/80 dark:bg-slate-700 text-center font-heading text-sm print:text-xs font-bold tabular-nums">
-                  {matrix.overallRiskPct != null
-                    ? `${toBn(matrix.overallRiskPct)}%`
-                    : "—"}
-                </td>
-                <td className="p-2 print:p-0.5 bg-emerald-100/80 dark:bg-emerald-950/50 text-center font-heading text-sm print:text-xs font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
-                  {schoolAttendanceSummary.cumulativePct != null
-                    ? `${toBn(schoolAttendanceSummary.cumulativePct)}%`
-                    : "—"}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
-
-      {/* Pedagogical Remedial Guidance Card */}
-      <div className="glass-card border border-amber-200 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/20 p-4 print:p-2 rounded-2xl print:rounded-lg">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 shadow-sm print:hidden">
-            <SparklesIcon size={16} className="text-white" />
+              </tbody>
+              <tfoot>
+                <tr className="bg-emerald-50 text-bd-green-950 font-heading font-extrabold border-t-2 border-bd-green-800">
+                  <td className="sticky left-0 z-10 bg-emerald-50 print:static border border-slate-300 py-2 px-2.5 text-left whitespace-nowrap">
+                    বিদ্যালয় সার্বিক গড়
+                  </td>
+                  {matrix.skills.map((st) => {
+                    const avg = matrix.schoolTasks[st.key]?.atRiskPct ?? null;
+                    return (
+                      <td
+                        key={st.key}
+                        className="border border-slate-300 p-1.5 print:p-1"
+                      >
+                        <div
+                          className={`py-1 px-1.5 rounded-lg print:rounded-sm ${getArchivalHeatClass(avg)}`}
+                        >
+                          {avg != null ? `${toBn(avg)}%` : "—"}
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="border border-slate-300 p-1.5 print:p-1 bg-amber-50 text-amber-950 text-center font-extrabold">
+                    {matrix.overallRiskPct != null
+                      ? `${toBn(matrix.overallRiskPct)}%`
+                      : "—"}
+                  </td>
+                  <td className="border border-slate-300 p-1.5 print:p-1 bg-emerald-100 text-bd-green-950 text-center font-extrabold">
+                    {schoolAttendanceSummary.cumulativePct != null
+                      ? `${toBn(schoolAttendanceSummary.cumulativePct)}%`
+                      : "—"}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
-          <div className="space-y-2.5 print:space-y-1 w-full">
-            <div>
-              <h2 className="text-sm sm:text-base print:text-xs font-heading font-bold text-amber-950 dark:text-amber-200">
-                শিক্ষক পরামর্শ ও রিমিডিয়াল ইন্টারভেনশন অ্যাকশন প্ল্যান
-              </h2>
-              <p className="text-xs print:text-micro text-amber-800/80 dark:text-amber-300/80 mt-0.5 leading-relaxed">
-                হিটম্যাপ অ্যানালিটিক্স থেকে শনাক্তকৃত অগ্রাধিকার দুর্বলতা ও শ্রেণিকক্ষ
-                সমাধান:
+
+          {/* Pedagogical Remedial Guidance Card (Low-Ink Archival Styling) */}
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4 print:p-2 break-inside-avoid">
+            <div className="flex items-start gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-bold flex items-center justify-center shrink-0 print:hidden">
+                <SparklesIcon size={15} />
+              </div>
+              <div className="space-y-2 print:space-y-1 w-full min-w-0">
+                <div>
+                  <h3 className="text-sm font-heading font-extrabold text-amber-950 print:text-xs">
+                    শিক্ষক পরামর্শ ও রিমিডিয়াল ইন্টারভেনশন অ্যাকশন প্ল্যান
+                  </h3>
+                  <p className="text-xs text-slate-700 mt-0.5 leading-snug">
+                    হিটম্যাপ অ্যানালিটিক্স থেকে শনাক্তকৃত অগ্রাধিকার দুর্বলতা ও শ্রেণিকক্ষ
+                    সমাধান:
+                  </p>
+                </div>
+
+                {matrix.vulnerableSkills.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-2 gap-2 print:gap-1.5">
+                    {matrix.vulnerableSkills.map((v) => (
+                      <div
+                        key={`${v.classId}_${v.skillKey}`}
+                        className="bg-white border border-amber-200 p-2.5 print:p-1.5 rounded-lg"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900 leading-snug">
+                            {v.className} শ্রেণি • {v.skillLabel}
+                          </span>
+                          <span className="text-xs font-bold text-rose-900 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200 tabular-nums shrink-0">
+                            {toBn(v.atRiskPct)}% ঝুঁকিপূর্ণ
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-1 print:mt-0.5 leading-snug">
+                          {v.skillLabel.includes("ধ্বনি") ||
+                          v.skillLabel.includes("Letter")
+                            ? "ফ্ল্যাশ কার্ড ও ধ্বনি-ভিত্তিক খেলায় প্রতিদিন প্রথম ১৫ মিনিট জোর দিন।"
+                            : v.skillLabel.includes("স্থানীয় মান")
+                              ? "কাঠি ও মার্বেল বান্ডেল দিয়ে একক-দশক-শতকের বাস্তব অনুশীলন করান।"
+                              : v.skillLabel.includes("সাবলীলতা") ||
+                                  v.skillLabel.includes("Fluency")
+                                ? "জোড়ায় পঠন (Paired Reading) এবং ১-মিনিট দ্রুত পঠন ড্রিল পরিচালনা করুন।"
+                                : "ছোট ছোট দলে ভাগ করে ৫-১০ দিনের ধারাবাহিক রিমিডিয়াল ড্রিল আয়োজন করুন।"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    {matrix.totalEvaluatedEntries === 0
+                      ? "এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি। FLN ককপিট থেকে নম্বর এন্ট্রি করুন।"
+                      : "বর্তমান কাটঅফের নিচে কোনো ঝুঁকিপূর্ণ দক্ষতা পাওয়া যায়নি।"}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Official Signature Footer */}
+          <div className="landscape-register-footer grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 pt-5 print:grid-cols-3 print:pt-4 text-xs text-slate-800 font-bold">
+            <div className="self-end text-center">
+              <div className="border-t border-slate-500 pt-1.5">
+                শ্রেণি শিক্ষকের স্বাক্ষর
+              </div>
+              <p className="text-xs font-medium text-slate-600 mt-0.5">
+                তারিখ: ________________
               </p>
             </div>
 
-            {matrix.vulnerableSkills.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-2.5 print:gap-1.5 pt-0.5">
-                {matrix.vulnerableSkills.map((v) => (
-                  <div
-                    key={`${v.classId}_${v.skillKey}`}
-                    className="bg-white/80 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/40 p-2.5 print:p-1.5 rounded-xl print:rounded-md shadow-xs print:shadow-none"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs print:text-micro font-bold text-gray-900 dark:text-slate-100">
-                        {v.className} শ্রেণি • {v.skillLabel}
-                      </span>
-                      <span className="text-xs print:text-micro font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 print:py-0 rounded-full border border-rose-200 dark:border-rose-800 tabular-nums shrink-0">
-                        {toBn(v.atRiskPct)}% ঝুঁকিপূর্ণ
-                      </span>
-                    </div>
-                    <p className="text-xs print:text-micro text-gray-600 dark:text-slate-400 mt-1 print:mt-0.5 leading-relaxed">
-                      {v.skillLabel.includes("ধ্বনি") ||
-                      v.skillLabel.includes("Letter")
-                        ? "ফ্ল্যাশ কার্ড ও ধ্বনি-ভিত্তিক খেলায় প্রতিদিন প্রথম ১৫ মিনিট জোর দিন।"
-                        : v.skillLabel.includes("স্থানীয় মান")
-                          ? "কাঠি ও মার্বেল বান্ডেল দিয়ে একক-দশক-শতকের বাস্তব অনুশীলন করান।"
-                          : v.skillLabel.includes("সাবলীলতা") ||
-                              v.skillLabel.includes("Fluency")
-                            ? "জোড়ায় পঠন (Paired Reading) এবং ১-মিনিট দ্রুত পঠন ড্রিল পরিচালনা করুন।"
-                            : "ছোট ছোট দলে ভাগ করে ৫-১০ দিনের ধারাবাহিক রিমিডিয়াল ড্রিল আয়োজন করুন।"}
-                    </p>
-                  </div>
-                ))}
+            <div className="self-end text-center">
+              {(safeSig || safeSeal) && (
+                <div className="mb-1 flex items-end justify-center gap-2">
+                  {safeSeal && (
+                    <img
+                      src={safeSeal}
+                      alt="বিদ্যালয়ের সীল"
+                      className="h-9 w-9 object-contain"
+                    />
+                  )}
+                  {safeSig && (
+                    <img
+                      src={safeSig}
+                      alt="প্রধান শিক্ষকের স্বাক্ষর"
+                      className="h-8 max-w-[110px] object-contain"
+                    />
+                  )}
+                </div>
+              )}
+              <div className="border-t border-slate-500 pt-1.5">
+                প্রধান শিক্ষকের স্বাক্ষর ও সীল
               </div>
-            ) : (
-              <p className="text-xs text-amber-900/80 dark:text-amber-300/80 leading-relaxed">
-                {matrix.totalEvaluatedEntries === 0
-                  ? "এখনও FLN রুব্রিক নম্বর এন্ট্রি করা হয়নি। FLN ককপিট থেকে নম্বর এন্ট্রি করুন।"
-                  : "বর্তমান কাটঅফের নিচে কোনো ঝুঁকিপূর্ণ দক্ষতা পাওয়া যায়নি।"}
+              <p className="text-xs font-medium text-slate-600 mt-0.5">
+                {school?.headTeacherName || "________________"}
               </p>
-            )}
+            </div>
+
+            <div className="self-end text-center">
+              <div className="border-t border-slate-500 pt-1.5">
+                সহকারী উপজেলা শিক্ষা অফিসার (ATEO)
+              </div>
+              <p className="text-xs font-medium text-slate-600 mt-0.5">
+                পরিদর্শন ও মন্তব্য
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Entry Guidance */}
+      {/* Entry Guidance (Hidden in Print) */}
       {!students || students.length === 0 ? (
-        <div className="no-print flex items-center gap-3 px-4 py-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl mb-4">
-          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+        <div className="no-print flex items-center gap-3 px-4 py-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <div>
             <p className="text-sm font-medium text-amber-700 dark:text-amber-300 mb-1 leading-relaxed">
               ডাটাবেসে কোনো শিক্ষার্থী নেই। প্রথমে শিক্ষার্থী যোগ করুন, তারপর নম্বর
@@ -524,9 +633,12 @@ export default function SkillGapHeatmap() {
         </div>
       ) : null}
 
-      <div className="mt-2 text-xs text-gray-400 text-center print:hidden">
+      <div className="no-print mt-2 text-xs text-slate-500 dark:text-slate-400 text-center">
         নম্বর এন্ট্রি করতে{" "}
-        <Link to="/app/fln" className="text-bd-green-700 underline">
+        <Link
+          to="/app/fln"
+          className="text-bd-green-700 dark:text-emerald-400 underline font-semibold"
+        >
           FLN ককপিটে যান
         </Link>{" "}
         — সংরক্ষিত রুব্রিক নম্বর স্কিল-গ্যাপ হিটম্যাপ ও রিপোর্ট কার্ডে সঙ্গে সঙ্গে প্রতিফলিত

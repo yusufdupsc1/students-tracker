@@ -124,6 +124,18 @@ function allocateFreeRoll(usedRolls: Set<number>, start: number): number {
   return candidate;
 }
 
+function areSyncedRecordsEqual(
+  existing: object | undefined,
+  merged: object,
+): boolean {
+  if (!existing) return false;
+  try {
+    return JSON.stringify(existing) === JSON.stringify(merged);
+  } catch {
+    return false;
+  }
+}
+
 async function applyRemoteEntityLocallyInTx(params: {
   schoolId: string;
   entity: SyncEntity;
@@ -175,6 +187,9 @@ async function applyRemoteEntityLocallyInTx(params: {
       if (colliding && colliding.id !== entityId) {
         await db.students.delete(colliding.id);
       }
+    }
+    if (areSyncedRecordsEqual(existing, merged)) {
+      return;
     }
     await db.students.put(merged);
   } else if (entity === "attendance") {
@@ -284,6 +299,9 @@ async function applyRemoteEntityLocallyInTx(params: {
         await db.flnPhases.delete(colliding.id);
       }
     }
+    if (areSyncedRecordsEqual(existing, merged)) {
+      return;
+    }
     await db.flnPhases.put(merged);
   } else if (entity === "mtr") {
     const existing = await db.mtrRecords.get(entityId);
@@ -306,6 +324,9 @@ async function applyRemoteEntityLocallyInTx(params: {
       if (colliding && colliding.id !== entityId) {
         await db.mtrRecords.delete(colliding.id);
       }
+    }
+    if (areSyncedRecordsEqual(existing, merged)) {
+      return;
     }
     await db.mtrRecords.put(merged);
   } else if (entity === "school") {

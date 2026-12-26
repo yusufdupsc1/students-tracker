@@ -202,6 +202,56 @@ export default function DataEntryConsole({
     [classConfig],
   );
 
+  // Reconcile optimistic saved edits once Dexie useLiveQuery reflects the committed value
+  useEffect(() => {
+    setCellEdits((prev) => {
+      const studentIds = Object.keys(prev);
+      if (studentIds.length === 0) return prev;
+      let changed = false;
+      const next: Record<string, Record<string, CellEdit>> = {};
+      for (const sid of studentIds) {
+        const row = prev[sid];
+        if (!row) continue;
+        const st = clsStudents.find((item) => item.id === sid);
+        const savedMarks = st ? getStudentTermMarks(st, term) : {};
+        const savedSplits = st ? getStudentTermSplit(st, term) : {};
+        const remaining: Record<string, CellEdit> = {};
+        for (const [k, edit] of Object.entries(row)) {
+          if (edit.isDirty || edit.validation.isError) {
+            remaining[k] = edit;
+            continue;
+          }
+          let persisted = "";
+          if (k.endsWith("::formative") || k.endsWith("::summative")) {
+            const base = k.slice(0, k.lastIndexOf("::"));
+            const part = k.endsWith("::formative") ? "formative" : "summative";
+            const val = savedSplits[base]?.[part];
+            persisted = val != null ? String(val) : "";
+          } else {
+            const val = savedMarks[k];
+            persisted = val != null ? String(val) : "";
+          }
+          const editNorm = parseLocalizedNumber(edit.value);
+          const persistedNorm = parseLocalizedNumber(persisted);
+          const matches =
+            edit.value.trim() === persisted.trim() ||
+            (editNorm != null && persistedNorm != null && editNorm === persistedNorm);
+          if (matches) {
+            changed = true;
+          } else {
+            remaining[k] = edit;
+          }
+        }
+        if (Object.keys(remaining).length > 0) {
+          next[sid] = remaining;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [clsStudents, term]);
+
   const filteredStudents = useMemo(() => {
     if (!showIncompleteOnly) return clsStudents;
     return clsStudents.filter((s) => {
@@ -298,15 +348,12 @@ export default function DataEntryConsole({
               (savedVal !== undefined && v.value !== savedVal)
             ) {
               remaining[k] = v;
+            } else {
+              // Keep optimistic value until Dexie useLiveQuery reflects the write (prevents 1-frame value flash)
+              remaining[k] = v.isDirty ? { ...v, isDirty: false } : v;
             }
           }
-          const next = { ...prev };
-          if (Object.keys(remaining).length === 0) {
-            delete next[studentId];
-          } else {
-            next[studentId] = remaining;
-          }
-          return next;
+          return { ...prev, [studentId]: remaining };
         });
         setRowSaveStatus((prev) => ({
           ...prev,
@@ -446,10 +493,11 @@ export default function DataEntryConsole({
               (savedVal !== undefined && v.value !== savedVal)
             ) {
               remaining[k] = v;
+            } else {
+              remaining[k] = v.isDirty ? { ...v, isDirty: false } : v;
             }
           }
-          if (Object.keys(remaining).length === 0) delete next[r.studentId];
-          else next[r.studentId] = remaining;
+          next[r.studentId] = remaining;
         }
         return next;
       });
@@ -685,22 +733,52 @@ export default function DataEntryConsole({
     debouncedSave();
   }
 
+  function focusAndSelectCell(coord: CellCoordinate, fallbackDeltaCol: number) {
+    let targetCol = coord.colIndex;
+    let cellId = createCellId(coord.rowIndex, targetCol, "grid");
+    let el = inputRefs.current[cellId];
+    // Skip non-applicable split summative slots (e.g. formativeOnly subjects) when navigating horizontally
+    if (!el && fallbackDeltaCol !== 0) {
+      const nextCol = targetCol + fallbackDeltaCol;
+      if (nextCol >= 0 && nextCol < dims.colCount) {
+        targetCol = nextCol;
+        cellId = createCellId(coord.rowIndex, targetCol, "grid");
+        el = inputRefs.current[cellId];
+      }
+    }
+    focusedCell.current = { rowIndex: coord.rowIndex, colIndex: targetCol };
+    if (el) {
+      el.focus();
+      el.select();
+    } else {
+      requestAnimationFrame(() => {
+        const retryEl = inputRefs.current[cellId];
+        if (retryEl) {
+          retryEl.focus();
+          retryEl.select();
+        }
+      });
+    }
+  }
+
   function handleKeyDown(
     e: React.KeyboardEvent<HTMLInputElement>,
     rowIndex: number,
     colIndex: number,
   ) {
     const current: CellCoordinate = { rowIndex, colIndex };
+    const horizontalDir =
+      e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)
+        ? 1
+        : e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)
+          ? -1
+          : 0;
     const handled = handleKeyboardNavigation(
       e,
       current,
       dims,
       (coord) => {
-        focusedCell.current = coord;
-        const cellId = createCellId(coord.rowIndex, coord.colIndex, "grid");
-        setTimeout(() => {
-          inputRefs.current[cellId]?.focus();
-        }, 0);
+        focusAndSelectCell(coord, horizontalDir);
       },
       () => {
         if (focusedCell.current) {
@@ -1256,7 +1334,7 @@ export default function DataEntryConsole({
                                 className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                   fVal.isError
                                     ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                    : fEdit != null && fEdit.value !== ""
+                                    : fEdit != null && fEdit.isDirty && fEdit.value !== ""
                                       ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                       : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                                 }`}
@@ -1297,7 +1375,7 @@ export default function DataEntryConsole({
                                   className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                     sVal.isError
                                       ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                      : sEdit != null && sEdit.value !== ""
+                                      : sEdit != null && sEdit.isDirty && sEdit.value !== ""
                                         ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                         : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                                   }`}
@@ -1370,7 +1448,7 @@ export default function DataEntryConsole({
                             className={`w-16 sm:w-20 h-11 mx-auto block px-2 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                               validation.isError
                                 ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
-                                : edit != null && edit.value !== ""
+                                : edit != null && edit.isDirty && edit.value !== ""
                                   ? "border-bd-green-500 dark:border-emerald-600 bg-bd-green-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-200"
                                   : "border-gray-300 dark:border-slate-700 bg-gray-50/60 dark:bg-slate-800/80 text-gray-900 dark:text-slate-100 hover:border-bd-green-400 dark:hover:border-slate-500"
                             }`}

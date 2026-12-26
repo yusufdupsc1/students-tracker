@@ -141,12 +141,12 @@ export function TransferCertificate({
         dateValue={leavingDate}
       >
         {/* Structured Official TC Table */}
-        <div className="overflow-hidden rounded-xl border border-bd-green-800/35 bg-white/90">
+        <div className="overflow-hidden rounded-xl border border-emerald-200 bg-white">
           <table className="w-full text-xs sm:text-sm border-collapse table-fixed">
-            <tbody className="divide-y divide-bd-green-800/15">
+            <tbody className="divide-y divide-emerald-200">
               {rows.map(([label, val]) => (
-                <tr key={label} className="even:bg-emerald-50/40">
-                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 font-bold text-bd-green-950 w-5/12 border-r border-bd-green-800/15 break-words align-top">
+                <tr key={label} className="odd:bg-white even:bg-emerald-50">
+                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 font-bold text-bd-green-950 w-5/12 border-r border-emerald-200 break-words align-top">
                     {label}
                   </td>
                   <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 font-semibold text-slate-900 break-words tabular-nums align-top">
@@ -158,7 +158,7 @@ export function TransferCertificate({
           </table>
         </div>
 
-        <p className="mt-3.5 flex items-start gap-2 text-xs sm:text-sm text-slate-800 leading-relaxed bg-amber-50/50 border border-amber-400/40 rounded-lg px-3.5 py-2">
+        <p className="mt-3.5 flex items-start gap-2 text-xs sm:text-sm text-slate-800 leading-relaxed bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-lg px-3.5 py-2.5">
           <CheckIcon size={15} className="shrink-0 text-bd-green-800 mt-0.5" />
           <span>
             অত্র বিদ্যালয়ের সকল পাওনা ও পাঠ্যপুস্তক সংক্রান্ত হিসাব নিষ্পত্তি সাপেক্ষে

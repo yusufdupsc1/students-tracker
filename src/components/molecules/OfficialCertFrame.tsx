@@ -17,8 +17,8 @@ export interface OfficialCertFrameProps {
 }
 
 /**
- * Sovereign-emerald & royal-gold A4 official Bangladesh Government Primary School
- * certificate frame with watermark, dynamic school crest, passport photo, and signature footer.
+ * Print-friendly archival ivory-white, royal emerald & burnished gold A4 certificate frame
+ * with dark-mode paper isolation, dynamic school crest, passport photo, and seal/signature footer.
  */
 export function OfficialCertFrame({
   ctx,
@@ -33,25 +33,25 @@ export function OfficialCertFrame({
   children,
 }: OfficialCertFrameProps) {
   return (
-    <article className="doc-cert-sheet relative mx-auto w-full max-w-3xl overflow-hidden bg-gradient-to-b from-amber-50/30 via-white to-emerald-50/20 print:bg-white text-slate-900 p-3 sm:p-6 print:p-4 rounded-2xl print:rounded-none border-4 border-double border-bd-green-800 shadow-lg print:shadow-none">
-      {/* Inner Gold Ornamental Frame */}
-      <div className="relative border-2 border-amber-500/70 rounded-xl print:rounded-none p-4 sm:p-7 print:p-6 space-y-5 print:space-y-4">
-        {/* Corner Gold Accents */}
+    <article className="doc-cert-sheet relative mx-auto w-full max-w-3xl overflow-hidden bg-white text-slate-900 p-3 sm:p-6 print:p-4 rounded-2xl print:rounded-none border-4 border-double border-bd-green-900 shadow-lg print:shadow-none">
+      {/* Inner Burnished Gold Ornamental Frame */}
+      <div className="relative bg-white border-2 border-amber-500/80 rounded-xl print:rounded-none p-4 sm:p-7 print:p-6 space-y-5 print:space-y-4">
+        {/* Corner Emerald Accents */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 left-1.5 w-4 h-4 border-t-2 border-l-2 border-bd-green-800"
+          className="pointer-events-none absolute top-1.5 left-1.5 w-4 h-4 border-t-2 border-l-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 right-1.5 w-4 h-4 border-t-2 border-r-2 border-bd-green-800"
+          className="pointer-events-none absolute top-1.5 right-1.5 w-4 h-4 border-t-2 border-r-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1.5 left-1.5 w-4 h-4 border-b-2 border-l-2 border-bd-green-800"
+          className="pointer-events-none absolute bottom-1.5 left-1.5 w-4 h-4 border-b-2 border-l-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1.5 right-1.5 w-4 h-4 border-b-2 border-r-2 border-bd-green-800"
+          className="pointer-events-none absolute bottom-1.5 right-1.5 w-4 h-4 border-b-2 border-r-2 border-bd-green-900"
         />
 
         {/* Subtle Centered Watermark */}
@@ -63,16 +63,16 @@ export function OfficialCertFrame({
         </div>
 
         {/* Dynamic Official Header */}
-        <header className="relative text-center space-y-1 border-b-2 border-bd-green-800/30 pb-3.5">
+        <header className="relative text-center space-y-1 border-b-2 border-amber-400/70 pb-3.5">
           <div className="flex justify-center mb-1.5">
             {ctx.schoolLogoUrl ? (
               <img
                 src={ctx.schoolLogoUrl}
                 alt={ctx.schoolName}
-                className="w-14 h-14 object-contain rounded-full border border-amber-400/70 bg-white p-1 shadow-xs"
+                className="w-14 h-14 object-contain rounded-full border-2 border-amber-500/80 bg-white p-1 shadow-xs"
               />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-emerald-50 border border-amber-400/70 p-1.5 flex items-center justify-center shadow-xs">
+              <div className="w-14 h-14 rounded-full bg-emerald-50 border-2 border-amber-500/80 p-1.5 flex items-center justify-center shadow-xs">
                 <AppLogoMark className="w-11 h-11" />
               </div>
             )}
@@ -84,7 +84,7 @@ export function OfficialCertFrame({
             {ctx.schoolName}
           </h2>
           {ctx.addressLine && (
-            <p className="text-xs sm:text-sm text-slate-700 font-medium break-words">
+            <p className="text-xs sm:text-sm text-slate-700 font-semibold break-words">
               {ctx.addressLine}
             </p>
           )}
@@ -111,11 +111,11 @@ export function OfficialCertFrame({
           </div>
 
           <div className="text-center order-1 sm:order-2 print:order-2">
-            <span className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-1.5 rounded-full bg-gradient-to-r from-bd-green-900 via-bd-green-800 to-emerald-800 text-amber-200 font-heading font-extrabold text-sm sm:text-base border-2 border-amber-400 shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-1.5 rounded-full bg-bd-green-900 text-white font-heading font-extrabold text-sm sm:text-base border-2 border-amber-400 shadow-xs">
               <ShieldCheckIcon size={15} className="shrink-0 text-amber-300" />
               <span>{badgeTitle}</span>
             </span>
-            <p className="text-micro font-bold tracking-wider uppercase text-bd-green-800 mt-1">
+            <p className="text-micro font-bold tracking-wider uppercase text-amber-900 mt-1">
               {badgeSubtitle}
             </p>
           </div>
@@ -126,7 +126,7 @@ export function OfficialCertFrame({
               photoUrl={studentPhotoUrl}
               size="passport"
               shape="passport"
-              className="border-2 border-bd-green-800 ring-2 ring-amber-400/60 shadow-sm bg-white"
+              className="border-2 border-bd-green-900 ring-2 ring-amber-400/70 shadow-xs bg-white"
             />
           </div>
         </div>
@@ -156,7 +156,7 @@ export function OfficialCertFrame({
               />
             </div>
           ) : (
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/45 bg-emerald-50/30 flex items-center justify-center text-micro text-bd-green-900/70 font-bold text-center px-2">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-bd-green-800/50 bg-emerald-50 flex items-center justify-center text-micro text-bd-green-900 font-bold text-center px-2">
               বিদ্যালয়ের সীল
             </div>
           )}

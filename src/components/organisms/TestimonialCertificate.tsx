@@ -99,7 +99,7 @@ export function TestimonialCertificate({
       >
         {/* Dynamic Key Academic Highlights Strip */}
         <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 text-center">
-          <div className="rounded-lg border border-bd-green-800/20 bg-emerald-50/50 px-2.5 py-1.5">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
             <span className="block text-micro font-semibold text-slate-600">
               শ্রেণি ও রোল
             </span>
@@ -107,7 +107,7 @@ export function TestimonialCertificate({
               {ctx.className} • {toBn(student.roll)}
             </b>
           </div>
-          <div className="rounded-lg border border-amber-400/40 bg-amber-50/50 px-2.5 py-1.5">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
             <span className="block text-micro font-semibold text-slate-600">
               শিক্ষাবর্ষ
             </span>
@@ -115,7 +115,7 @@ export function TestimonialCertificate({
               {toBn(ctx.session)}
             </b>
           </div>
-          <div className="rounded-lg border border-bd-green-800/20 bg-emerald-50/50 px-2.5 py-1.5">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
             <span className="block text-micro font-semibold text-slate-600">
               উপস্থিতির হার
             </span>
@@ -125,7 +125,7 @@ export function TestimonialCertificate({
                 : "নিয়মিত"}
             </b>
           </div>
-          <div className="rounded-lg border border-amber-400/40 bg-amber-50/50 px-2.5 py-1.5">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
             <span className="block text-micro font-semibold text-slate-600">
               মূল্যায়ন অবস্থান
             </span>
@@ -142,26 +142,30 @@ export function TestimonialCertificate({
           <p>
             এই মর্মে প্রত্যয়ন করা যাইতেছে যে,{" "}
             <b className="text-bd-green-950">{student.name}</b>, পিতা/অভিভাবক:{" "}
-            <b>{student.guardian || "—"}</b>, ঠিকানা: <b>{ctx.fullAddress}</b>,
-            ধর্ম: <b>{ctx.religionBn}</b>, অত্র <b>{ctx.schoolName}</b>-এর
-            শিক্ষাবর্ষ <b className="tabular-nums">{toBn(ctx.session)}</b>-এ{" "}
-            <b>{ctx.className}</b> শ্রেণির (রোল নং:{" "}
-            <b className="tabular-nums">{toBn(student.roll)}</b>
+            <b className="text-slate-900">{student.guardian || "—"}</b>, ঠিকানা:{" "}
+            <b className="text-slate-900">{ctx.fullAddress}</b>, ধর্ম:{" "}
+            <b className="text-slate-900">{ctx.religionBn}</b>, অত্র{" "}
+            <b className="text-slate-900">{ctx.schoolName}</b>-এর শিক্ষাবর্ষ{" "}
+            <b className="text-slate-900 tabular-nums">{toBn(ctx.session)}</b>-এ{" "}
+            <b className="text-slate-900">{ctx.className}</b> শ্রেণির (রোল নং:{" "}
+            <b className="text-slate-900 tabular-nums">{toBn(student.roll)}</b>
             {student.section ? `, শাখা: ${student.section}` : ""}) একজন নিয়মিত{" "}
             {ctx.genderBn}।
           </p>
 
-          <div className="rounded-xl border border-bd-green-800/20 bg-emerald-50/35 px-4 py-2.5 space-y-1 text-xs sm:text-sm">
+          <div className="rounded-lg border border-emerald-200 border-l-4 border-l-bd-green-800 bg-emerald-50 px-4 py-2.5 space-y-1 text-xs sm:text-sm">
             {student.dob && (
-              <p className="flex items-center gap-2">
+              <p className="flex items-center gap-2 text-slate-800">
                 <CheckIcon size={14} className="shrink-0 text-bd-green-800" />
                 <span>
                   ভর্তি রেজিস্টার অনুযায়ী জন্ম তারিখ:{" "}
-                  <b className="tabular-nums">{toBn(student.dob)}</b>
+                  <b className="text-slate-900 tabular-nums">
+                    {toBn(student.dob)}
+                  </b>
                 </span>
               </p>
             )}
-            <p className="flex items-center gap-2">
+            <p className="flex items-center gap-2 text-slate-800">
               <SparklesIcon size={14} className="shrink-0 text-amber-600" />
               <span>
                 স্বভাব ও চরিত্র: <b className="text-bd-green-950">{conduct}</b>

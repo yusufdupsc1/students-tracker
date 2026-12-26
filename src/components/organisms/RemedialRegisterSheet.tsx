@@ -119,34 +119,35 @@ export function RemedialRegisterSheet({
         return (
           <div
             key={pageIdx}
-            className={`doc-cert-sheet bg-white text-slate-900 border-2 border-bd-green-800 rounded-xl print:rounded-none shadow-md print:shadow-none mx-auto max-w-4xl print:max-w-none p-5 sm:p-6 print:p-4 flex flex-col justify-between ${
+            className={`doc-cert-sheet w-full overflow-hidden print:overflow-visible bg-white text-slate-900 border-2 border-bd-green-800 rounded-xl print:rounded-none shadow-md print:shadow-none mx-auto max-w-4xl print:max-w-none p-3.5 sm:p-6 print:p-4 flex flex-col justify-between ${
               pageIdx > 0 ? "print:break-before-page" : ""
             }`}
-            style={{ minHeight: "276mm" }}
           >
             <div>
               {/* Official Header */}
-              <div className="border-b-2 border-bd-green-800 pb-3 mb-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="border-b-2 border-bd-green-800 pb-3 mb-3 flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
                   <img
                     src={logoSrc}
                     alt="বিদ্যালয় লোগো"
-                    className="w-12 h-12 object-contain shrink-0"
+                    className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
                   />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-amber-950 tracking-wide">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-amber-950 leading-snug break-words">
                       গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
                     </p>
-                    <h2 className="text-base sm:text-lg font-extrabold text-bd-green-950 leading-tight truncate">
+                    <h2 className="text-base sm:text-lg font-extrabold text-bd-green-950 leading-snug break-words">
                       {schoolName}
                     </h2>
                     {schoolLocation && (
-                      <p className="text-xs text-slate-600">{schoolLocation}</p>
+                      <p className="text-xs text-slate-600 break-words">
+                        {schoolLocation}
+                      </p>
                     )}
                   </div>
                 </div>
-                <div className="text-right shrink-0 text-xs text-slate-700 leading-snug">
-                  <div className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 border border-bd-green-800 font-bold text-bd-green-950 mb-1">
+                <div className="w-full sm:w-auto text-left sm:text-right print:text-right shrink-0 text-xs text-slate-700 leading-snug space-y-0.5">
+                  <div className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 border border-bd-green-800 font-bold text-bd-green-950">
                     নিরাময়মূলক পাঠদান রেজিস্টার
                   </div>
                   <p>
@@ -162,7 +163,7 @@ export function RemedialRegisterSheet({
 
               {/* KPI Strip (first page only) */}
               {isFirst && (
-                <div className="grid grid-cols-4 gap-2 mb-3 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 mb-3 text-center">
                   <div className="rounded-lg border border-bd-green-800/40 bg-slate-50 px-2 py-1.5">
                     <div className="text-xs font-semibold text-slate-600">
                       চিহ্নিত শিক্ষার্থী
@@ -204,110 +205,116 @@ export function RemedialRegisterSheet({
                   বর্তমান ফিল্টার অনুযায়ী কোনো দুর্বল বা ঝুঁকিপূর্ণ শিক্ষার্থী পাওয়া যায়নি।
                 </div>
               ) : (
-                <table className="w-full border-collapse text-xs leading-snug">
-                  <thead>
-                    <tr className="bg-emerald-50 text-bd-green-950">
-                      <th className="border border-slate-400 px-1.5 py-1.5 text-center w-8">
-                        ক্র.
-                      </th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left w-24">
-                        শ্রেণি ও রোল
-                      </th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left w-36">
-                        শিক্ষার্থী ও অভিভাবক
-                      </th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left">
-                        দুর্বলতার ধরন (স্বয়ংক্রিয়)
-                      </th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left w-44">
-                        নিরাময়মূলক পদক্ষেপ
-                      </th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left w-32">
-                        অগ্রগতি ও মন্তব্য
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageRows.map((row, idx) => {
-                      const entry = entries[row.student.id];
-                      const actionLabels = (entry?.actions ?? [])
-                        .map((a) => ACTION_LABEL_MAP.get(a))
-                        .filter(Boolean);
-                      const statusLabel = entry?.status
-                        ? STATUS_LABEL_MAP.get(entry.status)
-                        : "পরিকল্পিত";
+                <div className="w-full overflow-x-auto rounded-lg border border-slate-300 print:overflow-visible print:border-0">
+                  <table className="w-full border-collapse text-xs leading-snug">
+                    <thead>
+                      <tr className="bg-emerald-50 text-bd-green-950">
+                        <th className="border border-slate-400 px-1.5 py-1.5 text-center w-8">
+                          ক্র.
+                        </th>
+                        <th className="border border-slate-400 px-2 py-1.5 text-left w-24">
+                          শ্রেণি ও রোল
+                        </th>
+                        <th className="border border-slate-400 px-2 py-1.5 text-left w-36">
+                          শিক্ষার্থী ও অভিভাবক
+                        </th>
+                        <th className="border border-slate-400 px-2 py-1.5 text-left">
+                          দুর্বলতার ধরন (স্বয়ংক্রিয়)
+                        </th>
+                        <th className="border border-slate-400 px-2 py-1.5 text-left w-44">
+                          নিরাময়মূলক পদক্ষেপ
+                        </th>
+                        <th className="border border-slate-400 px-2 py-1.5 text-left w-32">
+                          অগ্রগতি ও মন্তব্য
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pageRows.map((row, idx) => {
+                        const entry = entries[row.student.id];
+                        const actionLabels = (entry?.actions ?? [])
+                          .map((a) => ACTION_LABEL_MAP.get(a))
+                          .filter(Boolean);
+                        const statusLabel = entry?.status
+                          ? STATUS_LABEL_MAP.get(entry.status)
+                          : "পরিকল্পিত";
 
-                      return (
-                        <tr
-                          key={row.student.id}
-                          className={idx % 2 === 1 ? "bg-slate-50" : "bg-white"}
-                        >
-                          <td className="border border-slate-300 px-1.5 py-1.5 text-center font-semibold text-slate-700">
-                            {toBn(startSerial + idx + 1)}
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5">
-                            <div className="font-bold text-bd-green-950">
-                              {row.className}
-                            </div>
-                            <div className="text-xs text-slate-600">
-                              রোল: {toBn(row.student.roll)}
-                            </div>
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5">
-                            <div className="font-bold text-slate-900">
-                              {row.student.name}
-                            </div>
-                            {row.student.guardian && (
+                        return (
+                          <tr
+                            key={row.student.id}
+                            className={
+                              idx % 2 === 1 ? "bg-slate-50" : "bg-white"
+                            }
+                          >
+                            <td className="border border-slate-300 px-1.5 py-1.5 text-center font-semibold text-slate-700">
+                              {toBn(startSerial + idx + 1)}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1.5">
+                              <div className="font-bold text-bd-green-950">
+                                {row.className}
+                              </div>
                               <div className="text-xs text-slate-600">
-                                অভি: {row.student.guardian}
+                                রোল: {toBn(row.student.roll)}
                               </div>
-                            )}
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5">
-                            <span
-                              className={`inline-block text-xs font-bold px-1.5 py-0.5 rounded mr-1 ${
-                                row.riskLevel === "high"
-                                  ? "bg-amber-50 text-bd-red-700 border border-bd-red-700/40"
-                                  : "bg-amber-50 text-amber-950 border border-amber-700/40"
-                              }`}
-                            >
-                              {row.riskLevel === "high" ? "অতি-ঝুঁকি" : "নজরদারি"}
-                            </span>
-                            <span className="text-slate-700">
-                              {row.reasons.join(" • ")}
-                            </span>
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-slate-800">
-                            {actionLabels.length > 0 ? (
-                              actionLabels.join(", ")
-                            ) : (
-                              <span className="text-slate-400">
-                                নির্ধারিত হয়নি
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1.5">
+                              <div className="font-bold text-slate-900">
+                                {row.student.name}
+                              </div>
+                              {row.student.guardian && (
+                                <div className="text-xs text-slate-600">
+                                  অভি: {row.student.guardian}
+                                </div>
+                              )}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1.5">
+                              <span
+                                className={`inline-block text-xs font-bold px-1.5 py-0.5 rounded mr-1 ${
+                                  row.riskLevel === "high"
+                                    ? "bg-amber-50 text-bd-red-700 border border-bd-red-700/40"
+                                    : "bg-amber-50 text-amber-950 border border-amber-700/40"
+                                }`}
+                              >
+                                {row.riskLevel === "high"
+                                  ? "অতি-ঝুঁকি"
+                                  : "নজরদারি"}
                               </span>
-                            )}
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5">
-                            <div className="font-semibold text-bd-green-950">
-                              {statusLabel}
-                            </div>
-                            {entry?.note && (
-                              <div className="text-xs text-slate-600 mt-0.5">
-                                {entry.note}
+                              <span className="text-slate-700">
+                                {row.reasons.join(" • ")}
+                              </span>
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1.5 text-slate-800">
+                              {actionLabels.length > 0 ? (
+                                actionLabels.join(", ")
+                              ) : (
+                                <span className="text-slate-400">
+                                  নির্ধারিত হয়নি
+                                </span>
+                              )}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1.5">
+                              <div className="font-semibold text-bd-green-950">
+                                {statusLabel}
                               </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                              {entry?.note && (
+                                <div className="text-xs text-slate-600 mt-0.5">
+                                  {entry.note}
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
             {/* Official Signature Block (using div, never footer) */}
             <div className="mt-6 pt-3 border-t border-slate-300">
               {isLast ? (
-                <div className="grid grid-cols-3 gap-6 text-center text-xs text-slate-700 pt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 sm:gap-6 text-center text-xs text-slate-700 pt-4">
                   <div className="flex flex-col items-center justify-end">
                     <div className="h-9" />
                     <div className="w-full border-t border-slate-500 pt-1 font-semibold text-slate-800">
@@ -336,7 +343,7 @@ export function RemedialRegisterSheet({
                   </div>
                 </div>
               ) : null}
-              <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-3 flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-1 text-xs text-slate-500">
                 <span>
                   স্বয়ংক্রিয় বিশ্লেষণ: ফলাফল, উপস্থিতি (&lt;৮০%) এবং MTR দক্ষতা ঘাটতি
                 </span>

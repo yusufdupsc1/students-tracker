@@ -66,7 +66,7 @@ export function RoomDoorSheetPages({
                         aria-hidden="true"
                         className="h-1.5 w-full bg-gradient-to-r from-bd-green-800 via-amber-500 to-bd-green-800"
                       />
-                      <div className="bg-emerald-50 px-4 py-2 border-b border-emerald-200 flex items-center justify-between gap-2">
+                      <div className="bg-emerald-50 px-3.5 sm:px-4 py-2 border-b border-emerald-200 flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           {safeLogo ? (
                             <img
@@ -117,7 +117,7 @@ export function RoomDoorSheetPages({
 
                     {/* Compact 3-Column Student Verification Roster */}
                     <div className="px-4 pb-3 flex-1 overflow-hidden">
-                      <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 text-micro border-t border-emerald-200 pt-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 gap-x-3 gap-y-0.5 text-micro border-t border-emerald-200 pt-2">
                         {room.students.map((st) => (
                           <div
                             key={st.id}

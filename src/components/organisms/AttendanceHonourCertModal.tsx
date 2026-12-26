@@ -284,10 +284,9 @@ export function AttendanceHonourCertModal({
             {pages.map((pair, pageIdx) => (
               <div
                 key={pageIdx}
-                className={`doc-cert-sheet bg-white text-slate-900 mx-auto max-w-4xl print:max-w-none p-4 print:p-3 rounded-xl print:rounded-none shadow-md print:shadow-none grid grid-rows-2 gap-4 print:gap-3 ${
+                className={`doc-cert-sheet w-full overflow-hidden print:overflow-visible bg-white text-slate-900 mx-auto max-w-4xl print:max-w-none p-3 sm:p-4 print:p-3 rounded-xl print:rounded-none shadow-md print:shadow-none grid grid-cols-1 print:grid-rows-2 gap-4 print:gap-3 ${
                   pageIdx > 0 ? "print:break-before-page" : ""
                 }`}
-                style={{ minHeight: "278mm" }}
               >
                 {pair.map((item) => {
                   const isPerfect = item.pct === 100;
@@ -298,29 +297,29 @@ export function AttendanceHonourCertModal({
                     >
                       <div className="flex-1 border-2 border-amber-500/80 rounded-lg p-4 sm:p-5 flex flex-col justify-between">
                         {/* Header */}
-                        <div className="flex items-center justify-between gap-3 border-b border-amber-400/70 pb-2.5">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-2.5 sm:gap-3 border-b border-amber-400/70 pb-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0 w-full sm:w-auto">
                             <img
                               src={logoSrc}
                               alt="বিদ্যালয় লোগো"
                               className="w-11 h-11 object-contain shrink-0"
                             />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-amber-950">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-amber-950 leading-snug break-words">
                                 গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা
                                 অধিদপ্তর
                               </p>
-                              <h3 className="text-base sm:text-lg font-heading font-extrabold text-bd-green-950 truncate">
+                              <h3 className="text-base sm:text-lg font-heading font-extrabold text-bd-green-950 leading-snug break-words">
                                 {schoolName}
                               </h3>
                               {schoolLocation && (
-                                <p className="text-xs text-slate-600">
+                                <p className="text-xs text-slate-600 break-words">
                                   {schoolLocation}
                                 </p>
                               )}
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
+                          <div className="w-full sm:w-auto text-left sm:text-right print:text-right shrink-0">
                             <span className="inline-block px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-600/50 text-amber-950 text-xs font-extrabold tabular-nums">
                               উপস্থিতি: {toBn(item.pct)}%
                             </span>
@@ -368,7 +367,7 @@ export function AttendanceHonourCertModal({
                         </p>
 
                         {/* Signatures (using div, never footer) */}
-                        <div className="pt-4 mt-2 flex items-end justify-between gap-4 text-xs text-slate-700">
+                        <div className="pt-4 mt-2 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-4 text-xs text-slate-700">
                           <div className="text-center w-36">
                             <div className="h-7" />
                             <div className="border-t border-slate-500 pt-1 font-semibold text-slate-800">

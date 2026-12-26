@@ -1,3 +1,4 @@
+import { toBn } from "../lib/numerals";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
@@ -721,99 +722,108 @@ export default function ClassRoster() {
   }
 
   return (
-    <section className="min-w-0 max-w-full">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-heading font-bold text-bd-green-900 dark:text-bd-green-300">
-            শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা
-          </h1>
-          <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
-            ১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              void handleExportRoster();
-            }}
-            disabled={sorted.length === 0 || exportingRoster}
-            className="inline-flex max-w-full items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
-          >
-            <DownloadIcon size={14} className="shrink-0" />
-            <span>{exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}</span>
-          </button>
-          <Link
-            to={`/app/report-card?classId=${classId}&term=${term}`}
-            className="inline-flex max-w-full items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 shadow-xs transition-all whitespace-nowrap"
-          >
-            <ReportCardIcon
-              size={14}
-              className="text-bd-green-800 dark:text-bd-green-400 shrink-0"
-            />
-            <span>সনদপত্র প্রিন্ট দেখুন</span>
-            <ArrowRightIcon
-              size={12}
-              className="text-slate-600 dark:text-slate-400 shrink-0"
-            />
-          </Link>
-        </div>
-      </div>
+    <section className="min-w-0 max-w-full space-y-4">
+      {/* Royal Emerald-Gold Sovereign Header Card */}
+      <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
+        />
+        <div className="p-4 sm:p-5 md:p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-tight">
+                  শ্রেণি তালিকা ও নম্বর ব্যবস্থাপনা
+                </h1>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+                  {classConfig.name} • {toBn(sorted.length)} জন
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
+                ১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleExportRoster();
+                }}
+                disabled={sorted.length === 0 || exportingRoster}
+                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-amber-50/80 dark:bg-amber-950/30 border border-amber-500/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+              >
+                <DownloadIcon size={14} className="shrink-0" />
+                <span>{exportingRoster ? "তৈরি হচ্ছে…" : "তালিকা (.xlsx)"}</span>
+              </button>
+              <Link
+                to={`/app/report-card?classId=${classId}&term=${term}`}
+                className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-bd-green-800 hover:bg-bd-green-900 text-white shadow-xs transition-all whitespace-nowrap"
+              >
+                <ReportCardIcon size={14} className="shrink-0" />
+                <span>সনদপত্র প্রিন্ট দেখুন</span>
+                <ArrowRightIcon size={12} className="shrink-0 opacity-85" />
+              </Link>
+            </div>
+          </div>
 
-      {/* Class tabs */}
-      <div className="flex flex-wrap items-stretch gap-1.5 mb-3">
-        {(allClasses.length ? allClasses : []).map((cls) => (
-          <button
-            key={cls.id}
-            type="button"
-            onClick={() => {
-              setClassId(cls.id);
-              setModal(null);
-              setError("");
-              setEditMode(false);
-              setCellEdits({});
-              setRowSaveStatus({});
-            }}
-            className={`flex-1 xl:flex-initial min-w-fit max-w-full inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm border transition-all whitespace-nowrap ${
-              classId === cls.id ? "tab-active" : "tab-inactive"
-            }`}
-          >
-            {cls.name}
-          </button>
-        ))}
-      </div>
+          {/* Class & Term Controls */}
+          <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div className="flex flex-wrap items-stretch gap-1.5">
+              {(allClasses.length ? allClasses : []).map((cls) => (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => {
+                    setClassId(cls.id);
+                    setModal(null);
+                    setError("");
+                    setEditMode(false);
+                    setCellEdits({});
+                    setRowSaveStatus({});
+                  }}
+                  className={`flex-1 sm:flex-initial min-w-fit max-w-full inline-flex items-center justify-center px-3 sm:px-4 py-2 min-h-10 rounded-xl text-xs sm:text-sm font-heading font-semibold border transition-all whitespace-nowrap ${
+                    classId === cls.id ? "tab-active" : "tab-inactive"
+                  }`}
+                >
+                  {cls.name}
+                </button>
+              ))}
+            </div>
 
-      {/* Term Switcher Tabs */}
-      <div className="flex flex-wrap items-stretch gap-1 mb-4 bg-gray-100/80 dark:bg-slate-800/80 p-1 rounded-lg border border-gray-200/80 dark:border-slate-700/80 w-full xl:w-fit max-w-full">
-        {TERM_TABS.map((t) => (
-          <button
-            key={t.k}
-            type="button"
-            onClick={() => {
-              setTerm(t.k);
-              setEditMode(false);
-              setCellEdits({});
-              setRowSaveStatus({});
-            }}
-            className={`flex-1 xl:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
-              term === t.k
-                ? "bg-bd-green-800 text-white shadow-xs"
-                : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/50"
-            }`}
-          >
-            {t.isAnnual && (
-              <ProgressIcon
-                size={13}
-                className={`shrink-0 ${
-                  term === t.k
-                    ? "text-emerald-300"
-                    : "text-emerald-700 dark:text-emerald-300"
-                }`}
-              />
-            )}
-            <span>{t.label}</span>
-          </button>
-        ))}
+            <div className="flex flex-wrap items-stretch gap-1 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 w-full xl:w-fit max-w-full">
+              {TERM_TABS.map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  onClick={() => {
+                    setTerm(t.k);
+                    setEditMode(false);
+                    setCellEdits({});
+                    setRowSaveStatus({});
+                  }}
+                  className={`flex-1 xl:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-9 rounded-lg text-xs font-heading font-semibold transition-all whitespace-nowrap ${
+                    term === t.k
+                      ? "bg-bd-green-800 text-white shadow-xs"
+                      : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/70 dark:hover:bg-slate-700/60"
+                  }`}
+                >
+                  {t.isAnnual && (
+                    <ProgressIcon
+                      size={13}
+                      className={`shrink-0 ${
+                        term === t.k
+                          ? "text-amber-300"
+                          : "text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    />
+                  )}
+                  <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Toolbar */}

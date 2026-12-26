@@ -617,105 +617,114 @@ export default function FLNRubricEntry() {
   const subjectLabel = SUBJECT_LABELS[activeSubject];
   const phaseLabel = PHASE_LABELS[phase];
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 no-print">
-        <div className="min-w-0">
-          <Link
-            to="/app/data-entry"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all"
-          >
-            <ArrowLeftIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
-            <span>এন্ট্রি ককপিটে ফিরে যান</span>
-          </Link>
-          <h1 className="text-xl sm:text-2xl xl:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-2.5 leading-snug break-words">
-            FLN রুব্রিক নম্বর এন্ট্রি
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-1 leading-relaxed break-words">
-            {school?.name || "বিদ্যালয়"} • {subjectLabel} • {phaseLabel} • শ্রেণি{" "}
-            {classId ?? ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-stretch gap-2 w-full xl:w-auto xl:shrink-0">
-          <button
-            type="button"
-            disabled={printAction.inFlight}
-            onClick={() => void printAction.run()}
-            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-md shadow-bd-green-900/15 transition-all whitespace-nowrap print:hidden disabled:opacity-50"
-          >
-            <PrinterIcon className="w-4 h-4 shrink-0" />
-            <span>প্রিন্ট করুন</span>
-          </button>
-          <Link
-            to="/app/skill-gap"
-            className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] text-xs sm:text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 shadow-sm transition-all whitespace-nowrap print:hidden"
-          >
-            <DataEntryIcon className="w-4 h-4 text-gray-500 dark:text-slate-400 shrink-0" />
-            <span>স্কিল-গ্যাপ হিটম্যাপ দেখুন</span>
-          </Link>
-        </div>
-      </div>
+  const completionPct =
+    totalExpected > 0 ? Math.round((enteredCount / totalExpected) * 100) : 0;
 
-      {/* KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <div className="glass-card p-4 border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <span>শ্রেণি</span>
-            <DataEntryIcon
-              size={15}
-              className="text-slate-600 dark:text-slate-400"
-            />
+  return (
+    <div className="space-y-5">
+      {/* Royal Emerald-Gold Sovereign Header Card */}
+      <div className="no-print rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
+        />
+        <div className="p-4 sm:p-5 md:p-6 space-y-4">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to="/app/data-entry"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-all"
+                >
+                  <ArrowLeftIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                  <span>এন্ট্রি ককপিটে ফিরে যান</span>
+                </Link>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
+                  {toBn(enteredCount)}/{toBn(totalExpected)} ঘর পূর্ণ
+                </span>
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-snug break-words">
+                  FLN রুব্রিক নম্বর এন্ট্রি
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
+                  {school?.name || "বিদ্যালয়"} • {subjectLabel} • {phaseLabel} •
+                  শ্রেণি {classId ?? ""}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch gap-2 w-full xl:w-auto xl:shrink-0">
+              <button
+                type="button"
+                disabled={printAction.inFlight}
+                onClick={() => void printAction.run()}
+                className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 text-xs sm:text-sm font-heading font-semibold rounded-xl bg-bd-green-800 text-white hover:bg-bd-green-900 shadow-xs transition-all whitespace-nowrap print:hidden disabled:opacity-50"
+              >
+                <PrinterIcon className="w-4 h-4 shrink-0" />
+                <span>প্রিন্ট করুন</span>
+              </button>
+              <Link
+                to="/app/skill-gap"
+                className="flex-1 xl:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 text-xs sm:text-sm font-heading font-semibold rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 shadow-xs transition-all whitespace-nowrap print:hidden"
+              >
+                <DataEntryIcon className="w-4 h-4 shrink-0" />
+                <span>স্কিল-গ্যাপ হিটম্যাপ দেখুন</span>
+              </Link>
+            </div>
           </div>
-          <div className="text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 mt-1">
-            {classId ? CLASS_NAMES_FLN[classId] : "—"}
-          </div>
-        </div>
-        <div className="glass-card p-4 border border-emerald-100 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/40">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-            <span>বিষয়</span>
-            <CheckCircleIcon
-              size={15}
-              className="text-emerald-700 dark:text-emerald-400"
-            />
-          </div>
-          <div className="text-2xl font-heading font-bold text-emerald-900 dark:text-emerald-200 mt-1">
-            {subjectLabel}
-          </div>
-        </div>
-        <div className="glass-card p-4 border border-amber-100 dark:border-amber-800/40 bg-amber-50/40 dark:bg-amber-950/40">
-          <div className="flex items-center justify-between text-xs font-semibold text-amber-900 dark:text-amber-300">
-            <span>পর্যায়</span>
-            <AlertCircleIcon
-              size={15}
-              className="text-amber-700 dark:text-amber-400"
-            />
-          </div>
-          <div className="text-2xl font-heading font-bold text-amber-950 dark:text-amber-200 mt-1">
-            {phaseLabel}
-          </div>
-        </div>
-        <div className="glass-card p-4 border border-blue-100 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/40">
-          <div className="flex items-center justify-between text-xs font-semibold text-blue-800 dark:text-blue-300">
-            <span>এন্ট্রি পূর্ণতা</span>
-            <DataEntryIcon
-              size={15}
-              className="text-blue-700 dark:text-blue-400"
-            />
-          </div>
-          <div className="text-2xl font-heading font-bold text-blue-900 dark:text-blue-200 mt-1">
-            {totalExpected > 0
-              ? toBn(Math.round((enteredCount / totalExpected) * 100))
-              : "0"}
-            %
-          </div>
-          <div className="w-full bg-blue-200/80 dark:bg-blue-900/60 rounded-full h-1.5 mt-2 overflow-hidden">
-            <div
-              className="bg-blue-600 dark:bg-blue-500 h-1.5 rounded-full transition-all duration-500"
-              style={{
-                width: `${totalExpected > 0 ? (enteredCount / totalExpected) * 100 : 0}%`,
-              }}
-            />
+
+          {/* Compact 2x2 / 4-col Sovereign KPI Strip */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 pt-3.5 border-t border-slate-100 dark:border-slate-800">
+            <div className="rounded-xl p-3 sm:p-3.5 border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>শ্রেণি</span>
+                <DataEntryIcon
+                  size={14}
+                  className="text-slate-500 dark:text-slate-400"
+                />
+              </div>
+              <div className="text-lg sm:text-xl font-heading font-extrabold text-slate-900 dark:text-slate-100 mt-1 truncate">
+                {classId ? CLASS_NAMES_FLN[classId] : "—"}
+              </div>
+            </div>
+            <div className="rounded-xl p-3 sm:p-3.5 border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/40">
+              <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <span>বিষয়</span>
+                <CheckCircleIcon
+                  size={14}
+                  className="text-emerald-700 dark:text-emerald-400"
+                />
+              </div>
+              <div className="text-lg sm:text-xl font-heading font-extrabold text-emerald-950 dark:text-emerald-200 mt-1 truncate">
+                {subjectLabel}
+              </div>
+            </div>
+            <div className="rounded-xl p-3 sm:p-3.5 border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/30">
+              <div className="flex items-center justify-between text-xs font-semibold text-amber-900 dark:text-amber-300">
+                <span>পর্যায়</span>
+                <AlertCircleIcon
+                  size={14}
+                  className="text-amber-700 dark:text-amber-400"
+                />
+              </div>
+              <div className="text-lg sm:text-xl font-heading font-extrabold text-amber-950 dark:text-amber-200 mt-1 truncate">
+                {phaseLabel}
+              </div>
+            </div>
+            <div className="rounded-xl p-3 sm:p-3.5 border border-emerald-200/80 dark:border-emerald-800/50 bg-white dark:bg-slate-900/80">
+              <div className="flex items-center justify-between text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                <span>এন্ট্রি পূর্ণতা</span>
+                <span className="font-extrabold tabular-nums">
+                  {toBn(completionPct)}%
+                </span>
+              </div>
+              <div className="w-full bg-emerald-100 dark:bg-emerald-950 rounded-full h-2 mt-2.5 overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-bd-green-800 to-amber-500 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${completionPct}%` }}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>

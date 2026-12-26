@@ -104,10 +104,34 @@ export interface SyncCoordinatorDeps {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
-const DEFAULT_CONCURRENCY_CAP = 3;
-const DEFAULT_MAX_BATCHES_PER_DRAIN = 100;
+const DEFAULT_CONCURRENCY_CAP = 12;
+const DEFAULT_MAX_BATCHES_PER_DRAIN = 250;
 const PARKED_ROLL_THRESHOLD = 100_000;
 const TEMP_PARK_ROLL_START = 900_000;
+
+function resolveAdaptiveConcurrencyCap(explicitCap?: number): number {
+  if (explicitCap !== undefined) {
+    return Math.max(1, Math.floor(explicitCap));
+  }
+  if (typeof navigator !== "undefined") {
+    const conn = (
+      navigator as unknown as {
+        connection?: { effectiveType?: string; saveData?: boolean };
+      }
+    ).connection;
+    if (
+      conn?.saveData ||
+      conn?.effectiveType === "slow-2g" ||
+      conn?.effectiveType === "2g"
+    ) {
+      return 3;
+    }
+    if (conn?.effectiveType === "3g") {
+      return 6;
+    }
+  }
+  return DEFAULT_CONCURRENCY_CAP;
+}
 
 function allocateFreeRoll(usedRolls: Set<number>, start: number): number {
   let candidate = start;
@@ -128,10 +152,8 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     ...deps.circuitBreakerConfig,
   };
   const circuitBreaker = new CircuitBreaker(cbConfig);
-  const concurrencyCap = Math.max(
-    1,
-    Math.floor(deps.concurrencyCap ?? DEFAULT_CONCURRENCY_CAP),
-  );
+  const getConcurrencyCap = () =>
+    resolveAdaptiveConcurrencyCap(deps.concurrencyCap);
   const timeoutMs = Math.max(
     50,
     Math.floor(deps.timeoutMs ?? DEFAULT_TIMEOUT_MS),
@@ -400,23 +422,51 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                 createdAt: isoNow,
                 updatedAt: isoNow,
               };
-              await runBounded((signal) => transport.push(parkOp, { signal }));
+              const parkRes = await runBounded((signal) =>
+                transport.push(parkOp, { signal }),
+              );
               const followUpTs = nowMs() + 3;
               const followUpIso = new Date(followUpTs).toISOString();
-              await db.syncOutbox.put({
-                opId: generateUuidV7(followUpTs),
-                schoolId: item.schoolId,
-                actorId: actor.userId,
-                entity: "student",
-                entityId: localOccupant.id,
-                classId: localOccupant.classId,
-                operation: "upsert",
-                payload: { ...localOccupant } as Record<string, unknown>,
-                status: "pending",
-                attempts: 0,
-                nextAttemptAt: 0,
-                createdAt: followUpIso,
-                updatedAt: followUpIso,
+              await db.transaction("rw", [db.syncOutbox], async () => {
+                const existingOccupantOps = await db.syncOutbox
+                  .where("schoolId")
+                  .equals(item.schoolId)
+                  .filter(
+                    (o) =>
+                      o.entityId === localOccupant.id &&
+                      (o.entity === "student" || o.entity === "marks") &&
+                      (o.status === "pending" || o.status === "failed"),
+                  )
+                  .toArray();
+                if (existingOccupantOps.length > 0) {
+                  for (const op of existingOccupantOps) {
+                    await db.syncOutbox.put({
+                      ...op,
+                      baseVersion: parkRes?.serverVersion,
+                      status: "pending",
+                      attempts: 0,
+                      nextAttemptAt: 0,
+                      updatedAt: followUpIso,
+                    });
+                  }
+                } else {
+                  await db.syncOutbox.put({
+                    opId: generateUuidV7(followUpTs),
+                    schoolId: item.schoolId,
+                    actorId: actor.userId,
+                    entity: "student",
+                    entityId: localOccupant.id,
+                    classId: localOccupant.classId,
+                    operation: "upsert",
+                    baseVersion: parkRes?.serverVersion,
+                    payload: { ...localOccupant } as Record<string, unknown>,
+                    status: "pending",
+                    attempts: 0,
+                    nextAttemptAt: 0,
+                    createdAt: followUpIso,
+                    updatedAt: followUpIso,
+                  });
+                }
               });
             }
 
@@ -479,6 +529,39 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         : typeof remoteRecord.updated_at === "string"
           ? remoteRecord.updated_at
           : undefined;
+
+    // Never flag our own synthetic temporary parked roll (>= 100,000, e.g. 900001)
+    // as a manual user conflict: normalize remote roll to the real local roll so
+    // non-roll conflicts still run through ADR-003 while parked rolls self-heal cleanly.
+    const remoteRollNum = Number(remoteRecord.roll);
+    const localRollNum = Number(item.payload.roll);
+    const isSyntheticRemoteParkedRoll =
+      (item.entity === "student" || item.entity === "marks") &&
+      item.operation === "upsert" &&
+      Number.isFinite(remoteRollNum) &&
+      remoteRollNum >= PARKED_ROLL_THRESHOLD &&
+      Number.isFinite(localRollNum) &&
+      localRollNum > 0 &&
+      localRollNum < PARKED_ROLL_THRESHOLD;
+
+    if (isSyntheticRemoteParkedRoll) {
+      const mergedFromPark: Record<string, unknown> = {
+        ...remoteRecord,
+        ...item.payload,
+        roll: localRollNum,
+      };
+      await outboxRepo.updatePayloadAndRequeue({
+        scope: actor.scope,
+        opId: item.opId,
+        nextOpId: generateUuidV7(nowMs()),
+        payload: mergedFromPark,
+        baseVersion: serverVersion,
+        status: "pending",
+        nowMs: nowMs(),
+      });
+      circuitBreaker.recordSuccess();
+      return "auto_merged";
+    }
 
     const decision = resolveSyncConflictPolicy({
       entity: item.entity,
@@ -568,74 +651,133 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     return "manual";
   }
 
+  interface WaveSuccessRecord {
+    readonly item: SyncOutboxRecord;
+    readonly pushRes?: {
+      readonly serverVersion?: number | undefined;
+      readonly serverRecord?: Record<string, unknown> | undefined;
+    };
+  }
+
+  async function autoHealParkedRollConflicts(actor: Actor): Promise<number> {
+    const schoolId = actor.scope.schoolId;
+    const tsNow = nowMs();
+    const isoNow = new Date(tsNow).toISOString();
+    let healed = 0;
+
+    try {
+      const unresolved = await db.syncConflicts
+        .where("schoolId")
+        .equals(schoolId)
+        .filter((c) => !c.resolvedAt)
+        .toArray();
+
+      const parkedConflicts = unresolved.filter(
+        (c) =>
+          (c.entity === "student" || c.entity === "marks") &&
+          c.fieldPath === "roll" &&
+          Number(c.remoteValue) >= PARKED_ROLL_THRESHOLD,
+      );
+
+      if (parkedConflicts.length > 0) {
+        const healedEntityIds = new Set<string>();
+        await db.transaction(
+          "rw",
+          [db.syncConflicts, db.syncOutbox, db.students],
+          async () => {
+            for (const conflict of parkedConflicts) {
+              await db.syncConflicts.put({
+                ...conflict,
+                status: "resolved_local",
+                resolvedAt: isoNow,
+              });
+              healedEntityIds.add(conflict.entityId);
+              healed += 1;
+            }
+
+            // Revive any dead-lettered student ops tied to those healed conflicts
+            const deadOps = await db.syncOutbox
+              .where("[schoolId+status]")
+              .equals([schoolId, "dead"])
+              .toArray();
+            const revivedEntityIds = new Set<string>();
+            for (const op of deadOps) {
+              if (
+                healedEntityIds.has(op.entityId) ||
+                ((op.entity === "student" || op.entity === "marks") &&
+                  /ডাটা দ্বন্দ্ব \(রোল\)|VERSION_CONFLICT/i.test(
+                    op.lastError ?? "",
+                  ))
+              ) {
+                const localStudent = await db.students.get(op.entityId);
+                const payload = localStudent
+                  ? ({ ...localStudent } as Record<string, unknown>)
+                  : op.payload;
+                await db.syncOutbox.put({
+                  ...op,
+                  payload,
+                  baseVersion: undefined,
+                  status: "pending",
+                  attempts: 0,
+                  nextAttemptAt: 0,
+                  lastError: undefined,
+                  lastErrorCode: undefined,
+                  updatedAt: isoNow,
+                });
+                revivedEntityIds.add(op.entityId);
+                healed += 1;
+              }
+            }
+
+            // Ensure every healed conflict entity has a fresh pending upsert
+            for (const entityId of healedEntityIds) {
+              if (revivedEntityIds.has(entityId)) continue;
+              const localStudent = await db.students.get(entityId);
+              if (!localStudent || localStudent.roll >= PARKED_ROLL_THRESHOLD) {
+                continue;
+              }
+              await db.syncOutbox.put({
+                opId: generateUuidV7(tsNow + healed),
+                schoolId,
+                actorId: actor.userId,
+                entity: "student",
+                entityId: localStudent.id,
+                classId: localStudent.classId,
+                operation: "upsert",
+                payload: { ...localStudent } as Record<string, unknown>,
+                status: "pending",
+                attempts: 0,
+                nextAttemptAt: 0,
+                createdAt: isoNow,
+                updatedAt: isoNow,
+              });
+            }
+          },
+        );
+      }
+    } catch (err) {
+      reportError(err, "syncService.autoHealParkedRollConflicts");
+    }
+    return healed;
+  }
+
   async function processSingleItem(
     actor: Actor,
     item: SyncOutboxRecord,
     transport: SyncTransport,
+    waveSuccesses: WaveSuccessRecord[],
   ): Promise<
     "synced" | "retried" | "dead" | "conflict_manual" | "auto_merged"
   > {
     if (!isRemoteSyncEntity(item.entity)) {
-      await outboxRepo.markSynced(actor.scope, item.opId, nowMs());
+      waveSuccesses.push({ item });
       return "synced";
     }
     try {
       const pushRes = await runBounded((signal) =>
         transport.push(item, { signal }),
       );
-      await outboxRepo.markSynced(actor.scope, item.opId, nowMs());
-      if (item.operation !== "delete" && pushRes?.serverRecord) {
-        const normalized = normalizeServerRecord(pushRes.serverRecord);
-        const canonicalId =
-          typeof normalized?.id === "string" && normalized.id
-            ? normalized.id
-            : item.entityId;
-        if (normalized && Object.keys(normalized).length > 0) {
-          const remaining = await db.syncOutbox
-            .where("schoolId")
-            .equals(item.schoolId)
-            .toArray();
-          const hasNewerLocal = remaining.some(
-            (o) =>
-              o.opId !== item.opId &&
-              (o.entityId === item.entityId || o.entityId === canonicalId) &&
-              (o.status === "pending" ||
-                o.status === "inflight" ||
-                o.status === "failed"),
-          );
-          if (!hasNewerLocal) {
-            const nowIso = new Date(nowMs()).toISOString();
-            try {
-              await db.transaction(
-                "rw",
-                [
-                  db.school,
-                  db.students,
-                  db.attendance,
-                  db.flnPhases,
-                  db.mtrRecords,
-                ],
-                async () => {
-                  await applyRemoteEntityLocallyInTx({
-                    schoolId: item.schoolId,
-                    entity: item.entity,
-                    entityId: canonicalId,
-                    remoteRecord: {
-                      ...normalized,
-                      ...(typeof pushRes.serverVersion === "number"
-                        ? { version: pushRes.serverVersion }
-                        : {}),
-                    },
-                    nowIso,
-                  });
-                },
-              );
-            } catch (reconcileErr) {
-              reportError(reconcileErr, "syncService.reconcilePushResult");
-            }
-          }
-        }
-      }
+      waveSuccesses.push({ item, pushRes });
       recordSelfPush(item.entity, item.entityId, pushRes?.serverVersion);
       if (broadcastFn) {
         const entityToTable: Partial<
@@ -869,6 +1011,11 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               });
             }
 
+            // Self-heal any historical synthetic parked-roll (>= 100,000) conflicts/dead-letters
+            await autoHealParkedRollConflicts(actor);
+            // Local-first outbox compaction: coalesce redundant pending upserts in burst queues
+            await outboxRepo.compactPendingOutbox(actor.scope);
+
             let attempted = 0;
             let synced = 0;
             let retried = 0;
@@ -896,7 +1043,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               }
 
               const isHalfOpen = afterGateState === "half_open";
-              const claimCap = isHalfOpen ? 1 : concurrencyCap;
+              const claimCap = isHalfOpen ? 1 : getConcurrencyCap();
               const batch = await outboxRepo.claimNextPerEntityBatch(
                 actor.scope,
                 ts,
@@ -906,9 +1053,91 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
               if (batch.length === 0) break;
 
               lastSyncAttemptAt = new Date(ts).toISOString();
+              const waveSuccesses: WaveSuccessRecord[] = [];
               const results = await Promise.all(
-                batch.map((item) => processSingleItem(actor, item, transport)),
+                batch.map((item) =>
+                  processSingleItem(actor, item, transport, waveSuccesses),
+                ),
               );
+
+              // Commit ALL succeeded items in this wave in 1 bulk outbox delete + 1 reconciliation tx
+              if (waveSuccesses.length > 0) {
+                const commitTs = nowMs();
+                const stillQueuedEntityIds = await outboxRepo.markSyncedBatch(
+                  actor.scope,
+                  waveSuccesses.map((s) => s.item.opId),
+                  commitTs,
+                );
+                const toReconcile: Array<{
+                  schoolId: string;
+                  entity: SyncEntity;
+                  entityId: string;
+                  remoteRecord: Record<string, unknown>;
+                }> = [];
+                for (const { item, pushRes } of waveSuccesses) {
+                  if (item.operation === "delete" || !pushRes?.serverRecord) {
+                    continue;
+                  }
+                  const normalized = normalizeServerRecord(
+                    pushRes.serverRecord,
+                  );
+                  if (!normalized || Object.keys(normalized).length === 0) {
+                    continue;
+                  }
+                  const canonicalId =
+                    typeof normalized.id === "string" && normalized.id
+                      ? normalized.id
+                      : item.entityId;
+                  if (
+                    stillQueuedEntityIds.has(item.entityId) ||
+                    stillQueuedEntityIds.has(canonicalId)
+                  ) {
+                    continue;
+                  }
+                  toReconcile.push({
+                    schoolId: item.schoolId,
+                    entity: item.entity,
+                    entityId: canonicalId,
+                    remoteRecord: {
+                      ...normalized,
+                      ...(typeof pushRes.serverVersion === "number"
+                        ? { version: pushRes.serverVersion }
+                        : {}),
+                    },
+                  });
+                }
+                if (toReconcile.length > 0) {
+                  const nowIso = new Date(commitTs).toISOString();
+                  try {
+                    await db.transaction(
+                      "rw",
+                      [
+                        db.school,
+                        db.students,
+                        db.attendance,
+                        db.flnPhases,
+                        db.mtrRecords,
+                      ],
+                      async () => {
+                        for (const rec of toReconcile) {
+                          await applyRemoteEntityLocallyInTx({
+                            schoolId: rec.schoolId,
+                            entity: rec.entity,
+                            entityId: rec.entityId,
+                            remoteRecord: rec.remoteRecord,
+                            nowIso,
+                          });
+                        }
+                      },
+                    );
+                  } catch (reconcileErr) {
+                    reportError(
+                      reconcileErr,
+                      "syncService.reconcileWavePushResults",
+                    );
+                  }
+                }
+              }
 
               for (let i = 0; i < results.length; i += 1) {
                 const batchItem = batch[i];

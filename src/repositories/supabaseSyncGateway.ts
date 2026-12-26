@@ -7,9 +7,15 @@ import {
 import { ValidationError } from "../lib/errors";
 import { reportError } from "../lib/errorReporter";
 
-// boundarySchemas (zod) is loaded lazily inside async sync paths so the
-// eager sync-status graph stays within the initial-bundle budget.
-const loadBoundarySchemas = () => import("../lib/boundarySchemas");
+// boundarySchemas (zod) is loaded lazily once and cached in memory so hot
+// sync loops pay zero repeated dynamic-import overhead.
+type BoundarySchemasModule = typeof import("../lib/boundarySchemas");
+let cachedBoundarySchemas: BoundarySchemasModule | null = null;
+const loadBoundarySchemas = async (): Promise<BoundarySchemasModule> => {
+  if (cachedBoundarySchemas) return cachedBoundarySchemas;
+  cachedBoundarySchemas = await import("../lib/boundarySchemas");
+  return cachedBoundarySchemas;
+};
 
 export class SyncTransportError extends Error {
   readonly status?: number | undefined;
@@ -309,10 +315,33 @@ export function createSupabaseHttpTransport(
   // explicitly opted out (e.g., in targeted unit tests).
   const requireAccessToken = config.requireAccessToken ?? true;
 
+  // Short-lived in-memory JWT cache avoids 200+ redundant async token reads
+  // during high-concurrency HTTP/2 sync bursts; invalidated immediately on 401.
+  let cachedToken: string | undefined;
+  let cachedTokenAt = 0;
+  const TOKEN_CACHE_TTL_MS = 25_000;
+
+  function invalidateTokenCache(): void {
+    cachedToken = undefined;
+    cachedTokenAt = 0;
+  }
+
   async function buildHeaders(): Promise<Record<string, string>> {
-    const token = config.getAccessToken
-      ? await config.getAccessToken()
-      : undefined;
+    let token: string | undefined;
+    if (config.getAccessToken) {
+      const now = Date.now();
+      if (cachedToken && now - cachedTokenAt < TOKEN_CACHE_TTL_MS) {
+        token = cachedToken;
+      } else {
+        token = await config.getAccessToken();
+        if (token) {
+          cachedToken = token;
+          cachedTokenAt = now;
+        } else {
+          invalidateTokenCache();
+        }
+      }
+    }
     if (requireAccessToken && !token) {
       throw new SyncTransportError(
         "Supabase Auth access token is required for sync (refusing anonymous Bearer fallback).",
@@ -324,6 +353,7 @@ export function createSupabaseHttpTransport(
     }
     return {
       "Content-Type": "application/json",
+      Accept: "application/json",
       apikey: config.anonKey,
       Authorization: `Bearer ${token || config.anonKey}`,
     };
@@ -368,6 +398,7 @@ export function createSupabaseHttpTransport(
       });
 
       if (!res.ok) {
+        if (res.status === 401) invalidateTokenCache();
         throw await parseErrorResponse(res);
       }
 

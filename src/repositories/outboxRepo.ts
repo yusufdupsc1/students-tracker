@@ -339,6 +339,162 @@ export const outboxRepo = {
     });
   },
 
+  /**
+   * Local-first outbox compaction: when a burst queue (>= minQueueSize pending ops)
+   * contains multiple consecutive pending `upsert` operations for the same entity,
+   * coalesce them into one latest upsert (preserving earliest baseVersion/baseSnapshot)
+   * to eliminate redundant network round-trips.
+   */
+  async compactPendingOutbox(scope: Scope, minQueueSize = 10): Promise<number> {
+    const schoolId = assertValidSchoolScope(scope);
+    let compacted = 0;
+
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      const allForSchool = await db.syncOutbox
+        .where("schoolId")
+        .equals(schoolId)
+        .toArray();
+
+      const pendingRows = allForSchool.filter(
+        (r) => r.status === "pending" && r.attempts === 0,
+      );
+      if (pendingRows.length < minQueueSize) return;
+
+      const blockedKeys = new Set<string>();
+      for (const r of allForSchool) {
+        if (
+          r.status === "inflight" ||
+          r.status === "dead" ||
+          r.status === "failed"
+        ) {
+          blockedKeys.add(entityKey(r.entity, r.entityId));
+        }
+      }
+
+      const byKey = new Map<string, SyncOutboxRecord[]>();
+      for (const r of pendingRows) {
+        const key = entityKey(r.entity, r.entityId);
+        if (blockedKeys.has(key)) continue;
+        const list = byKey.get(key);
+        if (list) list.push(r);
+        else byKey.set(key, [r]);
+      }
+
+      const toDelete: string[] = [];
+      const toPut: SyncOutboxRecord[] = [];
+
+      for (const group of byKey.values()) {
+        if (group.length <= 1) continue;
+        // Only coalesce pure upsert runs of the exact same entity type
+        const firstEntity = group[0]!.entity;
+        if (
+          group.some(
+            (r) => r.operation !== "upsert" || r.entity !== firstEntity,
+          )
+        ) {
+          continue;
+        }
+        group.sort(
+          (a, b) =>
+            a.createdAt.localeCompare(b.createdAt) ||
+            a.opId.localeCompare(b.opId),
+        );
+        const oldest = group[0]!;
+        const latest = group[group.length - 1]!;
+        const mergedPayload: Record<string, unknown> = {};
+        for (const r of group) {
+          Object.assign(mergedPayload, r.payload);
+        }
+        toPut.push({
+          ...latest,
+          baseVersion: oldest.baseVersion,
+          baseSnapshot: oldest.baseSnapshot,
+          payload: mergedPayload,
+        });
+        for (let i = 0; i < group.length - 1; i += 1) {
+          toDelete.push(group[i]!.opId);
+        }
+      }
+
+      if (toDelete.length > 0) {
+        await db.syncOutbox.bulkDelete(toDelete);
+        await db.syncOutbox.bulkPut(toPut);
+        compacted = toDelete.length;
+      }
+    });
+
+    if (compacted > 0) {
+      logger.info("sync.transition", {
+        schoolId,
+        operation: "compactPendingOutbox",
+        compacted,
+      });
+    }
+    return compacted;
+  },
+
+  /**
+   * Bulk-marks a wave of synced outbox operations in ONE IndexedDB transaction
+   * and returns the set of entityIds that still have active pending/inflight/failed ops.
+   */
+  async markSyncedBatch(
+    scope: Scope,
+    opIds: readonly string[],
+    nowMs = Date.now(),
+  ): Promise<Set<string>> {
+    const schoolId = assertValidSchoolScope(scope);
+    const stillQueuedEntityIds = new Set<string>();
+    if (opIds.length === 0) return stillQueuedEntityIds;
+
+    const nowIso = new Date(nowMs).toISOString();
+    const uniqueOpIds = Array.from(new Set(opIds));
+
+    await db.transaction("rw", [db.syncOutbox, db.meta], async () => {
+      const existingRows = await db.syncOutbox.bulkGet(uniqueOpIds);
+      const validDeleteIds: string[] = [];
+      for (const existing of existingRows) {
+        if (!existing) continue;
+        if (existing.schoolId !== schoolId) {
+          throw new AuthzError(
+            {
+              allow: false,
+              reason: "অন্য বিদ্যালয়ের outbox রেকর্ড পরিবর্তন করা যাবে না",
+              code: "CROSS_SCHOOL",
+            },
+            "CROSS_SCHOOL",
+          );
+        }
+        validDeleteIds.push(existing.opId);
+      }
+
+      if (validDeleteIds.length > 0) {
+        await db.syncOutbox.bulkDelete(validDeleteIds);
+      }
+
+      await db.meta.put({
+        key: `lastSyncedAt:${schoolId}`,
+        value: nowIso,
+        updatedAt: nowIso,
+      });
+
+      const remaining = await db.syncOutbox
+        .where("schoolId")
+        .equals(schoolId)
+        .toArray();
+      for (const row of remaining) {
+        if (
+          row.status === "pending" ||
+          row.status === "inflight" ||
+          row.status === "failed"
+        ) {
+          stillQueuedEntityIds.add(row.entityId);
+        }
+      }
+    });
+
+    return stillQueuedEntityIds;
+  },
+
   async markFailedRetry(params: {
     scope: Scope;
     opId: string;

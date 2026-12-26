@@ -104,7 +104,7 @@ export function SyncStatusModal({
             <div className="flex items-center gap-2.5 min-w-0">
               <h2
                 id="sync-status-modal-title"
-                className="font-heading font-bold text-text-primary text-base truncate"
+                className="font-heading font-bold text-text-primary text-sm sm:text-base leading-snug"
               >
                 সিঙ্ক ও আউটবক্স অবস্থা
               </h2>

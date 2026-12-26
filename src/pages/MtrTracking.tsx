@@ -10,6 +10,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { resolveVerifiedActor } from "../hooks/useVerifiedActor";
 import { saveMtrBatchAuthorized } from "../services";
 import { SCHOOL_ID } from "../lib/schoolScope";
+import { toBn } from "../lib/numerals";
 import { setupBeforeUnloadWarning } from "../lib/spreadsheet";
 import type {
   Student,
@@ -77,51 +78,66 @@ function defaultRecord(
 function TriState({
   value,
   onChange,
+  skillLabel,
 }: {
   value: MTRSkillStatus;
   onChange: (v: MTRSkillStatus) => void;
+  skillLabel: string;
 }) {
-  const opts: { v: MTRSkillStatus; label: string; active: string }[] = [
+  const opts: {
+    v: MTRSkillStatus;
+    label: string;
+    title: string;
+    active: string;
+  }[] = [
     {
       v: "unassessed",
       label: "—",
+      title: "মূল্যায়ন হয়নি",
       active:
-        "bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400 font-bold border border-gray-200 dark:border-slate-600",
+        "bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold shadow-xs ring-1 ring-slate-300/80 dark:ring-slate-500/70",
     },
     {
       v: "yes",
       label: "হ্যাঁ",
-      active: "bg-bd-green-600 text-white font-bold shadow-sm",
+      title: "সক্ষম",
+      active:
+        "bg-bd-green-700 dark:bg-emerald-600 text-white font-bold shadow-xs ring-1 ring-bd-green-800/40 dark:ring-emerald-400/40",
     },
     {
       v: "no",
       label: "না",
-      active: "bg-bd-red-600 text-white font-bold shadow-sm",
+      title: "অক্ষম / সহায়তা প্রয়োজন",
+      active:
+        "bg-bd-red-600 dark:bg-rose-600 text-white font-bold shadow-xs ring-1 ring-rose-700/40 dark:ring-rose-400/40",
     },
   ];
   return (
-    <div className="inline-flex rounded-xl border border-bd-green-200 dark:border-slate-700 overflow-hidden bg-white/60 dark:bg-slate-800/40">
-      {opts.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          title={
-            o.v === "unassessed"
-              ? "মূল্যায়ন হয়নি"
-              : o.v === "yes"
-                ? "সক্ষম"
-                : "অক্ষম"
-          }
-          onClick={() => onChange(o.v)}
-          className={`px-3 py-1.5 text-xs sm:text-sm min-w-[40px] sm:min-w-[48px] transition-all duration-200 ${
-            value === o.v
-              ? o.active
-              : "bg-transparent text-gray-500 dark:text-slate-400 hover:bg-bd-green-50 dark:hover:bg-slate-800/50"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div
+      role="radiogroup"
+      aria-label={skillLabel}
+      className="grid grid-cols-3 gap-1 w-full sm:w-44 md:w-full xl:w-44 shrink-0 rounded-xl p-1 bg-slate-100/90 dark:bg-slate-950/75 border border-slate-200/90 dark:border-slate-700/80"
+    >
+      {opts.map((o) => {
+        const selected = value === o.v;
+        return (
+          <button
+            key={o.v}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            title={o.title}
+            onClick={() => onChange(o.v)}
+            className={`min-h-9 px-2 py-1.5 rounded-lg text-xs sm:text-sm leading-snug inline-flex items-center justify-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bd-green-600 ${
+              selected
+                ? o.active
+                : "bg-transparent text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -180,9 +196,17 @@ export default function MTRTracking() {
   const schoolRaw = useLiveQuery(() => db.school.get("school"), [schoolId]);
   const school = schoolRaw ?? (dbTimedOut ? DEFAULT_SCHOOL : undefined);
 
-  // Per-class data for the entry view.
+  const [entryFilter, setEntryFilter] = useState<
+    "all" | "pending" | "mastered" | "needs_care"
+  >("all");
+  const [entrySearch, setEntrySearch] = useState("");
+
+  // Per-class data for the entry view, sorted numerically by roll.
   const studentsInClass = useMemo(
-    () => (studentsAll ?? []).filter((s) => s.classId === classId),
+    () =>
+      (studentsAll ?? [])
+        .filter((s) => s.classId === classId)
+        .sort((a, b) => a.roll - b.roll),
     [studentsAll, classId],
   );
   const mtrInClass = useMemo(
@@ -307,6 +331,95 @@ export default function MTRTracking() {
     setSaveError(null);
     saveRecords();
   };
+
+  const setAllSkills = (studentId: string, val: MTRSkillStatus) => {
+    const student = studentsInClass.find((s) => s.id === studentId);
+    if (!student) return;
+    const prev = records[studentId] || defaultRecord(student, phase);
+    const recId = `${student.classId}_${student.roll}_${phase}`;
+    const patch: Partial<Pick<MTRRecord, SkillKey>> = {
+      banglaReading: val,
+      mathFourRules: val,
+      englishReading: val,
+    };
+    const updated: MTRRecord = {
+      ...prev,
+      ...patch,
+      id: recId,
+      phase,
+    };
+    setRecords((curr) => ({ ...curr, [studentId]: updated }));
+
+    const existingPending = pendingDirtyRef.current.get(recId);
+    pendingDirtyRef.current.set(recId, {
+      student,
+      phase,
+      patch: { ...(existingPending?.patch ?? {}), ...patch },
+    });
+    setDirtyCount(pendingDirtyRef.current.size);
+    setSaveState("dirty");
+    setSaveError(null);
+    saveRecords();
+  };
+
+  const entryMetrics = useMemo(() => {
+    let mastered = 0;
+    let needsCare = 0;
+    let pending = 0;
+    for (const s of studentsInClass) {
+      const rec = records[s.id] ?? defaultRecord(s, phase);
+      const vals = [rec.banglaReading, rec.mathFourRules, rec.englishReading];
+      if (vals.every((v) => v === "yes")) mastered += 1;
+      else if (vals.some((v) => v === "no")) needsCare += 1;
+      else pending += 1;
+    }
+    const completed = studentsInClass.filter((s) => {
+      const rec = records[s.id] ?? defaultRecord(s, phase);
+      return (
+        rec.banglaReading !== "unassessed" &&
+        rec.mathFourRules !== "unassessed" &&
+        rec.englishReading !== "unassessed"
+      );
+    }).length;
+    return {
+      total: studentsInClass.length,
+      completed,
+      mastered,
+      needsCare,
+      pending,
+      pct:
+        studentsInClass.length > 0
+          ? Math.round((completed / studentsInClass.length) * 100)
+          : 0,
+    };
+  }, [studentsInClass, records, phase]);
+
+  const filteredEntryStudents = useMemo(() => {
+    const q = entrySearch.trim().toLowerCase();
+    return studentsInClass.filter((s) => {
+      const rec = records[s.id] ?? defaultRecord(s, phase);
+      const vals = [rec.banglaReading, rec.mathFourRules, rec.englishReading];
+      if (entryFilter === "mastered" && !vals.every((v) => v === "yes")) {
+        return false;
+      }
+      if (entryFilter === "needs_care" && !vals.some((v) => v === "no")) {
+        return false;
+      }
+      if (
+        entryFilter === "pending" &&
+        !vals.some((v) => v === "unassessed")
+      ) {
+        return false;
+      }
+      if (q) {
+        const rollMatch =
+          String(s.roll).includes(q) || toBn(s.roll).includes(q);
+        const nameMatch = s.name.toLowerCase().includes(q);
+        if (!rollMatch && !nameMatch) return false;
+      }
+      return true;
+    });
+  }, [studentsInClass, records, phase, entryFilter, entrySearch]);
 
   // Summary across all classes, derived from live data for active phase.
   const mtrMap = useMemo(() => {
@@ -497,36 +610,207 @@ export default function MTRTracking() {
             ))}
           </div>
 
-          {studentsInClass.map((s) => {
-            const rec = records[s.id] ?? defaultRecord(s, phase);
-            return (
-              <div
-                key={s.id}
-                className="glass-card p-4 hover:shadow-soft-lg transition-all duration-200"
-              >
-                <div className="font-heading font-semibold text-base">
-                  রোল {s.roll} — {s.name}
+          {/* Live Class MTR Progress & Quick Filter Strip */}
+          {studentsInClass.length > 0 && (
+            <div className="no-print rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 p-3.5 sm:p-4 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                  <span className="font-heading font-bold text-slate-900 dark:text-slate-100">
+                    মূল্যায়ন অগ্রগতি:
+                  </span>
+                  <span className="font-heading font-extrabold text-bd-green-800 dark:text-emerald-300 tabular-nums">
+                    {toBn(entryMetrics.completed)}/{toBn(entryMetrics.total)} জন ({toBn(entryMetrics.pct)}%)
+                  </span>
                 </div>
-                {SKILLS.map((sk) => (
-                  <div
-                    key={sk.key}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between mt-3 gap-2 sm:gap-3"
+                <input
+                  type="search"
+                  value={entrySearch}
+                  onChange={(e) => setEntrySearch(e.target.value)}
+                  placeholder="রোল বা নাম খুঁজুন…"
+                  aria-label="রোল বা নাম খুঁজুন"
+                  className="w-full sm:w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-600"
+                />
+              </div>
+
+              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-bd-green-700 via-emerald-500 to-amber-400 transition-all duration-300"
+                  style={{ width: `${entryMetrics.pct}%` }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    {
+                      k: "all",
+                      label: `সবাই (${toBn(entryMetrics.total)})`,
+                    },
+                    {
+                      k: "pending",
+                      label: `বাকি (${toBn(entryMetrics.pending)})`,
+                    },
+                    {
+                      k: "mastered",
+                      label: `সব সক্ষম (${toBn(entryMetrics.mastered)})`,
+                    },
+                    {
+                      k: "needs_care",
+                      label: `সহায়তা প্রয়োজন (${toBn(entryMetrics.needsCare)})`,
+                    },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.k}
+                    type="button"
+                    onClick={() => setEntryFilter(f.k)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-heading font-semibold transition-all tabular-nums ${
+                      entryFilter === f.k
+                        ? "bg-bd-green-800 text-white shadow-xs"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700/80"
+                    }`}
                   >
-                    <span className="text-sm text-gray-600 dark:text-slate-400 font-medium">
-                      {sk.label}
-                    </span>
-                    <TriState
-                      value={rec[sk.key]}
-                      onChange={(v) => setSkill(rec.studentId, sk.key, v)}
-                    />
-                  </div>
+                    {f.label}
+                  </button>
                 ))}
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Premium 100% Responsive Student MTR Grid (1 col mobile, 2 col md/lg, 3 col 2xl) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3.5 sm:gap-4">
+            {filteredEntryStudents.map((s) => {
+              const rec = records[s.id] ?? defaultRecord(s, phase);
+              const vals = [
+                rec.banglaReading,
+                rec.mathFourRules,
+                rec.englishReading,
+              ];
+              const yesCount = vals.filter((v) => v === "yes").length;
+              const hasNo = vals.some((v) => v === "no");
+              const allYes = yesCount === SKILLS.length;
+              const rollPadded = s.roll < 10 ? `0${s.roll}` : `${s.roll}`;
+
+              const accentBarClass = allYes
+                ? "from-bd-green-700 via-emerald-500 to-amber-400"
+                : hasNo
+                  ? "from-rose-600 via-amber-500 to-rose-500"
+                  : "from-slate-300 via-emerald-600/40 to-slate-300 dark:from-slate-700 dark:via-emerald-700/50 dark:to-slate-700";
+
+              return (
+                <article
+                  key={s.id}
+                  className={`rounded-2xl border bg-white dark:bg-slate-900/95 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col ${
+                    allYes
+                      ? "border-emerald-300/80 dark:border-emerald-800/70"
+                      : hasNo
+                        ? "border-rose-300/80 dark:border-rose-800/70"
+                        : "border-slate-200/90 dark:border-slate-700/80"
+                  }`}
+                >
+                  {/* Dynamic Mastery Top Hairline */}
+                  <div
+                    aria-hidden="true"
+                    className={`h-1 w-full bg-gradient-to-r ${accentBarClass}`}
+                  />
+
+                  {/* Student Header */}
+                  <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="shrink-0 inline-flex items-center justify-center min-w-10 h-9 px-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/90 dark:border-emerald-800/70 text-bd-green-900 dark:text-emerald-200 font-heading font-extrabold text-xs sm:text-sm tabular-nums">
+                        {toBn(rollPadded)}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-snug truncate">
+                          {s.name}
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          রোল {toBn(s.roll)}
+                          {s.section ? ` • শাখা ${s.section}` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {!allYes && (
+                        <button
+                          type="button"
+                          onClick={() => setAllSkills(s.id, "yes")}
+                          title="সব দক্ষতা হ্যাঁ চিহ্নিত করুন"
+                          className="no-print px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800/70 text-bd-green-800 dark:text-emerald-200 text-xs font-heading font-semibold transition-colors whitespace-nowrap"
+                        >
+                          সব হ্যাঁ
+                        </button>
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-bold tabular-nums border whitespace-nowrap ${
+                          allYes
+                            ? "bg-emerald-50 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                            : hasNo
+                              ? "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {allYes && <CheckIcon size={12} className="shrink-0" />}
+                        <span>
+                          {allYes
+                            ? "৩/৩"
+                            : hasNo
+                              ? "সহায়তা"
+                              : `${toBn(yesCount)}/৩`}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Skill Assessment Rows */}
+                  <div className="px-3.5 pb-3.5 flex-1">
+                    <div className="rounded-xl bg-slate-50/80 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-700/60 divide-y divide-slate-200/70 dark:divide-slate-700/60">
+                      {SKILLS.map((sk) => {
+                        const status = rec[sk.key];
+                        const dotClass =
+                          status === "yes"
+                            ? "bg-emerald-500"
+                            : status === "no"
+                              ? "bg-rose-500"
+                              : "bg-slate-300 dark:bg-slate-600";
+                        return (
+                          <div
+                            key={sk.key}
+                            className="p-2.5 sm:px-3 flex flex-col sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-stretch xl:flex-row xl:items-center xl:justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                aria-hidden="true"
+                                className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`}
+                              />
+                              <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-snug">
+                                {sk.label}
+                              </span>
+                            </div>
+                            <TriState
+                              value={status}
+                              skillLabel={`${s.name} — ${sk.label}`}
+                              onChange={(v) => setSkill(rec.studentId, sk.key, v)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
           {studentsInClass.length === 0 && (
-            <p className="text-gray-500 dark:text-slate-400">
+            <p className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               এই ক্লাসে কোনো শিক্ষার্থী নেই।
+            </p>
+          )}
+          {studentsInClass.length > 0 && filteredEntryStudents.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              নির্বাচিত ফিল্টারে কোনো শিক্ষার্থী পাওয়া যায়নি।
             </p>
           )}
           {saveState === "saving" && (

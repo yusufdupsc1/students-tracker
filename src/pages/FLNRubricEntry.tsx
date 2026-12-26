@@ -253,11 +253,22 @@ export default function FLNRubricEntry() {
     });
     setRowSaveStatus((prev) => {
       if (scopeChanged) return {};
+      const prevKeys = Object.keys(prev);
+      if (prevKeys.length === 0) return prev;
+      let changed = false;
       const nextStatus: Record<string, RowSaveStatus> = {};
       for (const [sId, status] of Object.entries(prev)) {
-        if (status.state === "dirty") nextStatus[sId] = status;
+        if (
+          status.state === "dirty" ||
+          status.state === "saving" ||
+          status.state === "saved"
+        ) {
+          nextStatus[sId] = status;
+        } else {
+          changed = true;
+        }
       }
-      return nextStatus;
+      return changed ? nextStatus : prev;
     });
     if (scopeChanged) setSaveError(null);
   }, [classId, clsStudents, students, flnRecords, activeSubject, phase]);

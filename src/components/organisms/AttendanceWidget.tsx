@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { can, type Actor } from "../../auth/policy";
 import { useToast } from "../../contexts/ToastContext";
 import { useClassAttendanceRegister } from "../../hooks/useAttendanceData";
@@ -38,6 +38,7 @@ export function AttendanceWidget({
   >({});
   const [savingCount, setSavingCount] = useState(0);
   const [error, setError] = useState("");
+  const pendingLocalRef = useRef<Map<string, AttendanceStatus>>(new Map());
 
   useEffect(() => {
     const first = classes[0];
@@ -66,6 +67,7 @@ export function AttendanceWidget({
   }, [classAllRecords]);
 
   useEffect(() => {
+    pendingLocalRef.current.clear();
     setDraftStatuses({});
     setError("");
   }, [classId, date]);
@@ -74,7 +76,25 @@ export function AttendanceWidget({
     if (savedRecords === undefined) return;
     const next: Record<string, AttendanceStatus | undefined> = {};
     for (const r of savedRecords) next[r.studentId] = r.status;
-    setDraftStatuses(next);
+    // Preserve any rapid in-flight optimistic clicks so buttons never flash off/on
+    for (const [sId, pendingStatus] of pendingLocalRef.current.entries()) {
+      if (next[sId] === pendingStatus) {
+        pendingLocalRef.current.delete(sId);
+      } else {
+        next[sId] = pendingStatus;
+      }
+    }
+    setDraftStatuses((prev) => {
+      const prevKeys = Object.keys(prev);
+      const nextKeys = Object.keys(next);
+      if (
+        prevKeys.length === nextKeys.length &&
+        nextKeys.every((k) => prev[k] === next[k])
+      ) {
+        return prev;
+      }
+      return next;
+    });
     setError("");
   }, [savedRecords]);
 
@@ -109,6 +129,9 @@ export function AttendanceWidget({
         await saveDailyAttendance(verifiedActor, { classId, date, statuses });
         if (toastMessage) show(toastMessage, "success");
       } catch (err) {
+        for (const sId of Object.keys(statuses)) {
+          pendingLocalRef.current.delete(sId);
+        }
         setError(err instanceof Error ? err.message : "সংরক্ষণে সমস্যা হয়েছে");
       } finally {
         setSavingCount((c) => Math.max(0, c - 1));
@@ -128,13 +151,17 @@ export function AttendanceWidget({
     if (classStudents.length === 0) return;
     setError("");
     const next: Record<string, AttendanceStatus> = {};
-    for (const s of classStudents) next[s.id] = "present";
+    for (const s of classStudents) {
+      next[s.id] = "present";
+      pendingLocalRef.current.set(s.id, "present");
+    }
     setDraftStatuses(next);
     void persistStatuses(next, "সবার উপস্থিতি সংরক্ষিত হয়েছে ✓");
   };
 
   const handleSelectStatus = (studentId: string, next: AttendanceStatus) => {
     setError("");
+    pendingLocalRef.current.set(studentId, next);
     setDraftStatuses((prev) => ({ ...prev, [studentId]: next }));
     void persistStatuses({ [studentId]: next });
   };

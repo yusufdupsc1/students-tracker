@@ -209,6 +209,15 @@ async function applyRemoteEntityLocallyInTx(params: {
         await db.attendance.delete(colliding.id);
       }
     }
+    if (
+      existing &&
+      existing.version === merged.version &&
+      existing.status === merged.status &&
+      existing.date === merged.date &&
+      existing.classId === merged.classId
+    ) {
+      return;
+    }
     await db.attendance.put(merged);
     if (merged.studentId) {
       const studentLogs = (
@@ -375,6 +384,47 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
   let lastSyncAttemptAt: string | null = null;
   let lastSyncError: string | null = null;
   const listeners = new Set<() => void>();
+  // Track recently pushed entity versions (12s TTL) so Supabase Realtime self-echoes
+  // never trigger redundant Dexie writes & React useLiveQuery re-render flashes.
+  const recentSelfPushes = new Map<
+    string,
+    { version: number; expiresAt: number }
+  >();
+
+  function recordSelfPush(
+    entity: SyncEntity,
+    entityId: string,
+    serverVersion?: number,
+  ) {
+    const now = nowMs();
+    const normalizedEntity = entity === "marks" ? "student" : entity;
+    recentSelfPushes.set(`${normalizedEntity}:${entityId}`, {
+      version: typeof serverVersion === "number" ? serverVersion : 0,
+      expiresAt: now + 12_000,
+    });
+    if (recentSelfPushes.size > 200) {
+      for (const [k, v] of recentSelfPushes) {
+        if (v.expiresAt <= now) recentSelfPushes.delete(k);
+      }
+    }
+  }
+
+  function isRecentSelfEcho(
+    entity: SyncEntity,
+    entityId: string,
+    incomingVersion: unknown,
+  ): boolean {
+    const normalizedEntity = entity === "marks" ? "student" : entity;
+    const key = `${normalizedEntity}:${entityId}`;
+    const entry = recentSelfPushes.get(key);
+    if (!entry) return false;
+    if (entry.expiresAt <= nowMs()) {
+      recentSelfPushes.delete(key);
+      return false;
+    }
+    const ver = typeof incomingVersion === "number" ? incomingVersion : 0;
+    return entry.version === 0 || ver <= entry.version;
+  }
 
   function notify() {
     for (const cb of listeners) {
@@ -854,6 +904,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           }
         }
       }
+      recordSelfPush(item.entity, item.entityId, pushRes?.serverVersion);
       if (broadcastFn) {
         const entityToTable: Partial<
           Record<SyncEntity, RealtimeChangeEvent["table"]>
@@ -1779,6 +1830,15 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         (o.entity === entity || (entity === "student" && o.entity === "marks")),
     );
     if (hasPendingLocal) return;
+
+    // Suppress Supabase Realtime self-echo for mutations this tab just pushed.
+    if (
+      event.eventType !== "DELETE" &&
+      !event.record?.deletedAt &&
+      isRecentSelfEcho(entity, entityId, event.record?.version)
+    ) {
+      return;
+    }
 
     const nowIso = new Date(nowMs()).toISOString();
     await db.transaction(

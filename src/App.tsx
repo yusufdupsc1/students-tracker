@@ -28,21 +28,40 @@ const SyncStatusModal = lazy(
 function SyncedOfflineBanner() {
   const sync = useSyncStatus({ startWorker: true });
   const [modalOpen, setModalOpen] = useState(false);
+  const rawPending = sync.counts.pending + sync.counts.inflight;
+  // Local-first hysteresis: fast Supabase live pushes (80-400ms) never flash a
+  // yellow pending banner. Only surface pending telemetry if un-drained >= 2.5s.
+  const [stalledPendingCount, setStalledPendingCount] = useState(0);
+
+  useEffect(() => {
+    if (rawPending === 0) {
+      setStalledPendingCount(0);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setStalledPendingCount(rawPending);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [rawPending]);
 
   return (
     <>
-      <OfflineStatusBanner
-        syncConfigured={sync.runtime.configured}
-        pendingOutboxCount={sync.counts.pending + sync.counts.inflight}
-        failedOutboxCount={sync.counts.failed}
-        deadLetterCount={sync.counts.dead}
-        conflictCount={sync.conflicts.length}
-        errorMessage={sync.runtime.lastSyncError}
-        onRetrySync={() => {
-          void sync.retryNow();
-        }}
-        onInspectDetails={() => setModalOpen(true)}
-      />
+      <div className="fixed top-2 inset-x-0 z-50 pointer-events-none flex justify-center px-3 no-print">
+        <div className="pointer-events-auto w-full max-w-2xl rounded-xl overflow-hidden shadow-lg empty:hidden">
+          <OfflineStatusBanner
+            syncConfigured={sync.runtime.configured}
+            pendingOutboxCount={stalledPendingCount}
+            failedOutboxCount={sync.counts.failed}
+            deadLetterCount={sync.counts.dead}
+            conflictCount={sync.conflicts.length}
+            errorMessage={sync.runtime.lastSyncError}
+            onRetrySync={() => {
+              void sync.retryNow();
+            }}
+            onInspectDetails={() => setModalOpen(true)}
+          />
+        </div>
+      </div>
       {modalOpen && (
         <Suspense fallback={null}>
           <SyncStatusModal

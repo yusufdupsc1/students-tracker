@@ -7,8 +7,23 @@ import {
   getTermLabel,
   type TermProgressSummary,
 } from "../../lib/dashboardTermAnalytics";
+import {
+  buildAchievedGuardianMessage,
+  buildAtRiskGuardianMessage,
+  buildBulkAtRiskSmsBody,
+  buildBulkDeviceSmsLink,
+  buildGuardianFollowupDigest,
+  resolveStudentPhone,
+} from "../../lib/guardianOutreach";
 import { toBn } from "../../lib/numerals";
-import { CloseIcon, ArrowRightIcon } from "../atoms";
+import { buildDeviceSmsLink, buildWhatsAppLink } from "../../lib/smsGateway";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  CloseIcon,
+  SmsIcon,
+  WhatsAppIcon,
+} from "../atoms";
 
 export type DashboardDrilldownMode =
   "achieved" | "atRisk" | "incomplete" | "progress";
@@ -29,6 +44,7 @@ interface DashboardDrilldownModalProps {
   classes: ClassConfig[];
   evaluations: DashboardEvalItem[];
   termProgress: TermProgressSummary;
+  schoolName?: string | undefined;
   onClose: () => void;
 }
 
@@ -38,13 +54,13 @@ const MODE_META: Record<
 > = {
   achieved: {
     title: "অর্জিত শিক্ষার্থী (৮০%+)",
-    subtitle: "সর্বোচ্চ গড় নম্বর অনুযায়ী সাজানো",
+    subtitle: "সর্বোচ্চ গড় নম্বর অনুযায়ী সাজানো • ১-ট্যাপে অভিভাবককে অভিনন্দন",
     badgeClass:
       "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
   },
   atRisk: {
     title: "ঝুঁকিপূর্ণ শিক্ষার্থী (<৫০%)",
-    subtitle: "সবচেয়ে দুর্বল ফলাফল ও দুর্বল বিষয়সহ তালিকা",
+    subtitle: "দুর্বল বিষয়সহ তালিকা • ১-ট্যাপে অভিভাবককে WhatsApp বা SMS পাঠান",
     badgeClass:
       "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
   },
@@ -68,12 +84,14 @@ export function DashboardDrilldownModal({
   classes,
   evaluations,
   termProgress,
+  schoolName,
   onClose,
 }: DashboardDrilldownModalProps) {
   const [selectedClassId, setSelectedClassId] = useState<number | "all">("all");
   const [progressFilter, setProgressFilter] = useState<
     "all" | "improved" | "declined"
   >("all");
+  const [copiedDigest, setCopiedDigest] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -132,11 +150,77 @@ export function DashboardDrilldownModal({
     );
   }, [mode, progressFilter, selectedClassId, termProgress.rows]);
 
+  const bulkAtRiskSms = useMemo(() => {
+    if (mode !== "atRisk") return { href: null as string | null, count: 0 };
+    const phones: string[] = [];
+    for (const item of filteredEvalItems) {
+      const phoneVal = resolveStudentPhone(item.student);
+      if (phoneVal.valid && phoneVal.normalizedLocal) {
+        phones.push(phoneVal.normalizedLocal);
+      }
+    }
+    const uniqueCount = new Set(phones).size;
+    const href = buildBulkDeviceSmsLink(
+      phones,
+      buildBulkAtRiskSmsBody(term, schoolName),
+    );
+    return { href, count: uniqueCount };
+  }, [filteredEvalItems, mode, schoolName, term]);
+
   const meta = MODE_META[mode];
   const totalShown =
     mode === "progress"
       ? filteredProgressRows.length
       : filteredEvalItems.length;
+
+  const handleCopyDigest = async () => {
+    if (totalShown === 0) return;
+    const rows =
+      mode === "progress"
+        ? filteredProgressRows.map((row) => {
+            const phoneVal = resolveStudentPhone(row.student);
+            const sign = row.delta > 0 ? "+" : "";
+            return {
+              name: row.student.name,
+              className: row.className,
+              roll: row.student.roll,
+              phone: phoneVal.valid ? phoneVal.normalizedLocal : undefined,
+              detail: `১ম ${toBn(row.fromAvg.toFixed(1))}% → ২য় ${toBn(row.toAvg.toFixed(1))}% (${sign}${toBn(row.delta.toFixed(1))}%)`,
+            };
+          })
+        : filteredEvalItems.map((item) => {
+            const phoneVal = resolveStudentPhone(item.student);
+            const weakest =
+              mode === "atRisk"
+                ? findWeakestSubject(item.student, item.classConfig, term)
+                : null;
+            const detail =
+              mode === "incomplete"
+                ? `বাকি: ${findMissingSubjectNames(item.student, item.classConfig, term).join(", ") || "—"}`
+                : weakest
+                  ? `গড় ${toBn(item.avg.toFixed(1))}% (দুর্বল: ${weakest.subjectName} ${toBn(Math.round(weakest.pct))}%)`
+                  : `গড় ${toBn(item.avg.toFixed(1))}% (গ্রেড ${item.grade})`;
+            return {
+              name: item.student.name,
+              className: item.className,
+              roll: item.student.roll,
+              phone: phoneVal.valid ? phoneVal.normalizedLocal : undefined,
+              detail,
+            };
+          });
+
+    const digest = buildGuardianFollowupDigest(
+      `${meta.title} — ${getTermLabel(term)}`,
+      rows,
+    );
+    try {
+      await navigator.clipboard.writeText(digest);
+      setCopiedDigest(true);
+      window.setTimeout(() => setCopiedDigest(false), 2200);
+    } catch {
+      // Clipboard unavailable in insecure context.
+    }
+  };
 
   return (
     <div
@@ -185,7 +269,7 @@ export function DashboardDrilldownModal({
           </button>
         </div>
 
-        {/* Filters */}
+        {/* Filters + Quick Bulk Outreach Bar */}
         <div className="px-4 py-2.5 sm:px-5 border-b border-gray-100 dark:border-slate-800/80 bg-gray-50/70 dark:bg-slate-950/40 space-y-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
@@ -215,39 +299,65 @@ export function DashboardDrilldownModal({
             ))}
           </div>
 
-          {mode === "progress" && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {(
-                [
-                  {
-                    key: "all",
-                    label: `সব (${toBn(termProgress.comparedCount)})`,
-                  },
-                  {
-                    key: "improved",
-                    label: `উন্নতি (${toBn(termProgress.improvedCount)})`,
-                  },
-                  {
-                    key: "declined",
-                    label: `কমেছে (${toBn(termProgress.declinedCount)})`,
-                  },
-                ] as const
-              ).map((opt) => (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {mode === "progress" ? (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    {
+                      key: "all",
+                      label: `সব (${toBn(termProgress.comparedCount)})`,
+                    },
+                    {
+                      key: "improved",
+                      label: `উন্নতি (${toBn(termProgress.improvedCount)})`,
+                    },
+                    {
+                      key: "declined",
+                      label: `কমেছে (${toBn(termProgress.declinedCount)})`,
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setProgressFilter(opt.key)}
+                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      progressFilter === opt.key
+                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                        : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div />
+            )}
+
+            {totalShown > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {bulkAtRiskSms.href && (
+                  <a
+                    href={bulkAtRiskSms.href}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap transition-colors"
+                  >
+                    <SmsIcon size={14} />
+                    <span>বাল্ক SMS ({toBn(bulkAtRiskSms.count)})</span>
+                  </a>
+                )}
                 <button
-                  key={opt.key}
                   type="button"
-                  onClick={() => setProgressFilter(opt.key)}
-                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    progressFilter === opt.key
-                      ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700"
-                  }`}
+                  onClick={() => void handleCopyDigest()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  {opt.label}
+                  {copiedDigest && <CheckIcon size={13} />}
+                  <span>{copiedDigest ? "কপি হয়েছে" : "তালিকা কপি"}</span>
                 </button>
-              ))}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Body List */}
@@ -261,6 +371,24 @@ export function DashboardDrilldownModal({
               const isUp = row.direction === "improved";
               const isDown = row.direction === "declined";
               const sign = row.delta > 0 ? "+" : "";
+              const phoneVal = resolveStudentPhone(row.student);
+              const msg = isDown
+                ? buildAtRiskGuardianMessage({
+                    student: row.student,
+                    className: row.className,
+                    term: "term2",
+                    avgPct: row.toAvg,
+                    schoolName,
+                  })
+                : buildAchievedGuardianMessage({
+                    student: row.student,
+                    className: row.className,
+                    term: "term2",
+                    avgPct: row.toAvg,
+                    grade: row.toGrade,
+                    schoolName,
+                  });
+
               return (
                 <div
                   key={row.student.id}
@@ -297,14 +425,27 @@ export function DashboardDrilldownModal({
                       </span>
                     </div>
                   </div>
-                  <Link
-                    to={`/app/report-card?classId=${row.classId}&studentId=${encodeURIComponent(row.student.id)}&term=term2`}
-                    onClick={onClose}
-                    className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-bd-green-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center justify-center gap-1 transition-colors"
-                  >
-                    <span>ফলাফল</span>
-                    <ArrowRightIcon className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    {phoneVal.valid && phoneVal.whatsappNumber && (
+                      <a
+                        href={buildWhatsAppLink(phoneVal.whatsappNumber, msg)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-opacity"
+                      >
+                        <WhatsAppIcon size={14} />
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
+                    <Link
+                      to={`/app/report-card?classId=${row.classId}&studentId=${encodeURIComponent(row.student.id)}&term=term2`}
+                      onClick={onClose}
+                      className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-bd-green-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <span>ফলাফল</span>
+                      <ArrowRightIcon className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
               );
             })
@@ -322,9 +463,27 @@ export function DashboardDrilldownModal({
                       term,
                     )
                   : [];
-              const phone =
-                item.student.guardianPhone?.trim() ||
-                item.student.phone?.trim();
+              const phoneVal = resolveStudentPhone(item.student);
+              const guardianMessage =
+                mode === "atRisk"
+                  ? buildAtRiskGuardianMessage({
+                      student: item.student,
+                      className: item.className,
+                      term,
+                      avgPct: item.avg,
+                      weakestSubject: weakest,
+                      schoolName,
+                    })
+                  : mode === "achieved"
+                    ? buildAchievedGuardianMessage({
+                        student: item.student,
+                        className: item.className,
+                        term,
+                        avgPct: item.avg,
+                        grade: item.grade,
+                        schoolName,
+                      })
+                    : "";
 
               return (
                 <div
@@ -382,45 +541,64 @@ export function DashboardDrilldownModal({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                    {mode === "atRisk" && phone && (
-                      <a
-                        href={`tel:${phone}`}
-                        className="min-h-[44px] px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
-                      >
-                        <span>কল করুন</span>
-                      </a>
-                    )}
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    {(mode === "atRisk" || mode === "achieved") &&
+                      phoneVal.valid &&
+                      phoneVal.normalizedLocal && (
+                        <>
+                          {mode === "atRisk" && (
+                            <a
+                              href={`tel:${phoneVal.normalizedLocal}`}
+                              className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                            >
+                              <span>কল</span>
+                            </a>
+                          )}
+                          {phoneVal.whatsappNumber && (
+                            <a
+                              href={buildWhatsAppLink(
+                                phoneVal.whatsappNumber,
+                                guardianMessage,
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-opacity"
+                            >
+                              <WhatsAppIcon size={14} />
+                              <span>WhatsApp</span>
+                            </a>
+                          )}
+                          <a
+                            href={buildDeviceSmsLink(
+                              phoneVal.normalizedLocal,
+                              guardianMessage,
+                            )}
+                            className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                          >
+                            <SmsIcon size={14} />
+                            <span>SMS</span>
+                          </a>
+                        </>
+                      )}
 
                     {mode === "incomplete" ? (
                       <Link
                         to={`/app/data-entry?classId=${item.student.classId}&term=${term}&incomplete=1`}
                         onClick={onClose}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                       >
                         <span>নম্বর দিন</span>
                         <ArrowRightIcon className="w-3.5 h-3.5" />
                       </Link>
                     ) : (
-                      <>
-                        {mode === "atRisk" && (
-                          <Link
-                            to={`/app/data-entry?classId=${item.student.classId}&term=${term}`}
-                            onClick={onClose}
-                            className="min-h-[44px] px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 inline-flex items-center gap-1 transition-colors"
-                          >
-                            <span>নম্বর</span>
-                          </Link>
-                        )}
-                        <Link
-                          to={`/app/report-card?classId=${item.student.classId}&studentId=${encodeURIComponent(item.student.id)}&term=${term}`}
-                          onClick={onClose}
-                          className="min-h-[44px] px-3.5 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-bd-green-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center gap-1 transition-colors"
-                        >
-                          <span>ফলাফল</span>
-                          <ArrowRightIcon className="w-3.5 h-3.5" />
-                        </Link>
-                      </>
+                      <Link
+                        to={`/app/report-card?classId=${item.student.classId}&studentId=${encodeURIComponent(item.student.id)}&term=${term}`}
+                        onClick={onClose}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-bd-green-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 inline-flex items-center gap-1 transition-colors"
+                      >
+                        <span>ফলাফল</span>
+                        <ArrowRightIcon className="w-3.5 h-3.5" />
+                      </Link>
                     )}
                   </div>
                 </div>

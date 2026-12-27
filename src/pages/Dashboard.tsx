@@ -1376,6 +1376,7 @@ export default function Dashboard() {
             classes={classes ?? []}
             evaluations={studentEvaluations}
             termProgress={termProgress}
+            schoolName={school?.name}
             onClose={() => setDrilldownMode(null)}
           />
         </Suspense>

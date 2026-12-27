@@ -4,8 +4,13 @@ import {
   findAbsenteesForDate,
 } from "../../lib/absenteeOutreach";
 import { getTodayIsoDate } from "../../lib/attendance";
+import {
+  buildBulkAbsenteeSmsBody,
+  buildBulkDeviceSmsLink,
+  buildGuardianFollowupDigest,
+  resolveStudentPhone,
+} from "../../lib/guardianOutreach";
 import { toBn } from "../../lib/numerals";
-import { validateBdPhone } from "../../lib/phone";
 import { buildDeviceSmsLink, buildWhatsAppLink } from "../../lib/smsGateway";
 import type {
   AttendanceRecord,
@@ -19,6 +24,7 @@ import {
 } from "./GuardianNoticeModal";
 import {
   AlertCircleIcon,
+  CheckIcon,
   PrinterIcon,
   SmsIcon,
   StudentAvatar,
@@ -35,7 +41,8 @@ export interface AbsenteeOutreachPanelProps {
 
 /**
  * Daily absentee guardian follow-up organism on DailyAttendance:
- * surfaces absentees with consecutive absence streaks and 1-tap Call / WhatsApp / SMS.
+ * surfaces absentees with consecutive absence streaks and 1-tap Call / WhatsApp / SMS
+ * plus 1-tap Bulk Device SMS and clipboard digest copy.
  */
 export function AbsenteeOutreachPanel({
   students,
@@ -49,6 +56,8 @@ export function AbsenteeOutreachPanel({
   );
   const [targetDate, setTargetDate] = useState<string>(() => getTodayIsoDate());
   const [classFilter, setClassFilter] = useState<string>("all");
+  const [copiedDigest, setCopiedDigest] = useState(false);
+
   const absentees = useMemo(
     () =>
       findAbsenteesForDate({
@@ -69,6 +78,50 @@ export function AbsenteeOutreachPanel({
   const multiDayCount = absentees.filter(
     (i) => i.consecutiveAbsentDays >= 3,
   ).length;
+
+  const bulkSmsInfo = useMemo(() => {
+    const phones: string[] = [];
+    for (const item of visible) {
+      const phoneVal = resolveStudentPhone(item.student);
+      if (phoneVal.valid && phoneVal.normalizedLocal) {
+        phones.push(phoneVal.normalizedLocal);
+      }
+    }
+    const uniqueCount = new Set(phones).size;
+    const href = buildBulkDeviceSmsLink(
+      phones,
+      buildBulkAbsenteeSmsBody(targetDate, schoolName),
+    );
+    return { href, count: uniqueCount };
+  }, [visible, targetDate, schoolName]);
+
+  const handleCopyDigest = async () => {
+    if (visible.length === 0) return;
+    const digest = buildGuardianFollowupDigest(
+      `অনুপস্থিত শিক্ষার্থী তালিকা (${toBn(targetDate)})`,
+      visible.map((item) => {
+        const phoneVal = resolveStudentPhone(item.student);
+        return {
+          name: item.student.name,
+          className: item.className,
+          roll: item.student.roll,
+          phone: phoneVal.valid ? phoneVal.normalizedLocal : undefined,
+          detail:
+            item.consecutiveAbsentDays >= 2
+              ? `টানা ${toBn(item.consecutiveAbsentDays)} দিন অনুপস্থিত`
+              : "আজ অনুপস্থিত",
+        };
+      }),
+    );
+    try {
+      await navigator.clipboard.writeText(digest);
+      setCopiedDigest(true);
+      window.setTimeout(() => setCopiedDigest(false), 2200);
+    } catch {
+      // Clipboard unavailable in insecure context.
+    }
+  };
+
   return (
     <>
       <section className="no-print rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3.5">
@@ -82,7 +135,7 @@ export function AbsenteeOutreachPanel({
                 অনুপস্থিত শিক্ষার্থী ফলো-আপ ({toBn(visible.length)} জন)
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                ১-ট্যাপে অভিভাবককে কল, WhatsApp বা SMS পাঠান
+                ১-ট্যাপে অভিভাবককে কল, WhatsApp বা বাল্ক SMS পাঠান
                 {multiDayCount > 0 && (
                   <span className="ml-1.5 font-bold text-rose-700 dark:text-rose-300">
                     • টানা ৩+ দিন: {toBn(multiDayCount)} জন
@@ -113,6 +166,25 @@ export function AbsenteeOutreachPanel({
                 </option>
               ))}
             </select>
+            {bulkSmsInfo.href && (
+              <a
+                href={bulkSmsInfo.href}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-bd-green-900 dark:text-emerald-300 text-xs font-heading font-semibold transition-colors whitespace-nowrap"
+              >
+                <SmsIcon size={14} />
+                <span>বাল্ক SMS ({toBn(bulkSmsInfo.count)})</span>
+              </a>
+            )}
+            {visible.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleCopyDigest()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-heading font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {copiedDigest && <CheckIcon size={13} />}
+                <span>{copiedDigest ? "কপি হয়েছে" : "তালিকা কপি"}</span>
+              </button>
+            )}
             {visible.length > 0 && (
               <button
                 type="button"
@@ -126,7 +198,7 @@ export function AbsenteeOutreachPanel({
                     })),
                   )
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold shadow-xs transition-all whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs font-heading font-semibold shadow-xs transition-all whitespace-nowrap cursor-pointer"
               >
                 <PrinterIcon size={14} />
                 <span>সব নোটিশ প্রিন্ট ({toBn(visible.length)})</span>
@@ -142,7 +214,7 @@ export function AbsenteeOutreachPanel({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {visible.map((item) => {
-              const phoneVal = validateBdPhone(item.student.phone ?? "");
+              const phoneVal = resolveStudentPhone(item.student);
               const notice = buildAbsenteeNoticeMessage({
                 student: item.student,
                 className: item.className,
@@ -244,7 +316,7 @@ export function AbsenteeOutreachPanel({
                           },
                         ])
                       }
-                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 text-amber-900 dark:text-amber-200 text-xs font-semibold whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/80 text-amber-900 dark:text-amber-200 text-xs font-semibold whitespace-nowrap cursor-pointer"
                     >
                       <PrinterIcon size={13} />
                       <span>নোটিশ</span>

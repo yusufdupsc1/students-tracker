@@ -8,10 +8,18 @@ import {
   lookupGpaAndGrade,
   calculateResult,
   getActiveSubjects,
+  getStudentTermMarks,
   passThreshold,
 } from "../lib/calculations";
+import {
+  DASHBOARD_TERM_OPTIONS,
+  computeTermProgressComparison,
+  countStudentsWithMarksForTerm,
+  getTermLabel,
+} from "../lib/dashboardTermAnalytics";
 import { useAuth } from "../contexts/AuthContext";
-import type { Student, ClassConfig, GradingScaleRow } from "../types";
+import type { Student, ClassConfig, GradingScaleRow, TermKey } from "../types";
+import type { DashboardDrilldownMode } from "../components/organisms/DashboardDrilldownModal";
 import { Link } from "react-router-dom";
 import { toBn } from "../lib/numerals";
 import { SCHOOL_ID } from "../lib/schoolScope";
@@ -41,15 +49,21 @@ const RemedialRegisterModal = lazy(() =>
     default: m.RemedialRegisterModal,
   })),
 );
+const DashboardDrilldownModal = lazy(() =>
+  import("../components/organisms/DashboardDrilldownModal").then((m) => ({
+    default: m.DashboardDrilldownModal,
+  })),
+);
 
 function derive(
   student: Student,
   classConfig: ClassConfig,
   gradingScale: GradingScaleRow[],
+  term: TermKey,
 ) {
-  const avg = calculateAverage(student, classConfig);
+  const avg = calculateAverage(student, classConfig, term);
   const { gpa, grade } = lookupGpaAndGrade(avg, gradingScale);
-  const result = calculateResult(student, classConfig, gradingScale);
+  const result = calculateResult(student, classConfig, gradingScale, term);
   return { avg, gpa, grade, result };
 }
 
@@ -59,6 +73,9 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<"matrix" | "analytics">("matrix");
   const [showInspectionReport, setShowInspectionReport] = useState(false);
   const [showRemedialRegister, setShowRemedialRegister] = useState(false);
+  const [selectedTerm, setSelectedTerm] = useState<TermKey>("term1");
+  const [drilldownMode, setDrilldownMode] =
+    useState<DashboardDrilldownMode | null>(null);
 
   const dbTimedOut = useDbFallbackTimeout(2000);
 
@@ -138,7 +155,7 @@ export default function Dashboard() {
       .map((s) => {
         const cc = classMap.get(s.classId);
         if (!cc) return null;
-        const d = derive(s, cc, scale);
+        const d = derive(s, cc, scale, selectedTerm);
         return {
           student: s,
           classConfig: cc,
@@ -147,6 +164,28 @@ export default function Dashboard() {
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [ready, students, classMap, scale, selectedTerm]);
+
+  const termStudentCounts = useMemo(() => {
+    if (!ready || !students) return { term1: 0, term2: 0, term3: 0 };
+    return {
+      term1: countStudentsWithMarksForTerm(students, classMap, "term1"),
+      term2: countStudentsWithMarksForTerm(students, classMap, "term2"),
+      term3: countStudentsWithMarksForTerm(students, classMap, "term3"),
+    };
+  }, [ready, students, classMap]);
+
+  const termProgress = useMemo(() => {
+    if (!ready || !students || !scale) {
+      return computeTermProgressComparison([], classMap, [], "term1", "term2");
+    }
+    return computeTermProgressComparison(
+      students,
+      classMap,
+      scale,
+      "term1",
+      "term2",
+    );
   }, [ready, students, classMap, scale]);
 
   const studentEvalsByClass = useMemo(() => {
@@ -241,8 +280,9 @@ export default function Dashboard() {
     for (const s of students) {
       const cc = classMap.get(s.classId);
       if (!cc) continue;
+      const termMarks = getStudentTermMarks(s, selectedTerm);
       for (const subj of getActiveSubjects(cc)) {
-        const mark = s.marks?.[subj.name];
+        const mark = termMarks[subj.name];
         if (mark == null) continue;
         const cur = subjectMap.get(subj.name) || {
           totalFull: 0,
@@ -277,7 +317,7 @@ export default function Dashboard() {
         };
       })
       .sort((a, b) => b.avgPct - a.avgPct);
-  }, [ready, classes, students, classMap, passMarkPct]);
+  }, [ready, classes, students, classMap, passMarkPct, selectedTerm]);
 
   const chartData = useMemo(() => {
     if (!ready) return [];
@@ -480,6 +520,42 @@ export default function Dashboard() {
               <span>বাংলাদেশ জাতীয় শিক্ষাক্রম • সার্বিক মূল্যায়ন মানদণ্ড</span>
             </div>
 
+            <div
+              role="tablist"
+              aria-label="প্রান্তিক নির্বাচন"
+              className="mt-1 inline-flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-full bg-black/25 backdrop-blur-md border border-white/15 no-print"
+            >
+              {DASHBOARD_TERM_OPTIONS.map((opt) => {
+                const active = selectedTerm === opt.key;
+                const count = termStudentCounts[opt.key];
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedTerm(opt.key)}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                      active
+                        ? "bg-white text-emerald-950 shadow-sm"
+                        : "text-emerald-100 hover:bg-white/10"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-micro font-bold tabular-nums ${
+                        active
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-white/15 text-emerald-100"
+                      }`}
+                    >
+                      {toBn(count)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="relative isolate w-56 h-56 md:w-64 md:h-64 flex items-center justify-center my-3 group overflow-visible">
               <svg
                 className="w-full h-full transform -rotate-90 relative z-0 overflow-visible"
@@ -564,7 +640,7 @@ export default function Dashboard() {
                       {toBn(assessedMetrics.pct.toFixed(1))}%
                     </span>
                     <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/35 text-white text-xs font-bold shadow-md">
-                      <span>সার্বিক গড়</span>
+                      <span>{getTermLabel(selectedTerm)} গড়</span>
                       {gaugeGrade && (
                         <>
                           <span className="opacity-70">•</span>
@@ -599,33 +675,100 @@ export default function Dashboard() {
                   সক্রিয় শ্রেণি
                 </div>
               </div>
-              <div className="rounded-xl border border-emerald-300/45 bg-emerald-900/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-900/55 transition-all shadow-sm">
+              <button
+                type="button"
+                onClick={() => setDrilldownMode("achieved")}
+                className="min-h-[44px] rounded-xl border border-emerald-300/45 bg-emerald-900/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-emerald-900/60 hover:border-emerald-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 transition-all shadow-sm cursor-pointer"
+              >
                 <div className="text-xl lg:text-2xl font-bold font-heading text-emerald-100 tabular-nums">
                   {toBn(assessedMetrics.achieved)}
                 </div>
                 <div className="text-xs font-medium text-emerald-50 mt-1 leading-snug">
                   অর্জিত (৮০%+)
                 </div>
-              </div>
-              <div className="rounded-xl border border-rose-300/45 bg-rose-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-950/55 transition-all shadow-sm">
+                <div className="text-micro font-semibold text-emerald-200/90 mt-1 no-print">
+                  তালিকা দেখুন ›
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrilldownMode("atRisk")}
+                className="min-h-[44px] rounded-xl border border-rose-300/45 bg-rose-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 hover:bg-rose-950/60 hover:border-rose-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 transition-all shadow-sm cursor-pointer"
+              >
                 <div className="text-xl lg:text-2xl font-bold font-heading text-rose-100 tabular-nums">
                   {toBn(assessedMetrics.atRisk)}
                 </div>
                 <div className="text-xs font-medium text-rose-50 mt-1 leading-snug">
                   ঝুঁকিপূর্ণ (&lt;৫০%)
                 </div>
-              </div>
-              <div className="rounded-xl border border-amber-300/45 bg-amber-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-950/55 transition-all shadow-sm">
+                <div className="text-micro font-semibold text-rose-200/90 mt-1 no-print">
+                  তালিকা দেখুন ›
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrilldownMode("incomplete")}
+                className="min-h-[44px] rounded-xl border border-amber-300/45 bg-amber-950/40 backdrop-blur-md p-3.5 lg:p-4 text-center min-w-0 col-span-2 lg:col-span-1 hover:bg-amber-950/60 hover:border-amber-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 transition-all shadow-sm cursor-pointer"
+              >
                 <div className="text-xl lg:text-2xl font-bold font-heading text-amber-100 tabular-nums">
                   {toBn(incomplete)}
                 </div>
                 <div className="text-xs font-medium text-amber-50 mt-1 leading-snug">
                   মূল্যায়ন বাকি
                 </div>
-              </div>
+                <div className="text-micro font-semibold text-amber-200/90 mt-1 no-print">
+                  নম্বর দিন ›
+                </div>
+              </button>
             </div>
           </div>
         </div>
+
+        {termProgress.comparedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setDrilldownMode("progress")}
+            className="w-full text-left rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 hover:border-bd-green-500/60 dark:hover:border-emerald-500/50 p-4 sm:p-5 shadow-soft transition-all cursor-pointer group"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-heading font-bold text-slate-900 dark:text-slate-100">
+                    ১ম → ২য় প্রান্তিক অগ্রগতি
+                  </span>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${
+                      termProgress.avgDelta > 0.2
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        : termProgress.avgDelta < -0.2
+                          ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                          : "bg-gray-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    }`}
+                  >
+                    {termProgress.avgDelta > 0 ? "+" : ""}
+                    {toBn(termProgress.avgDelta.toFixed(1))}%
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
+                  ১ম গড় {toBn(termProgress.fromOverallAvg.toFixed(1))}% → ২য় গড়{" "}
+                  {toBn(termProgress.toOverallAvg.toFixed(1))}% • তুলনাকৃত{" "}
+                  {toBn(termProgress.comparedCount)} জন
+                </p>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 flex-wrap text-xs font-semibold tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                  উন্নতি {toBn(termProgress.improvedCount)}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
+                  কমেছে {toBn(termProgress.declinedCount)}
+                </span>
+                <span className="text-bd-green-700 dark:text-emerald-300 group-hover:underline no-print">
+                  বিস্তারিত ›
+                </span>
+              </div>
+            </div>
+          </button>
+        )}
 
         {/* Supplementary Academic Summary & Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4">
@@ -1207,6 +1350,18 @@ export default function Dashboard() {
             mtrRecords={mtrRecords ?? []}
             scale={scale ?? []}
             onClose={() => setShowRemedialRegister(false)}
+          />
+        </Suspense>
+      )}
+      {drilldownMode && (
+        <Suspense fallback={null}>
+          <DashboardDrilldownModal
+            mode={drilldownMode}
+            term={selectedTerm}
+            classes={classes ?? []}
+            evaluations={studentEvaluations}
+            termProgress={termProgress}
+            onClose={() => setDrilldownMode(null)}
           />
         </Suspense>
       )}

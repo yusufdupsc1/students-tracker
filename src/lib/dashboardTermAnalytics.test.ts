@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_GRADING_SCALE } from "../db/seed";
 import type { ClassConfig, Student } from "../types";
 import {
+  computeClassSubjectMatrix,
   computeTermProgressComparison,
   countStudentsWithMarksForTerm,
   findMissingSubjectNames,
@@ -135,5 +136,30 @@ describe("dashboardTermAnalytics", () => {
     expect(summary.declinedCount).toBe(1);
     expect(summary.unchangedCount).toBe(1);
     expect(summary.avgDelta).toBeCloseTo(0, 2);
+  });
+
+  it("computes Class x Subject matrix with bands and pass rates for selected term", () => {
+    const students: Student[] = [
+      makeStudent({
+        id: "s1",
+        roll: 1,
+        termMarks: { term1: { বাংলা: 90, ইংরেজি: 30, গণিত: 60 } },
+      }),
+      makeStudent({
+        id: "s2",
+        roll: 2,
+        termMarks: { term1: { বাংলা: 80, ইংরেজি: 40, গণিত: 70 } },
+      }),
+    ];
+
+    const matrix = computeClassSubjectMatrix([CLASS_1], students, "term1", 40);
+    expect(matrix.subjects).toEqual(["বাংলা", "ইংরেজি", "গণিত"]);
+    const row = matrix.rows[0];
+    expect(row?.cells["বাংলা"]?.band).toBe("strong");
+    expect(row?.cells["বাংলা"]?.avgPct).toBeCloseTo(85, 1);
+    expect(row?.cells["বাংলা"]?.passRatePct).toBeCloseTo(100, 1);
+    expect(row?.cells["ইংরেজি"]?.band).toBe("risk");
+    expect(row?.cells["ইংরেজি"]?.passRatePct).toBeCloseTo(50, 1);
+    expect(row?.cells["গণিত"]?.band).toBe("good");
   });
 });

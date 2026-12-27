@@ -189,3 +189,121 @@ export function computeTermProgressComparison(
     rows,
   };
 }
+
+export interface ClassSubjectCell {
+  subjectName: string;
+  avgPct: number | null;
+  passRatePct: number | null;
+  enteredCount: number;
+  totalStudents: number;
+  band: "strong" | "good" | "risk" | "empty";
+}
+
+export interface ClassSubjectMatrixRow {
+  classId: number;
+  className: string;
+  studentCount: number;
+  cells: Record<string, ClassSubjectCell>;
+}
+
+export interface ClassSubjectMatrix {
+  subjects: string[];
+  rows: ClassSubjectMatrixRow[];
+}
+
+const CORE_SUBJECT_ORDER = ["বাংলা", "English", "ইংরেজি", "গণিত"];
+
+/**
+ * Computes a Class x Subject performance matrix for a given term,
+ * returning average % and pass rate % per (class, subject) pair.
+ */
+export function computeClassSubjectMatrix(
+  classes: readonly ClassConfig[],
+  students: readonly Student[],
+  term: TermKey,
+  passMarkPct: number,
+): ClassSubjectMatrix {
+  const sortedClasses = [...classes].sort((a, b) => a.id - b.id);
+  const subjectSet = new Set<string>();
+  for (const cc of sortedClasses) {
+    for (const sub of getActiveSubjects(cc)) {
+      subjectSet.add(sub.name);
+    }
+  }
+  const subjects = Array.from(subjectSet).sort((a, b) => {
+    const ai = CORE_SUBJECT_ORDER.indexOf(a);
+    const bi = CORE_SUBJECT_ORDER.indexOf(b);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return a.localeCompare(b, "bn");
+  });
+
+  const rows: ClassSubjectMatrixRow[] = sortedClasses.map((cc) => {
+    const clsStudents = students.filter((st) => st.classId === cc.id);
+    const activeByName = new Map(
+      getActiveSubjects(cc).map((sub) => [sub.name, sub]),
+    );
+    const cells: Record<string, ClassSubjectCell> = {};
+
+    for (const subjectName of subjects) {
+      const slot = activeByName.get(subjectName);
+      if (!slot || slot.fullMarks <= 0) {
+        cells[subjectName] = {
+          subjectName,
+          avgPct: null,
+          passRatePct: null,
+          enteredCount: 0,
+          totalStudents: clsStudents.length,
+          band: "empty",
+        };
+        continue;
+      }
+
+      let pctSum = 0;
+      let passCount = 0;
+      let enteredCount = 0;
+      for (const st of clsStudents) {
+        const mark = getStudentTermMarks(st, term)[subjectName];
+        if (mark == null || !Number.isFinite(mark)) continue;
+        const pct = (mark / slot.fullMarks) * 100;
+        pctSum += pct;
+        if (pct >= passMarkPct) passCount += 1;
+        enteredCount += 1;
+      }
+
+      if (enteredCount === 0) {
+        cells[subjectName] = {
+          subjectName,
+          avgPct: null,
+          passRatePct: null,
+          enteredCount: 0,
+          totalStudents: clsStudents.length,
+          band: "empty",
+        };
+      } else {
+        const avgPct = pctSum / enteredCount;
+        const passRatePct = (passCount / enteredCount) * 100;
+        const band: ClassSubjectCell["band"] =
+          avgPct >= 80 ? "strong" : avgPct >= 50 ? "good" : "risk";
+        cells[subjectName] = {
+          subjectName,
+          avgPct,
+          passRatePct,
+          enteredCount,
+          totalStudents: clsStudents.length,
+          band,
+        };
+      }
+    }
+
+    return {
+      classId: cc.id,
+      className: cc.name,
+      studentCount: clsStudents.length,
+      cells,
+    };
+  });
+
+  return { subjects, rows };
+}

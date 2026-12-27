@@ -54,6 +54,11 @@ const DashboardDrilldownModal = lazy(() =>
     default: m.DashboardDrilldownModal,
   })),
 );
+const ClassSubjectMatrixCard = lazy(() =>
+  import("../components/organisms/ClassSubjectMatrixCard").then((m) => ({
+    default: m.ClassSubjectMatrixCard,
+  })),
+);
 
 function derive(
   student: Student,
@@ -1192,6 +1197,16 @@ export default function Dashboard() {
                 />
               </Suspense>
             )}
+
+            {/* Class x Subject Performance Matrix */}
+            <Suspense fallback={null}>
+              <ClassSubjectMatrixCard
+                classes={classes ?? []}
+                students={students ?? []}
+                term={selectedTerm}
+                passMarkPct={passMarkPct}
+              />
+            </Suspense>
 
             {/* Cutting Edge Widgets Grid: Top Performers & Subject Competency */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">

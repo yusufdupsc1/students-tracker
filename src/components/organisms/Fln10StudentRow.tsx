@@ -58,7 +58,7 @@ export const Fln10StudentRow = memo(function Fln10StudentRow({
   }
 
   return (
-    <tr className="hover:bg-accent-subtle/30 transition-colors">
+    <tr className="hover:bg-accent-subtle transition-colors">
       <td className="py-2 px-3 text-left">
         <div className="font-semibold text-text-primary text-xs sm:text-sm">
           {student.name}

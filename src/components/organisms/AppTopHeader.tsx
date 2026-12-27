@@ -140,7 +140,7 @@ export function AppTopHeader({
         </div>
       )}
 
-      <div className="hidden md:flex items-center justify-between gap-3 px-6 lg:px-8 py-3.5 border-b border-border bg-surface/80 backdrop-blur-md no-print">
+      <div className="hidden md:flex items-center justify-between gap-3 px-6 lg:px-8 py-3.5 border-b border-border bg-white/90 dark:bg-slate-950/90 backdrop-blur-md no-print">
         <div className="flex items-center gap-2 text-sm text-text-secondary">
           <span className="font-medium">অ্যাপ</span>
           <span className="text-text-tertiary">/</span>

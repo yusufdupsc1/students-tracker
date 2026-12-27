@@ -7,6 +7,7 @@ import {
   STUDENT_GROUP,
   type NavItem,
 } from "../../lib/layoutNavConfig";
+import { CloseIcon } from "../atoms";
 import { DarkModeToggle } from "../molecules/DarkModeToggle";
 import { PwaInstallButton } from "./PwaInstallButton";
 import { MobileNavGroups } from "./MobileNavGroups";
@@ -18,7 +19,8 @@ export interface MobileNavDrawerProps {
 }
 
 /**
- * Accessible mobile bottom navigation sheet organism with Escape dismissal & Tab focus trap.
+ * Accessible mobile bottom navigation sheet organism with Escape dismissal,
+ * 44px Close button, sticky header, print isolation, and Tab focus trap.
  */
 export function MobileNavDrawer({
   isOpen,
@@ -56,7 +58,7 @@ export function MobileNavDrawer({
   return (
     <>
       <div
-        className="fixed inset-0 z-30 bg-gray-900/30 backdrop-blur-sm md:hidden"
+        className="print:hidden fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-sm md:hidden"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -66,21 +68,28 @@ export function MobileNavDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="mobile-more-sheet-title"
-        className="fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[75vh] overflow-y-auto bg-surface text-text-primary border-t border-border"
+        className="print:hidden fixed bottom-0 inset-x-0 z-40 rounded-t-[2rem] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden animate-slide-up max-h-[85dvh] overflow-y-auto bg-surface text-text-primary border-t border-border"
       >
-        <div className="w-10 h-1 rounded-full mx-auto mb-5 bg-border" />
-        <div className="flex items-center justify-between mb-4">
-          <h2
-            id="mobile-more-sheet-title"
-            className="font-heading font-bold text-text-primary text-base"
-          >
-            আরও টুলস ও সেটিংস
-          </h2>
-          <div className="flex items-center gap-2">
-            <DarkModeToggle />
-            <span className="text-xs text-text-tertiary font-mono font-medium">
-              ESC
-            </span>
+        <div className="sticky top-0 z-10 -mx-5 px-5 pt-1 pb-3 mb-2 bg-surface border-b border-border">
+          <div className="w-10 h-1 rounded-full mx-auto mb-3 bg-border" />
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="mobile-more-sheet-title"
+              className="font-heading font-bold text-text-primary text-base"
+            >
+              আরও টুলস ও সেটিংস
+            </h2>
+            <div className="flex items-center gap-2">
+              <DarkModeToggle />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="মেনু বন্ধ করুন"
+                className="w-11 h-11 rounded-xl border border-border bg-bg-secondary text-text-primary hover:bg-bg-tertiary active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              >
+                <CloseIcon className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -92,12 +101,9 @@ export function MobileNavDrawer({
           type="button"
           onClick={onClose}
           aria-label="মেনু বন্ধ করুন"
-          className="mt-4 w-full min-h-[48px] py-3 rounded-2xl font-semibold transition-colors bg-bg-secondary text-text-primary hover:bg-bg-tertiary flex items-center justify-center gap-2"
+          className="mt-4 w-full min-h-[48px] py-3 rounded-2xl font-semibold transition-colors bg-bg-secondary text-text-primary hover:bg-bg-tertiary active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>বন্ধ করুন</span>
-          <span className="text-xs bg-surface px-1.5 py-0.5 rounded font-mono font-bold">
-            ESC
-          </span>
         </button>
       </div>
     </>

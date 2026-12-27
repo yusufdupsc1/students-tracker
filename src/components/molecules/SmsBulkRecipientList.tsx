@@ -72,7 +72,7 @@ export function SmsBulkRecipientList({
               className={`flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-11 transition-colors ${
                 isValid
                   ? "cursor-pointer hover:bg-surface-raised"
-                  : "opacity-60 cursor-not-allowed bg-bg-secondary/40"
+                  : "opacity-60 cursor-not-allowed bg-bg-secondary"
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">

@@ -112,7 +112,7 @@ export function ConflictResolverDialog({
                 onKeyDown={(e) => handleRadioKey(e, key)}
                 className={`p-4 rounded-lg border cursor-pointer transition-all min-h-[100px] flex flex-col justify-between ${
                   active
-                    ? "border-accent bg-accent-subtle/40 ring-2 ring-accent"
+                    ? "border-accent bg-accent-subtle ring-2 ring-accent"
                     : "border-border bg-surface-raised hover:border-border-hover"
                 }`}
               >

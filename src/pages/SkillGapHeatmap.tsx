@@ -292,31 +292,31 @@ export default function SkillGapHeatmap() {
 
         <div className="p-3.5 sm:p-5 lg:p-6 print:p-1.5 space-y-3.5 print:space-y-2">
           {/* Official DPE Header */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between print:flex-row print:items-center print:justify-between gap-3 pb-3 border-b-2 border-bd-green-800/30 print:pb-1.5">
-            <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between print:flex-row print:items-center print:justify-between gap-3.5 pb-3.5 border-b-2 border-bd-green-800/25 print:pb-2">
+            <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
               {safeLogoUrl ? (
                 <img
                   src={safeLogoUrl}
                   alt="বিদ্যালয়ের লোগো"
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-contain border border-emerald-200 bg-white p-1 shrink-0 print:w-9 print:h-9"
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-contain border border-emerald-200 bg-white p-1 shadow-xs shrink-0 print:w-10 print:h-10"
                 />
               ) : (
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-center shrink-0 print:w-9 print:h-9">
-                  <AppLogoMark size={30} />
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-white shadow-xs flex items-center justify-center shrink-0 print:w-10 print:h-10">
+                  <AppLogoMark size={38} />
                 </div>
               )}
-              <div className="min-w-0 space-y-0.5">
+              <div className="flex-1 min-w-0 space-y-0.5">
                 <p className="text-xs font-bold tracking-wide text-bd-green-800 leading-snug">
                   গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • প্রাথমিক শিক্ষা অধিদপ্তর
                 </p>
-                <h2 className="text-base sm:text-lg lg:text-xl font-heading font-extrabold text-slate-900 leading-tight print:text-sm">
+                <h2 className="text-lg sm:text-xl lg:text-2xl font-heading font-extrabold text-slate-900 tracking-tight leading-snug print:text-base">
                   {school?.name || "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়"}
                 </h2>
-                <p className="text-xs font-semibold text-amber-900 leading-snug">
+                <p className="text-xs sm:text-sm font-semibold text-amber-900 leading-snug">
                   EGRA/EGMA স্কিল-গ্যাপ হিটম্যাপ ও রিমিডিয়াল ডায়াগনস্টিক প্রতিবেদন •
                   শিক্ষাবর্ষ {toBn(school?.academicYear || "2026")}
                 </p>
-                <p className="text-xs text-slate-600 leading-snug">
+                <p className="text-xs text-slate-600 font-medium leading-snug tabular-nums">
                   {school?.upazila ? `${school.upazila}, ` : ""}
                   {school?.district || "বাংলাদেশ"} • মূল্যায়িত এন্ট্রি:{" "}
                   {toBn(matrix.totalEvaluatedEntries)} টি
@@ -324,14 +324,14 @@ export default function SkillGapHeatmap() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 md:justify-end print:justify-end shrink-0">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-bd-green-950 text-xs font-heading font-bold">
+            <div className="flex flex-wrap items-center gap-2 xl:justify-end print:justify-end shrink-0 pt-0.5 xl:pt-0">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300/90 text-bd-green-950 text-xs font-heading font-bold whitespace-nowrap shadow-xs">
                 বিষয়: {subjectLabel}
               </span>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300/90 text-amber-950 text-xs font-bold whitespace-nowrap shadow-xs">
                 পর্যায়: {phaseLabel}
               </span>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold tabular-nums">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300/90 text-slate-800 text-xs font-bold tabular-nums whitespace-nowrap shadow-xs">
                 কাটঅফ: &lt; {toBn(cutoff)}%
               </span>
             </div>

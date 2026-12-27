@@ -150,19 +150,23 @@ function registerServiceWorker(): void {
         },
         onRegisteredSW(_swUrl, registration) {
           if (!registration) return;
-          const checkForUpdate = () => {
-            if (navigator.onLine) {
-              void registration.update().catch((err: unknown) => {
-                reportError(err, "sw.update");
-              });
-            }
+          const SW_MIN_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+          let lastCheckMs = Date.now();
+          const checkForUpdate = (force = false) => {
+            if (!navigator.onLine) return;
+            const now = Date.now();
+            if (!force && now - lastCheckMs < SW_MIN_CHECK_INTERVAL_MS) return;
+            lastCheckMs = now;
+            void registration.update().catch((err: unknown) => {
+              reportError(err, "sw.update");
+            });
           };
           document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible") {
-              checkForUpdate();
+              checkForUpdate(false);
             }
           });
-          setInterval(checkForUpdate, 30 * 60 * 1000);
+          setInterval(() => checkForUpdate(true), 30 * 60 * 1000);
         },
         onRegisterError(err) {
           reportError(err, "sw.onRegisterError");

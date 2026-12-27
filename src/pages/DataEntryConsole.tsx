@@ -13,6 +13,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import { DataEntryHeaderCard } from "../components/organisms/DataEntryHeaderCard";
+import { QuickSubjectEntryView } from "../components/organisms/QuickSubjectEntryView";
 import {
   computeSplitTotal,
   getClassAssessmentPolicy,
@@ -112,7 +113,9 @@ export default function DataEntryConsole({
       ? initialTermParam
       : "term1",
   );
-  const [entryMode, setEntryMode] = useState<"split" | "total">("split");
+  const [entryMode, setEntryMode] = useState<"split" | "total" | "focus">(
+    "split",
+  );
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(
     searchParams.get("incomplete") === "1",
   );
@@ -962,6 +965,21 @@ export default function DataEntryConsole({
           >
             একক মোট নম্বর
           </button>
+          <button
+            type="button"
+            aria-pressed={entryMode === "focus"}
+            onClick={() => {
+              debouncedSave.flush();
+              setEntryMode("focus");
+            }}
+            className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 sm:py-1.5 rounded-md text-xs font-heading font-semibold transition-all text-center leading-snug whitespace-nowrap ${
+              entryMode === "focus"
+                ? "bg-bd-green-800 text-white shadow-xs"
+                : "text-slate-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            মোবাইল দ্রুত এন্ট্রি
+          </button>
         </div>
       </div>
 
@@ -987,6 +1005,16 @@ export default function DataEntryConsole({
             </>
           )}
         </div>
+      ) : entryMode === "focus" ? (
+        <QuickSubjectEntryView
+          students={filteredStudents}
+          subjects={active}
+          term={term}
+          cellEdits={cellEdits}
+          rowSaveStatus={rowSaveStatus}
+          onCellChange={handleCellChange}
+          onSaveRow={(studentId) => void saveRowEdits(studentId)}
+        />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-soft">
           <table

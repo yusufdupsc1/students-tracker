@@ -754,7 +754,7 @@ export default function ClassRoster() {
             className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
           />
           <div className="p-4 sm:p-5 md:p-6 space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex flex-col gap-3.5">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-tight">
@@ -768,7 +768,7 @@ export default function ClassRoster() {
                   ১ম, ২য়, ৩য় প্রান্তিক নম্বর ও ৩ প্রান্তিকের সমন্বিত বার্ষিক ফলাফল
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {

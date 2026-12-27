@@ -39,18 +39,32 @@ export function ReportCardFilters({
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end pt-3 border-t border-border">
       <label className="block min-w-0 xl:col-span-3">
         <span className="text-xs font-semibold text-text-secondary">শ্রেণি</span>
-        <select
-          aria-label="শ্রেণি বাছুন"
-          value={classId}
-          onChange={(e) => onClassChange(Number(e.target.value))}
-          className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
-        >
-          {allClasses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <div className="relative mt-1">
+          <select
+            aria-label="শ্রেণি বাছুন"
+            value={classId}
+            onChange={(e) => onClassChange(Number(e.target.value))}
+            className="w-full appearance-none rounded-xl border border-border bg-surface pl-3 pr-9 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
+          >
+            {allClasses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
       </label>
 
       {!batch && (
@@ -58,18 +72,32 @@ export function ReportCardFilters({
           <span className="text-xs font-semibold text-text-secondary">
             শিক্ষার্থী
           </span>
-          <select
-            aria-label="শিক্ষার্থী বাছুন"
-            value={selectedStudent?.id ?? ""}
-            onChange={(e) => onStudentChange(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
-          >
-            {sortedStudents.map((s) => (
-              <option key={s.id} value={s.id}>
-                রোল {toBn(s.roll)} — {s.name}
-              </option>
-            ))}
-          </select>
+          <div className="relative mt-1">
+            <select
+              aria-label="শিক্ষার্থী বাছুন"
+              value={selectedStudent?.id ?? ""}
+              onChange={(e) => onStudentChange(e.target.value)}
+              className="w-full appearance-none rounded-xl border border-border bg-surface pl-3 pr-9 py-2 min-h-11 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none"
+            >
+              {sortedStudents.map((s) => (
+                <option key={s.id} value={s.id}>
+                  রোল {toBn(s.roll)} — {s.name}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
         </label>
       )}
 

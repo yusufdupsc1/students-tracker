@@ -141,17 +141,13 @@ export function ReportCardToolbar({
           </div>
         </div>
 
-        <div
-          className={`grid grid-cols-1 gap-2.5 pt-3 border-t border-border ${
-            showWhatsApp ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
-          }`}
-        >
+        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-border">
           {showWhatsApp && (
             <button
               ref={waTriggerRef}
               type="button"
               onClick={onOpenWhatsApp}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-heading font-semibold shadow-sm transition-colors touch-manipulation select-none active:scale-95 whitespace-nowrap"
+              className="flex-1 min-w-fit inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-11 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs sm:text-sm font-heading font-semibold shadow-sm transition-opacity touch-manipulation select-none active:scale-95 whitespace-nowrap"
             >
               <WhatsAppIcon size={16} className="shrink-0" />
               <span>অভিভাবক বার্তা (WhatsApp)</span>
@@ -164,7 +160,7 @@ export function ReportCardToolbar({
             disabled={sortedStudents.length === 0}
             onClick={onOpenSms}
             aria-label={batch ? "বাল্ক SMS পাঠান" : "SMS পাঠান"}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-11 rounded-xl border border-bd-green-700/30 bg-accent-subtle hover:bg-bd-green-100 text-accent text-xs sm:text-sm font-heading font-semibold shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+            className="flex-1 min-w-fit inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-11 rounded-xl border border-bd-green-700/30 bg-accent-subtle hover:bg-bd-green-100 text-accent text-xs sm:text-sm font-heading font-semibold shadow-xs transition-colors whitespace-nowrap disabled:opacity-50"
           >
             <SmsIcon size={16} className="shrink-0" />
             <span>{batch ? "বাল্ক SMS পাঠান" : "SMS পাঠান (একক / বাল্ক)"}</span>

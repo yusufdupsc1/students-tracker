@@ -158,22 +158,38 @@ export function DataEntryHeaderCard({
               >
                 শ্রেণি:
               </label>
-              <select
-                id="data-entry-class-select"
-                value={String(classId ?? "")}
-                onChange={(e) =>
-                  onSelectClass(e.target.value ? Number(e.target.value) : null)
-                }
-                className="flex-1 lg:flex-initial lg:min-w-[140px] px-3 py-2 min-h-10 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
-                disabled={classes.length === 0}
-              >
-                <option value="">শ্রেণি বেছে নিন</option>
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative flex-1 lg:flex-initial">
+                <select
+                  id="data-entry-class-select"
+                  value={String(classId ?? "")}
+                  onChange={(e) =>
+                    onSelectClass(
+                      e.target.value ? Number(e.target.value) : null,
+                    )
+                  }
+                  className="w-full lg:min-w-[148px] appearance-none pl-3 pr-9 py-2 min-h-10 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-bd-green-700 focus:outline-none"
+                  disabled={classes.length === 0}
+                >
+                  <option value="">শ্রেণি বেছে নিন</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">

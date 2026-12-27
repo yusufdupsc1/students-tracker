@@ -22,7 +22,7 @@ export function FlnCockpitHero({
   onExportGrowth,
 }: FlnCockpitHeroProps) {
   return (
-    <header className="rounded-2xl md:rounded-3xl border border-border bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 p-5 md:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <header className="rounded-2xl md:rounded-3xl border border-border bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 p-5 md:p-6 shadow-sm flex flex-col gap-4">
       <div className="min-w-0">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success-subtle border border-success/30 text-success text-xs font-bold mb-2">
           <SparklesIcon size={14} className="shrink-0" />
@@ -37,7 +37,7 @@ export function FlnCockpitHero({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-border/60">
         <div className="px-3.5 py-2 min-h-[44px] rounded-xl bg-surface border border-border flex items-center gap-2 text-xs font-semibold text-text-secondary shadow-2xs">
           <span>সময়:</span>
           <LiveClock />

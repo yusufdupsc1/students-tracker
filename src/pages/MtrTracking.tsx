@@ -127,10 +127,10 @@ function TriState({
             aria-pressed={selected}
             title={o.title}
             onClick={() => onChange(o.v)}
-            className={`min-h-9 px-2 py-1.5 rounded-lg text-xs sm:text-sm leading-snug inline-flex items-center justify-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bd-green-600 ${
+            className={`min-h-9 px-2 py-1.5 rounded-lg text-xs sm:text-sm font-semibold leading-snug inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bd-green-600 ${
               selected
                 ? o.active
-                : "bg-transparent text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white"
+                : "bg-transparent text-slate-700 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
             }`}
           >
             {o.label}

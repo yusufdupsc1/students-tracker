@@ -145,7 +145,7 @@ export default function Landing() {
           <nav className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 py-4 md:py-5 border-b border-white/10">
             <AppLogo size={44} theme="light" className="min-w-0 max-w-full" />
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <DarkModeToggle />
+              <DarkModeToggle variant="hero" />
               <Link
                 to="/login"
                 className="px-3.5 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 rounded-xl transition-colors whitespace-nowrap"

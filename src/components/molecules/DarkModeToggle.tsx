@@ -30,7 +30,11 @@ function getInitialDark(): boolean {
 /**
  * Theme switcher molecule wrapping ThemeToggleButton atom and UI theme persistence.
  */
-export function DarkModeToggle() {
+export function DarkModeToggle({
+  variant = "default",
+}: {
+  readonly variant?: "default" | "hero";
+} = {}) {
   const [dark, setDark] = useState<boolean>(getInitialDark);
 
   useEffect(() => {
@@ -82,5 +86,5 @@ export function DarkModeToggle() {
     });
   };
 
-  return <ThemeToggleButton dark={dark} onToggle={toggle} />;
+  return <ThemeToggleButton dark={dark} onToggle={toggle} variant={variant} />;
 }

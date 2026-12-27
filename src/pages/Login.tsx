@@ -22,6 +22,7 @@ import {
 } from "../components/atoms";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { isFirstRunSetup } from "../lib/localAuth";
+import { isSupabaseEnvConfigured } from "../lib/supabaseAuth";
 import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
@@ -39,6 +40,9 @@ export default function Login() {
   const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState(false);
 
   useEffect(() => {
+    // In cloud-backed production, an empty local IndexedDB on a new browser
+    // never implies that no cloud admin account exists.
+    if (isSupabaseEnvConfigured()) return;
     let active = true;
     void isFirstRunSetup()
       .then((firstRun) => {

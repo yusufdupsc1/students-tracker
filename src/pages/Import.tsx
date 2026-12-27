@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { importXlsxFile, type ValidatedImport } from "../lib/importXlsx";
 import { importCsvFile, exportCsv, downloadCsv } from "../lib/importCsv";
+import { exportMasterWorkbookXlsx } from "../lib/masterWorkbookExport";
+import { toBn } from "../lib/numerals";
 import { importJsonFile, exportJsonFile } from "../lib/importJson";
 import {
   downloadBackup,
@@ -77,8 +79,9 @@ export default function Import() {
 
   // Plaintext Export Warning Modal States
   const [pendingExport, setPendingExport] = useState<
-    "csv" | "json" | "backup" | null
+    "masterXlsx" | "csv" | "json" | "backup" | null
   >(null);
+  const [masterXlsxBusy, setMasterXlsxBusy] = useState(false);
   const [ackWarning, setAckWarning] = useState(false);
 
   // Unencrypted Backup Restore States
@@ -378,7 +381,7 @@ export default function Import() {
   const onEncryptedImport = () => void encImportAction.run();
 
   // Plaintext Export Triggers with Explicit Warning Modal
-  function requestPlainExport(type: "csv" | "json" | "backup") {
+  function requestPlainExport(type: "masterXlsx" | "csv" | "json" | "backup") {
     setPendingExport(type);
     setAckWarning(false);
   }
@@ -389,7 +392,42 @@ export default function Import() {
     setPendingExport(null);
     setAckWarning(false);
 
-    if (type === "csv") {
+    if (type === "masterXlsx") {
+      setMasterXlsxBusy(true);
+      try {
+        await authorizeExportAction(verifiedActor, "student", {
+          metadata: { format: "xlsx_master" },
+        });
+        const data = await buildBackup(verifiedActor?.scope.schoolId);
+        const result = await exportMasterWorkbookXlsx({
+          school: data.school ?? {
+            id: verifiedActor?.scope.schoolId || "school",
+            name: "বেজখন্ড সঃ প্রাঃ বিদ্যালয়",
+            village: "",
+            postOffice: "",
+            upazila: "",
+            district: "",
+            academicYear: "2026",
+          },
+          classes: data.classes,
+          students: data.students,
+          gradingScale: data.gradingScale,
+          mtrRecords: data.mtrRecords ?? [],
+          flnPhases: data.flnPhases ?? [],
+        });
+        show(
+          `মাস্টার এক্সেল তৈরি হয়েছে (${toBn(result.sheetCount)} টি শিট, ${toBn(result.studentCount)} জন শিক্ষার্থী)`,
+          "success",
+        );
+      } catch (err) {
+        reportError(err, "Import.exportMasterXlsx");
+        setError(
+          err instanceof Error ? err.message : "মাস্টার এক্সেল এক্সপোর্ট ব্যর্থ",
+        );
+      } finally {
+        setMasterXlsxBusy(false);
+      }
+    } else if (type === "csv") {
       try {
         await authorizeExportAction(verifiedActor, "student", {
           metadata: { format: "csv" },
@@ -1003,6 +1041,16 @@ export default function Import() {
         </p>
 
         <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            disabled={masterXlsxBusy}
+            onClick={() => requestPlainExport("masterXlsx")}
+            className="min-h-[44px] rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white px-4 py-2.5 text-xs sm:text-sm font-heading font-semibold transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+          >
+            {masterXlsxBusy
+              ? "মাস্টার এক্সেল তৈরি হচ্ছে…"
+              : "সম্পূর্ণ স্কুল মাস্টার এক্সেল (.xlsx)"}
+          </button>
           <button
             onClick={() => requestPlainExport("csv")}
             className="rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-blue-900 dark:text-blue-200 px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors shadow-xs"

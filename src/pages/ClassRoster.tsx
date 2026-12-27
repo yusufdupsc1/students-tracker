@@ -83,6 +83,11 @@ const MeritAndRoomDoorModal = lazy(() =>
     default: m.MeritAndRoomDoorModal,
   })),
 );
+const ParentMeetingSheetModal = lazy(() =>
+  import("../components/organisms/ParentMeetingSheetModal").then((m) => ({
+    default: m.ParentMeetingSheetModal,
+  })),
+);
 import {
   handleKeyboardNavigation,
   validateCellValue,
@@ -170,6 +175,7 @@ export default function ClassRoster() {
   const [exportingRoster, setExportingRoster] = useState(false);
   const [showAdmitSeatModal, setShowAdmitSeatModal] = useState(false);
   const [showMeritDoorModal, setShowMeritDoorModal] = useState(false);
+  const [showParentMeetingModal, setShowParentMeetingModal] = useState(false);
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
@@ -739,7 +745,7 @@ export default function ClassRoster() {
   return (
     <>
       <section
-        className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal || showMeritDoorModal ? "no-print" : ""}`}
+        className={`min-w-0 max-w-full space-y-4 ${showAdmitSeatModal || showMeritDoorModal || showParentMeetingModal ? "no-print" : ""}`}
       >
         {/* Royal Emerald-Gold Sovereign Header Card */}
         <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-emerald-700/30 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
@@ -793,6 +799,15 @@ export default function ClassRoster() {
                 >
                   <PrinterIcon size={14} className="shrink-0" />
                   <span>মেধাতালিকা ও কক্ষ শিট</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowParentMeetingModal(true)}
+                  disabled={sorted.length === 0}
+                  className="inline-flex max-w-full items-center justify-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-heading font-semibold bg-sky-50 dark:bg-sky-950/40 border border-sky-500/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sky-950 dark:text-sky-200 shadow-xs transition-all whitespace-nowrap disabled:opacity-50"
+                >
+                  <PrinterIcon size={14} className="shrink-0" />
+                  <span>অভিভাবক সমাবেশ শিট</span>
                 </button>
                 <Link
                   to={`/app/report-card?classId=${classId}&term=${term}`}
@@ -1584,6 +1599,19 @@ export default function ClassRoster() {
             scale={scaleRows}
             activeTerm={term}
             onClose={() => setShowMeritDoorModal(false)}
+          />
+        </Suspense>
+      )}
+      {showParentMeetingModal && (
+        <Suspense fallback={null}>
+          <ParentMeetingSheetModal
+            isOpen={showParentMeetingModal}
+            school={school}
+            classConfig={classConfig}
+            students={sorted}
+            scale={scaleRows}
+            activeTerm={term}
+            onClose={() => setShowParentMeetingModal(false)}
           />
         </Suspense>
       )}

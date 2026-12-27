@@ -61,7 +61,7 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
               <tr className="bg-emerald-50/90 text-bd-green-950 border-b border-bd-green-700/40">
                 <th
                   scope="col"
-                  className="border-r border-bd-green-700/30 px-2.5 py-1.5 text-left font-heading font-extrabold"
+                  className="sticky left-0 z-10 bg-emerald-50 print:static print:bg-transparent border-r border-bd-green-700/30 px-2.5 py-1.5 text-left font-heading font-extrabold"
                 >
                   বিষয়
                 </th>
@@ -127,7 +127,7 @@ export function ReportMarksTable({ rows, classId }: ReportMarksTableProps) {
                   key={r.name}
                   className="even:bg-emerald-50/30 hover:bg-emerald-50/50 transition-colors"
                 >
-                  <td className="border-r border-bd-green-700/25 px-2.5 py-1.5 font-heading font-bold text-gray-900 text-left">
+                  <td className="sticky left-0 bg-white print:static print:bg-transparent border-r border-bd-green-700/25 px-2.5 py-1.5 font-heading font-bold text-gray-900 text-left">
                     {r.name}
                   </td>
                   <td className="border-r border-bd-green-700/25 px-1.5 py-1.5 text-center text-slate-800 font-bold tabular-nums">

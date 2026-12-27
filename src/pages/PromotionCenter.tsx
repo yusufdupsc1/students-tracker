@@ -543,11 +543,21 @@ export default function PromotionCenter() {
         </div>
 
         {/* Interactive Per-Student Selection & Override Table */}
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="md:hidden rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-bd-green-200/60 dark:border-emerald-800/50 px-3 py-1 text-micro font-semibold text-bd-green-900 dark:text-emerald-200 text-center">
+          ডানে-বামে স্ক্রল করে সব কলাম দেখুন ↔
+        </div>
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="শিক্ষার্থী পদোন্নতি ও শ্রেণি রূপান্তর টেবিল"
+          className="overflow-x-auto rounded-xl border border-border"
+        >
           <table className="w-full min-w-[760px] border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-surface-raised border-b border-border text-text-secondary font-heading font-extrabold text-left">
-                <th className="px-3 py-2.5 w-10 text-center">নির্বাচন</th>
+                <th className="sticky left-0 z-10 bg-surface-raised px-3 py-2.5 w-10 text-center border-r border-border">
+                  নির্বাচন
+                </th>
                 <th className="px-3 py-2.5">শিক্ষার্থী ও শ্রেণি</th>
                 <th className="px-3 py-2.5 text-center">বার্ষিক গড় (%)</th>
                 <th className="px-3 py-2.5 text-center">এনসিটিবি গ্রেড</th>
@@ -574,9 +584,9 @@ export default function PromotionCenter() {
                   return (
                     <tr
                       key={ev.studentId}
-                      className="hover:bg-surface-raised/60 transition-colors"
+                      className="hover:bg-surface-raised transition-colors"
                     >
-                      <td className="px-3 py-2 text-center">
+                      <td className="sticky left-0 bg-surface px-3 py-2 text-center border-r border-border">
                         <input
                           type="checkbox"
                           aria-label={`${ev.studentName} পদোন্নতি নির্বাচন`}

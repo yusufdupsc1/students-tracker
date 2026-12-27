@@ -87,6 +87,9 @@ export function ReportCardPageTwo({
               <SparklesIcon size={12} />
               <span>{label} — ১০টি দক্ষতা</span>
             </div>
+            <div className="sm:hidden print:hidden bg-emerald-50/70 border-b border-bd-green-200 px-3 py-1 text-micro font-semibold text-bd-green-900 text-center">
+              ডানে-বামে স্ক্রল করে সব কলাম দেখুন ↔
+            </div>
             <div
               tabIndex={0}
               role="region"
@@ -96,7 +99,7 @@ export function ReportCardPageTwo({
               <table className="w-full min-w-[520px] print:min-w-0 table-fixed text-center border-collapse text-xs sm:text-sm">
                 <thead className="bg-bd-green-50 border-b border-bd-green-200">
                   <tr>
-                    <th className="w-[44%] px-3 py-1.5 text-left font-extrabold text-slate-800 border-r border-bd-green-100">
+                    <th className="sticky left-0 z-10 bg-bd-green-50 print:static print:bg-transparent w-[44%] px-3 py-1.5 text-left font-extrabold text-slate-800 border-r border-bd-green-100">
                       দক্ষতা
                     </th>
                     <th className="w-[11%] px-2 py-1.5 font-extrabold text-slate-800 border-r border-bd-green-100">
@@ -134,7 +137,7 @@ export function ReportCardPageTwo({
                         key={skill.key}
                         className="even:bg-slate-50/60 hover:bg-gray-50 transition-colors"
                       >
-                        <td className="rc-fln-skill-cell px-3 py-1.5 text-left text-xs sm:text-sm font-bold text-gray-900 border-r border-slate-200">
+                        <td className="rc-fln-skill-cell sticky left-0 bg-white print:static print:bg-transparent px-3 py-1.5 text-left text-xs sm:text-sm font-bold text-gray-900 border-r border-slate-200">
                           {skill.label}
                         </td>
                         <td className="px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 border-r border-slate-200">

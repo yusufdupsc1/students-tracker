@@ -853,6 +853,9 @@ export default function MTRTracking() {
           <h2 className="text-lg font-heading font-semibold mb-4 text-bd-green-900 dark:text-bd-green-300">
             ক্লাসভিত্তিক MTR সারসংক্ষেপ
           </h2>
+          <div className="sm:hidden mb-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-bd-green-200/60 dark:border-emerald-800/50 px-3 py-1 text-micro font-semibold text-bd-green-900 dark:text-emerald-200 text-center">
+            ডানে-বামে স্ক্রল করে সব কলাম দেখুন ↔
+          </div>
           <div
             className="overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700"
             tabIndex={0}
@@ -862,7 +865,9 @@ export default function MTRTracking() {
             <table className="w-full text-left border-collapse min-w-[560px]">
               <thead>
                 <tr className="text-sm text-bd-green-800 dark:text-bd-green-300 bg-bd-green-50/50 dark:bg-bd-green-900/20">
-                  <th className="py-3 pr-4 font-semibold">ক্লাস</th>
+                  <th className="sticky left-0 z-10 bg-emerald-50 dark:bg-slate-800 py-3 pl-4 pr-4 font-semibold border-r border-bd-green-100 dark:border-slate-700">
+                    ক্লাস
+                  </th>
                   <th className="py-3 pr-4 font-semibold">মোট</th>
                   <th className="py-3 pr-4 font-semibold">সক্ষম</th>
                   <th className="py-3 pr-4 font-semibold">অক্ষম</th>
@@ -875,7 +880,9 @@ export default function MTRTracking() {
                   const sm = classSummary(cls.id);
                   return (
                     <tr key={cls.id} className="border-t border-bd-green-100">
-                      <td className="py-3 pr-4 font-medium">{cls.name}</td>
+                      <td className="sticky left-0 bg-white dark:bg-slate-900 py-3 pl-4 pr-4 font-medium border-r border-bd-green-100 dark:border-slate-700">
+                        {cls.name}
+                      </td>
                       <td className="py-3 pr-4">{sm.total}</td>
                       <td className="py-3 pr-4">{sm.yes}</td>
                       <td className="py-3 pr-4">{sm.no}</td>

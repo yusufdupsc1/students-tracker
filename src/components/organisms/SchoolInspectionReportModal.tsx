@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useMemo } from "react";
 import {
   computeStudentAttendanceRate,
@@ -51,6 +52,7 @@ export function SchoolInspectionReportModal({
   scale,
   onClose,
 }: SchoolInspectionReportModalProps) {
+  useEscapeKey(onClose, isOpen);
   const todayIso = useMemo(() => getTodayIsoDate(), []);
 
   const summary = useMemo(() => {

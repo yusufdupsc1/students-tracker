@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import type { RefObject } from "react";
 import type { PaletteCommand } from "../../lib/paletteCommands";
 import type { Student } from "../../types";
@@ -36,6 +37,7 @@ export function CommandPaletteDialog({
   onSelectPath,
   onClose,
 }: CommandPaletteDialogProps) {
+  useEscapeKey(onClose);
   const activeCmd = active < filtered.length ? filtered[active] : undefined;
   const activeStudent =
     active >= filtered.length
@@ -44,7 +46,7 @@ export function CommandPaletteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh] p-4"
+      className="print:hidden fixed inset-0 z-50 flex items-start justify-center pt-[20vh] p-4"
       role="dialog"
       aria-modal="true"
       aria-label="কমান্ড প্যালেট"

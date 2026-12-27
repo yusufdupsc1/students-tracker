@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useMemo, useState } from "react";
 import { toBn } from "../../lib/numerals";
 import { validateLogoDataUrl } from "../../lib/sanitization";
@@ -65,6 +66,7 @@ export function ExamAdmitSeatModal({
   activeTerm,
   onClose,
 }: ExamAdmitSeatModalProps) {
+  useEscapeKey(onClose, isOpen);
   const [mode, setMode] = useState<PrintLayoutMode>("admit");
   const [density, setDensity] = useState<DensityMode>("compact");
   const [examTitle, setExamTitle] = useState<string>(() =>

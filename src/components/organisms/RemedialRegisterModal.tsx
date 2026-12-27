@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type {
   AttendanceRecord,
@@ -86,6 +87,7 @@ export function RemedialRegisterModal({
   scale,
   onClose,
 }: RemedialRegisterModalProps) {
+  useEscapeKey(onClose, isOpen);
   const [selectedTerm, setSelectedTerm] = useState<TermKey>("term1");
   const [selectedClassId, setSelectedClassId] = useState<number | "all">("all");
   const [riskFilter, setRiskFilter] = useState<"all" | "high" | "medium">(

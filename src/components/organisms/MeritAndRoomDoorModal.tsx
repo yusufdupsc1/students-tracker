@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useMemo, useState } from "react";
 import {
   calculateAnnualMeritRank,
@@ -74,6 +75,7 @@ export function MeritAndRoomDoorModal({
   activeTerm,
   onClose,
 }: MeritAndRoomDoorModalProps) {
+  useEscapeKey(onClose, isOpen);
   const [mode, setMode] = useState<SheetMode>("merit");
   const [examTitle, setExamTitle] = useState<string>(() =>
     defaultExamTitle(activeTerm),

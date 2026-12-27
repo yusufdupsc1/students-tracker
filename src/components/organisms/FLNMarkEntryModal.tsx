@@ -53,7 +53,7 @@ export function FLNMarkEntryModal(props: FLNMarkEntryModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="fln-mark-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-950/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
+      className="print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-950/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div

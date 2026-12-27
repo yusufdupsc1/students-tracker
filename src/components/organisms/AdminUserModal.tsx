@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useState } from "react";
 import {
   ALL_ACCESS_PRIVILEGES,
@@ -108,6 +109,7 @@ export function AdminUserModal({
   onClose,
   onSubmit,
 }: AdminUserModalProps) {
+  useEscapeKey(onClose, !isSaving);
   const initialRole: Role = initialUser?.role ?? "teacher";
   const initialScopeAll =
     initialUser?.assignedClassIds === "all" ||
@@ -235,7 +237,7 @@ export function AdminUserModal({
           ? "নতুন ব্যবহারকারী বা অ্যাডমিন যোগ করুন"
           : "ব্যবহারকারীর তথ্য ও অনুমতি সম্পাদনা"
       }
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
+      className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
     >
       <div className="w-full max-w-2xl rounded-2xl border border-emerald-900/20 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col">
         {/* Sovereign Accent Header */}

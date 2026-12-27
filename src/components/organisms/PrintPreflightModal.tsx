@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import type { IncompleteStudentSummary } from "../../lib/reportCard";
 import { AlertCircleIcon, Button } from "../atoms";
 
@@ -17,6 +18,7 @@ export function PrintPreflightModal({
   onCancel,
   onPrintAnyway,
 }: PrintPreflightModalProps) {
+  useEscapeKey(onCancel, Boolean(items && items.length > 0) && !printInFlight);
   if (!items || items.length === 0) return null;
 
   return (

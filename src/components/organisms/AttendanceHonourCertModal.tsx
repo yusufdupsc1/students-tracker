@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useMemo, useState } from "react";
 import type {
   AttendanceRecord,
@@ -60,6 +61,7 @@ export function AttendanceHonourCertModal({
   defaultMonth,
   onClose,
 }: AttendanceHonourCertModalProps) {
+  useEscapeKey(onClose, isOpen);
   const [periodMode, setPeriodMode] = useState<"month" | "all">("month");
   const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
   const [selectedClassId, setSelectedClassId] = useState<number | "all">("all");

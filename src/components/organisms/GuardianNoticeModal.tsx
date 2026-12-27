@@ -1,3 +1,4 @@
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useState } from "react";
 import { computeStudentAttendanceRate } from "../../lib/attendance";
 import { toBn } from "../../lib/numerals";
@@ -34,6 +35,7 @@ export function GuardianNoticeModal({
   attendanceRecords,
   onClose,
 }: GuardianNoticeModalProps) {
+  useEscapeKey(onClose, isOpen && items.length > 0);
   const [meetingNote, setMeetingNote] = useState(
     "আগামী কার্যদিবসে সকাল ১০:০০ ঘটিকায়",
   );

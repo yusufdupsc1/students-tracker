@@ -415,6 +415,7 @@ export default function Import() {
           mtrRecords: data.mtrRecords ?? [],
           flnPhases: data.flnPhases ?? [],
         });
+        recordLastBackupTime();
         show(
           `মাস্টার এক্সেল তৈরি হয়েছে (${toBn(result.sheetCount)} টি শিট, ${toBn(result.studentCount)} জন শিক্ষার্থী)`,
           "success",
@@ -448,6 +449,7 @@ export default function Import() {
           data,
           `bejkhonda-students-${new Date().toISOString().slice(0, 10)}.json`,
         );
+        recordLastBackupTime();
         show("JSON এক্সপোর্ট সম্পন্ন হয়েছে", "success");
       } catch (err) {
         reportError(err, "Import.exportJson");

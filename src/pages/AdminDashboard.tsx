@@ -21,13 +21,12 @@ import {
   updateUserByAdminAuthorized,
 } from "../services";
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
+import { AdminJarvisHud } from "../components/organisms/AdminJarvisHud";
+import { AdminSyncReviewQueue } from "../components/organisms/AdminSyncReviewQueue";
+import { AdminDataReadinessRadar } from "../components/organisms/AdminDataReadinessRadar";
+import { useSyncStatus } from "../hooks/useSyncStatus";
 import type { AdminUserFormPayload } from "../components/organisms/AdminUserModal";
-import {
-  TrashIcon,
-  EditIcon,
-  UserPlusIcon,
-  CheckCircleIcon,
-} from "../components/atoms";
+import { TrashIcon, EditIcon, CheckCircleIcon } from "../components/atoms";
 import { CLASS_NAMES } from "../lib/classes";
 import { toBn } from "../lib/numerals";
 
@@ -82,6 +81,26 @@ export default function AdminDashboard() {
       schoolId ? db.classes.where("schoolId").equals(schoolId).toArray() : [],
     [schoolId],
   );
+  const attendance = useLiveQuery(
+    () =>
+      schoolId
+        ? db.attendance.where("schoolId").equals(schoolId).toArray()
+        : [],
+    [schoolId],
+  );
+  const flnPhases = useLiveQuery(
+    () =>
+      schoolId ? db.flnPhases.where("schoolId").equals(schoolId).toArray() : [],
+    [schoolId],
+  );
+  const mtrRecords = useLiveQuery(
+    () =>
+      schoolId
+        ? db.mtrRecords.where("schoolId").equals(schoolId).toArray()
+        : [],
+    [schoolId],
+  );
+  const sync = useSyncStatus({ actor: verifiedActor });
   const auditLogs = useLiveQuery(
     () =>
       verifiedActor &&
@@ -319,45 +338,48 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-2xl md:rounded-3xl border border-emerald-900/15 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900"
-        />
-        <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-snug break-words">
-              অ্যাডমিন ও অ্যাক্সেস কন্ট্রোল প্যানেল
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed break-words">
-              যেকোনো ব্যবহারকারী বা অ্যাডমিন যোগ, সম্পাদনা, পাসওয়ার্ড সেট ও নির্বাচিত
-              অনুমতি পরিচালনা করুন
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setModalError(null);
-                setDeletingUser(null);
-                setUserModalState({ mode: "create" });
-              }}
-              className="flex-1 sm:flex-initial min-w-fit inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-10 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs sm:text-sm font-heading font-bold shadow-xs transition-colors whitespace-nowrap"
-            >
-              <UserPlusIcon size={15} className="shrink-0" />
-              <span>+ নতুন ব্যবহারকারী / অ্যাডমিন</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="flex-1 sm:flex-initial min-w-fit inline-flex items-center justify-center px-4 py-2.5 min-h-10 rounded-xl bg-rose-800 text-white text-xs sm:text-sm font-semibold hover:bg-rose-900 transition-colors whitespace-nowrap"
-            >
-              লগআউট
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* JARVIS Live Telemetry Command Cockpit HUD */}
+      <AdminJarvisHud
+        schoolName={school?.name || "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়"}
+        adminName={profile?.full_name || "অ্যাডমিন"}
+        adminEmail={adminEmail}
+        counts={sync.counts}
+        runtime={sync.runtime}
+        studentCount={students?.length ?? 0}
+        classCount={classes?.length ?? 0}
+        userCount={users?.length ?? 0}
+        pendingUserCount={pendingUsers.length}
+        onOpenCreateUser={() => {
+          setModalError(null);
+          setDeletingUser(null);
+          setUserModalState({ mode: "create" });
+        }}
+        onJumpToReviewQueue={() => {
+          document
+            .getElementById("admin-sync-review-queue")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        onSignOut={() => void signOut()}
+      />
+
+      {/* Selective Sync Review & Approval Queue (Admin-Only Push) */}
+      <AdminSyncReviewQueue
+        outboxItems={sync.outboxItems}
+        users={users ?? []}
+        classes={classes ?? []}
+        runtime={sync.runtime}
+        onSyncSelected={sync.syncSelected}
+        onDiscardSelected={sync.discardSelected}
+      />
+
+      {/* High-ROI School Data Intelligence & Readiness Radar */}
+      <AdminDataReadinessRadar
+        classes={classes ?? []}
+        students={students ?? []}
+        attendance={attendance ?? []}
+        flnPhases={flnPhases ?? []}
+        mtrRecords={mtrRecords ?? []}
+      />
 
       {message && (
         <div

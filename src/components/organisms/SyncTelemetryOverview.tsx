@@ -20,6 +20,7 @@ export interface SyncTelemetryOverviewProps {
   readonly onExportDead: () => void;
   readonly backfillCooldownSec?: number | undefined;
   readonly backfillFeedback?: string | null | undefined;
+  readonly canSyncPush?: boolean | undefined;
 }
 
 /**
@@ -36,6 +37,7 @@ export function SyncTelemetryOverview({
   onExportDead,
   backfillCooldownSec = 0,
   backfillFeedback,
+  canSyncPush = true,
 }: SyncTelemetryOverviewProps) {
   const remaining = counts.pending + counts.inflight;
   const [peakRemaining, setPeakRemaining] = useState(remaining);
@@ -159,27 +161,39 @@ export function SyncTelemetryOverview({
         )}
       </div>
 
+      {!canSyncPush && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-200 leading-relaxed"
+        >
+          অ্যাডমিন-অনলি সিঙ্ক লক সক্রিয় — আপনার ইনপুট করা ডেটা নিরাপদে লোকাল কিউতে
+          জমা আছে। শুধুমাত্র অ্যাডমিন যাচাই করে ক্লাউডে সিঙ্ক করতে পারবেন।
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            disabled={
-              isAllSynced ||
-              busyAction === "retry" ||
-              busyAction === "backfill" ||
-              runtime.draining ||
-              !runtime.online ||
-              !runtime.configured
-            }
-            onClick={onRetry}
-          >
-            {runtime.draining || busyAction === "retry"
-              ? "সিঙ্ক হচ্ছে…"
-              : isAllSynced
-                ? "সব ডেটা সিঙ্কড ✓"
-                : "এখনই সিঙ্ক চেষ্টা করুন"}
-          </Button>
-          {onBackfill && (
+          {canSyncPush && (
+            <Button
+              size="sm"
+              disabled={
+                isAllSynced ||
+                busyAction === "retry" ||
+                busyAction === "backfill" ||
+                runtime.draining ||
+                !runtime.online ||
+                !runtime.configured
+              }
+              onClick={onRetry}
+            >
+              {runtime.draining || busyAction === "retry"
+                ? "সিঙ্ক হচ্ছে…"
+                : isAllSynced
+                  ? "সব ডেটা সিঙ্কড ✓"
+                  : "এখনই সিঙ্ক চেষ্টা করুন"}
+            </Button>
+          )}
+          {canSyncPush && onBackfill && (
             <Button
               size="sm"
               variant="secondary"

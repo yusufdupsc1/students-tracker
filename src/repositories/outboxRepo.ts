@@ -223,6 +223,10 @@ export const outboxRepo = {
     nowMs = Date.now(),
     concurrencyCap = 3,
     excludeOpIds?: ReadonlySet<string>,
+    filter?: {
+      readonly onlyOpIds?: ReadonlySet<string>;
+      readonly onlyAuthorId?: string;
+    },
   ): Promise<SyncOutboxRecord[]> {
     const schoolId = assertValidSchoolScope(scope);
     const cap = Math.max(1, Math.floor(concurrencyCap));
@@ -263,8 +267,13 @@ export const outboxRepo = {
         }
         seenEntityKeys.add(key);
 
-        if (item.nextAttemptAt > nowMs || excludeOpIds?.has(item.opId)) {
-          // Oldest item for this entity is cooling down or deferred for this drain pass;
+        if (
+          item.nextAttemptAt > nowMs ||
+          excludeOpIds?.has(item.opId) ||
+          (filter?.onlyOpIds && !filter.onlyOpIds.has(item.opId)) ||
+          (filter?.onlyAuthorId && item.actorId !== filter.onlyAuthorId)
+        ) {
+          // Oldest item for this entity is cooling down, deferred, or awaiting admin selection;
           // later items for same entity strictly wait behind it.
           continue;
         }
@@ -837,5 +846,37 @@ export const outboxRepo = {
           .toArray()
       : await db.syncConflicts.where("schoolId").equals(schoolId).toArray();
     return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  /**
+   * Permanently removes selected outbox items for a school (used when an admin
+   * rejects/discards erroneous pending changes during selective sync review).
+   */
+  async discardOutboxItems(
+    scope: Scope,
+    opIds: readonly string[],
+  ): Promise<number> {
+    const schoolId = assertValidSchoolScope(scope);
+    if (opIds.length === 0) return 0;
+    let removed = 0;
+    await db.transaction("rw", [db.syncOutbox], async () => {
+      for (const opId of opIds) {
+        const existing = await db.syncOutbox.get(opId);
+        if (!existing) continue;
+        if (existing.schoolId !== schoolId) {
+          throw new AuthzError(
+            {
+              allow: false,
+              reason: "অন্য বিদ্যালয়ের outbox রেকর্ড বাতিল করা যাবে না",
+              code: "CROSS_SCHOOL",
+            },
+            "CROSS_SCHOOL",
+          );
+        }
+        await db.syncOutbox.delete(opId);
+        removed += 1;
+      }
+    });
+    return removed;
   },
 };

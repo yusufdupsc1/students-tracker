@@ -68,6 +68,7 @@ function SyncedOfflineBanner() {
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             status={sync.status}
+            canSyncPush={sync.canSyncPush}
             counts={sync.counts}
             runtime={sync.runtime}
             deadItems={sync.deadItems}

@@ -4,6 +4,7 @@ import type { Actor } from "../auth/policy";
 import type { SyncConflictRecord, SyncOutboxRecord } from "../domain";
 import type { OutboxCounts } from "../repositories/outboxRepo";
 import {
+  canActorPushSync,
   defaultSyncCoordinator,
   type SyncBackfillResult,
   type SyncDrainSummary,
@@ -12,7 +13,10 @@ import {
 import { useOptionalVerifiedActor } from "./useVerifiedActor";
 
 export type { OutboxCounts } from "../repositories/outboxRepo";
-export type { SyncRuntimeState } from "../services/syncService";
+export type {
+  SyncDrainSummary,
+  SyncRuntimeState,
+} from "../services/syncService";
 
 export type SyncUiStatus = "synced" | "pending" | "offline" | "error";
 
@@ -25,12 +29,17 @@ export interface UseSyncStatusOptions {
 
 export interface UseSyncStatusResult {
   readonly status: SyncUiStatus;
+  readonly canSyncPush: boolean;
   readonly counts: OutboxCounts;
   readonly runtime: SyncRuntimeState;
   readonly outboxItems: readonly SyncOutboxRecord[];
   readonly deadItems: readonly SyncOutboxRecord[];
   readonly conflicts: readonly SyncConflictRecord[];
   readonly retryNow: () => Promise<SyncDrainSummary | null>;
+  readonly syncSelected: (
+    opIds: readonly string[],
+  ) => Promise<SyncDrainSummary | null>;
+  readonly discardSelected: (opIds: readonly string[]) => Promise<number>;
   readonly backfillLocalToCloud: () => Promise<SyncBackfillResult | null>;
   readonly replayDead: (
     opId: string,
@@ -81,6 +90,7 @@ export function useSyncStatus(
 ): UseSyncStatusResult {
   const coordinator = opts?.coordinator ?? defaultSyncCoordinator;
   const actor = useOptionalVerifiedActor(opts?.actor);
+  const canSyncPush = canActorPushSync(actor);
   const [runtime, setRuntime] = useState<SyncRuntimeState>(() =>
     coordinator.getState(),
   );
@@ -134,18 +144,34 @@ export function useSyncStatus(
   });
 
   const retryNow = useCallback(async () => {
-    if (!actor) return null;
+    if (!actor || !canSyncPush) return null;
     return coordinator.drainOnce(actor);
-  }, [actor, coordinator]);
+  }, [actor, canSyncPush, coordinator]);
+
+  const syncSelected = useCallback(
+    async (opIds: readonly string[]) => {
+      if (!actor || !canSyncPush || opIds.length === 0) return null;
+      return coordinator.syncSelectedItems(actor, opIds);
+    },
+    [actor, canSyncPush, coordinator],
+  );
+
+  const discardSelected = useCallback(
+    async (opIds: readonly string[]) => {
+      if (!actor || !canSyncPush || opIds.length === 0) return 0;
+      return coordinator.discardOutboxItems(actor, opIds);
+    },
+    [actor, canSyncPush, coordinator],
+  );
 
   const backfillLocalToCloud = useCallback(async () => {
-    if (!actor) return null;
+    if (!actor || !canSyncPush) return null;
     return coordinator.backfillLocalToCloud(actor);
-  }, [actor, coordinator]);
+  }, [actor, canSyncPush, coordinator]);
 
   const replayDead = useCallback(
     async (opId: string, patchedPayload?: Record<string, unknown>) => {
-      if (!actor) return null;
+      if (!actor || !canSyncPush) return null;
       const replayed = await coordinator.replayDeadItem(
         actor,
         opId,
@@ -156,18 +182,18 @@ export function useSyncStatus(
       }
       return replayed;
     },
-    [actor, coordinator],
+    [actor, canSyncPush, coordinator],
   );
 
   const resolveConflict = useCallback(
     async (conflictId: string, choice: "local" | "remote") => {
       if (!actor) return;
       await coordinator.resolveConflict(actor, conflictId, choice);
-      if (choice === "local" && coordinator.getState().online) {
+      if (choice === "local" && canSyncPush && coordinator.getState().online) {
         void coordinator.drainOnce(actor);
       }
     },
-    [actor, coordinator],
+    [actor, canSyncPush, coordinator],
   );
 
   const exportDeadJson = useCallback(async () => {
@@ -177,12 +203,15 @@ export function useSyncStatus(
 
   return {
     status,
+    canSyncPush,
     counts,
     runtime,
     outboxItems,
     deadItems,
     conflicts,
     retryNow,
+    syncSelected,
+    discardSelected,
     backfillLocalToCloud,
     replayDead,
     resolveConflict,

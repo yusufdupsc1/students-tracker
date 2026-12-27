@@ -1,5 +1,5 @@
 import { db } from "../db/schema";
-import { assertCan, type Actor } from "../auth/policy";
+import { assertCan, AuthzError, type Actor } from "../auth/policy";
 import {
   CircuitBreaker,
   classifySyncError,
@@ -54,13 +54,24 @@ import {
   type SyncTransport,
 } from "../repositories/supabaseSyncGateway";
 
+/**
+ * Strict Admin-Only Sync Push Gate:
+ * Only users with role === "admin" may push local outbox mutations or backfill
+ * data to Supabase. Head teachers and teachers input data locally into the
+ * review queue so an admin can inspect, verify, and selectively sync it.
+ */
+export function canActorPushSync(actor: Actor | null | undefined): boolean {
+  return Boolean(actor && actor.role === "admin");
+}
+
 export interface SyncDrainSummary {
   readonly status:
     | "completed"
     | "offline"
     | "circuit_open"
     | "unconfigured"
-    | "already_draining";
+    | "already_draining"
+    | "admin_only_locked";
   readonly recoveredInflight: number;
   readonly attempted: number;
   readonly synced: number;
@@ -1122,7 +1133,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
   async function drainOnce(
     actor: Actor,
-    opts?: { ignoreBackoff?: boolean; forceProbe?: boolean },
+    opts?: {
+      ignoreBackoff?: boolean;
+      forceProbe?: boolean;
+      onlyOpIds?: readonly string[];
+      onlyAuthorId?: string;
+    },
   ): Promise<SyncDrainSummary> {
     return runLoggedServiceCall({
       actor,
@@ -1147,6 +1163,11 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           autoMerged: 0,
           circuit: circuitBreaker.getSnapshot(nowMs()),
         });
+
+        if (!canActorPushSync(actor)) {
+          logMeta.status = "admin_only_locked";
+          return emptySummary("admin_only_locked");
+        }
 
         if (draining) {
           logMeta.status = "already_draining";
@@ -1206,8 +1227,22 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
             // Self-heal any historical synthetic parked-roll (>= 100,000) conflicts/dead-letters
             await autoHealParkedRollConflicts(actor);
-            // Local-first outbox compaction: coalesce redundant pending upserts in burst queues
-            await outboxRepo.compactPendingOutbox(actor.scope);
+            // Local-first outbox compaction: skip when syncing explicitly selected opIds
+            // so admin-selected opIds are preserved verbatim.
+            if (!opts?.onlyOpIds && !opts?.onlyAuthorId) {
+              await outboxRepo.compactPendingOutbox(actor.scope);
+            }
+            const claimFilter =
+              opts?.onlyOpIds || opts?.onlyAuthorId
+                ? {
+                    ...(opts.onlyOpIds
+                      ? { onlyOpIds: new Set(opts.onlyOpIds) }
+                      : {}),
+                    ...(opts.onlyAuthorId
+                      ? { onlyAuthorId: opts.onlyAuthorId }
+                      : {}),
+                  }
+                : undefined;
 
             let attempted = 0;
             let synced = 0;
@@ -1248,6 +1283,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
                 ts,
                 claimCap,
                 deferredOpIds,
+                claimFilter,
               );
               if (batch.length === 0) break;
 
@@ -1568,6 +1604,16 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       actor,
       operation: "sync.backfillLocalToCloud",
       fn: async () => {
+        if (!canActorPushSync(actor)) {
+          throw new AuthzError(
+            {
+              allow: false,
+              reason: "শুধুমাত্র অ্যাডমিন ডেটা ক্লাউডে সিঙ্ক করতে পারবেন",
+              code: "FORBIDDEN",
+            },
+            "FORBIDDEN",
+          );
+        }
         assertCan(actor, "update", {
           type: "student",
           schoolId: actor.scope.schoolId,
@@ -2452,9 +2498,51 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     };
   }
 
+  async function syncSelectedItems(
+    actor: Actor,
+    opIds: readonly string[],
+  ): Promise<SyncDrainSummary> {
+    if (!canActorPushSync(actor)) {
+      throw new AuthzError(
+        {
+          allow: false,
+          reason: "শুধুমাত্র অ্যাডমিন নির্বাচিত ডেটা সিঙ্ক করতে পারবেন",
+          code: "FORBIDDEN",
+        },
+        "FORBIDDEN",
+      );
+    }
+    return drainOnce(actor, {
+      ignoreBackoff: true,
+      forceProbe: true,
+      onlyOpIds: opIds,
+    });
+  }
+
+  async function discardOutboxItems(
+    actor: Actor,
+    opIds: readonly string[],
+  ): Promise<number> {
+    if (!canActorPushSync(actor)) {
+      throw new AuthzError(
+        {
+          allow: false,
+          reason: "শুধুমাত্র অ্যাডমিন অপেক্ষমাণ ডেটা বাতিল করতে পারবেন",
+          code: "FORBIDDEN",
+        },
+        "FORBIDDEN",
+      );
+    }
+    const removed = await outboxRepo.discardOutboxItems(actor.scope, opIds);
+    if (removed > 0) notify();
+    return removed;
+  }
+
   return {
     recoverInterrupted,
     drainOnce,
+    syncSelectedItems,
+    discardOutboxItems,
     pullRemoteSnapshot,
     backfillLocalToCloud,
     replayDeadItem,
@@ -2497,14 +2585,20 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         return pullRemoteSnapshot(actor);
       };
 
+      const canPush = canActorPushSync(actor);
+      const runBackgroundDrain = () =>
+        canPush
+          ? drainOnce(actor, { onlyAuthorId: actor.userId })
+          : Promise.resolve(null);
+
       const runInstantDrain = () => {
-        if (stopped || !isOnline()) return;
+        if (stopped || !isOnline() || !canPush) return;
         if (draining) {
           pendingDrainRequested = true;
           return;
         }
         pendingDrainRequested = false;
-        void drainOnce(actor).finally(() => {
+        void runBackgroundDrain().finally(() => {
           if (!stopped && pendingDrainRequested && isOnline()) {
             pendingDrainRequested = false;
             scheduleInstantPush();
@@ -2555,7 +2649,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       }
       void recoverInterrupted(actor).then(async () => {
         if (stopped) return;
-        await drainOnce(actor);
+        await runBackgroundDrain();
         if (stopped) return;
         await runDeltaPull(true);
       });
@@ -2563,7 +2657,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       const onOnline = () => {
         if (!stopped) {
           notify();
-          void drainOnce(actor).then(() => {
+          void runBackgroundDrain().then(() => {
             if (!stopped) {
               void runDeltaPull(true);
               realtime?.reconnectNow();
@@ -2582,7 +2676,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           document.visibilityState === "visible" &&
           isOnline()
         ) {
-          void drainOnce(actor).then(() => {
+          void runBackgroundDrain().then(() => {
             if (!stopped) {
               void runDeltaPull(true);
               if (!realtimeConnected) {
@@ -2605,7 +2699,12 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         }
       });
       const unsubBulkImport = subscribeBulkLocalImport((schoolId) => {
-        if (!stopped && schoolId === actor.scope.schoolId && isOnline()) {
+        if (
+          !stopped &&
+          canPush &&
+          schoolId === actor.scope.schoolId &&
+          isOnline()
+        ) {
           void backfillLocalToCloud(actor);
         }
       });
@@ -2615,7 +2714,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       const unsubCloudAuth = subscribeCloudAuth(() => {
         notify();
         if (!stopped && hasStoredCloudSession()) {
-          void drainOnce(actor).then(() => {
+          void runBackgroundDrain().then(() => {
             if (!stopped) {
               void runDeltaPull(true);
               void realtime?.refreshToken();
@@ -2628,7 +2727,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           typeof document !== "undefined" &&
           document.visibilityState === "hidden";
         if (!stopped && isOnline() && !isHidden) {
-          void drainOnce(actor).then(() => {
+          void runBackgroundDrain().then(() => {
             if (!stopped) {
               void runDeltaPull(false);
             }

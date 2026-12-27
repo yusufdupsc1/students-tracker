@@ -106,6 +106,7 @@ export default function AppShellTemplate() {
         isOpen={syncModalOpen}
         onClose={() => setSyncModalOpen(false)}
         status={shell.sync.status}
+        canSyncPush={shell.sync.canSyncPush}
         counts={shell.sync.counts}
         runtime={shell.sync.runtime}
         deadItems={shell.sync.deadItems}

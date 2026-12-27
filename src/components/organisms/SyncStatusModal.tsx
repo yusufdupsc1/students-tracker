@@ -19,6 +19,7 @@ export interface SyncStatusModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly status: SyncUiStatus;
+  readonly canSyncPush?: boolean | undefined;
   readonly counts: OutboxCounts;
   readonly runtime: SyncRuntimeState;
   readonly deadItems: readonly SyncOutboxRecord[];
@@ -50,6 +51,7 @@ export function SyncStatusModal({
   isOpen,
   onClose,
   status,
+  canSyncPush = true,
   counts,
   runtime,
   deadItems,
@@ -138,6 +140,7 @@ export function SyncStatusModal({
               conflictsCount={conflicts.length}
               deadCount={deadItems.length}
               runtime={runtime}
+              canSyncPush={canSyncPush}
               busyAction={busyAction}
               onRetry={() => void runAction("retry", () => onRetrySync())}
               backfillCooldownSec={backfillCooldownSec}

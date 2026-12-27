@@ -103,14 +103,14 @@ export function SyncStatusModal({
   const modalContent = (
     <>
       <div
-        className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+        className="print:hidden fixed inset-0 w-full z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
         onClick={onClose}
       >
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="sync-status-modal-title"
-          className="bg-surface rounded-2xl border border-border shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden"
+          className="bg-surface mx-auto rounded-2xl border border-border shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border flex items-center justify-between gap-2.5">
@@ -131,7 +131,20 @@ export function SyncStatusModal({
               aria-label="বন্ধ করুন"
               className="shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-text-secondary hover:bg-bg-secondary font-bold"
             >
-              ✕
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           </div>
 

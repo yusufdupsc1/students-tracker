@@ -178,7 +178,7 @@ export function AdminJarvisHud({
       </div>
 
       {/* 6-Tile Telemetry Matrix */}
-      <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1">
+      <div className="relative grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 pt-1">
         <div
           className={`rounded-2xl border p-3 ${
             totalPendingReview > 0
@@ -254,7 +254,7 @@ export function AdminJarvisHud({
             ব্যাকআপ স্বাস্থ্য
           </p>
           <p
-            className={`text-sm font-extrabold mt-1 whitespace-nowrap ${
+            className={`text-xs sm:text-sm font-extrabold mt-1 leading-snug ${
               freshness.needsBackup ? "text-amber-300" : "text-emerald-300"
             }`}
           >

@@ -157,7 +157,7 @@ export function AbsenteeOutreachPanel({
               aria-label="অনুপস্থিত শ্রেণি ফিল্টার"
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[36px]"
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
             >
               <option value="all">সকল শ্রেণি</option>
               {classes.map((c) => (

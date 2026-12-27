@@ -625,7 +625,7 @@ export default function MTRTracking() {
                   onChange={(e) => setEntrySearch(e.target.value)}
                   placeholder="রোল বা নাম খুঁজুন…"
                   aria-label="রোল বা নাম খুঁজুন"
-                  className="w-full sm:w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-600"
+                  className="w-full sm:w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-600"
                 />
               </div>
 

@@ -269,7 +269,7 @@ export default function Signup() {
                         value={schoolName}
                         onChange={(e) => setSchoolName(e.target.value)}
                         required={firstRunSetup}
-                        className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                        className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                         placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
                       />
                     )}
@@ -295,7 +295,7 @@ export default function Signup() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       required
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                       placeholder="মোঃ কামরুল হাসান"
                     />
                   </div>
@@ -319,7 +319,7 @@ export default function Signup() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoComplete="email"
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                       placeholder="admin@school.edu.bd"
                     />
                   </div>
@@ -344,7 +344,7 @@ export default function Signup() {
                       required
                       minLength={6}
                       autoComplete="new-password"
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-all"
+                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                       placeholder="কমপক্ষে ৬ অক্ষর"
                     />
                     <button

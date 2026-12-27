@@ -299,7 +299,7 @@ export default function StudentSearch() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="নাম, রোল, অভিভাবক, গ্রাম, ফোন…"
-            className="w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 px-4 py-3.5 pl-12 pr-12 text-sm text-slate-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800/90 focus:border-gray-900 dark:focus:border-slate-400 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-all"
+            className="w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 px-4 py-3.5 pl-12 pr-12 text-sm text-slate-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800/90 focus:border-gray-900 dark:focus:border-slate-400 focus:outline-none focus:ring-4 focus:ring-gray-900/10 transition-[border-color,box-shadow]"
             aria-label="শিক্ষার্থী অনুসন্ধান"
           />
           <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">

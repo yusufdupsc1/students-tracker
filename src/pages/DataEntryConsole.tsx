@@ -1243,7 +1243,7 @@ export default function DataEntryConsole({
                                     colIndex: fColIdx,
                                   };
                                 }}
-                                className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                                className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-[border-color,box-shadow] placeholder:text-gray-500/80 dark:placeholder:text-slate-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                   fVal.isError
                                     ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
                                     : fEdit != null &&
@@ -1286,7 +1286,7 @@ export default function DataEntryConsole({
                                       colIndex: sColIdx,
                                     };
                                   }}
-                                  className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                                  className={`w-16 sm:w-20 h-10 px-1.5 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-[border-color,box-shadow] placeholder:text-gray-500/80 dark:placeholder:text-slate-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                                     sVal.isError
                                       ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
                                       : sEdit != null &&
@@ -1361,7 +1361,7 @@ export default function DataEntryConsole({
                                 colIndex,
                               };
                             }}
-                            className={`w-16 sm:w-20 h-11 mx-auto block px-2 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-all placeholder:text-gray-400/60 dark:placeholder:text-slate-500 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
+                            className={`w-16 sm:w-20 h-11 mx-auto block px-2 text-sm font-semibold text-center tabular-nums rounded-xl border outline-none transition-[border-color,box-shadow] placeholder:text-gray-500/80 dark:placeholder:text-slate-400 focus:border-bd-green-600 focus:ring-2 focus:ring-bd-green-600/25 ${
                               validation.isError
                                 ? "border-red-500 dark:border-rose-600 bg-red-50 dark:bg-rose-950/60 text-red-900 dark:text-rose-200"
                                 : edit != null &&

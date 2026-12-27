@@ -601,7 +601,7 @@ export function RemedialRegisterModal({
                       value={entry.note}
                       onChange={(e) => setNote(row.student.id, e.target.value)}
                       placeholder="শিক্ষকের সংক্ষিপ্ত মন্তব্য / পরবর্তী তারিখ (ঐচ্ছিক)..."
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-700"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-bd-green-700"
                     />
 
                     <RemedialGuardianOutreach

@@ -228,7 +228,7 @@ export function AdminAuditLogPanel({ logs, users }: AdminAuditLogPanelProps) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(chip.id)}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
+                className={`min-h-[36px] inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold border whitespace-nowrap ${
                   active
                     ? "bg-bd-green-800 text-white border-bd-green-800"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -255,7 +255,7 @@ export function AdminAuditLogPanel({ logs, users }: AdminAuditLogPanelProps) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ব্যবহারকারী, কাজ বা রিসোর্স খুঁজুন…"
           aria-label="অডিট লগ অনুসন্ধান"
-          className="w-full lg:w-72 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-2 focus:ring-bd-green-700/20"
+          className="w-full lg:w-60 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-2 focus:ring-bd-green-700/20"
         />
       </div>
 

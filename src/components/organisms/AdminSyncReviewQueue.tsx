@@ -382,17 +382,31 @@ export function AdminSyncReviewQueue({
               <span>সব নির্বাচন ({toBn(filteredItems.length)})</span>
             </label>
 
-            <select
-              aria-label="ব্যবহারকারীর ভূমিকা ফিল্টার"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as "all" | Role)}
-              className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
-            >
-              <option value="all">সকল ভূমিকা</option>
-              <option value="head_teacher">প্রধান শিক্ষক</option>
-              <option value="teacher">শিক্ষক</option>
-              <option value="admin">অ্যাডমিন</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="ব্যবহারকারীর ভূমিকা ফিল্টার"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value as "all" | Role)}
+                className="appearance-none min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-3 pr-9 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
+              >
+                <option value="all">সকল ভূমিকা</option>
+                <option value="head_teacher">প্রধান শিক্ষক</option>
+                <option value="teacher">শিক্ষক</option>
+                <option value="admin">অ্যাডমিন</option>
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
           </div>
 
           <input

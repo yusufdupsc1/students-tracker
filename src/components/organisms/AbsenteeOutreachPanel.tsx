@@ -153,19 +153,33 @@ export function AbsenteeOutreachPanel({
               onChange={(e) => setTargetDate(e.target.value)}
               className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[36px]"
             />
-            <select
-              aria-label="অনুপস্থিত শ্রেণি ফিল্টার"
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
-            >
-              <option value="all">সকল শ্রেণি</option>
-              {classes.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="অনুপস্থিত শ্রেণি ফিল্টার"
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-9 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
+              >
+                <option value="all">সকল শ্রেণি</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
             {bulkSmsInfo.href && (
               <a
                 href={bulkSmsInfo.href}

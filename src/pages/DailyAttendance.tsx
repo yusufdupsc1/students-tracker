@@ -162,18 +162,32 @@ export default function DailyAttendance() {
 
           {activeTab === "daily" && selectedExportClass && (
             <div className="mt-3.5 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
-              <select
-                aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
-                value={String(selectedExportClass.id)}
-                onChange={(e) => setExportClassId(Number(e.target.value))}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
-              >
-                {activeClasses.map((c) => (
-                  <option key={c.id} value={String(c.id)}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative inline-flex items-center">
+                <select
+                  aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
+                  value={String(selectedExportClass.id)}
+                  onChange={(e) => setExportClassId(Number(e.target.value))}
+                  className="appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-9 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
+                >
+                  {activeClasses.map((c) => (
+                    <option key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 dark:text-slate-400"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
               <input
                 type="month"
                 aria-label="মাসিক হাজিরা মাস"

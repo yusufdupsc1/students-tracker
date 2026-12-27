@@ -15,7 +15,9 @@ import {
   isRecentSearches,
   readValidatedStorage,
 } from "../lib/lightweightParsers";
+import { resolveStudentPhone } from "../lib/guardianOutreach";
 import { toBn } from "../lib/numerals";
+import { buildDeviceSmsLink, buildWhatsAppLink } from "../lib/smsGateway";
 import { useAuth } from "../contexts/AuthContext";
 import type {
   AttendanceRecord,
@@ -29,7 +31,9 @@ import {
   CloseIcon,
   CheckIcon,
   SearchIcon,
+  SmsIcon,
   StudentAvatar,
+  WhatsAppIcon,
 } from "../components/atoms";
 
 type SkillKey = "banglaReading" | "mathFourRules" | "englishReading";
@@ -82,12 +86,22 @@ function skillPill(v: MTRSkillStatus) {
   );
 }
 
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+
 function normalize(s: string) {
   // NFC first: stored data is largely NFD (from the xlsx source) while typed
   // queries are usually NFC — without canonicalization, `.includes()` misses
   // matches on characters like য় (U+09DF vs U+09AF+U+09BC).
-  return s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+  // Also fold Bengali digits (০-৯) to ASCII (0-9) so Bengali roll/phone searches match.
+  return s
+    .normalize("NFC")
+    .replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)))
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
+
+type StatusFilter = "all" | "Pass" | "Fail" | "Incomplete" | "noPhone";
 
 const RECENT_KEY = "bejkhonda-recent-searches";
 
@@ -96,6 +110,7 @@ export default function StudentSearch() {
   const schoolId = profile?.school?.id || profile?.school_id;
   const [query, setQuery] = useState("");
   const [filterClass, setFilterClass] = useState<number | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [recent, setRecent] = useState<string[]>(() => {
     return (
       readValidatedStorage({
@@ -206,16 +221,28 @@ export default function StudentSearch() {
     if (filterClass !== "all") {
       all = all.filter((s) => s.classId === filterClass);
     }
+    if (statusFilter !== "all") {
+      all = all.filter((s) => {
+        if (statusFilter === "noPhone") {
+          return !resolveStudentPhone(s).valid;
+        }
+        const cc = classMap.get(s.classId);
+        if (!cc || !scale || scale.length === 0) return false;
+        return calculateResult(s, cc, scale) === statusFilter;
+      });
+    }
     if (q === "") return all;
     return all.filter(
       (s) =>
         normalize(s.name).includes(q) ||
         String(s.roll).includes(q) ||
         normalize(s.guardian ?? "").includes(q) ||
+        normalize(s.address ?? "").includes(q) ||
         normalize(s.village ?? "").includes(q) ||
+        normalize(s.guardianPhone ?? "").includes(q) ||
         normalize(s.phone ?? "").includes(q),
     );
-  }, [students, q, filterClass]);
+  }, [students, q, filterClass, statusFilter, classMap, scale]);
 
   const sortedMatches = useMemo(
     () =>
@@ -324,6 +351,34 @@ export default function StudentSearch() {
           ))}
         </div>
 
+        <div className="flex flex-wrap gap-1.5 items-center">
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-400 mr-0.5">
+            অবস্থা:
+          </span>
+          {(
+            [
+              ["all", "সব"],
+              ["Pass", "উত্তীর্ণ"],
+              ["Fail", "অনুত্তীর্ণ"],
+              ["Incomplete", "অসম্পূর্ণ"],
+              ["noPhone", "ফোন নেই"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setStatusFilter(key)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
+                statusFilter === key
+                  ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100"
+                  : "bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-600"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         {recent.length > 0 && !q && (
           <div className="flex flex-wrap gap-2 items-center">
             <span className="text-xs text-gray-400">সাম্প্রতিক:</span>
@@ -352,9 +407,9 @@ export default function StudentSearch() {
       {/* Results meta */}
       <div className="flex items-center justify-between" aria-live="polite">
         <p className="text-sm text-gray-500 dark:text-slate-400">
-          {q || filterClass !== "all"
-            ? `${sortedMatches.length} জন পাওয়া গেছে`
-            : `${students.length} জন মোট`}
+          {q || filterClass !== "all" || statusFilter !== "all"
+            ? `${toBn(sortedMatches.length)} জন পাওয়া গেছে`
+            : `${toBn(students.length)} জন মোট`}
         </p>
         <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium">
           <CheckIcon size={12} />
@@ -386,6 +441,7 @@ export default function StudentSearch() {
             onClick={() => {
               setQuery("");
               setFilterClass("all");
+              setStatusFilter("all");
             }}
             className="mt-4 px-4 py-2 rounded-full bg-bd-green-800 text-white text-sm hover:bg-bd-green-900 transition-colors"
           >
@@ -423,12 +479,12 @@ export default function StudentSearch() {
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 flex flex-wrap gap-2">
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold">
-                            {s.classId}
+                          <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold tabular-nums">
+                            {toBn(s.classId)}
                           </span>
                           {CLASS_NAMES[s.classId]}
                         </span>
-                        <span>রোল {s.roll}</span>
+                        <span className="tabular-nums">রোল {toBn(s.roll)}</span>
                         {s.guardian && <span>• {s.guardian}</span>}
                       </p>
                     </div>
@@ -445,32 +501,32 @@ export default function StudentSearch() {
                     <div className="text-xs text-gray-500 dark:text-slate-400">
                       মোট
                     </div>
-                    <div className="font-bold text-gray-900 dark:text-slate-100">
-                      {total}
+                    <div className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
+                      {toBn(total)}
                     </div>
                   </div>
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
                     <div className="text-xs text-gray-500 dark:text-slate-400">
                       গড়
                     </div>
-                    <div className="font-bold text-gray-900 dark:text-slate-100">
-                      {avg.toFixed(1)}%
+                    <div className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
+                      {toBn(avg.toFixed(1))}%
                     </div>
                   </div>
                   <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 p-3">
                     <div className="text-xs text-gray-500 dark:text-slate-400">
                       GPA
                     </div>
-                    <div className="font-bold text-gray-900 dark:text-slate-100">
-                      {gpa.toFixed(2)}
+                    <div className="font-bold text-gray-900 dark:text-slate-100 tabular-nums">
+                      {toBn(gpa.toFixed(2))}
                     </div>
                   </div>
                   <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/40 p-3">
                     <div className="text-xs text-emerald-700 dark:text-emerald-300">
                       মেধা
                     </div>
-                    <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                      {rank ?? "—"}
+                    <div className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                      {rank != null ? toBn(rank) : "—"}
                     </div>
                   </div>
                 </div>
@@ -536,7 +592,49 @@ export default function StudentSearch() {
                       </div>
                     );
                   })()}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(() => {
+                      const phoneVal = resolveStudentPhone(s);
+                      if (!phoneVal.valid || !phoneVal.normalizedLocal)
+                        return null;
+                      const quickMsg = `আসসালামু আলাইকুম। ${profile?.school?.name || "বিদ্যালয়"} থেকে ${CLASS_NAMES[s.classId]}-এর শিক্ষার্থী ${s.name} (রোল ${toBn(s.roll)}) সম্পর্কে যোগাযোগ করছি।`;
+                      return (
+                        <>
+                          <a
+                            href={`tel:${phoneVal.normalizedLocal}`}
+                            className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 whitespace-nowrap"
+                          >
+                            কল
+                          </a>
+                          {phoneVal.whatsappNumber && (
+                            <a
+                              href={buildWhatsAppLink(
+                                phoneVal.whatsappNumber,
+                                quickMsg,
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${s.name} অভিভাবককে WhatsApp`}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-whatsapp hover:opacity-90 text-white text-xs font-semibold whitespace-nowrap"
+                            >
+                              <WhatsAppIcon size={13} />
+                              <span>WA</span>
+                            </a>
+                          )}
+                          <a
+                            href={buildDeviceSmsLink(
+                              phoneVal.normalizedLocal,
+                              quickMsg,
+                            )}
+                            aria-label={`${s.name} অভিভাবককে SMS`}
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap"
+                          >
+                            <SmsIcon size={13} />
+                            <span>SMS</span>
+                          </a>
+                        </>
+                      );
+                    })()}
                     <StudentDocShortcuts
                       classId={s.classId}
                       studentId={s.id}

@@ -4,9 +4,9 @@ import {
   buildGuardianFollowupMessage,
   findAtRiskStudents,
 } from "../../lib/atRiskStudents";
+import { resolveStudentPhone } from "../../lib/guardianOutreach";
 import { toBn } from "../../lib/numerals";
-import { validateBdPhone } from "../../lib/phone";
-import { buildWhatsAppLink } from "../../lib/smsGateway";
+import { buildDeviceSmsLink, buildWhatsAppLink } from "../../lib/smsGateway";
 import type {
   AttendanceRecord,
   ClassConfig,
@@ -16,6 +16,7 @@ import type {
 import {
   AlertCircleIcon,
   ReportCardIcon,
+  SmsIcon,
   StudentAvatar,
   WhatsAppIcon,
 } from "../atoms";
@@ -32,7 +33,7 @@ export interface AtRiskGuardianWidgetProps {
 const INITIAL_LIMIT = 6;
 /**
  * Dashboard organism highlighting students with <85% attendance or academic failure
- * with 1-tap Call, free WhatsApp outreach, and Report Card links.
+ * with 1-tap Call, free WhatsApp/SMS outreach, and Report Card links.
  */
 export function AtRiskGuardianWidget({
   students,
@@ -98,7 +99,7 @@ export function AtRiskGuardianWidget({
                 setFilter(key);
                 setExpanded(false);
               }}
-              className={`px-2.5 py-1.5 rounded-lg border transition-all whitespace-nowrap ${
+              className={`px-2.5 py-1.5 rounded-lg border transition-all whitespace-nowrap cursor-pointer ${
                 filter === key
                   ? "bg-rose-700 text-white border-rose-700"
                   : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-gray-200 dark:border-slate-700"
@@ -112,7 +113,7 @@ export function AtRiskGuardianWidget({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         {visible.map((item) => {
-          const phoneVal = validateBdPhone(item.student.phone ?? "");
+          const phoneVal = resolveStudentPhone(item.student);
           const waMsg = buildGuardianFollowupMessage({
             student: item.student,
             className: item.className,
@@ -175,8 +176,17 @@ export function AtRiskGuardianWidget({
                     <span>WhatsApp</span>
                   </a>
                 )}
+                {phoneVal.valid && phoneVal.normalizedLocal && (
+                  <a
+                    href={buildDeviceSmsLink(phoneVal.normalizedLocal, waMsg)}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-bd-green-700/30 bg-emerald-50 dark:bg-emerald-950/50 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap"
+                  >
+                    <SmsIcon size={14} />
+                    <span>SMS</span>
+                  </a>
+                )}
                 <Link
-                  to={`/app/report-card?class=${item.student.classId}&roll=${item.student.roll}`}
+                  to={`/app/report-card?classId=${item.student.classId}&studentId=${encodeURIComponent(item.student.id)}`}
                   className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-700/30 text-bd-green-900 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap"
                 >
                   <ReportCardIcon size={14} />
@@ -193,11 +203,11 @@ export function AtRiskGuardianWidget({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="text-xs font-semibold text-bd-green-800 dark:text-emerald-400 hover:underline px-3 py-1.5"
+            className="text-xs font-semibold text-bd-green-800 dark:text-emerald-400 hover:underline px-3 py-1.5 rounded-lg cursor-pointer"
           >
             {expanded
-              ? "কম দেখুন"
-              : `আরও ${toBn(filtered.length - INITIAL_LIMIT)} জন দেখুন`}
+              ? "কম দেখান"
+              : `আরও ${toBn(filtered.length - INITIAL_LIMIT)} জন দেখান`}
           </button>
         </div>
       )}

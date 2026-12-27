@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { SyncConflictRecord, SyncOutboxRecord } from "../../domain";
 import type {
   OutboxCounts,
@@ -99,7 +100,7 @@ export function SyncStatusModal({
     }
   };
 
-  return (
+  const modalContent = (
     <>
       <div
         className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
@@ -128,7 +129,7 @@ export function SyncStatusModal({
               type="button"
               onClick={onClose}
               aria-label="বন্ধ করুন"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-text-secondary hover:bg-bg-secondary font-bold"
+              className="shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-text-secondary hover:bg-bg-secondary font-bold"
             >
               ✕
             </button>
@@ -235,4 +236,9 @@ export function SyncStatusModal({
       )}
     </>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }

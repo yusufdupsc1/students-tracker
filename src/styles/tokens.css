@@ -5,7 +5,7 @@
 
 :root {
   /* Color Scheme declaration */
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* 4px Base Spacing Scale */
   --space-0: 0px;
@@ -256,6 +256,7 @@
    Dark Mode Semantic Colors (Elevation Model: Higher Elevation = Lighter Surface)
    ========================================================================== */
 .dark {
+  color-scheme: dark;
   --color-bg: oklch(13% 0.012 150);
   --color-surface: oklch(17% 0.014 150);
   --color-surface-raised: oklch(22% 0.016 150);

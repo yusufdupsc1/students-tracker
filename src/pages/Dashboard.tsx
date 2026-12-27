@@ -431,7 +431,7 @@ export default function Dashboard() {
       >
         {/* Header — institutional bento style */}
         <div className="rounded-2xl xl:rounded-3xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 sm:p-5 xl:p-6 shadow-sm">
-          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div className="flex flex-col gap-4">
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
                 <span className="shrink-0">◆</span>
@@ -439,15 +439,15 @@ export default function Dashboard() {
                   ULTIMATE SCHOOL RESULT COMMAND CENTER
                 </span>
               </div>
-              <h1 className="text-[clamp(1.125rem,5vw,1.875rem)] leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 whitespace-nowrap truncate">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 break-words">
                 {school?.name || "সরকারি প্রাথমিক বিদ্যালয়"}
               </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-bd-green-800 dark:text-emerald-300 whitespace-nowrap shrink-0">
                   <span className="w-1.5 h-1.5 bg-bd-green-600 rounded-full animate-pulse shrink-0" />
                   <span>প্রথম প্রান্তিক মূল্যায়ন</span>
                 </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium whitespace-nowrap shrink-0">
                   শিক্ষাবর্ষ:{" "}
                   <b className="ml-1 text-slate-900 dark:text-slate-100 tabular-nums">
                     {toBn(
@@ -460,7 +460,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 w-full xl:w-auto shrink-0">
+            <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 w-full">
               <div
                 role="group"
                 aria-label="ড্যাশবোর্ড ভিউ নির্বাচন"
@@ -473,7 +473,7 @@ export default function Dashboard() {
                   className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
                     activeTab === "matrix"
                       ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
-                      : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                      : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   কমান্ড ম্যাট্রিক্স
@@ -485,7 +485,7 @@ export default function Dashboard() {
                   className={`flex-1 lg:flex-initial min-w-fit px-3 py-2 lg:py-1.5 rounded-md transition-all text-center whitespace-nowrap ${
                     activeTab === "analytics"
                       ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 shadow-xs"
-                      : "text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200"
+                      : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   গ্রাফ ও অ্যানালিটিক্স

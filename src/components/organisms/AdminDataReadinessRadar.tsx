@@ -192,15 +192,30 @@ export function AdminDataReadinessRadar({
                   {toBn(row.total)} জন
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5 text-center text-micro font-bold tabular-nums">
-                <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 py-1 px-1.5">
-                  হাজিরা {toBn(row.attPct)}%
+              <div className="grid grid-cols-3 gap-1.5 text-center tabular-nums">
+                <div className="flex flex-col items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 py-1.5 px-1">
+                  <span className="text-micro font-semibold leading-tight">
+                    হাজিরা
+                  </span>
+                  <span className="text-xs font-extrabold leading-tight mt-0.5">
+                    {toBn(row.attPct)}%
+                  </span>
                 </div>
-                <div className="rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 py-1 px-1.5">
-                  নম্বর {toBn(row.marksPct)}%
+                <div className="flex flex-col items-center justify-center rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 py-1.5 px-1">
+                  <span className="text-micro font-semibold leading-tight">
+                    নম্বর
+                  </span>
+                  <span className="text-xs font-extrabold leading-tight mt-0.5">
+                    {toBn(row.marksPct)}%
+                  </span>
                 </div>
-                <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 py-1 px-1.5">
-                  ফোন {toBn(row.phonePct)}%
+                <div className="flex flex-col items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 py-1.5 px-1">
+                  <span className="text-micro font-semibold leading-tight">
+                    ফোন
+                  </span>
+                  <span className="text-xs font-extrabold leading-tight mt-0.5">
+                    {toBn(row.phonePct)}%
+                  </span>
                 </div>
               </div>
             </div>

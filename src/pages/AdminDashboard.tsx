@@ -421,8 +421,9 @@ export default function AdminDashboard() {
             <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
               পাসওয়ার্ড নিরাপত্তা
             </div>
-            <div className="text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 break-words mt-0.5">
-              PBKDF2-SHA256 (পার-ইউজার র্যান্ডম সল্ট)
+            <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400 break-words mt-0.5">
+              <span className="font-mono">PBKDF2-SHA256</span>{" "}
+              <span>(পার-ইউজার র্যান্ডম সল্ট)</span>
             </div>
           </div>
         </div>

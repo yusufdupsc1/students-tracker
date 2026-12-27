@@ -80,16 +80,24 @@ export function AppSidebar({
 
         <div className="mt-4 flex items-center gap-2 text-xs">
           <span
-            className={`w-2 h-2 rounded-full ${storage?.persisted ? "bg-emerald-400 shadow shadow-emerald-400/50" : "bg-amber-400 animate-pulse"}`}
+            className={`w-2 h-2 rounded-full ${
+              storage === null
+                ? "bg-amber-400 animate-pulse"
+                : storage.persisted
+                  ? "bg-emerald-400 shadow shadow-emerald-400/50"
+                  : "bg-sky-400"
+            }`}
           />
-          <span className="inline-flex items-center gap-1 text-white/75">
-            {storage?.persisted ? (
+          <span className="inline-flex items-center gap-1 text-white/80">
+            {storage === null ? (
+              "স্টোরেজ চেক হচ্ছে…"
+            ) : storage.persisted ? (
               <>
                 <span>স্থায়ী স্টোরেজ</span>
                 <CheckIcon size={12} className="text-emerald-400" />
               </>
             ) : (
-              "স্টোরেজ চেক হচ্ছে…"
+              "লোকাল স্টোরেজ সক্রিয়"
             )}
           </span>
           {storage && storage.usagePercent > 0 && (

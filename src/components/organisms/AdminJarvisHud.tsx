@@ -96,7 +96,7 @@ export function AdminJarvisHud({
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 text-xs font-mono text-emerald-300 tabular-nums">
+        <div className="flex items-center gap-2.5 text-xs font-sans text-emerald-300 tabular-nums">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 border text-micro font-sans font-bold ${
               runtime.online
@@ -206,8 +206,8 @@ export function AdminJarvisHud({
           <p className="text-sm font-extrabold text-white mt-1 leading-snug">
             অ্যাডমিন লক
           </p>
-          <p className="text-micro text-cyan-300 mt-0.5 truncate">
-            অন্যরা পুশ করতে পারবে না
+          <p className="text-micro text-cyan-300 mt-0.5 leading-snug">
+            শুধু অ্যাডমিন পুশ
           </p>
         </div>
 
@@ -254,13 +254,13 @@ export function AdminJarvisHud({
             ব্যাকআপ স্বাস্থ্য
           </p>
           <p
-            className={`text-sm font-extrabold mt-1 ${
+            className={`text-sm font-extrabold mt-1 whitespace-nowrap ${
               freshness.needsBackup ? "text-amber-300" : "text-emerald-300"
             }`}
           >
-            {freshness.needsBackup ? "ব্যাকআপ প্রয়োজন" : "নিরাপদ ✓"}
+            {freshness.needsBackup ? "ব্যাকআপ দরকার" : "নিরাপদ ✓"}
           </p>
-          <p className="text-micro text-slate-400 mt-0.5 truncate">
+          <p className="text-micro text-slate-400 mt-0.5 leading-snug">
             {toBn(freshness.message)}
           </p>
         </div>

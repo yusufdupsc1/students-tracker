@@ -89,7 +89,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 min-h-[44px] rounded-full bg-bg-secondary border border-border text-xs text-text-primary hover:bg-surface-raised hover:border-border-hover transition-colors no-print"
+        className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 min-h-[44px] rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 no-print"
         aria-label="কমান্ড প্যালেট খুলুন (Ctrl+K)"
       >
         <span>⌘K</span> সার্চ

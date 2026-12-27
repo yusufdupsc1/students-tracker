@@ -188,11 +188,11 @@ export function AttendanceControlBar({
               }`}
               aria-hidden="true"
             />
-            <span className="truncate">
+            <span className="whitespace-nowrap">
               {saving
                 ? "অটো-সেভ হচ্ছে…"
                 : canSaveAttendance
-                  ? "অটো-সেভ ও লাইভ সিঙ্ক চালু"
+                  ? "অটো-সেভ ও সিঙ্ক চালু"
                   : "শুধু দেখার অনুমতি"}
             </span>
           </div>

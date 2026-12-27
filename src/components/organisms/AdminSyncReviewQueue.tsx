@@ -348,10 +348,10 @@ export function AdminSyncReviewQueue({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setEntityFilter(chip.id)}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
                   active
                     ? "bg-bd-green-800 text-white border-bd-green-800"
-                    : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 <span>{chip.label}</span>
@@ -359,7 +359,7 @@ export function AdminSyncReviewQueue({
                   className={`rounded-full px-1.5 py-0.5 text-micro font-bold tabular-nums ${
                     active
                       ? "bg-white/20 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   }`}
                 >
                   {toBn(chip.count)}
@@ -386,7 +386,7 @@ export function AdminSyncReviewQueue({
               aria-label="ব্যবহারকারীর ভূমিকা ফিল্টার"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as "all" | Role)}
-              className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
+              className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
             >
               <option value="all">সকল ভূমিকা</option>
               <option value="head_teacher">প্রধান শিক্ষক</option>
@@ -401,7 +401,7 @@ export function AdminSyncReviewQueue({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="শিক্ষার্থী, রোল বা শিক্ষকের নাম খুঁজুন…"
             aria-label="সিঙ্ক কিউ অনুসন্ধান"
-            className="w-full sm:w-64 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400"
+            className="w-full sm:w-72 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400"
           />
         </div>
       </div>

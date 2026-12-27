@@ -135,7 +135,7 @@ export default function DailyAttendance() {
                   role="tab"
                   aria-selected={activeTab === "daily"}
                   onClick={() => setActiveTab("daily")}
-                  className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[38px] rounded-lg transition-all text-center leading-snug touch-manipulation active:scale-95 ${
+                  className={`px-3 sm:px-4 py-2.5 min-h-[40px] rounded-lg transition-transform text-center leading-relaxed touch-manipulation active:scale-95 ${
                     activeTab === "daily"
                       ? "bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
@@ -148,7 +148,7 @@ export default function DailyAttendance() {
                   role="tab"
                   aria-selected={activeTab === "monthly"}
                   onClick={() => setActiveTab("monthly")}
-                  className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[38px] rounded-lg transition-all text-center leading-snug touch-manipulation active:scale-95 ${
+                  className={`px-3 sm:px-4 py-2.5 min-h-[40px] rounded-lg transition-transform text-center leading-relaxed touch-manipulation active:scale-95 ${
                     activeTab === "monthly"
                       ? "bg-bd-green-800 text-white shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
@@ -166,7 +166,7 @@ export default function DailyAttendance() {
                 aria-label="মাসিক হাজিরা এক্সপোর্ট শ্রেণি"
                 value={String(selectedExportClass.id)}
                 onChange={(e) => setExportClassId(Number(e.target.value))}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[38px]"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[40px]"
               >
                 {activeClasses.map((c) => (
                   <option key={c.id} value={String(c.id)}>

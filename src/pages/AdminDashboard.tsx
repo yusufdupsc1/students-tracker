@@ -23,6 +23,7 @@ import {
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
 import { AdminJarvisHud } from "../components/organisms/AdminJarvisHud";
 import { AdminSyncReviewQueue } from "../components/organisms/AdminSyncReviewQueue";
+import { AdminAuditLogPanel } from "../components/organisms/AdminAuditLogPanel";
 import { AdminDataReadinessRadar } from "../components/organisms/AdminDataReadinessRadar";
 import { useSyncStatus } from "../hooks/useSyncStatus";
 import type { AdminUserFormPayload } from "../components/organisms/AdminUserModal";
@@ -109,7 +110,7 @@ export default function AdminDashboard() {
         schoolId: verifiedActor.scope.schoolId,
       }).allow
         ? listAuditLogsAuthorized(verifiedActor).then((rows) =>
-            rows.slice(0, 10),
+            rows.slice(0, 100),
           )
         : [],
     [verifiedActor],
@@ -900,30 +901,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Audit Log Viewer */}
-      {auditLogs && auditLogs.length > 0 && (
-        <div className="glass-card p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <h3 className="font-heading font-bold text-slate-900 dark:text-slate-100 text-sm mb-3">
-            সাম্প্রতিক নিরাপত্তা অডিট লগ
-          </h3>
-          <div className="space-y-1.5 text-xs">
-            {auditLogs.map((log) => (
-              <div
-                key={log.id ?? `${log.actorId}-${log.timestamp}`}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60"
-              >
-                <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {log.actorRole} • {log.resourceType}:{log.action}
-                  {log.resourceId ? ` (${log.resourceId})` : ""}
-                </span>
-                <span className="font-mono text-slate-500 dark:text-slate-400">
-                  {log.timestamp.slice(0, 19).replace("T", " ")}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Security & Activity Audit Log Panel */}
+      <AdminAuditLogPanel logs={auditLogs ?? []} users={users ?? []} />
 
       {/* Add / Edit User & Admin Modal */}
       {userModalState && (

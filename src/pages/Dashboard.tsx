@@ -1025,38 +1025,38 @@ export default function Dashboard() {
                       শ্রেণিভিত্তিক ফলাফল এবং পারফরম্যান্স সারাংশ
                     </caption>
                     <thead>
-                      <tr className="bg-gray-50/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-gray-200 dark:border-slate-700 text-xs font-heading">
-                        <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 px-4 py-3.5 font-semibold whitespace-nowrap border-r border-gray-200/70 dark:border-slate-700/70">
+                      <tr className="bg-gray-50/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-gray-200 dark:border-slate-700 text-micro xl:text-xs font-heading">
+                        <th className="sticky left-0 z-10 bg-gray-50 dark:bg-slate-800 px-3 py-3 font-semibold whitespace-nowrap border-r border-gray-200/70 dark:border-slate-700/70">
                           শ্রেণি
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
                           শিক্ষার্থী
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
                           বিষয়
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                          শ্রেণির গড় %
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
+                          গড় %
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                          শীর্ষ গড় %
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
+                          শীর্ষ %
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                          A+ প্রাপ্ত
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
+                          A+
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
-                          উন্নতি প্রয়োজন
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
+                          উন্নতি দরকার
                         </th>
-                        <th className="px-4 py-3.5 font-semibold text-center whitespace-nowrap">
-                          পাসের হার %
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
+                          পাসের হার
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
                           অগ্রগতি
                         </th>
-                        <th className="px-3.5 py-3.5 font-semibold text-center whitespace-nowrap">
+                        <th className="px-2 xl:px-2.5 py-3 font-semibold text-center whitespace-nowrap">
                           অবস্থা
                         </th>
-                        <th className="px-4 py-3.5 font-semibold text-right whitespace-nowrap">
+                        <th className="px-3 py-3 font-semibold text-right whitespace-nowrap">
                           অ্যাকশন
                         </th>
                       </tr>
@@ -1067,8 +1067,8 @@ export default function Dashboard() {
                           key={c.id}
                           className="group hover:bg-bd-green-50/20 dark:hover:bg-slate-800/50 transition-colors"
                         >
-                          <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-4 py-3.5 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
-                            <div className="flex items-center gap-2.5">
+                          <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-bd-green-50/40 dark:group-hover:bg-slate-800 px-3 py-3 whitespace-nowrap border-r border-gray-100 dark:border-slate-800">
+                            <div className="flex items-center gap-2">
                               <span className="w-6 h-6 rounded-lg bg-bd-green-800 text-white flex items-center justify-center text-xs font-bold shrink-0">
                                 {c.id}
                               </span>
@@ -1077,36 +1077,36 @@ export default function Dashboard() {
                               </span>
                             </div>
                           </td>
-                          <td className="px-3.5 py-3.5 text-center font-medium text-gray-800 dark:text-slate-200 whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center font-medium text-gray-800 dark:text-slate-200 whitespace-nowrap">
                             {c.count} জন
                           </td>
-                          <td className="px-3.5 py-3.5 text-center text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center text-slate-700 dark:text-slate-300 whitespace-nowrap">
                             {c.subjectCount} টি
                           </td>
-                          <td className="px-3.5 py-3.5 text-center font-semibold text-gray-900 dark:text-slate-100 whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center font-semibold text-gray-900 dark:text-slate-100 whitespace-nowrap">
                             {c.count ? `${c.avg.toFixed(1)}%` : "—"}
                           </td>
-                          <td className="px-3.5 py-3.5 text-center font-bold text-bd-green-800 dark:text-emerald-400 whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center font-bold text-bd-green-800 dark:text-emerald-400 whitespace-nowrap">
                             {c.topAvg ? `${c.topAvg.toFixed(1)}%` : "—"}
                           </td>
-                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center whitespace-nowrap">
                             <span className="px-2 py-0.5 rounded-full bg-gold/15 dark:bg-amber-950/50 text-yellow-950 dark:text-amber-200 font-bold text-xs">
                               {c.aPlusCount}
                             </span>
                           </td>
-                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center whitespace-nowrap">
                             <span
                               className={`px-2 py-0.5 rounded-full text-xs font-semibold ${c.needsCareCount > 0 ? "bg-red-50 dark:bg-rose-950/50 text-red-800 dark:text-rose-300" : "bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}
                             >
                               {c.needsCareCount}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2">
+                          <td className="px-2 xl:px-2.5 py-3 text-center whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
                               <span className="font-bold text-gray-900 dark:text-slate-100">
                                 {c.count ? `${c.passRate.toFixed(0)}%` : "—"}
                               </span>
-                              <div className="w-12 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden hidden lg:block">
+                              <div className="w-10 h-1.5 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden hidden 2xl:block">
                                 <div
                                   className="h-full bg-bd-green-600 rounded-full"
                                   style={{ width: `${c.passRate}%` }}
@@ -1114,10 +1114,10 @@ export default function Dashboard() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-3.5 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
                             {c.passedCount + c.failedCount}/{c.count}
                           </td>
-                          <td className="px-3.5 py-3.5 text-center whitespace-nowrap">
+                          <td className="px-2 xl:px-2.5 py-3 text-center whitespace-nowrap">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${
                                 c.status === "Excellent"
@@ -1155,7 +1155,7 @@ export default function Dashboard() {
                               )}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <td className="px-3 py-3 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
                               <Link
                                 to={`/app/roster?classId=${c.id}`}

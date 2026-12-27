@@ -802,7 +802,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setDeletingUser(u.id)}
-                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800/70 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors"
+                              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800/70 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
                               title="ব্যবহারকারী অপসারণ করুন"
                             >
                               <TrashIcon size={14} />
@@ -811,7 +811,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               disabled
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600"
+                              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600"
                               title={
                                 isCurrentUser
                                   ? "নিজের অ্যাকাউন্ট মুছা যাবে না"

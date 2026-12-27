@@ -116,7 +116,7 @@ export const FLN_ANALYTICS_GROUP: NavGroup = {
     },
     {
       to: "/app/mtr",
-      label: "Progress ট্র্যাকিং",
+      label: "অগ্রগতি ট্র্যাকিং",
       icon: ProgressIcon,
       policy: { resource: "mtr", action: "read" },
     },

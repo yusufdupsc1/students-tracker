@@ -41,9 +41,11 @@ export function MobileNavDrawer({
     {
       id: "mobile-students",
       title: "শিক্ষার্থী ও আইডি",
-      items: [STUDENT_GROUP.items[1], STUDENT_GROUP.items[2]].filter(
-        (item): item is NavItem => item !== undefined,
-      ),
+      items: [
+        STUDENT_GROUP.items[1],
+        STUDENT_GROUP.items[2],
+        STUDENT_GROUP.items[3],
+      ].filter((item): item is NavItem => item !== undefined),
     },
     FLN_ANALYTICS_GROUP,
     {

@@ -515,7 +515,7 @@ export default function MTRTracking() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-bd-green-900 dark:text-emerald-300">
-            Progress ট্র্যাকিং (MTR & FLN)
+            অগ্রগতি ট্র্যাকিং (MTR ও FLN)
           </h1>
           <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
             জাতীয় প্রাথমিক শিক্ষাক্রম ও FLN নির্দেশিকা অনুযায়ী তিন প্রান্তিকের শিখন

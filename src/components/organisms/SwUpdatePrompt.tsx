@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   SW_NEED_REFRESH_EVENT,
   clearPendingSwUpdate,
+  consumeSwJustUpdated,
   getPendingSwUpdate,
   isSwUpdateSnoozed,
   snoozeSwUpdate,
@@ -10,7 +11,8 @@ import {
 import { hasActiveUnsavedWorkGuard } from "../../lib/spreadsheet";
 import { Button } from "../atoms";
 
-const UPDATE_RECOVERY_TIMEOUT_MS = 8000;
+const UPDATE_STUCK_FALLBACK_MS = 5000;
+const UPDATE_COMPLETE_AUTO_HIDE_MS = 4000;
 
 /**
  * Bengali prompt shown when a new service worker is waiting. The update is
@@ -18,12 +20,9 @@ const UPDATE_RECOVERY_TIMEOUT_MS = 8000;
  * guard (spreadsheet beforeunload guards) is active, so a deploy cannot
  * strand data-entry edits mid-session.
  *
- * v2.75 improvements:
- * - Picks up any waiting update fired before React finished mounting.
- * - Snoozes repeated prompts for 30 minutes when dismissed ("পরে" / Escape).
- * - Floats above the mobile bottom navigation bar (`bottom-20 md:bottom-4`)
- *   and is strictly hidden during printing (`print:hidden`).
- * - Guards against double-taps with an inline updating state.
+ * After the update reloads the app, displays a brief auto-dismissing
+ * "অ্যাপ সফলভাবে আপডেট হয়েছে" confirmation banner so the user gets clear
+ * completion feedback and the prompt never stays stuck on screen.
  */
 export function SwUpdatePrompt() {
   const [update, setUpdate] = useState<(() => void) | null>(() =>
@@ -31,12 +30,16 @@ export function SwUpdatePrompt() {
   );
   const [blocked, setBlocked] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [justUpdated, setJustUpdated] = useState<boolean>(() =>
+    consumeSwJustUpdated(),
+  );
 
   useEffect(() => {
     const onNeedRefresh = (event: Event) => {
       if (isSwUpdateSnoozed()) return;
       const detail = (event as CustomEvent<SwNeedRefreshDetail>).detail;
       if (detail && typeof detail.update === "function") {
+        setJustUpdated(false);
         setUpdate(() => detail.update);
         setIsUpdating(false);
       }
@@ -45,6 +48,14 @@ export function SwUpdatePrompt() {
     return () =>
       window.removeEventListener(SW_NEED_REFRESH_EVENT, onNeedRefresh);
   }, []);
+
+  useEffect(() => {
+    if (!justUpdated) return undefined;
+    const hideTimer = setTimeout(() => {
+      setJustUpdated(false);
+    }, UPDATE_COMPLETE_AUTO_HIDE_MS);
+    return () => clearTimeout(hideTimer);
+  }, [justUpdated]);
 
   useEffect(() => {
     if (update === null) return;
@@ -75,12 +86,16 @@ export function SwUpdatePrompt() {
     update();
   }, [update, isUpdating]);
 
+  // Safety net: if reload was prevented or delayed beyond 5s, never leave
+  // the update popup stuck open on screen.
   useEffect(() => {
     if (!isUpdating) return undefined;
-    const recoveryTimer = setTimeout(() => {
+    const fallbackTimer = setTimeout(() => {
       setIsUpdating(false);
-    }, UPDATE_RECOVERY_TIMEOUT_MS);
-    return () => clearTimeout(recoveryTimer);
+      setUpdate(null);
+      setJustUpdated(true);
+    }, UPDATE_STUCK_FALLBACK_MS);
+    return () => clearTimeout(fallbackTimer);
   }, [isUpdating]);
 
   useEffect(() => {
@@ -95,7 +110,36 @@ export function SwUpdatePrompt() {
   }, [update, blocked, handleDismiss]);
 
   if (update === null || blocked) {
-    return null;
+    if (!justUpdated) return null;
+    return (
+      <div className="print:hidden fixed inset-x-0 bottom-20 md:bottom-4 z-50 px-3 sm:px-4 pointer-events-none">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-emerald-300 dark:border-emerald-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              aria-hidden="true"
+              className="shrink-0 w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm"
+            >
+              ✓
+            </span>
+            <p className="text-sm font-bold text-text-primary leading-snug">
+              অ্যাপ সফলভাবে আপডেট হয়েছে
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="বন্ধ করুন"
+            onClick={() => setJustUpdated(false)}
+            className="shrink-0 min-h-[36px] min-w-[36px] rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center text-sm font-bold transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

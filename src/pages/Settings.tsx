@@ -771,30 +771,10 @@ export default function Settings() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
+          className="no-print print:hidden fixed bottom-20 md:bottom-6 right-4 z-30 rounded-full bg-bd-green-700 px-5 py-2.5 text-white text-sm font-medium shadow-soft-lg inline-flex items-center gap-1.5"
         >
           <CheckIcon size={14} />
           <span>সংরক্ষিত</span>
-          {resetError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-danger bg-surface p-3 text-xs font-medium text-danger"
-            >
-              {resetError}
-            </div>
-          )}
-          <ConfirmDialog
-            isOpen={resetDialogOpen}
-            title="সব ডেটা মুছে ফেলুন (Factory Reset)"
-            message="সব লোকাল ডেটা, শিক্ষার্থী, নম্বর এবং ব্যাকআপ স্ন্যাপশট স্থায়ীভাবে মুছে যাবে! নিশ্চিত?"
-            detail="চালিয়ে যাওয়ার আগে উপরে থেকে একটি ব্যাকআপ ডাউনলোড করে রাখা সুপারিশকৃত।"
-            confirmLabel="সব ডেটা মুছে ফেলুন"
-            requiredInput="RESET"
-            requiredInputLabel="নিশ্চিত করতে বড় হাতের অক্ষরে লিখুন: RESET"
-            isBusy={resetAction.inFlight}
-            onCancel={() => setResetDialogOpen(false)}
-            onConfirm={() => void resetAction.run()}
-          />
         </div>
       )}
       {resetError && (

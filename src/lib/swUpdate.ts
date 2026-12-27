@@ -5,20 +5,20 @@
  * Flow: PWA registerSW detects a waiting SW -> onNeedRefresh -> dispatch
  * SW_NEED_REFRESH_EVENT with an `update` callback -> SwUpdatePrompt shows
  * a Bengali prompt (deferred while unsaved-work guards are active) ->
- * user confirms -> update() sends SKIP_WAITING and reloads.
- *
- * Enhancements (v2.75):
- * - Buffers any pending update callback in module state so an early
- *   `onNeedRefresh` fired during the App boot spinner is never lost.
- * - Tracks a session snooze window when the user taps "পরে", preventing
- *   repeated nags on every visibilitychange / tab switch.
+ * user confirms -> update() sends SKIP_WAITING, sets a short-lived
+ * "just updated" flag, and reloads -> after reload, SwUpdatePrompt shows
+ * an auto-dismissing "অ্যাপ সফলভাবে আপডেট হয়েছে" confirmation.
  */
 export const SW_NEED_REFRESH_EVENT = "students-tracker:sw-need-refresh";
 
 /** Default snooze window after user dismisses the prompt (30 minutes). */
 export const SW_UPDATE_SNOOZE_MS = 30 * 60 * 1000;
 
+/** Maximum age for the post-reload "update complete" confirmation flag (2 minutes). */
+export const SW_JUST_UPDATED_TTL_MS = 2 * 60 * 1000;
+
 const SNOOZE_STORAGE_KEY = "bdgps-sw-update-snooze-until";
+const JUST_UPDATED_STORAGE_KEY = "bdgps-sw-just-updated-at";
 
 export interface SwNeedRefreshDetail {
   readonly update: () => void;
@@ -26,11 +26,12 @@ export interface SwNeedRefreshDetail {
 
 let pendingUpdate: (() => void) | null = null;
 let snoozedUntilMs = 0;
+let justUpdatedAtMs = 0;
 
-function readStoredSnoozeUntil(): number {
+function readStoredNumber(key: string): number {
   try {
     if (typeof sessionStorage === "undefined") return 0;
-    const raw = sessionStorage.getItem(SNOOZE_STORAGE_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return 0;
     const parsed = Number(raw);
     return Number.isFinite(parsed) ? parsed : 0;
@@ -39,13 +40,13 @@ function readStoredSnoozeUntil(): number {
   }
 }
 
-function writeStoredSnoozeUntil(timestampMs: number): void {
+function writeStoredNumber(key: string, value: number): void {
   try {
     if (typeof sessionStorage === "undefined") return;
-    if (timestampMs <= 0) {
-      sessionStorage.removeItem(SNOOZE_STORAGE_KEY);
+    if (value <= 0) {
+      sessionStorage.removeItem(key);
     } else {
-      sessionStorage.setItem(SNOOZE_STORAGE_KEY, String(timestampMs));
+      sessionStorage.setItem(key, String(value));
     }
   } catch {
     // Ignore storage restrictions in private/incognito browsing.
@@ -53,7 +54,10 @@ function writeStoredSnoozeUntil(timestampMs: number): void {
 }
 
 export function isSwUpdateSnoozed(now: number = Date.now()): boolean {
-  const effectiveUntil = Math.max(snoozedUntilMs, readStoredSnoozeUntil());
+  const effectiveUntil = Math.max(
+    snoozedUntilMs,
+    readStoredNumber(SNOOZE_STORAGE_KEY),
+  );
   return effectiveUntil > now;
 }
 
@@ -63,7 +67,29 @@ export function snoozeSwUpdate(
 ): void {
   const until = now + Math.max(0, durationMs);
   snoozedUntilMs = until;
-  writeStoredSnoozeUntil(until);
+  writeStoredNumber(SNOOZE_STORAGE_KEY, until);
+}
+
+/** Records that an app update reload was just initiated by the user. */
+export function markSwJustUpdated(now: number = Date.now()): void {
+  justUpdatedAtMs = now;
+  writeStoredNumber(JUST_UPDATED_STORAGE_KEY, now);
+}
+
+/**
+ * Consumes the post-reload "update complete" flag once.
+ * Returns true if the user triggered an update within SW_JUST_UPDATED_TTL_MS.
+ */
+export function consumeSwJustUpdated(now: number = Date.now()): boolean {
+  const recordedAt = Math.max(
+    justUpdatedAtMs,
+    readStoredNumber(JUST_UPDATED_STORAGE_KEY),
+  );
+  justUpdatedAtMs = 0;
+  writeStoredNumber(JUST_UPDATED_STORAGE_KEY, 0);
+  if (recordedAt <= 0) return false;
+  const age = now - recordedAt;
+  return age >= 0 && age <= SW_JUST_UPDATED_TTL_MS;
 }
 
 export function getPendingSwUpdate(): (() => void) | null {
@@ -77,7 +103,9 @@ export function clearPendingSwUpdate(): void {
 export function resetSwUpdateStateForTests(): void {
   pendingUpdate = null;
   snoozedUntilMs = 0;
-  writeStoredSnoozeUntil(0);
+  justUpdatedAtMs = 0;
+  writeStoredNumber(SNOOZE_STORAGE_KEY, 0);
+  writeStoredNumber(JUST_UPDATED_STORAGE_KEY, 0);
 }
 
 export function notifySwNeedRefresh(update: () => void): void {

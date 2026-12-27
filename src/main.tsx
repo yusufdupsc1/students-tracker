@@ -26,7 +26,7 @@ import {
 import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
 import { initPwaInstallCapture } from "./lib/pwaInstall";
-import { notifySwNeedRefresh } from "./lib/swUpdate";
+import { markSwJustUpdated, notifySwNeedRefresh } from "./lib/swUpdate";
 
 // Install global structured error & unhandledrejection handlers immediately.
 installGlobalErrorHandlers();
@@ -139,17 +139,49 @@ function registerServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
   import("virtual:pwa-register")
     .then(({ registerSW }) => {
+      let swRegistration: ServiceWorkerRegistration | undefined;
+      let reloadTriggered = false;
+      const triggerReloadOnce = () => {
+        if (reloadTriggered) return;
+        reloadTriggered = true;
+        window.location.reload();
+      };
+
       const updateSW = registerSW({
         immediate: true,
         // registerType: 'prompt' — a new SW is waiting. Never auto-apply;
         // SwUpdatePrompt asks the user (deferred during unsaved work).
         onNeedRefresh() {
           notifySwNeedRefresh(() => {
-            void updateSW(true);
+            markSwJustUpdated();
+            if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.addEventListener(
+                "controllerchange",
+                triggerReloadOnce,
+                { once: true },
+              );
+              if (swRegistration?.waiting) {
+                swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+              } else {
+                void navigator.serviceWorker
+                  .getRegistration()
+                  .then((reg) => {
+                    reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
+                  })
+                  .catch(() => {});
+              }
+            }
+            // Guaranteed fallback reload if controllerchange never fires
+            // (e.g. SW already activated in standalone Android PWA).
+            setTimeout(triggerReloadOnce, 2500);
+            void Promise.resolve(updateSW(true)).catch(() => {
+              triggerReloadOnce();
+            });
           });
         },
         onRegisteredSW(_swUrl, registration) {
           if (!registration) return;
+          swRegistration = registration;
           const SW_MIN_CHECK_INTERVAL_MS = 5 * 60 * 1000;
           let lastCheckMs = Date.now();
           const checkForUpdate = (force = false) => {

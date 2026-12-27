@@ -113,7 +113,7 @@ export function IssuedDocsRegister({
               {filtered.map((rec) => (
                 <tr
                   key={rec.id}
-                  className="hover:bg-surface-raised/60 transition-colors"
+                  className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                 >
                   <td className="px-3 py-2 whitespace-nowrap">
                     <span

@@ -91,13 +91,29 @@ describe("supabaseSyncGateway direct delete routing for fln, attendance, and mtr
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
 
+    const studentUpsert: SyncOutboxRecord = {
+      ...makeDeleteItem(
+        "student",
+        "5_1",
+        "01950000-0000-7000-8000-000000000002",
+      ),
+      operation: "upsert",
+      payload: {
+        id: "5_1",
+        schoolId: "school",
+        classId: 5,
+        roll: 1,
+        name: "আরিফ",
+      },
+    };
     const items = [
       makeDeleteItem(
         "fln",
         "5_9_midline_bangla",
         "01950000-0000-7000-8000-000000000001",
       ),
-      makeDeleteItem("student", "5_1", "01950000-0000-7000-8000-000000000002"),
+      studentUpsert,
+      makeDeleteItem("student", "5_2", "01950000-0000-7000-8000-000000000004"),
       makeDeleteItem(
         "mtr",
         "5_9_baseline",
@@ -109,10 +125,13 @@ describe("supabaseSyncGateway direct delete routing for fln, attendance, and mtr
       signal: new AbortController().signal,
     });
 
-    expect(results).toHaveLength(3);
+    expect(results).toHaveLength(4);
     expect(results.every((r) => r.ok)).toBe(true);
     expect(
       calls.some((c) => c.method === "DELETE" && c.url.includes("/fln_phases")),
+    ).toBe(true);
+    expect(
+      calls.some((c) => c.method === "DELETE" && c.url.includes("/students")),
     ).toBe(true);
     expect(
       calls.some(

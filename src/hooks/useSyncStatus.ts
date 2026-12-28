@@ -145,7 +145,11 @@ export function useSyncStatus(
 
   const retryNow = useCallback(async () => {
     if (!actor || !canSyncPush) return null;
-    return coordinator.drainOnce(actor);
+    return coordinator.drainOnce(actor, {
+      ignoreBackoff: true,
+      forceProbe: true,
+      replayDead: true,
+    });
   }, [actor, canSyncPush, coordinator]);
 
   const syncSelected = useCallback(

@@ -1138,6 +1138,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       forceProbe?: boolean;
       onlyOpIds?: readonly string[];
       onlyAuthorId?: string;
+      replayDead?: boolean;
     },
   ): Promise<SyncDrainSummary> {
     return runLoggedServiceCall({
@@ -1227,6 +1228,15 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
 
             // Self-heal any historical synthetic parked-roll (>= 100,000) conflicts/dead-letters
             await autoHealParkedRollConflicts(actor);
+            if (opts?.replayDead) {
+              const allRows = await outboxRepo.list(actor.scope);
+              const deadRows = allRows.filter((row) => row.status === "dead");
+              for (const dead of deadRows) {
+                await outboxRepo
+                  .replayDeadItem(actor.scope, dead.opId)
+                  .catch(() => undefined);
+              }
+            }
             // Local-first outbox compaction: skip when syncing explicitly selected opIds
             // so admin-selected opIds are preserved verbatim.
             if (!opts?.onlyOpIds && !opts?.onlyAuthorId) {

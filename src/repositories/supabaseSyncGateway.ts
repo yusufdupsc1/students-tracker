@@ -375,7 +375,10 @@ export function createSupabaseHttpTransport(
   }
 
   const isDirectDeleteEntity = (entity: SyncEntity): boolean =>
-    entity === "attendance" || entity === "fln" || entity === "mtr";
+    entity === "student" ||
+    entity === "attendance" ||
+    entity === "fln" ||
+    entity === "mtr";
 
   async function executeDirectDelete(
     item: SyncOutboxRecord,

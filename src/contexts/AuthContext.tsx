@@ -23,6 +23,7 @@ import {
   isSessionExpired,
   type LocalAuthUser,
   type LocalProfile,
+  type MultiSchoolSignUpOptions,
 } from "../lib/localAuth";
 import {
   isSupabaseEnvConfigured,
@@ -45,7 +46,12 @@ interface AuthContextType {
     password: string,
     fullName: string,
     schoolName: string,
-  ) => Promise<{ error: Error | null; pendingApproval?: boolean | undefined }>;
+    multiSchool?: MultiSchoolSignUpOptions,
+  ) => Promise<{
+    error: Error | null;
+    pendingApproval?: boolean | undefined;
+    schoolId?: string | undefined;
+  }>;
   signOut: () => Promise<void>;
   changePassword: (
     email: string,
@@ -304,6 +310,7 @@ export function AuthProvider({
     password: string,
     fullName: string,
     schoolName: string,
+    multiSchool?: MultiSchoolSignUpOptions,
   ) {
     setLoading(true);
     try {
@@ -311,7 +318,14 @@ export function AuthProvider({
         user: u,
         profile: p,
         pendingApproval,
-      } = await signUpLocal(email, password, fullName, schoolName);
+      } = await signUpLocal(
+        email,
+        password,
+        fullName,
+        schoolName,
+        undefined,
+        multiSchool,
+      );
       if (!pendingApproval) {
         setUser(u);
         setProfile(p);
@@ -323,7 +337,7 @@ export function AuthProvider({
       ) {
         await signUpSupabase(email, password, fullName, schoolName);
       }
-      return { error: null, pendingApproval };
+      return { error: null, pendingApproval, schoolId: p.school_id };
     } catch (e) {
       const err = e as Error;
       return { error: err };

@@ -28,8 +28,15 @@ import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
 export default function Signup() {
+  const [mode, setMode] = useState<"join_school" | "create_school">(
+    "join_school",
+  );
   const [fullName, setFullName] = useState("");
   const [schoolName, setSchoolName] = useState("");
+  const [newSchoolName, setNewSchoolName] = useState("");
+  const [schoolCode, setSchoolCode] = useState("");
+  const [upazila, setUpazila] = useState("");
+  const [district, setDistrict] = useState("");
   const [existingSchoolName, setExistingSchoolName] = useState<string | null>(
     null,
   );
@@ -100,12 +107,16 @@ export default function Signup() {
           ? 2
           : 3;
 
+  const isCreateMode = !firstRunSetup && mode === "create_school";
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const effectiveSchoolName = existingSchoolName ?? schoolName;
+    const effectiveSchoolName = isCreateMode
+      ? newSchoolName
+      : (existingSchoolName ?? schoolName);
     if (
       !fullName.trim() ||
-      (firstRunSetup && !effectiveSchoolName.trim()) ||
+      ((firstRunSetup || isCreateMode) && !effectiveSchoolName.trim()) ||
       !email.trim() ||
       !password
     ) {
@@ -119,11 +130,23 @@ export default function Signup() {
     setError("");
     setSuccess("");
     setBusy(true);
-    const { error, pendingApproval } = await signUp(
+    const { error, pendingApproval, schoolId } = await signUp(
       email,
       password,
       fullName,
       effectiveSchoolName,
+      firstRunSetup
+        ? undefined
+        : isCreateMode
+          ? {
+              mode: "create_school",
+              upazila: upazila.trim() || undefined,
+              district: district.trim() || undefined,
+            }
+          : {
+              mode: "join_school",
+              schoolCode: schoolCode.trim() || undefined,
+            },
     );
     if (error) {
       const msg = error.message || "";
@@ -139,13 +162,15 @@ export default function Signup() {
       }, 1500);
     } else {
       setSuccess(
-        firstRunSetup
-          ? "প্রধান অ্যাডমিন সেটআপ সম্পন্ন! ড্যাশবোর্ডে নিয়ে যাচ্ছি…"
-          : "রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…",
+        isCreateMode
+          ? `নতুন বিদ্যালয় চালু হয়েছে! আপনার স্কুল কোড: ${schoolId ?? ""} — ড্যাশবোর্ডে নিয়ে যাচ্ছি…`
+          : firstRunSetup
+            ? "প্রধান অ্যাডমিন সেটআপ সম্পন্ন! ড্যাশবোর্ডে নিয়ে যাচ্ছি…"
+            : "রেজিস্ট্রেশন সফল! গন্তব্যে নিয়ে যাচ্ছি…",
       );
       timer.current = setTimeout(() => {
         void navigate(destination, { replace: true });
-      }, 800);
+      }, 1000);
     }
   }
 
@@ -182,20 +207,68 @@ export default function Signup() {
                 <span>
                   {firstRunSetup
                     ? "প্রধান অ্যাডমিন সেটআপ"
-                    : "সহকারী শিক্ষক নিবন্ধন"}
+                    : isCreateMode
+                      ? "নতুন বিদ্যালয় পোর্টাল চালু"
+                      : "সহকারী শিক্ষক নিবন্ধন"}
                 </span>
               </div>
 
               <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
                 {firstRunSetup
                   ? "প্রথমবার অ্যাডমিন সেটআপ"
-                  : "শিক্ষক অ্যাকাউন্ট তৈরি"}
+                  : isCreateMode
+                    ? "নতুন বিদ্যালয় নিবন্ধন"
+                    : "শিক্ষক অ্যাকাউন্ট তৈরি"}
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
                 {firstRunSetup
                   ? "বিদ্যালয়ের প্রথম প্রধান অ্যাডমিন অ্যাকাউন্ট সেটআপ করুন"
-                  : "সহকারী শিক্ষক নিবন্ধন — অ্যাডমিন অনুমোদনের পর সক্রিয় হবে"}
+                  : isCreateMode
+                    ? "নিজস্ব ডাটাবেস ও ইউনিক স্কুল কোডসহ নতুন বিদ্যালয় চালু করুন"
+                    : "বিদ্যমান বিদ্যালয়ে যোগ দিন — অ্যাডমিন অনুমোদনের পর সক্রিয় হবে"}
               </p>
+
+              {/* Multi-School Mode Toggle (shown once primary school exists) */}
+              {!firstRunSetup && (
+                <div
+                  role="tablist"
+                  aria-label="নিবন্ধনের ধরন"
+                  className="mt-4 grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isCreateMode}
+                    onClick={() => {
+                      setMode("join_school");
+                      setError("");
+                    }}
+                    className={`min-h-11 rounded-xl px-2.5 py-2 text-xs font-heading font-bold transition-colors ${
+                      !isCreateMode
+                        ? "bg-bd-green-800 text-white shadow-sm"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/60"
+                    }`}
+                  >
+                    বিদ্যমান বিদ্যালয়ে যোগ দিন
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isCreateMode}
+                    onClick={() => {
+                      setMode("create_school");
+                      setError("");
+                    }}
+                    className={`min-h-11 rounded-xl px-2.5 py-2 text-xs font-heading font-bold transition-colors ${
+                      isCreateMode
+                        ? "bg-bd-green-800 text-white shadow-sm"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/60"
+                    }`}
+                  >
+                    নতুন বিদ্যালয় চালু করুন
+                  </button>
+                </div>
+              )}
 
               {error && (
                 <div
@@ -226,14 +299,16 @@ export default function Signup() {
                 </div>
                 <div className="text-xs sm:text-sm min-w-0">
                   <p className="font-heading font-bold">
-                    {firstRunSetup
-                      ? "কোনো ইমেইল ভেরিফিকেশন নেই"
+                    {firstRunSetup || isCreateMode
+                      ? "তাৎক্ষণিক প্রধান অ্যাডমিন অ্যাক্সেস"
                       : "অ্যাডমিন অনুমোদন ভিত্তিক শিক্ষক অ্যাক্সেস"}
                   </p>
                   <p className="text-emerald-100/80 text-xs mt-0.5">
-                    {firstRunSetup
-                      ? "সেটআপ → তাৎক্ষণিক অ্যাডমিন লগইন → ড্যাশবোর্ড"
-                      : "নিবন্ধনের পর অ্যাডমিন ড্যাশবোর্ড থেকে অনুমোদন করতে হবে"}
+                    {isCreateMode
+                      ? "সম্পূর্ণ আলাদা স্কুল কোড ও ডাটাবেস তৈরি হবে — অন্য বিদ্যালয়ের ডেটা মিশবে না"
+                      : firstRunSetup
+                        ? "সেটআপ → তাৎক্ষণিক অ্যাডমিন লগইন → ড্যাশবোর্ড"
+                        : "নিবন্ধনের পর অ্যাডমিন ড্যাশবোর্ড থেকে অনুমোদন করতে হবে"}
                   </p>
                 </div>
               </div>
@@ -243,45 +318,128 @@ export default function Signup() {
                 className="mt-4 space-y-3"
                 noValidate
               >
-                <div>
-                  <label
-                    htmlFor="signup-school"
-                    className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
-                  >
-                    স্কুলের নাম {firstRunSetup && !existingSchoolName ? "*" : ""}
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
-                      <BuildingIcon size={16} />
-                    </span>
-                    {existingSchoolName ? (
-                      <input
-                        id="signup-school"
-                        type="text"
-                        value={existingSchoolName}
-                        readOnly
-                        className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 text-gray-800 dark:text-slate-200 pl-10 pr-3.5 py-2 text-base sm:text-sm"
-                      />
-                    ) : (
-                      <input
-                        id="signup-school"
-                        type="text"
-                        value={schoolName}
-                        onChange={(e) => setSchoolName(e.target.value)}
-                        required={firstRunSetup}
-                        className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
-                        placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
-                      />
+                {isCreateMode ? (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="signup-new-school"
+                        className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                      >
+                        নতুন বিদ্যালয়ের নাম *
+                      </label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                          <BuildingIcon size={16} />
+                        </span>
+                        <input
+                          id="signup-new-school"
+                          type="text"
+                          value={newSchoolName}
+                          onChange={(e) => setNewSchoolName(e.target.value)}
+                          required
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          placeholder="যেমন: মটরা সরকারি প্রাথমিক বিদ্যালয়"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="signup-upazila"
+                          className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                        >
+                          উপজেলা (ঐচ্ছিক)
+                        </label>
+                        <input
+                          id="signup-upazila"
+                          type="text"
+                          value={upazila}
+                          onChange={(e) => setUpazila(e.target.value)}
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          placeholder="কালাই"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="signup-district"
+                          className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                        >
+                          জেলা (ঐচ্ছিক)
+                        </label>
+                        <input
+                          id="signup-district"
+                          type="text"
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          placeholder="জয়পুরহাট"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="signup-school"
+                        className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                      >
+                        স্কুলের নাম{" "}
+                        {firstRunSetup && !existingSchoolName ? "*" : ""}
+                      </label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                          <BuildingIcon size={16} />
+                        </span>
+                        {existingSchoolName ? (
+                          <input
+                            id="signup-school"
+                            type="text"
+                            value={existingSchoolName}
+                            readOnly
+                            className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 text-gray-800 dark:text-slate-200 pl-10 pr-3.5 py-2 text-base sm:text-sm"
+                          />
+                        ) : (
+                          <input
+                            id="signup-school"
+                            type="text"
+                            value={schoolName}
+                            onChange={(e) => setSchoolName(e.target.value)}
+                            required={firstRunSetup}
+                            className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                            placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {!firstRunSetup && (
+                      <div>
+                        <label
+                          htmlFor="signup-school-code"
+                          className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                        >
+                          স্কুল কোড (অন্য বিদ্যালয় হলে দিন, নতুবা খালি রাখুন)
+                        </label>
+                        <input
+                          id="signup-school-code"
+                          type="text"
+                          value={schoolCode}
+                          onChange={(e) => setSchoolCode(e.target.value)}
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm font-mono placeholder:font-sans placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          placeholder="যেমন: sch-k7m4p9 (মূল বিদ্যালয়ের জন্য খালি রাখুন)"
+                        />
+                      </div>
                     )}
-                  </div>
-                </div>
+                  </>
+                )}
 
                 <div>
                   <label
                     htmlFor="signup-fullname"
                     className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
                   >
-                    {firstRunSetup
+                    {firstRunSetup || isCreateMode
                       ? "প্রধান শিক্ষক / অ্যাডমিনের নাম *"
                       : "শিক্ষকের নাম *"}
                   </label>

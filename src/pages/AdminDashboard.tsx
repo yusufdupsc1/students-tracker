@@ -23,6 +23,7 @@ import {
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
 import { AdminJarvisHud } from "../components/organisms/AdminJarvisHud";
 import { AdminSyncReviewQueue } from "../components/organisms/AdminSyncReviewQueue";
+import { AdminDatabaseStudio } from "../components/organisms/AdminDatabaseStudio";
 import { AdminAuditLogPanel } from "../components/organisms/AdminAuditLogPanel";
 import { AdminDataReadinessRadar } from "../components/organisms/AdminDataReadinessRadar";
 import { useSyncStatus } from "../hooks/useSyncStatus";
@@ -123,6 +124,7 @@ export default function AdminDashboard() {
   const [deletingUser, setDeletingUser] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | Role>("all");
+  const [copiedSchoolCode, setCopiedSchoolCode] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -373,6 +375,9 @@ export default function AdminDashboard() {
         onDiscardSelected={sync.discardSelected}
       />
 
+      {/* Admin-Only Selective Database Studio (Manual Edit / Term Marks Reset / Bulk Delete) */}
+      <AdminDatabaseStudio actor={verifiedActor} classes={classes ?? []} />
+
       {/* High-ROI School Data Intelligence & Readiness Radar */}
       <AdminDataReadinessRadar
         classes={classes ?? []}
@@ -409,7 +414,7 @@ export default function AdminDashboard() {
             সুরক্ষিত
           </p>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 min-w-0">
             <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
               ইমেইল
@@ -426,6 +431,29 @@ export default function AdminDashboard() {
               <span className="font-mono">PBKDF2-SHA256</span>{" "}
               <span>(পার-ইউজার র্যান্ডম সল্ট)</span>
             </div>
+          </div>
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 min-w-0 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                স্কুল কোড (মাল্টি-স্কুল আইডি)
+              </div>
+              <div className="text-sm font-mono font-bold text-bd-green-800 dark:text-emerald-300 break-all mt-0.5">
+                {schoolId || "school"}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const code = schoolId || "school";
+                void navigator.clipboard?.writeText(code).then(() => {
+                  setCopiedSchoolCode(true);
+                  setTimeout(() => setCopiedSchoolCode(false), 2000);
+                });
+              }}
+              className="shrink-0 min-h-9 px-3 py-1.5 rounded-lg bg-bd-green-50 dark:bg-emerald-950/60 border border-bd-green-200 dark:border-emerald-800/60 text-xs font-heading font-bold text-bd-green-800 dark:text-emerald-300 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 transition-colors"
+            >
+              {copiedSchoolCode ? "কপি হয়েছে" : "কপি করুন"}
+            </button>
           </div>
         </div>
       </div>

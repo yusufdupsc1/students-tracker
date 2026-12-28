@@ -710,12 +710,32 @@ export function isPrimaryAdminEmail(email: string): boolean {
   return email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
 }
 
+export interface MultiSchoolSignUpOptions {
+  readonly mode: "create_school" | "join_school";
+  readonly schoolCode?: string | undefined;
+  readonly upazila?: string | undefined;
+  readonly district?: string | undefined;
+}
+
+const SCHOOL_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+function generateSchoolCode(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let suffix = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    suffix += SCHOOL_CODE_ALPHABET[bytes[i]! % SCHOOL_CODE_ALPHABET.length];
+  }
+  return `sch-${suffix}`;
+}
+
 export async function signUpLocal(
   email: string,
   password: string,
   fullName: string,
   schoolName: string,
   untrustedOverrides?: Readonly<Record<string, unknown>>,
+  multiSchool?: MultiSchoolSignUpOptions,
 ): Promise<{
   user: LocalAuthUser;
   profile: LocalProfile;
@@ -753,24 +773,52 @@ export async function signUpLocal(
   if (existing)
     throw new Error("এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে। লগইন করুন।");
 
+  const isCreateSchool = multiSchool?.mode === "create_school";
+  const isJoinSchool = multiSchool?.mode === "join_school";
   const firstSetup = await isFirstRunSetup();
 
-  // Check if school already exists (never overwrite an already configured school name)
-  const schoolId = "school";
+  let schoolId = "school";
   let existingSchool: School | undefined;
-  try {
-    existingSchool = await db.school.get(schoolId);
-  } catch (err) {
-    reportError(err, "localAuth.signUpLocal.schoolLookup");
+
+  if (isCreateSchool) {
+    if (!trimmedSchool) {
+      throw new Error("নতুন বিদ্যালয়ের নাম দিন");
+    }
+    let candidate = generateSchoolCode();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const collision = await db.school.get(candidate).catch(() => undefined);
+      if (!collision) break;
+      candidate = generateSchoolCode();
+    }
+    schoolId = candidate;
+  } else {
+    const requestedCode = isJoinSchool
+      ? (multiSchool?.schoolCode?.trim().toLowerCase() ?? "")
+      : "";
+    schoolId = requestedCode || "school";
+    try {
+      existingSchool = await db.school.get(schoolId);
+    } catch (err) {
+      reportError(err, "localAuth.signUpLocal.schoolLookup");
+    }
+    if (requestedCode && requestedCode !== "school" && !existingSchool) {
+      throw new Error(
+        "এই স্কুল কোডটি পাওয়া যায়নি। বিদ্যালয়ের অ্যাডমিনের কাছ থেকে সঠিক কোডটি নিন।",
+      );
+    }
   }
+
   const hasNamedSchool = Boolean(existingSchool?.name?.trim());
-  if (firstSetup && !hasNamedSchool && !trimmedSchool) {
+  if (!isCreateSchool && firstSetup && !hasNamedSchool && !trimmedSchool) {
     throw new Error("সব ফিল্ড পূরণ করুন");
   }
 
   const passwordHash = await hashPassword(password);
   const userId = generateId();
-  const grantAdmin = firstSetup || isPrimaryAdminEmail(trimmedEmail);
+  const grantAdmin =
+    isCreateSchool ||
+    (schoolId === "school" &&
+      (firstSetup || isPrimaryAdminEmail(trimmedEmail)));
   const assignedRole: LocalUser["role"] = grantAdmin ? "admin" : "teacher";
   const approved = grantAdmin;
   const assignedClassIds: LocalUser["assignedClassIds"] = grantAdmin
@@ -786,8 +834,8 @@ export async function signUpLocal(
         name: trimmedSchool || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়",
         village: "",
         postOffice: "",
-        upazila: "",
-        district: "",
+        upazila: multiSchool?.upazila?.trim() ?? "",
+        district: multiSchool?.district?.trim() ?? "",
         academicYear: "2026",
         session: "2026",
       };

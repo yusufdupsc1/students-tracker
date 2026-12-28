@@ -374,6 +374,54 @@ export function createSupabaseHttpTransport(
     };
   }
 
+  const isDirectDeleteEntity = (entity: SyncEntity): boolean =>
+    entity === "attendance" || entity === "fln" || entity === "mtr";
+
+  async function executeDirectDelete(
+    item: SyncOutboxRecord,
+    opts: { signal: AbortSignal },
+  ): Promise<SyncPushResult> {
+    const table = ENTITY_TO_TABLE[item.entity];
+    if (!table) {
+      throw new SyncTransportError(
+        `Unsupported remote sync entity: ${item.entity}`,
+        {
+          status: 400,
+          code: "UNSUPPORTED_SYNC_ENTITY",
+          sqlState: "0A000",
+        },
+      );
+    }
+    const headers = await buildHeaders();
+    const params = new URLSearchParams({
+      school_id: `eq.${item.schoolId}`,
+      id: `eq.${item.entityId}`,
+    });
+    const url = `${baseUrl}/rest/v1/${table}?${params.toString()}`;
+    const res = await fetchWithTimeout({
+      fetchImpl,
+      url,
+      timeoutMs: defaultTimeoutMs,
+      externalSignal: opts.signal,
+      init: {
+        method: "DELETE",
+        headers: {
+          ...headers,
+          Prefer: "return=minimal",
+        },
+      },
+    });
+    if (!res.ok) {
+      if (res.status === 401) invalidateTokenCache();
+      throw await parseErrorResponse(res);
+    }
+    return {
+      applied: true,
+      serverVersion: (item.baseVersion ?? 0) + 1,
+      serverRecord: { id: item.entityId, deleted: true },
+    };
+  }
+
   return {
     async push(
       item: SyncOutboxRecord,
@@ -388,6 +436,9 @@ export function createSupabaseHttpTransport(
             sqlState: "0A000",
           },
         );
+      }
+      if (item.operation === "delete" && isDirectDeleteEntity(item.entity)) {
+        return executeDirectDelete(item, opts);
       }
       const headers = await buildHeaders();
       const url = `${baseUrl}/rest/v1/rpc/apply_sync_mutation`;
@@ -426,110 +477,160 @@ export function createSupabaseHttpTransport(
       items: readonly SyncOutboxRecord[],
       opts: { signal: AbortSignal },
     ): Promise<readonly SyncBatchItemResult[]> {
-      if (!batchRpcAvailable) {
-        throw new SyncTransportError("apply_sync_batch RPC unavailable", {
-          status: 404,
-          code: "BATCH_RPC_UNAVAILABLE",
-        });
-      }
       if (items.length === 0) return [];
-      const headers = await buildHeaders();
-      const url = `${baseUrl}/rest/v1/rpc/apply_sync_batch`;
-      const opsPayload = items.map((item) => ({
-        opId: item.opId,
-        schoolId: item.schoolId,
-        entity: item.entity,
-        entityId: item.entityId,
-        classId: item.classId ?? null,
-        operation: item.operation,
-        baseVersion: item.baseVersion ?? null,
-        payload: item.payload,
-      }));
-      const res = await fetchWithTimeout({
-        fetchImpl,
-        url,
-        timeoutMs: Math.max(defaultTimeoutMs, 15_000),
-        externalSignal: opts.signal,
-        init: {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ p_ops: opsPayload }),
-        },
-      });
 
-      if (!res.ok) {
-        if (res.status === 401) invalidateTokenCache();
-        const parsedErr = await parseErrorResponse(res);
-        if (
-          res.status === 404 ||
-          parsedErr.code === "PGRST202" ||
-          parsedErr.sqlState === "42883"
-        ) {
-          batchRpcAvailable = false;
+      const directDeleteItems = items.filter(
+        (item) =>
+          item.operation === "delete" && isDirectDeleteEntity(item.entity),
+      );
+      const rpcItems = items.filter(
+        (item) =>
+          !(item.operation === "delete" && isDirectDeleteEntity(item.entity)),
+      );
+
+      const resultsByOpId = new Map<string, SyncBatchItemResult>();
+
+      if (rpcItems.length > 0) {
+        if (!batchRpcAvailable) {
           throw new SyncTransportError("apply_sync_batch RPC unavailable", {
-            status: res.status,
+            status: 404,
             code: "BATCH_RPC_UNAVAILABLE",
-            sqlState: parsedErr.sqlState,
           });
         }
-        throw parsedErr;
-      }
+        const headers = await buildHeaders();
+        const url = `${baseUrl}/rest/v1/rpc/apply_sync_batch`;
+        const opsPayload = rpcItems.map((item) => ({
+          opId: item.opId,
+          schoolId: item.schoolId,
+          entity: item.entity,
+          entityId: item.entityId,
+          classId: item.classId ?? null,
+          operation: item.operation,
+          baseVersion: item.baseVersion ?? null,
+          payload: item.payload,
+        }));
+        const res = await fetchWithTimeout({
+          fetchImpl,
+          url,
+          timeoutMs: Math.max(defaultTimeoutMs, 15_000),
+          externalSignal: opts.signal,
+          init: {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ p_ops: opsPayload }),
+          },
+        });
 
-      const rawList: unknown = await res.json();
-      if (!Array.isArray(rawList)) {
-        batchRpcAvailable = false;
-        throw new SyncTransportError("apply_sync_batch RPC unavailable", {
-          status: 404,
-          code: "BATCH_RPC_UNAVAILABLE",
+        if (!res.ok) {
+          if (res.status === 401) invalidateTokenCache();
+          const parsedErr = await parseErrorResponse(res);
+          if (
+            res.status === 404 ||
+            parsedErr.code === "PGRST202" ||
+            parsedErr.sqlState === "42883"
+          ) {
+            batchRpcAvailable = false;
+            throw new SyncTransportError("apply_sync_batch RPC unavailable", {
+              status: res.status,
+              code: "BATCH_RPC_UNAVAILABLE",
+              sqlState: parsedErr.sqlState,
+            });
+          }
+          throw parsedErr;
+        }
+
+        const rawList: unknown = await res.json();
+        if (!Array.isArray(rawList)) {
+          batchRpcAvailable = false;
+          throw new SyncTransportError("apply_sync_batch RPC unavailable", {
+            status: 404,
+            code: "BATCH_RPC_UNAVAILABLE",
+          });
+        }
+        const { parseSupabasePushResponse } = await loadBoundarySchemas();
+        rawList.forEach((entry: unknown, idx: number) => {
+          const rec =
+            entry && typeof entry === "object"
+              ? (entry as Record<string, unknown>)
+              : {};
+          const opId =
+            typeof rec.opId === "string" && rec.opId
+              ? rec.opId
+              : (rpcItems[idx]?.opId ?? "");
+          if (rec.ok === true) {
+            resultsByOpId.set(opId, {
+              opId,
+              ok: true,
+              result: parseSupabasePushResponse(rec.result),
+            });
+            return;
+          }
+          const sqlState =
+            typeof rec.sqlState === "string" ? rec.sqlState : undefined;
+          const details =
+            typeof rec.details === "string" ? rec.details : undefined;
+          const msg =
+            typeof rec.message === "string" && rec.message
+              ? rec.message
+              : "Sync batch item failed";
+          const code =
+            typeof rec.code === "string" && rec.code
+              ? rec.code
+              : details === "VERSION_CONFLICT" ||
+                  msg.includes("VERSION_CONFLICT")
+                ? "VERSION_CONFLICT"
+                : sqlState;
+          const status =
+            code === "VERSION_CONFLICT" || sqlState === "23505"
+              ? 409
+              : sqlState === "42501"
+                ? 403
+                : 400;
+          resultsByOpId.set(opId, {
+            opId,
+            ok: false,
+            error: new SyncTransportError(msg, {
+              status,
+              code,
+              sqlState,
+            }),
+          });
         });
       }
-      const { parseSupabasePushResponse } = await loadBoundarySchemas();
-      return rawList.map((entry: unknown, idx: number): SyncBatchItemResult => {
-        const rec =
-          entry && typeof entry === "object"
-            ? (entry as Record<string, unknown>)
-            : {};
-        const opId =
-          typeof rec.opId === "string" && rec.opId
-            ? rec.opId
-            : (items[idx]?.opId ?? "");
-        if (rec.ok === true) {
-          return {
-            opId,
+
+      for (const delItem of directDeleteItems) {
+        try {
+          const delRes = await executeDirectDelete(delItem, opts);
+          resultsByOpId.set(delItem.opId, {
+            opId: delItem.opId,
             ok: true,
-            result: parseSupabasePushResponse(rec.result),
-          };
+            result: delRes,
+          });
+        } catch (err) {
+          resultsByOpId.set(delItem.opId, {
+            opId: delItem.opId,
+            ok: false,
+            error:
+              err instanceof SyncTransportError
+                ? err
+                : new SyncTransportError(
+                    err instanceof Error ? err.message : "Delete sync failed",
+                    { status: 500 },
+                  ),
+          });
         }
-        const sqlState =
-          typeof rec.sqlState === "string" ? rec.sqlState : undefined;
-        const details =
-          typeof rec.details === "string" ? rec.details : undefined;
-        const msg =
-          typeof rec.message === "string" && rec.message
-            ? rec.message
-            : "Sync batch item failed";
-        const code =
-          typeof rec.code === "string" && rec.code
-            ? rec.code
-            : details === "VERSION_CONFLICT" || msg.includes("VERSION_CONFLICT")
-              ? "VERSION_CONFLICT"
-              : sqlState;
-        const status =
-          code === "VERSION_CONFLICT" || sqlState === "23505"
-            ? 409
-            : sqlState === "42501"
-              ? 403
-              : 400;
-        return {
-          opId,
-          ok: false,
-          error: new SyncTransportError(msg, {
-            status,
-            code,
-            sqlState,
-          }),
-        };
-      });
+      }
+
+      return items.map(
+        (item): SyncBatchItemResult =>
+          resultsByOpId.get(item.opId) ?? {
+            opId: item.opId,
+            ok: false,
+            error: new SyncTransportError("Missing batch sync result", {
+              status: 500,
+            }),
+          },
+      );
     },
 
     async fetchEntity(

@@ -2512,6 +2512,15 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
         "FORBIDDEN",
       );
     }
+    const existingOutbox = await outboxRepo.list(actor.scope);
+    const deadSelected = existingOutbox.filter(
+      (item) => item.status === "dead" && opIds.includes(item.opId),
+    );
+    for (const dead of deadSelected) {
+      await outboxRepo
+        .replayDeadItem(actor.scope, dead.opId)
+        .catch(() => undefined);
+    }
     return drainOnce(actor, {
       ignoreBackoff: true,
       forceProbe: true,

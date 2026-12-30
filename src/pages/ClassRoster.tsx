@@ -1202,10 +1202,12 @@ export default function ClassRoster() {
                     <th className="px-2 py-2 text-center">GPA</th>
                     <th className="px-2 py-2 text-center">গ্রেড</th>
                     <th className="px-2 py-2 text-center">ফলাফল</th>
-                    <th className="no-print px-2 py-2 whitespace-nowrap">
+                    <th className="no-print px-1.5 py-2 whitespace-nowrap">
                       স্ট্যাটাস
                     </th>
-                    <th className="no-print px-1.5 py-2"></th>
+                    <th className="no-print sticky right-0 z-20 bg-bd-green-700 px-2 py-2 text-right whitespace-nowrap border-l border-white/15">
+                      কার্যক্রম
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1362,22 +1364,22 @@ export default function ClassRoster() {
                             </td>
                           );
                         })}
-                        <td className="px-2 py-2 text-center font-semibold tabular-nums">
+                        <td className="px-1.5 py-2 text-center font-semibold tabular-nums">
                           {toBn(total)}
                         </td>
-                        <td className="px-2 py-2 text-center tabular-nums">
+                        <td className="px-1.5 py-2 text-center tabular-nums">
                           {toBn(avg.toFixed(2))}
                         </td>
-                        <td className="px-2 py-2 text-center tabular-nums">
+                        <td className="px-1.5 py-2 text-center tabular-nums">
                           {toBn(gpa.toFixed(2))}
                         </td>
-                        <td className="px-3 py-2 text-center font-semibold">
+                        <td className="px-1.5 py-2 text-center font-semibold">
                           {grade}
                         </td>
-                        <td className="px-3 py-2 text-center">
+                        <td className="px-1.5 py-2 text-center">
                           <ResultBadge result={result} />
                         </td>
-                        <td className="no-print px-3 py-2 text-center">
+                        <td className="no-print px-1.5 py-2 text-center">
                           {rowStatus.state !== "idle" && (
                             <div
                               className={`inline-flex items-center gap-1 text-micro font-medium ${
@@ -1416,7 +1418,7 @@ export default function ClassRoster() {
                             </div>
                           )}
                         </td>
-                        <td className="no-print px-2 py-2 text-right whitespace-nowrap">
+                        <td className="no-print sticky right-0 z-10 bg-white dark:bg-slate-900 px-2 py-2 text-right whitespace-nowrap border-l border-bd-green-100/80 dark:border-slate-700/80 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">
                           <div className="inline-flex items-center gap-1.5">
                             <StudentDocShortcuts
                               classId={s.classId}

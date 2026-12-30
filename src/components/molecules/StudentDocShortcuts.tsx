@@ -16,11 +16,13 @@ export function StudentDocShortcuts({
 }: StudentDocShortcutsProps) {
   const base = `/app/qr-ids?classId=${classId}&studentId=${encodeURIComponent(studentId)}`;
   const pillCls = compact
-    ? "inline-flex items-center justify-center px-2 py-1 rounded-md text-micro font-bold border transition-colors whitespace-nowrap"
+    ? "inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-micro font-bold border transition-colors whitespace-nowrap"
     : "inline-flex items-center justify-center px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap";
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
+    <span
+      className={`inline-flex flex-wrap items-center ${compact ? "gap-1" : "gap-1.5"}`}
+    >
       <Link
         to={`${base}&doc=id`}
         className={`${pillCls} bg-emerald-50 dark:bg-emerald-950/50 border-bd-green-700/30 text-bd-green-900 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60`}

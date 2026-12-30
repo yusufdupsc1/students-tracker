@@ -1,3 +1,4 @@
+import type { ParsedBulkStudent } from "../lib/bulkStudentParser";
 import { toBn } from "../lib/numerals";
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -82,6 +83,9 @@ const MeritAndRoomDoorModal = lazy(() =>
   import("../components/organisms/MeritAndRoomDoorModal").then((m) => ({
     default: m.MeritAndRoomDoorModal,
   })),
+);
+const QuickBulkStudentModal = lazy(
+  () => import("../components/organisms/QuickBulkStudentModal"),
 );
 const ParentMeetingSheetModal = lazy(() =>
   import("../components/organisms/ParentMeetingSheetModal").then((m) => ({
@@ -176,6 +180,9 @@ export default function ClassRoster() {
   const [showAdmitSeatModal, setShowAdmitSeatModal] = useState(false);
   const [showMeritDoorModal, setShowMeritDoorModal] = useState(false);
   const [showParentMeetingModal, setShowParentMeetingModal] = useState(false);
+  const [showBulkAddModal, setShowBulkAddModal] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   const focusedCell = useRef<CellCoordinate | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
@@ -347,6 +354,53 @@ export default function ClassRoster() {
     const cleanup = setupBeforeUnloadWarning(anyDirty);
     return cleanup;
   }, [anyDirty]);
+
+  const nextAvailableRoll = useMemo(() => {
+    const maxRoll = sorted.reduce(
+      (max, s) => (Number.isFinite(s.roll) && s.roll > max ? s.roll : max),
+      0,
+    );
+    return maxRoll + 1;
+  }, [sorted]);
+
+  async function handleBulkAddBatch(rows: ParsedBulkStudent[]) {
+    if (!verifiedActor) {
+      setBulkError("সংরক্ষণের জন্য লগইন প্রয়োজন");
+      return;
+    }
+    setBulkSaving(true);
+    setBulkError(null);
+    let added = 0;
+    try {
+      for (const row of rows) {
+        const student: Student = {
+          schoolId: verifiedActor.scope.schoolId || SCHOOL_ID,
+          id: `${classId}_${row.roll}`,
+          classId,
+          roll: row.roll,
+          name: row.name,
+          guardian: row.guardian,
+          phone: row.phone,
+          gender: row.gender,
+          attendance: 0,
+          marks: {},
+          termMarks: { term1: {}, term2: {}, term3: {} },
+        };
+        await saveStudent(verifiedActor, student);
+        added += 1;
+      }
+      setShowBulkAddModal(false);
+      show(`${toBn(added)} জন নতুন শিক্ষার্থী যোগ হয়েছে ✓`, "success");
+    } catch (e) {
+      setBulkError(
+        e instanceof Error
+          ? e.message
+          : `${toBn(added)} জন যোগ হওয়ার পর ত্রুটি হয়েছে`,
+      );
+    } finally {
+      setBulkSaving(false);
+    }
+  }
 
   function openAdd() {
     modalOpIdRef.current = generateUuidV7();
@@ -923,6 +977,16 @@ export default function ClassRoster() {
               <UserPlusIcon size={14} className="shrink-0" />
               <span>নতুন শিক্ষার্থী</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBulkError(null);
+                setShowBulkAddModal(true);
+              }}
+              className="basis-full lg:basis-auto lg:flex-initial min-w-fit max-w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-bd-green-700/40 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-bd-green-900 dark:text-emerald-200 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer"
+            >
+              <span>+ একসাথে একাধিক</span>
+            </button>
             {term !== "annual" && (
               <>
                 <button
@@ -1352,8 +1416,8 @@ export default function ClassRoster() {
                             </div>
                           )}
                         </td>
-                        <td className="no-print px-3 py-2 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
+                        <td className="no-print px-2 py-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
                             <StudentDocShortcuts
                               classId={s.classId}
                               studentId={s.id}
@@ -1361,7 +1425,7 @@ export default function ClassRoster() {
                             />
                             <button
                               onClick={() => openEdit(s)}
-                              className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold mr-2 hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
+                              className="text-bd-green-700 dark:text-bd-green-400 text-xs font-semibold hover:text-bd-green-900 dark:hover:text-bd-green-300 transition-colors duration-200"
                             >
                               সম্পাদনা
                             </button>
@@ -1605,6 +1669,19 @@ export default function ClassRoster() {
             scale={scaleRows}
             activeTerm={term}
             onClose={() => setShowMeritDoorModal(false)}
+          />
+        </Suspense>
+      )}
+      {showBulkAddModal && (
+        <Suspense fallback={null}>
+          <QuickBulkStudentModal
+            isOpen={showBulkAddModal}
+            className={classConfig?.name ?? `শ্রেণি ${toBn(classId)}`}
+            nextRoll={nextAvailableRoll}
+            saving={bulkSaving}
+            error={bulkError}
+            onClose={() => setShowBulkAddModal(false)}
+            onSaveBatch={handleBulkAddBatch}
           />
         </Suspense>
       )}

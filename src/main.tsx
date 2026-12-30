@@ -23,7 +23,10 @@ import {
   requestPersistentStorage,
   checkIndexedDBHealth,
 } from "./lib/persistence";
-import { allyFactoryResetIfNeeded } from "./lib/factoryReset";
+import {
+  allyFactoryResetIfNeeded,
+  clearBrowserCachePreservingData,
+} from "./lib/factoryReset";
 import { normalizeSchoolId } from "./lib/schoolScope";
 import { initPwaInstallCapture } from "./lib/pwaInstall";
 import { markSwJustUpdated, notifySwNeedRefresh } from "./lib/swUpdate";
@@ -240,8 +243,6 @@ async function bootstrapApplication(): Promise<void> {
           // Ignore sessionStorage restrictions in private mode.
         }
         try {
-          const { clearBrowserCachePreservingData } =
-            await import("./lib/factoryReset");
           await clearBrowserCachePreservingData();
           window.location.reload();
           return;
@@ -257,8 +258,6 @@ async function bootstrapApplication(): Promise<void> {
           report={preflight}
           onRetry={() => window.location.reload()}
           onRefreshAppCache={async () => {
-            const { clearBrowserCachePreservingData } =
-              await import("./lib/factoryReset");
             await clearBrowserCachePreservingData();
           }}
           onDownloadRescueBackup={() => downloadRawRescueBackup()}

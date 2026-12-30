@@ -201,7 +201,7 @@ export function SchoolInspectionReportModal({
               aria-hidden="true"
               className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 print:h-1"
             />
-            <div className="p-5 sm:p-6 print:p-3 space-y-4 print:space-y-2.5">
+            <div className="inspection-single-inner p-5 sm:p-6 print:p-4 space-y-4 print:space-y-3">
               {/* Official DPE Header */}
               <header className="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center sm:justify-between print:justify-between gap-3 print:gap-2 pb-3 print:pb-2 border-b-2 border-emerald-900/20">
                 <div className="flex items-center gap-3 min-w-0">

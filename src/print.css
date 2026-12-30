@@ -650,31 +650,47 @@
     page-break-inside: avoid !important;
   }
 
-  /* Single-Page Certificates (TC, Testimonial, Inspection Summary) — guaranteed 1/1 page on A4 & Letter */
+  /* Single-Page Certificates (TC, Testimonial, Inspection Summary) — full-page homogeneous fit on A4 & Letter */
   .official-cert-single-page,
   .inspection-single-page {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: 256mm !important;
     max-height: 256mm !important;
+    display: flex !important;
+    flex-direction: column !important;
     overflow: hidden !important;
-    font-size: 11px !important;
-    line-height: 1.35 !important;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     break-after: auto !important;
     page-break-after: auto !important;
   }
 
-  /* 2-Per-Page Attendance Honour Certificates — guaranteed 1 page per pair on A4 & Letter */
+  .official-cert-inner,
+  .inspection-single-inner {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    min-height: 0 !important;
+  }
+
+  /* 2-Per-Page Attendance Honour Certificates — exact 50/50 full-page pair on A4 & Letter */
   .honour-cert-pair-page {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: 256mm !important;
     max-height: 256mm !important;
+    display: grid !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
     overflow: hidden !important;
     font-size: 11px !important;
-    line-height: 1.32 !important;
+    line-height: 1.35 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }

@@ -35,7 +35,7 @@ export function OfficialCertFrame({
   return (
     <article className="doc-cert-sheet official-cert-single-page relative mx-auto w-full max-w-3xl overflow-hidden bg-white text-slate-900 p-2.5 sm:p-6 print:p-2 rounded-2xl print:rounded-none border-4 border-double border-bd-green-900 shadow-lg print:shadow-none">
       {/* Inner Burnished Gold Ornamental Frame */}
-      <div className="relative bg-white border-2 border-amber-500/80 rounded-xl print:rounded-none p-3.5 sm:p-7 print:p-3.5 space-y-4 sm:space-y-5 print:space-y-2">
+      <div className="official-cert-inner relative bg-white border-2 border-amber-500/80 rounded-xl print:rounded-none p-3.5 sm:p-7 print:p-5 space-y-4 sm:space-y-5 print:space-y-0">
         {/* Corner Emerald Accents */}
         <span
           aria-hidden="true"
@@ -133,10 +133,12 @@ export function OfficialCertFrame({
         </div>
 
         {/* Dynamic Certificate Content */}
-        <div className="relative">{children}</div>
+        <div className="relative print:flex-1 print:flex print:flex-col print:justify-center print:py-2">
+          {children}
+        </div>
 
         {/* Official Signature & Seal Block */}
-        <div className="relative pt-8 print:pt-3 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-6 sm:gap-4 print:gap-3 text-xs sm:text-sm print:text-xs print:break-inside-avoid">
+        <div className="relative pt-8 print:pt-4 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-6 sm:gap-4 print:gap-3 text-xs sm:text-sm print:text-xs print:break-inside-avoid">
           {ctx.classTeacherName ? (
             <div className="w-full sm:w-auto text-center sm:min-w-[130px] print:min-w-[130px] space-y-0.5">
               <div className="border-t-2 border-slate-700 pt-1 font-heading font-bold text-slate-900">

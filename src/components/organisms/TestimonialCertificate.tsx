@@ -141,7 +141,7 @@ export function TestimonialCertificate({
         dateValue={issueDate}
       >
         {/* Dynamic Key Academic Highlights Strip */}
-        <div className="mb-4 print:mb-2.5 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 print:gap-1.5 text-center">
+        <div className="mb-4 print:mb-4 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 print:gap-2 text-center">
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
             <span className="block text-micro font-semibold text-slate-600">
               শ্রেণি ও রোল
@@ -181,7 +181,7 @@ export function TestimonialCertificate({
         </div>
 
         {/* Formal Bengali Testimonial Body */}
-        <div className="text-sm sm:text-base print:text-xs leading-relaxed print:leading-relaxed text-slate-800 space-y-3.5 print:space-y-2 text-justify">
+        <div className="text-sm sm:text-base print:text-sm leading-relaxed print:leading-loose text-slate-800 space-y-3.5 print:space-y-4 text-justify">
           <p>
             এই মর্মে প্রত্যয়ন করা যাইতেছে যে,{" "}
             <b className="text-bd-green-950">{student.name}</b>, পিতা/অভিভাবক:{" "}
@@ -196,7 +196,7 @@ export function TestimonialCertificate({
             {ctx.genderBn}।
           </p>
 
-          <div className="rounded-lg border border-emerald-200 border-l-4 border-l-bd-green-800 bg-emerald-50 px-4 py-2.5 print:px-3 print:py-1.5 space-y-1 text-xs sm:text-sm print:text-xs">
+          <div className="rounded-lg border border-emerald-200 border-l-4 border-l-bd-green-800 bg-emerald-50 px-4 py-2.5 print:px-4 print:py-2.5 space-y-1 text-xs sm:text-sm print:text-sm">
             {student.dob && (
               <p className="flex items-center gap-2 text-slate-800">
                 <CheckIcon size={14} className="shrink-0 text-bd-green-800" />

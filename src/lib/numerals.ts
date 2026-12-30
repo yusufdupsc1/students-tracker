@@ -76,3 +76,19 @@ export function bnToEn(input: string): string {
 export function enToBn(input: string): string {
   return String(input).replace(/\d/g, (d) => BN_DIGITS[parseInt(d, 10)] ?? d);
 }
+
+/**
+ * Formats an ISO date string (`YYYY-MM-DD`) into official Bangladesh government
+ * memo style: `DD/MM/YYYY` in Bengali numerals (e.g. `2026-12-30` -> `৩০/১২/২০২৬`).
+ * Non-ISO strings are returned with Bengali numerals applied.
+ */
+export function formatBdDate(input: string | null | undefined): string {
+  if (!input) return "";
+  const trimmed = String(input).trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (match) {
+    const [, yyyy, mm, dd] = match;
+    return toBnDigits(`${dd}/${mm}/${yyyy}`);
+  }
+  return toBnDigits(trimmed);
+}

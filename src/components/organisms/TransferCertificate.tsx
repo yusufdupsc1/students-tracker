@@ -3,7 +3,7 @@ import {
   getNextDocumentSerial,
   recordIssuedDocument,
 } from "../../lib/issuedDocuments";
-import { toBn } from "../../lib/numerals";
+import { formatBdDate, toBn } from "../../lib/numerals";
 import { resolveStudentDocumentContext } from "../../lib/studentDocuments";
 import type {
   AttendanceRecord,
@@ -72,7 +72,7 @@ export function TransferCertificate({
     ],
     [
       "৪. জন্ম তারিখ ও ধর্ম",
-      `${student.dob ? toBn(student.dob) : "—"} • ধর্ম: ${ctx.religionBn}`,
+      `${student.dob ? formatBdDate(student.dob) : "—"} • ধর্ম: ${ctx.religionBn}`,
     ],
     [
       "৫. অধ্যয়নরত শ্রেণি, রোল ও শাখা",
@@ -88,7 +88,7 @@ export function TransferCertificate({
         ? `${ctx.academicResultBn} — গ্রেড ${ctx.academicGrade} (GPA ${toBn(ctx.academicGpa.toFixed(2))})`
         : ctx.academicResultBn,
     ],
-    ["৮. বিদ্যালয় ত্যাগের তারিখ", toBn(leavingDate)],
+    ["৮. বিদ্যালয় ত্যাগের তারিখ", formatBdDate(leavingDate)],
     ["৯. বিদ্যালয় ত্যাগের কারণ", reason],
     ["১০. আচরণ ও চরিত্র", conduct],
     ["১১. পরবর্তী শ্রেণিতে ভর্তির যোগ্যতা", eligibility],

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { toBn } from "../../lib/numerals";
+import { formatBdDate, toBn } from "../../lib/numerals";
 import type { ResolvedDocumentContext } from "../../lib/studentDocuments";
 import { AppLogoMark, ShieldCheckIcon, StudentAvatar } from "../atoms";
 
@@ -117,7 +117,7 @@ export function OfficialCertFrame({
             </p>
             <p className="tabular-nums">
               <span className="text-slate-500">{dateLabel}:</span>{" "}
-              <b className="text-slate-900">{toBn(dateValue)}</b>
+              <b className="text-slate-900">{formatBdDate(dateValue)}</b>
             </p>
           </div>
 

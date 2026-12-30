@@ -1,7 +1,7 @@
 {
   "name": "students-tracker",
   "private": true,
-  "version": "2.94.1",
+  "version": "2.94.2",
   "type": "module",
   "description": "Offline-first PWA for student result cards, MTR, and QR IDs (Bejkhonda school) — local IndexedDB source of truth, optional Supabase sync when VITE_SUPABASE_* configured",
   "scripts": {

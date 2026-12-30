@@ -3,7 +3,7 @@ import {
   getNextDocumentSerial,
   recordIssuedDocument,
 } from "../../lib/issuedDocuments";
-import { toBn } from "../../lib/numerals";
+import { formatBdDate, toBn } from "../../lib/numerals";
 import { resolveStudentDocumentContext } from "../../lib/studentDocuments";
 import type {
   AttendanceRecord,
@@ -203,7 +203,7 @@ export function TestimonialCertificate({
                 <span>
                   ভর্তি রেজিস্টার অনুযায়ী জন্ম তারিখ:{" "}
                   <b className="text-slate-900 tabular-nums">
-                    {toBn(student.dob)}
+                    {formatBdDate(student.dob)}
                   </b>
                 </span>
               </p>

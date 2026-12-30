@@ -5,7 +5,7 @@ import {
   getTodayIsoDate,
 } from "../../lib/attendance";
 import { calculateAverage, calculateResult } from "../../lib/calculations";
-import { toBn } from "../../lib/numerals";
+import { formatBdDate, toBn } from "../../lib/numerals";
 import { validateLogoDataUrl } from "../../lib/sanitization";
 import type {
   AttendanceRecord,
@@ -237,7 +237,7 @@ export function SchoolInspectionReportModal({
                   <p className="text-xs text-slate-600 tabular-nums">
                     শিক্ষাবর্ষ:{" "}
                     {toBn(school?.academicYear || new Date().getFullYear())} •
-                    তারিখ: {toBn(todayIso)}
+                    তারিখ: {formatBdDate(todayIso)}
                   </p>
                 </div>
               </header>

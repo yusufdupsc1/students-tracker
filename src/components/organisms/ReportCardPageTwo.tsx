@@ -128,7 +128,7 @@ export function ReportCardPageTwo({
                         pct < 40 ? "text-rose-700" : "text-bd-green-800";
                       return (
                         <span className={`font-bold ${cls}`}>
-                          {val} ({pct.toFixed(0)}%)
+                          {toBn(val)} ({toBn(pct.toFixed(0))}%)
                         </span>
                       );
                     };
@@ -141,7 +141,7 @@ export function ReportCardPageTwo({
                           {skill.label}
                         </td>
                         <td className="px-2 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 border-r border-slate-200">
-                          {skill.maxScore}
+                          {toBn(skill.maxScore)}
                         </td>
                         <td className="px-2 py-1.5 text-xs sm:text-sm border-r border-slate-200">
                           {renderScore(baseRec?.scores?.[skill.key])}
@@ -163,8 +163,8 @@ export function ReportCardPageTwo({
       })}
 
       <p className="rc-fln-note mt-2.5 text-xs font-semibold text-gray-700 text-center">
-        লাল নম্বর → কাটঅফ ৪০% নিচে (অতিরিক্ত ত্রিবিধ নিরীক্ষা প্রয়োজন) • সবুজ → কাটঅফ
-        উপরে
+        লাল নম্বর → ৪০% এর নিচে (অতিরিক্ত সহায়তা প্রয়োজন) • সবুজ নম্বর → ৪০% বা তার
+        উপরে (সন্তোষজনক)
       </p>
 
       <SignatureFooter

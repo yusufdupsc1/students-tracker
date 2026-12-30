@@ -28,9 +28,8 @@ export function SignatureFooter({
     >
       <div className="rc-signature-cell self-end border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
         শ্রেণি শিক্ষক
-        <br />
-        <span className="text-xs font-medium text-gray-600 mt-0.5 block">
-          {classTeacherName || "________________"}
+        <span className="text-xs font-medium text-gray-600 mt-0.5 block min-h-[1.1rem]">
+          {classTeacherName || "\u00A0"}
         </span>
       </div>
       <div className="rc-signature-cell self-end text-center font-extrabold text-gray-900 print:w-1/3">
@@ -54,14 +53,16 @@ export function SignatureFooter({
         )}
         <div className="border-t-2 border-slate-500 pt-1">
           প্রধান শিক্ষক
-          <br />
-          <span className="text-xs font-medium text-gray-600 mt-0.5 block">
-            {headTeacherName || "________________"}
+          <span className="text-xs font-medium text-gray-600 mt-0.5 block min-h-[1.1rem]">
+            {headTeacherName || "\u00A0"}
           </span>
         </div>
       </div>
       <div className="rc-signature-cell self-end border-t-2 border-slate-500 pt-1 text-center print:w-1/4">
         অভিভাবকের স্বাক্ষর
+        <span className="text-xs font-medium text-gray-600 mt-0.5 block min-h-[1.1rem]">
+          {"\u00A0"}
+        </span>
       </div>
     </div>
   );

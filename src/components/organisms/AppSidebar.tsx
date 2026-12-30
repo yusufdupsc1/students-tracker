@@ -1,3 +1,4 @@
+import { toBn } from "../../lib/numerals";
 import { Link, NavLink } from "react-router-dom";
 import {
   ADMIN_SYSTEM_ITEM,
@@ -72,7 +73,7 @@ export function AppSidebar({
             </h1>
             <p className="text-xs text-emerald-200/75 truncate">
               {school?.academicYear
-                ? `শিক্ষাবর্ষ ${school.academicYear}`
+                ? `শিক্ষাবর্ষ ${toBn(school.academicYear)}`
                 : "অফলাইন PWA • স্মার্ট রেজাল্ট"}
             </p>
           </div>

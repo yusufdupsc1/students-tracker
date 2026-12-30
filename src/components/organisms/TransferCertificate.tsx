@@ -98,7 +98,7 @@ export function TransferCertificate({
     <div className="space-y-4">
       {/* Editable Controls + Register Save (hidden on print) */}
       <div className="no-print rounded-xl border border-border bg-surface-raised p-3.5 space-y-3 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <label className="block min-w-0">
             <span className="font-bold text-text-secondary">
               ছাড়পত্র নং (TC)
@@ -126,7 +126,7 @@ export function TransferCertificate({
               className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-primary min-h-[40px]"
             />
           </label>
-          <label className="block min-w-0">
+          <label className="block min-w-0 sm:col-span-2 lg:col-span-2">
             <span className="font-bold text-text-secondary">ত্যাগের কারণ</span>
             <input
               value={reason}

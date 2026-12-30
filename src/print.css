@@ -661,8 +661,8 @@
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    font-size: 11.5px !important;
-    line-height: 1.4 !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     break-after: auto !important;
@@ -677,6 +677,11 @@
     justify-content: space-between !important;
     box-sizing: border-box !important;
     min-height: 0 !important;
+  }
+
+  .testimonial-print-body {
+    font-size: 15.5px !important;
+    line-height: 2.05 !important;
   }
 
   /* 2-Per-Page Attendance Honour Certificates — exact 50/50 full-page pair on A4 & Letter */

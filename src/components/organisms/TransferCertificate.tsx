@@ -187,14 +187,14 @@ export function TransferCertificate({
       >
         {/* Structured Official TC Table */}
         <div className="overflow-hidden rounded-xl border border-emerald-200 bg-white">
-          <table className="w-full text-xs sm:text-sm print:text-xs border-collapse table-fixed">
+          <table className="w-full text-xs sm:text-sm print:text-sm border-collapse table-fixed">
             <tbody className="divide-y divide-emerald-200">
               {rows.map(([label, val]) => (
                 <tr key={label} className="odd:bg-white even:bg-emerald-50">
-                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 print:px-3 print:py-1.5 font-bold text-bd-green-950 w-5/12 border-r border-emerald-200 break-words align-top">
+                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 print:px-3.5 print:py-1.5 font-bold text-bd-green-950 w-5/12 border-r border-emerald-200 break-words align-top">
                     {label}
                   </td>
-                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 print:px-3 print:py-1.5 font-semibold text-slate-900 break-words tabular-nums align-top">
+                  <td className="px-3 py-1.5 sm:px-3.5 sm:py-2 print:px-3.5 print:py-1.5 font-semibold text-slate-900 break-words tabular-nums align-top">
                     {val}
                   </td>
                 </tr>
@@ -203,7 +203,7 @@ export function TransferCertificate({
           </table>
         </div>
 
-        <p className="mt-3.5 print:mt-3 flex items-start gap-2 text-xs sm:text-sm print:text-xs text-slate-800 leading-relaxed print:leading-relaxed bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-lg px-3.5 py-2.5 print:px-3 print:py-2">
+        <p className="mt-3.5 print:mt-3.5 flex items-start gap-2 text-xs sm:text-sm print:text-sm text-slate-800 leading-relaxed print:leading-relaxed bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-lg px-3.5 py-2.5 print:px-4 print:py-2.5">
           <CheckIcon size={15} className="shrink-0 text-bd-green-800 mt-0.5" />
           <span>
             অত্র বিদ্যালয়ের সকল পাওনা ও পাঠ্যপুস্তক সংক্রান্ত হিসাব নিষ্পত্তি সাপেক্ষে

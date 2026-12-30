@@ -141,38 +141,38 @@ export function TestimonialCertificate({
         dateValue={issueDate}
       >
         {/* Dynamic Key Academic Highlights Strip */}
-        <div className="mb-4 print:mb-4 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 print:gap-2 text-center">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
-            <span className="block text-micro font-semibold text-slate-600">
+        <div className="mb-4 print:mb-7 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 print:gap-3 text-center">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 print:px-3 print:py-3">
+            <span className="block text-micro print:text-xs font-semibold text-slate-600">
               শ্রেণি ও রোল
             </span>
-            <b className="text-xs font-heading font-extrabold text-bd-green-950 tabular-nums">
+            <b className="text-xs print:text-sm font-heading font-extrabold text-bd-green-950 tabular-nums">
               {ctx.className} • {toBn(student.roll)}
             </b>
           </div>
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
-            <span className="block text-micro font-semibold text-slate-600">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 print:px-3 print:py-3">
+            <span className="block text-micro print:text-xs font-semibold text-slate-600">
               শিক্ষাবর্ষ
             </span>
-            <b className="text-xs font-heading font-extrabold text-amber-950 tabular-nums">
+            <b className="text-xs print:text-sm font-heading font-extrabold text-amber-950 tabular-nums">
               {toBn(ctx.session)}
             </b>
           </div>
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2">
-            <span className="block text-micro font-semibold text-slate-600">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 print:px-3 print:py-3">
+            <span className="block text-micro print:text-xs font-semibold text-slate-600">
               উপস্থিতির হার
             </span>
-            <b className="text-xs font-heading font-extrabold text-bd-green-950 tabular-nums">
+            <b className="text-xs print:text-sm font-heading font-extrabold text-bd-green-950 tabular-nums">
               {ctx.attendancePct != null
                 ? `${toBn(ctx.attendancePct)}%`
                 : "নিয়মিত"}
             </b>
           </div>
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2">
-            <span className="block text-micro font-semibold text-slate-600">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 print:px-3 print:py-3">
+            <span className="block text-micro print:text-xs font-semibold text-slate-600">
               মূল্যায়ন অবস্থান
             </span>
-            <b className="text-xs font-heading font-extrabold text-bd-green-950 tabular-nums">
+            <b className="text-xs print:text-sm font-heading font-extrabold text-bd-green-950 tabular-nums">
               {ctx.academicGrade && ctx.academicGpa != null
                 ? `${ctx.academicGrade} (GPA ${toBn(ctx.academicGpa.toFixed(2))})`
                 : ctx.academicResultBn}
@@ -181,7 +181,7 @@ export function TestimonialCertificate({
         </div>
 
         {/* Formal Bengali Testimonial Body */}
-        <div className="text-sm sm:text-base print:text-sm leading-relaxed print:leading-loose text-slate-800 space-y-3.5 print:space-y-4 text-justify">
+        <div className="testimonial-print-body text-sm sm:text-base print:text-base leading-relaxed print:leading-loose text-slate-800 space-y-3.5 print:space-y-6 text-justify">
           <p>
             এই মর্মে প্রত্যয়ন করা যাইতেছে যে,{" "}
             <b className="text-bd-green-950">{student.name}</b>, পিতা/অভিভাবক:{" "}
@@ -196,7 +196,7 @@ export function TestimonialCertificate({
             {ctx.genderBn}।
           </p>
 
-          <div className="rounded-lg border border-emerald-200 border-l-4 border-l-bd-green-800 bg-emerald-50 px-4 py-2.5 print:px-4 print:py-2.5 space-y-1 text-xs sm:text-sm print:text-sm">
+          <div className="rounded-lg border border-emerald-200 border-l-4 border-l-bd-green-800 bg-emerald-50 px-4 py-2.5 print:px-5 print:py-4 space-y-1 print:space-y-2 text-xs sm:text-sm print:text-base">
             {student.dob && (
               <p className="flex items-center gap-2 text-slate-800">
                 <CheckIcon size={14} className="shrink-0 text-bd-green-800" />

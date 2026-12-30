@@ -154,7 +154,7 @@ export default function TokenShowcase() {
       className: "text-body",
       size: "16px - 17px",
       sampleBn:
-        "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়, শিবচর, মাদারীপুর। সকল তথ্য ডিভাইসে সুরক্ষিত।",
+        "বেজখণ্ড সরকারি প্রাথমিক বিদ্যালয়, কালাই, জয়পুরহাট। সকল তথ্য ডিভাইসে সুরক্ষিত।",
       sampleEn: "Offline-first IndexedDB persistence with zero cloud leakage.",
     },
     {

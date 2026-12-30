@@ -67,7 +67,7 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   },
   {
     id: "data-entry",
-    label: "ডেটা এন্ট্রি কনসোল",
+    label: "নম্বর এন্ট্রি",
     desc: "এন্ট্রি অগ্রগতি ককপিট",
     path: "/app/data-entry",
     icon: <DataEntryIcon size={17} />,

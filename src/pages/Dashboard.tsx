@@ -435,8 +435,8 @@ export default function Dashboard() {
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/50 text-bd-green-800 dark:text-emerald-300 text-micro sm:text-xs font-semibold mb-2 max-w-full">
                 <span className="shrink-0">◆</span>
-                <span lang="en" className="truncate">
-                  ULTIMATE SCHOOL RESULT COMMAND CENTER
+                <span className="truncate">
+                  প্রাথমিক বিদ্যালয় ফলাফল কমান্ড সেন্টার
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl lg:text-3xl leading-snug py-0.5 font-heading font-bold text-gray-900 dark:text-slate-100 break-words">
@@ -573,6 +573,28 @@ export default function Dashboard() {
                     <stop offset="100%" stopColor="#b91c1c" />
                   </radialGradient>
                   <linearGradient
+                    id="bdGreenProgressStroke"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#6ee7b7" />
+                    <stop offset="45%" stopColor="#10b981" />
+                    <stop offset="100%" stopColor="#059669" />
+                  </linearGradient>
+                  <linearGradient
+                    id="bdAmberProgressStroke"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#fde68a" />
+                    <stop offset="45%" stopColor="#f59e0b" />
+                    <stop offset="100%" stopColor="#d97706" />
+                  </linearGradient>
+                  <linearGradient
                     id="bdRedProgressStroke"
                     x1="0%"
                     y1="0%"
@@ -626,7 +648,13 @@ export default function Dashboard() {
                     cx="100"
                     cy="100"
                     r={gaugeRadius}
-                    stroke="url(#bdRedProgressStroke)"
+                    stroke={
+                      assessedMetrics.pct >= 60
+                        ? "url(#bdGreenProgressStroke)"
+                        : assessedMetrics.pct >= 40
+                          ? "url(#bdAmberProgressStroke)"
+                          : "url(#bdRedProgressStroke)"
+                    }
                     filter="url(#bdSunGlowFilter)"
                     strokeWidth="13"
                     strokeDasharray={gaugeCircumference}
@@ -1248,7 +1276,8 @@ export default function Dashboard() {
                             {item.student.name}
                           </div>
                           <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                            শ্রেণি: {item.className} • রোল: {item.student.roll}
+                            শ্রেণি: {item.className} • রোল:{" "}
+                            {toBn(item.student.roll)}
                           </div>
                         </div>
                       </div>

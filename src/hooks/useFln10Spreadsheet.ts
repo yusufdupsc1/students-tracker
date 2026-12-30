@@ -86,6 +86,7 @@ export function useFln10Spreadsheet({
     cellEditsRef.current = cellEdits;
   }, [cellEdits]);
   const lastScopeRef = useRef<string | null>(null);
+  const recentlyClearedRef = useRef<Map<string, Set<string>>>(new Map());
 
   const allSkills = useMemo(() => getFLSkills(subject), [subject]);
   const activeSkills = useMemo(() => {
@@ -187,8 +188,15 @@ export function useFln10Spreadsheet({
                 cell.value === savedVals[k] &&
                 cell.validation.isValid
               ) {
-                if (cell.value.trim() !== "")
-                  cleaned[k] = { ...cell, isDirty: false };
+                if (cell.value.trim() === "") {
+                  let cleared = recentlyClearedRef.current.get(sId);
+                  if (!cleared) {
+                    cleared = new Set<string>();
+                    recentlyClearedRef.current.set(sId, cleared);
+                  }
+                  cleared.add(k);
+                }
+                cleaned[k] = { ...cell, isDirty: false };
               } else {
                 cleaned[k] = cell;
               }
@@ -231,6 +239,7 @@ export function useFln10Spreadsheet({
     scopeRef.current.subject = subject;
     scopeRef.current.phase = phase;
     if (lastScopeRef.current !== null && lastScopeRef.current !== scopeKey) {
+      recentlyClearedRef.current.clear();
       cellEditsRef.current = {};
       setCellEdits({});
       setRowSaveStatus({});
@@ -269,6 +278,20 @@ export function useFln10Spreadsheet({
       const merged: Record<string, Record<string, CellEdit>> = {
         ...nextFromDb,
       };
+      for (const [sId, clearedKeys] of recentlyClearedRef.current.entries()) {
+        for (const k of [...clearedKeys]) {
+          if (!nextFromDb[sId]?.[k]) {
+            clearedKeys.delete(k);
+          } else {
+            const dbRow = merged[sId];
+            if (dbRow) {
+              merged[sId] = { ...dbRow };
+              delete merged[sId]![k];
+            }
+          }
+        }
+        if (clearedKeys.size === 0) recentlyClearedRef.current.delete(sId);
+      }
       for (const [sId, row] of Object.entries(prev)) {
         for (const [k, cell] of Object.entries(row)) {
           if (cell?.isDirty) {
@@ -358,6 +381,9 @@ export function useFln10Spreadsheet({
         max: maxScore,
         allowEmpty: true,
       });
+      if (rawValue.trim() !== "") {
+        recentlyClearedRef.current.get(studentId)?.delete(skillKey);
+      }
       const nextCell: CellEdit = { value: rawValue, isDirty: true, validation };
       cellEditsRef.current = {
         ...cellEditsRef.current,

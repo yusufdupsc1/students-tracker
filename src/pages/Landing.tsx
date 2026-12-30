@@ -256,7 +256,7 @@ export default function Landing() {
                       আজকের সমন্বিত উপস্থিতি
                     </span>
                     <span className="text-lg font-heading font-bold text-emerald-200 tabular-nums">
-                      ৯৬.৪%
+                      ৯৬.৬%
                     </span>
                   </div>
                   <div className="mt-2.5 h-2 w-full rounded-full bg-white/15 overflow-hidden">

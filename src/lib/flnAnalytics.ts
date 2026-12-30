@@ -26,12 +26,20 @@ export function findFLNRecord(
   phase: FLNPhase,
 ): FLNPhaseRecord | undefined {
   if (!records || records.length === 0) return undefined;
-  return records.find(
-    (r) =>
-      r.subject === subject &&
-      r.phase === phase &&
-      (r.studentId === student.id ||
-        (r.classId === student.classId && r.roll === student.roll)),
+  return (
+    records.find(
+      (r) =>
+        r.subject === subject &&
+        r.phase === phase &&
+        r.studentId === student.id,
+    ) ??
+    records.find(
+      (r) =>
+        r.subject === subject &&
+        r.phase === phase &&
+        r.classId === student.classId &&
+        r.roll === student.roll,
+    )
   );
 }
 

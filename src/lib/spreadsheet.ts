@@ -26,7 +26,7 @@ export function validateCellValue(
   value: string,
   config: CellValidationConfig,
 ): ValidationResult {
-  if (value === "" || value == null) {
+  if (value == null || value.trim() === "") {
     if (config.allowEmpty) return { isValid: true, severity: "info" };
     return { isValid: false, message: "মান আবশ্যক", severity: "error" };
   }

@@ -886,7 +886,7 @@ export default function ClassRoster() {
               <span>
                 মোট শিক্ষার্থী:{" "}
                 <b className="text-slate-900 dark:text-slate-100 tabular-nums">
-                  {filteredStudents.length}
+                  {toBn(filteredStudents.length)}
                 </b>
               </span>
               <span aria-hidden="true" className="text-slate-400">
@@ -895,7 +895,7 @@ export default function ClassRoster() {
               <span>
                 পাসের সীমা:{" "}
                 <b className="text-slate-900 dark:text-slate-100 tabular-nums">
-                  {threshold}%
+                  {toBn(threshold)}%
                 </b>
               </span>
               <span aria-hidden="true" className="text-slate-400">
@@ -1113,31 +1113,33 @@ export default function ClassRoster() {
               aria-label="শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল টেবিল"
               className="hidden lg:block overflow-x-auto rounded-xl border border-bd-green-100 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 shadow-soft"
             >
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full border-collapse text-xs xl:text-sm">
                 <caption className="sr-only">
                   শ্রেণির সকল শিক্ষার্থীর নম্বর ও ফলাফল
                 </caption>
                 <thead>
                   <tr className="bg-gradient-to-r from-bd-green-800 to-bd-green-700 text-white sticky top-0 z-10">
-                    <th className="px-3 py-2 text-left">রোল</th>
-                    <th className="px-3 py-2 text-left">নাম</th>
-                    <th className="px-3 py-2 text-center">মেধা</th>
-                    <th className="px-3 py-2 text-center">উপস্থিতি</th>
+                    <th className="px-2 py-2 text-left">রোল</th>
+                    <th className="px-2 py-2 text-left">নাম</th>
+                    <th className="px-2 py-2 text-center">মেধা</th>
+                    <th className="px-2 py-2 text-center">উপস্থিতি</th>
                     {active.map((s) => (
-                      <th key={s.name} className="px-3 py-2 text-center">
+                      <th key={s.name} className="px-2 py-2 text-center">
                         {s.name}
-                        <span className="block text-xs font-medium text-emerald-100">
-                          / {s.fullMarks}
+                        <span className="block text-micro xl:text-xs font-medium text-emerald-100 tabular-nums">
+                          / {toBn(s.fullMarks)}
                         </span>
                       </th>
                     ))}
-                    <th className="px-3 py-2 text-center">মোট</th>
-                    <th className="px-3 py-2 text-center">গড়%</th>
-                    <th className="px-3 py-2 text-center">GPA</th>
-                    <th className="px-3 py-2 text-center">গ্রেড</th>
-                    <th className="px-3 py-2 text-center">ফলাফল</th>
-                    <th className="no-print px-3 py-2">স্ট্যাটাস</th>
-                    <th className="no-print px-3 py-2"></th>
+                    <th className="px-2 py-2 text-center">মোট</th>
+                    <th className="px-2 py-2 text-center">গড়%</th>
+                    <th className="px-2 py-2 text-center">GPA</th>
+                    <th className="px-2 py-2 text-center">গ্রেড</th>
+                    <th className="px-2 py-2 text-center">ফলাফল</th>
+                    <th className="no-print px-2 py-2 whitespace-nowrap">
+                      স্ট্যাটাস
+                    </th>
+                    <th className="no-print px-1.5 py-2"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1175,7 +1177,9 @@ export default function ClassRoster() {
                             : ""
                         }`}
                       >
-                        <td className="px-3 py-2 font-medium">{s.roll}</td>
+                        <td className="px-2 py-2 font-medium tabular-nums">
+                          {toBn(s.roll)}
+                        </td>
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
                             <StudentAvatar
@@ -1186,8 +1190,8 @@ export default function ClassRoster() {
                             <span>{s.name}</span>
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-center">
-                          {ranks[s.id] ?? "—"}
+                        <td className="px-2 py-2 text-center tabular-nums">
+                          {ranks[s.id] != null ? toBn(ranks[s.id]!) : "—"}
                         </td>
                         <td className="px-3 py-2 text-center text-xs font-semibold tabular-nums">
                           {(() => {
@@ -1205,9 +1209,9 @@ export default function ClassRoster() {
                                       : "text-rose-700 dark:text-rose-300"
                                 }
                               >
-                                {att.pct}%
+                                {toBn(att.pct)}%
                                 {att.totalDays > 0
-                                  ? ` (${att.presentDays}/${att.totalDays})`
+                                  ? ` (${toBn(att.presentDays)}/${toBn(att.totalDays)})`
                                   : ""}
                               </span>
                             ) : (
@@ -1411,7 +1415,7 @@ export default function ClassRoster() {
                         />
                         <div className="min-w-0">
                           <div className="font-heading font-semibold break-words">
-                            রোল {s.roll} — {s.name}
+                            রোল {toBn(s.roll)} — {s.name}
                           </div>
                           <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
                             {(() => {

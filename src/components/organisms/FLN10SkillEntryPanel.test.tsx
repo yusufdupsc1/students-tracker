@@ -216,6 +216,7 @@ describe("FLN10SkillEntryPanel performance and persistence", () => {
       expect(saved?.scores?.bn_1).toBeNull();
       expect(saved?.scores?.bn_2).toBe(8);
     });
+    expect(targetInput.value).toBe("");
 
     const unloadCleanEvent = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unloadCleanEvent);

@@ -102,7 +102,7 @@ describe("getAppRouteTitle", () => {
     expect(getAppRouteTitle("/app/roster")).toBe("শ্রেণি তালিকা");
     expect(getAppRouteTitle("/app/attendance")).toBe("দৈনিক উপস্থিতি");
     expect(getAppRouteTitle("/app/mtr")).toBe("FLN ও MTR ট্র্যাকিং");
-    expect(getAppRouteTitle("/app/data-entry")).toBe("ডেটা এন্ট্রি ককপিট");
+    expect(getAppRouteTitle("/app/data-entry")).toBe("নম্বর এন্ট্রি");
     expect(getAppRouteTitle("/app/fln-entry")).toBe("FLN রুব্রিক এন্ট্রি");
     expect(getAppRouteTitle("/app/skill-gap")).toBe("স্কিল-গ্যাপ হিটম্যাপ");
     expect(getAppRouteTitle("/app/search")).toBe("শিক্ষার্থী অনুসন্ধান");

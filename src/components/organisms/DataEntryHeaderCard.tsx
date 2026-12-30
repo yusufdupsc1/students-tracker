@@ -81,7 +81,7 @@ export function DataEntryHeaderCard({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-bd-green-900 dark:text-emerald-200 leading-tight">
-                  ডেটা এন্ট্রি কনসোল
+                  নম্বর এন্ট্রি
                 </h1>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold tabular-nums">
                   {classNameLabel} • {toBn(totalStudents)} জন

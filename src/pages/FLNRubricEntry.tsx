@@ -124,6 +124,7 @@ export default function FLNRubricEntry() {
   const inputRefs = useRef<Record<string, HTMLInputElement>>({});
   const lastScopeRef = useRef<string>("");
   const cellEditsRef = useRef(cellEdits);
+  const recentlyClearedRef = useRef<Map<string, Set<string>>>(new Map());
   useLayoutEffect(() => {
     cellEditsRef.current = cellEdits;
   }, [cellEdits]);
@@ -238,9 +239,24 @@ export default function FLNRubricEntry() {
     }
     setCellEdits((prev) => {
       if (scopeChanged) {
+        recentlyClearedRef.current.clear();
         return next;
       }
       const merged: Record<string, Record<string, CellEdit>> = { ...next };
+      for (const [sId, clearedKeys] of recentlyClearedRef.current.entries()) {
+        for (const k of [...clearedKeys]) {
+          if (!next[sId]?.[k]) {
+            clearedKeys.delete(k);
+          } else {
+            const dbRow = merged[sId];
+            if (dbRow) {
+              merged[sId] = { ...dbRow };
+              delete merged[sId]![k];
+            }
+          }
+        }
+        if (clearedKeys.size === 0) recentlyClearedRef.current.delete(sId);
+      }
       for (const [sId, row] of Object.entries(prev)) {
         for (const [k, cell] of Object.entries(row)) {
           if (cell?.isDirty) {
@@ -373,9 +389,15 @@ export default function FLNRubricEntry() {
                 cell.validation.isValid &&
                 cell.validation.severity === "info"
               ) {
-                if (cell.value.trim() !== "") {
-                  cleaned[k] = { ...cell, isDirty: false };
+                if (cell.value.trim() === "") {
+                  let cleared = recentlyClearedRef.current.get(sId);
+                  if (!cleared) {
+                    cleared = new Set<string>();
+                    recentlyClearedRef.current.set(sId, cleared);
+                  }
+                  cleared.add(k);
                 }
+                cleaned[k] = { ...cell, isDirty: false };
               } else {
                 cleaned[k] = cell;
               }
@@ -1025,7 +1047,7 @@ export default function FLNRubricEntry() {
                       <div>{s.name}</div>
                       <div className="flex items-center gap-2 mt-0.5 min-h-[18px] whitespace-nowrap">
                         <span className="text-overline text-gray-500 dark:text-slate-400 tabular-nums shrink-0">
-                          রোল {s.roll}
+                          রোল {toBn(s.roll)}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 text-micro font-medium min-w-[82px] transition-opacity duration-150 ${

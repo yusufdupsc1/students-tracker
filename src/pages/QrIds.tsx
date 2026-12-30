@@ -149,7 +149,7 @@ export default function QrIds() {
     idScope === "single" && activeStudent ? [activeStudent] : sorted;
 
   return (
-    <section className="space-y-5 pb-8">
+    <section className="space-y-5 pb-8 print:space-y-0 print:pb-0 print:bg-white">
       {/* Control Header (hidden on print) */}
       <div className="no-print space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

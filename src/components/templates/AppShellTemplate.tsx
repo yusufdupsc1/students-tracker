@@ -20,7 +20,7 @@ export default function AppShellTemplate() {
   const shell = useLayoutShellData();
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-surface text-text-primary">
+    <div className="min-h-full flex flex-col md:flex-row relative font-body bg-surface print:bg-white text-text-primary print:text-slate-900">
       <a
         id="skip-to-content"
         href="#app-main"
@@ -47,7 +47,7 @@ export default function AppShellTemplate() {
         filterNavItems={shell.filterNavItems}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-surface">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-surface print:bg-white">
         <AppTopHeader
           school={shell.school}
           profile={shell.profile}
@@ -66,7 +66,7 @@ export default function AppShellTemplate() {
         <main
           id="app-main"
           tabIndex={-1}
-          className="app-main flex-1 w-full mx-auto p-4 md:p-6 lg:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none bg-surface"
+          className="app-main flex-1 w-full mx-auto p-4 md:p-6 lg:p-8 max-w-6xl pb-24 md:pb-0 focus:outline-none bg-surface print:bg-white"
         >
           {shell.backupFreshness.needsBackup && !shell.bannerDismissed && (
             <BackupWarningBanner

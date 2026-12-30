@@ -32,7 +32,29 @@
     display: none !important;
   }
 
+  /* Force light-mode white-paper tokens in print so Dark Mode NEVER prints black ink around documents */
+  :root,
+  html,
+  html.dark,
+  .dark {
+    color-scheme: light !important;
+    --color-bg: #ffffff !important;
+    --color-surface: #ffffff !important;
+    --color-surface-raised: #ffffff !important;
+    --color-surface-sunlight: #ffffff !important;
+    --color-bg-secondary: #ffffff !important;
+    --color-bg-tertiary: #f8fafc !important;
+    --color-border: #cbd5e1 !important;
+    --color-border-hairline: #e2e8f0 !important;
+    --color-text-primary: #0f172a !important;
+    --color-text-secondary: #334155 !important;
+    --color-text-tertiary: #475569 !important;
+  }
+
   .app-main {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: none !important;

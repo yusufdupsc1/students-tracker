@@ -369,7 +369,7 @@ export function AttendanceHonourCertModal({
                         </p>
 
                         {/* Signatures (using div, never footer) */}
-                        <div className="pt-4 mt-2 print:pt-2 print:mt-1 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-4 print:gap-2 text-xs text-slate-700">
+                        <div className="shrink-0 pt-4 mt-2 print:pt-1.5 print:mt-1 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-4 print:gap-2 text-xs text-slate-700">
                           <div className="text-center w-36">
                             <div className="h-7" />
                             <div className="border-t border-slate-500 pt-1 font-semibold text-slate-800">

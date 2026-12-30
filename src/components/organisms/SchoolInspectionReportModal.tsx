@@ -377,13 +377,13 @@ export function SchoolInspectionReportModal({
                 <p className="text-xs font-heading font-bold text-slate-800">
                   পরিদর্শন কর্মকর্তার মন্তব্য ও পরামর্শ (ATEO / UEO):
                 </p>
-                <div className="border-b border-dashed border-slate-300 h-5" />
-                <div className="border-b border-dashed border-slate-300 h-5" />
-                <div className="border-b border-dashed border-slate-300 h-5" />
+                <div className="border-b border-dashed border-slate-300 h-5 print:h-3.5" />
+                <div className="border-b border-dashed border-slate-300 h-5 print:h-3.5" />
+                <div className="border-b border-dashed border-slate-300 h-5 print:h-3.5" />
               </div>
 
               {/* Official Signature Strip */}
-              <div className="grid grid-cols-2 gap-8 pt-6 print:pt-3 text-xs font-bold text-slate-800 print:break-inside-avoid">
+              <div className="shrink-0 grid grid-cols-2 gap-8 pt-6 print:pt-2 print:pb-1 text-xs font-bold text-slate-800 print:break-inside-avoid">
                 <div className="self-end text-center">
                   {(safeSig || safeSeal) && (
                     <div className="mb-1 flex items-end justify-center gap-2">

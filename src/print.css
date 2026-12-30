@@ -133,13 +133,13 @@
   /* Subsequent batch cards separate via the previous card's back-page
      break-after — a second break-before here would insert a blank page. */
 
-  /* Universal report page geometry — strictly fits A4 printable boundary */
+  /* Universal report page geometry — strictly fits BOTH A4 & Android Letter printable boundary */
   .report-page {
     width: 100% !important;
     max-width: 100% !important;
-    height: 282mm !important;
-    max-height: 282mm !important;
-    padding: 0 !important;
+    height: 262mm !important;
+    max-height: 262mm !important;
+    padding: 1.4mm 2mm !important;
     margin: 0 !important;
     border: 1.2pt solid #065f46 !important;
     border-radius: 0 !important;
@@ -336,17 +336,17 @@
 
   /* FLN Progress Bars (3 phases) on Front Page */
   .page-front .rc-fln-progress {
-    margin-top: 1.3mm !important;
-    padding: 1.1mm 1.5mm !important;
+    margin-top: 0.8mm !important;
+    padding: 0.7mm 1.2mm !important;
   }
 
   .page-front .rc-fln-phases {
-    margin-top: 0.5mm !important;
+    margin-top: 0.35mm !important;
   }
 
   .page-front .rc-fln-phases > div {
-    padding: 0.8mm 1.2mm !important;
-    margin-bottom: 0.7mm !important;
+    padding: 0.4mm 1mm !important;
+    margin-bottom: 0.35mm !important;
   }
 
   .page-front .rc-fln-phases span {
@@ -369,12 +369,12 @@
 
   /* Co-Scholastic & Discipline */
   .page-front .rc-coscholastic-grid {
-    margin-top: 1.2mm !important;
-    gap: 1.5mm !important;
+    margin-top: 0.8mm !important;
+    gap: 1.2mm !important;
   }
 
   .page-front .rc-coscholastic-grid > div {
-    padding: 0.9mm 1.2mm !important;
+    padding: 0.6mm 1.1mm !important;
   }
 
   .page-front .rc-coscholastic-grid .rc-coscholastic-title {
@@ -396,9 +396,9 @@
 
   /* Grading Scale Legend */
   .page-front .rc-grade-legend {
-    margin-top: 1.2mm !important;
-    padding: 0.8mm 1.2mm !important;
-    font-size: 7.4pt !important;
+    margin-top: 0.8mm !important;
+    padding: 0.55mm 1mm !important;
+    font-size: 7.2pt !important;
     font-weight: 600 !important;
   }
 
@@ -414,17 +414,18 @@
 
   /* Auto Remark */
   .page-front .rc-remark {
-    margin-top: 1.2mm !important;
-    padding-top: 0.8mm !important;
-    font-size: 8.2pt !important;
+    margin-top: 0.8mm !important;
+    padding-top: 0.5mm !important;
+    font-size: 7.8pt !important;
     font-weight: 700 !important;
-    line-height: 1.2 !important;
+    line-height: 1.15 !important;
   }
 
   /* Signatures on Front Page */
   .page-front .rc-signatures {
-    margin-top: 2.2mm !important;
-    font-size: 8.2pt !important;
+    margin-top: 1.2mm !important;
+    padding-bottom: 0.5mm !important;
+    font-size: 8pt !important;
     font-weight: 700 !important;
   }
 
@@ -459,14 +460,15 @@
 
   /* Back page Header */
   .page-back .rc-back-header {
-    margin-bottom: 1.5mm !important;
-    padding-bottom: 1mm !important;
+    margin-bottom: 1mm !important;
+    padding-bottom: 0.8mm !important;
   }
 
   .page-back .rc-back-title {
-    font-size: 12pt !important;
+    font-size: 10.5pt !important;
     font-weight: 800 !important;
-    line-height: 1.2 !important;
+    line-height: 1.15 !important;
+    padding: 0.8mm 4mm !important;
     background-color: #064e3b !important;
     color: #ffffff !important;
   }
@@ -476,14 +478,14 @@
   }
 
   .page-back .rc-back-student {
-    font-size: 8.6pt !important;
+    font-size: 7.8pt !important;
     font-weight: 700 !important;
-    margin-top: 0.4mm !important;
+    margin-top: 0.35mm !important;
   }
 
   /* 3 Subject blocks (Bangla, Math, English) */
   .page-back .rc-fln-subject {
-    margin-bottom: 1.4mm !important;
+    margin-bottom: 0.9mm !important;
     border-radius: 1mm !important;
     border: 0.8pt solid #94a3b8 !important;
     break-inside: avoid !important;
@@ -491,23 +493,23 @@
   }
 
   .page-back .rc-fln-subject > .rc-fln-subject-head {
-    padding: 0.8mm 1.5mm !important;
-    font-size: 8.8pt !important;
+    padding: 0.5mm 1.3mm !important;
+    font-size: 8.2pt !important;
     font-weight: 800 !important;
   }
 
   .page-back table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 7.8pt !important;
-    line-height: 1.2 !important;
+    font-size: 7.2pt !important;
+    line-height: 1.14 !important;
     table-layout: fixed !important;
   }
 
   .page-back th,
   .page-back td {
-    padding: 0.65mm 0.9mm !important;
-    font-size: 7.8pt !important;
+    padding: 0.4mm 0.8mm !important;
+    font-size: 7.2pt !important;
     font-weight: 600 !important;
     border: 0.4pt solid #cbd5e1 !important;
     vertical-align: middle !important;
@@ -532,17 +534,18 @@
 
   /* Legend note */
   .page-back .rc-fln-note {
-    margin-top: 1.2mm !important;
-    margin-bottom: 1.2mm !important;
-    font-size: 7.6pt !important;
+    margin-top: 0.7mm !important;
+    margin-bottom: 0.7mm !important;
+    font-size: 7pt !important;
     font-weight: 700 !important;
     color: #334155 !important;
   }
 
   /* Signatures on Back Page */
   .page-back .rc-signatures {
-    margin-top: 2mm !important;
-    font-size: 8.2pt !important;
+    margin-top: 1mm !important;
+    padding-bottom: 0.5mm !important;
+    font-size: 8pt !important;
     font-weight: 700 !important;
   }
 

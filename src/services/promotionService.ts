@@ -558,7 +558,7 @@ export async function startFreshAcademicYear(
             classId: st.classId,
             operation: "upsert",
             baseVersion: st.version ?? 1,
-            payload: { ...updatedStudent },
+            payload: { ...updatedStudent, attendance: null },
           });
         }
       }

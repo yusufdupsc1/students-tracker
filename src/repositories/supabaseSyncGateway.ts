@@ -461,7 +461,13 @@ export function createSupabaseHttpTransport(
             p_class_id: item.classId ?? null,
             p_operation: item.operation,
             p_base_version: item.baseVersion ?? null,
-            p_payload: item.payload,
+            p_payload:
+              item.entity === "student" &&
+              item.operation === "upsert" &&
+              item.payload &&
+              item.payload.attendance === undefined
+                ? { ...item.payload, attendance: null }
+                : item.payload,
           }),
         },
       });
@@ -510,7 +516,13 @@ export function createSupabaseHttpTransport(
           classId: item.classId ?? null,
           operation: item.operation,
           baseVersion: item.baseVersion ?? null,
-          payload: item.payload,
+          payload:
+            item.entity === "student" &&
+            item.operation === "upsert" &&
+            item.payload &&
+            item.payload.attendance === undefined
+              ? { ...item.payload, attendance: null }
+              : item.payload,
         }));
         const res = await fetchWithTimeout({
           fetchImpl,

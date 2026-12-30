@@ -2178,9 +2178,20 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           event.eventType === "DELETE" || Boolean(event.record?.deletedAt);
         if (isDeleted) {
           if (entity === "student") await db.students.delete(entityId);
-          else if (entity === "attendance")
+          else if (entity === "attendance") {
+            const existingAtt = await db.attendance.get(entityId);
             await db.attendance.delete(entityId);
-          else if (entity === "fln") await db.flnPhases.delete(entityId);
+            const affectedStudentId =
+              existingAtt?.studentId ??
+              (typeof event.record?.studentId === "string"
+                ? event.record.studentId
+                : undefined);
+            if (affectedStudentId) {
+              await recomputeStudentAttendanceBatchInTx(schoolId, [
+                affectedStudentId,
+              ]);
+            }
+          } else if (entity === "fln") await db.flnPhases.delete(entityId);
           else if (entity === "mtr") await db.mtrRecords.delete(entityId);
           return;
         }
@@ -2294,8 +2305,22 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
           }
           if (row.deletedAt) {
             if (entity === "student") await db.students.delete(id);
-            else if (entity === "attendance") await db.attendance.delete(id);
-            else if (entity === "fln") await db.flnPhases.delete(id);
+            else if (entity === "attendance") {
+              const existingAtt = await db.attendance.get(id);
+              await db.attendance.delete(id);
+              const affectedStudentId =
+                existingAtt?.studentId ??
+                (typeof row.studentId === "string" ? row.studentId : undefined);
+              if (affectedStudentId) {
+                if (deferAttSet) {
+                  deferAttSet.add(affectedStudentId);
+                } else {
+                  await recomputeStudentAttendanceBatchInTx(schoolId, [
+                    affectedStudentId,
+                  ]);
+                }
+              }
+            } else if (entity === "fln") await db.flnPhases.delete(id);
             else if (entity === "mtr") await db.mtrRecords.delete(id);
             applied += 1;
             return;

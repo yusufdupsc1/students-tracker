@@ -310,6 +310,34 @@ describe("calculateAnnualMeritRank", () => {
     expect(ranks["1_fail_hi"]).toBe(2);
     expect(ranks["1_fail"]).toBe(3);
   });
+
+  it("omits unassessed students (0 completed terms) instead of tying them at rank 1", () => {
+    const unassessedA: Student = {
+      schoolId: "test",
+      id: "1_empty_a",
+      classId: 1,
+      roll: 1,
+      name: "Empty A",
+      marks: {},
+      termMarks: {},
+    };
+    const unassessedB: Student = {
+      schoolId: "test",
+      id: "1_empty_b",
+      classId: 1,
+      roll: 2,
+      name: "Empty B",
+      marks: {},
+      termMarks: {},
+    };
+    const ranks = calculateAnnualMeritRank(
+      [unassessedA, unassessedB],
+      cc,
+      SCALE,
+    );
+    expect(ranks["1_empty_a"]).toBeUndefined();
+    expect(ranks["1_empty_b"]).toBeUndefined();
+  });
 });
 
 describe("generateAutoRemarks", () => {

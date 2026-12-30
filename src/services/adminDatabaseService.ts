@@ -227,7 +227,14 @@ export async function adminBulkDeleteRecords(
   if (table === "students") {
     await db.transaction(
       "rw",
-      [db.students, db.auditLogs, db.syncOutbox],
+      [
+        db.students,
+        db.attendance,
+        db.flnPhases,
+        db.mtrRecords,
+        db.auditLogs,
+        db.syncOutbox,
+      ],
       async () => {
         for (const id of uniqueIds) {
           const existing = await db.students.get(id);
@@ -239,6 +246,55 @@ export async function adminBulkDeleteRecords(
           }
           await db.students.delete(id);
           deletedCount += 1;
+
+          // Cascade-delete orphaned child records (attendance, FLN, MTR)
+          const [childAtt, childFln, childMtr] = await Promise.all([
+            db.attendance.where("studentId").equals(id).toArray(),
+            db.flnPhases.where("studentId").equals(id).toArray(),
+            db.mtrRecords.where("studentId").equals(id).toArray(),
+          ]);
+          for (const row of childAtt) {
+            if (row.schoolId && row.schoolId !== schoolId) continue;
+            await db.attendance.delete(row.id);
+            await enqueueOutboxInTx({
+              opId: makeOpId(),
+              actor,
+              entity: "attendance",
+              entityId: row.id,
+              classId: row.classId,
+              operation: "delete",
+              baseSnapshot: { ...row },
+              payload: { id: row.id, schoolId },
+            });
+          }
+          for (const row of childFln) {
+            if (row.schoolId && row.schoolId !== schoolId) continue;
+            await db.flnPhases.delete(row.id);
+            await enqueueOutboxInTx({
+              opId: makeOpId(),
+              actor,
+              entity: "fln",
+              entityId: row.id,
+              classId: row.classId,
+              operation: "delete",
+              baseSnapshot: { ...row },
+              payload: { id: row.id, schoolId },
+            });
+          }
+          for (const row of childMtr) {
+            if (row.schoolId && row.schoolId !== schoolId) continue;
+            await db.mtrRecords.delete(row.id);
+            await enqueueOutboxInTx({
+              opId: makeOpId(),
+              actor,
+              entity: "mtr",
+              entityId: row.id,
+              classId: row.classId,
+              operation: "delete",
+              baseSnapshot: { ...row },
+              payload: { id: row.id, schoolId },
+            });
+          }
 
           await appendAuditEntry({
             actor,
@@ -335,7 +391,10 @@ export async function adminBulkDeleteRecords(
             operation: "upsert",
             baseVersion: st.version ?? 1,
             baseSnapshot: { ...st },
-            payload: { ...updatedStudent },
+            payload: {
+              ...updatedStudent,
+              attendance: nextAttendance ?? null,
+            },
           });
         }
       },

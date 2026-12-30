@@ -314,6 +314,7 @@ export function calculateAnnualMeritRank(
       summary: calculateAnnualSummary(s, classConfig, gradingScale, weights),
       attendance: s.attendance ?? 0,
     }))
+    .filter((entry) => entry.summary.termsCompleted > 0)
     .sort((a, b) => {
       const prioDiff =
         ANNUAL_RESULT_PRIORITY[b.summary.result] -

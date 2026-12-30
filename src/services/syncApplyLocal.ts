@@ -53,14 +53,22 @@ export async function recomputeStudentAttendanceBatchInTx(
     const studentLogs = (
       await db.attendance.where("studentId").equals(studentId).toArray()
     ).filter((r) => r.schoolId === schoolId);
-    if (studentLogs.length === 0) continue;
+    const st = await db.students.get(studentId);
+    if (!st) continue;
+    if (studentLogs.length === 0) {
+      if (st.attendance !== undefined) {
+        const cleared: Student = { ...st };
+        delete (cleared as unknown as Record<string, unknown>).attendance;
+        await db.students.put(cleared);
+      }
+      continue;
+    }
     let present = 0;
     for (const log of studentLogs) {
       if (log.status === "present") present += 1;
     }
     const pct = Math.round((present / studentLogs.length) * 1000) / 10;
-    const st = await db.students.get(studentId);
-    if (st && st.attendance !== pct) {
+    if (st.attendance !== pct) {
       await db.students.put({ ...st, attendance: pct });
     }
   }
@@ -98,7 +106,9 @@ export async function applyRemoteEntityLocallyInTx(
     const rawAtt =
       remoteRecord.attendance !== undefined && remoteRecord.attendance !== null
         ? Number(remoteRecord.attendance)
-        : existing?.attendance;
+        : entity === "marks"
+          ? existing?.attendance
+          : undefined;
     const merged: Student = {
       ...(existing ?? {}),
       ...(remoteRecord as Partial<Student>),

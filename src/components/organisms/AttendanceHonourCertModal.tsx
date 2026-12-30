@@ -286,7 +286,7 @@ export function AttendanceHonourCertModal({
             {pages.map((pair, pageIdx) => (
               <div
                 key={pageIdx}
-                className={`doc-cert-sheet w-full overflow-hidden print:overflow-visible bg-white text-slate-900 mx-auto max-w-4xl print:max-w-none p-3 sm:p-4 print:p-3 rounded-xl print:rounded-none shadow-md print:shadow-none grid grid-cols-1 print:grid-rows-2 gap-4 print:gap-3 ${
+                className={`doc-cert-sheet honour-cert-pair-page w-full overflow-hidden bg-white text-slate-900 mx-auto max-w-4xl print:max-w-none p-3 sm:p-4 print:p-2 rounded-xl print:rounded-none shadow-md print:shadow-none grid grid-cols-1 print:grid-rows-2 gap-4 print:gap-2 ${
                   pageIdx > 0 ? "print:break-before-page" : ""
                 }`}
               >
@@ -295,16 +295,16 @@ export function AttendanceHonourCertModal({
                   return (
                     <div
                       key={item.student.id}
-                      className="relative bg-white border-4 border-double border-bd-green-800 rounded-xl p-1.5 flex flex-col"
+                      className="relative bg-white border-4 border-double border-bd-green-800 rounded-xl print:rounded-none p-1.5 print:p-1 flex flex-col print:break-inside-avoid"
                     >
-                      <div className="flex-1 border-2 border-amber-500/80 rounded-lg p-4 sm:p-5 flex flex-col justify-between">
+                      <div className="flex-1 border-2 border-amber-500/80 rounded-lg print:rounded-none p-4 sm:p-5 print:p-3 flex flex-col justify-between">
                         {/* Header */}
-                        <div className="flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-2.5 sm:gap-3 border-b border-amber-400/70 pb-2.5">
+                        <div className="flex flex-col sm:flex-row print:flex-row items-start sm:items-center print:items-center justify-between gap-2.5 sm:gap-3 print:gap-2 border-b border-amber-400/70 pb-2.5 print:pb-1.5">
                           <div className="flex items-center gap-2.5 min-w-0 w-full sm:w-auto">
                             <img
                               src={logoSrc}
                               alt="বিদ্যালয় লোগো"
-                              className="w-11 h-11 object-contain shrink-0"
+                              className="w-11 h-11 print:w-9 print:h-9 object-contain shrink-0"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-amber-950 leading-snug break-words">
@@ -333,8 +333,8 @@ export function AttendanceHonourCertModal({
                         </div>
 
                         {/* Title Ribbon */}
-                        <div className="text-center my-2">
-                          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-50 border-2 border-bd-green-800 text-bd-green-950 font-heading font-extrabold text-sm sm:text-base">
+                        <div className="text-center my-2 print:my-1">
+                          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 print:py-1 rounded-xl bg-emerald-50 border-2 border-bd-green-800 text-bd-green-950 font-heading font-extrabold text-sm sm:text-base print:text-xs">
                             <AwardIcon
                               size={16}
                               className="shrink-0 text-amber-700"
@@ -348,7 +348,7 @@ export function AttendanceHonourCertModal({
                         </div>
 
                         {/* Citation Body */}
-                        <p className="text-xs sm:text-sm text-slate-800 leading-relaxed text-center px-2">
+                        <p className="text-xs sm:text-sm print:text-xs text-slate-800 leading-relaxed print:leading-snug text-center px-2">
                           এই মর্মে আনন্দের সাথে জানানো যাচ্ছে যে,{" "}
                           <strong className="text-bd-green-950 font-extrabold">
                             {item.student.name}
@@ -369,7 +369,7 @@ export function AttendanceHonourCertModal({
                         </p>
 
                         {/* Signatures (using div, never footer) */}
-                        <div className="pt-4 mt-2 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-4 text-xs text-slate-700">
+                        <div className="pt-4 mt-2 print:pt-2 print:mt-1 flex flex-col sm:flex-row print:flex-row items-center sm:items-end print:items-end justify-between gap-4 print:gap-2 text-xs text-slate-700">
                           <div className="text-center w-36">
                             <div className="h-7" />
                             <div className="border-t border-slate-500 pt-1 font-semibold text-slate-800">

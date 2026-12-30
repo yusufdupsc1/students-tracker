@@ -605,8 +605,9 @@
     break-before: auto !important;
   }
 
-  /* Premium Official Certificates (Testimonial & TC) — exact single A4 page, zero overflow */
+  /* Printable Official Sheets & Registers — dark-mode-proof white paper, clean table pagination */
   .doc-cert-sheet {
+    box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -614,10 +615,46 @@
     box-shadow: none !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
     page-break-after: auto !important;
     break-after: auto !important;
+  }
+
+  .doc-cert-sheet thead {
+    display: table-header-group !important;
+  }
+
+  .doc-cert-sheet tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Single-Page Certificates (TC, Testimonial, Inspection Summary) — guaranteed 1/1 page on A4 & Letter */
+  .official-cert-single-page,
+  .inspection-single-page {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 256mm !important;
+    overflow: hidden !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  /* 2-Per-Page Attendance Honour Certificates — guaranteed 1 page per pair on A4 & Letter */
+  .honour-cert-pair-page {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 256mm !important;
+    overflow: hidden !important;
+    font-size: 11px !important;
+    line-height: 1.32 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   /* Premium Student ID Card A4 Print Grid — 3 columns, zero split cards */
@@ -695,12 +732,12 @@
     print-color-adjust: exact !important;
   }
 
-  /* Zero-waste Full-Bleed A4 Portrait Exam Admit Cards (6 or 4/page) & Desk Seat Labels (15 or 12/page) */
+  /* Zero-waste Full-Bleed Portrait Exam Admit Cards (6 or 4/page) & Desk Seat Labels (15 or 12/page) — A4 & Letter safe */
   .exam-a4-sheet {
     width: 100% !important;
     max-width: 100% !important;
-    height: 284mm !important;
-    max-height: 284mm !important;
+    height: 256mm !important;
+    max-height: 256mm !important;
     padding: 0 !important;
     margin: 0 !important;
     border: none !important;

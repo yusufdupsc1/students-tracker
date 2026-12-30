@@ -196,14 +196,14 @@ export function SchoolInspectionReportModal({
 
         {/* Printable 1-Page Sovereign Paper Sheet */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/70 dark:bg-slate-950/60 print:bg-white print:p-0 print:overflow-visible">
-          <article className="doc-cert-sheet rounded-2xl border-2 border-emerald-900/25 bg-white text-slate-900 shadow-sm overflow-hidden print:rounded-none print:border print:border-emerald-900/50 print:shadow-none">
+          <article className="doc-cert-sheet inspection-single-page rounded-2xl border-2 border-emerald-900/25 bg-white text-slate-900 shadow-sm overflow-hidden print:rounded-none print:border print:border-emerald-900/50 print:shadow-none">
             <div
               aria-hidden="true"
               className="h-1.5 w-full bg-gradient-to-r from-bd-green-900 via-amber-500 to-bd-green-900 print:h-1"
             />
-            <div className="p-5 sm:p-6 print:p-4 space-y-4">
+            <div className="p-5 sm:p-6 print:p-3 space-y-4 print:space-y-2.5">
               {/* Official DPE Header */}
-              <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b-2 border-emerald-900/20">
+              <header className="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center sm:justify-between print:justify-between gap-3 print:gap-2 pb-3 print:pb-2 border-b-2 border-emerald-900/20">
                 <div className="flex items-center gap-3 min-w-0">
                   {safeLogoUrl ? (
                     <img
@@ -373,7 +373,7 @@ export function SchoolInspectionReportModal({
               </div>
 
               {/* ATEO Inspection Remarks Box */}
-              <div className="rounded-xl border border-slate-300 p-3 space-y-3">
+              <div className="rounded-xl border border-slate-300 p-3 print:p-2 space-y-3 print:space-y-1.5 print:break-inside-avoid">
                 <p className="text-xs font-heading font-bold text-slate-800">
                   পরিদর্শন কর্মকর্তার মন্তব্য ও পরামর্শ (ATEO / UEO):
                 </p>
@@ -383,7 +383,7 @@ export function SchoolInspectionReportModal({
               </div>
 
               {/* Official Signature Strip */}
-              <div className="grid grid-cols-2 gap-8 pt-6 text-xs font-bold text-slate-800">
+              <div className="grid grid-cols-2 gap-8 pt-6 print:pt-3 text-xs font-bold text-slate-800 print:break-inside-avoid">
                 <div className="self-end text-center">
                   {(safeSig || safeSeal) && (
                     <div className="mb-1 flex items-end justify-center gap-2">

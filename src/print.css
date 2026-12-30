@@ -464,10 +464,15 @@
   }
 
   .page-back .rc-back-title {
-    font-size: 13.5pt !important;
+    font-size: 12pt !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
-    color: #064e3b !important;
+    background-color: #064e3b !important;
+    color: #ffffff !important;
+  }
+
+  .page-back .rc-back-title span {
+    color: #ffffff !important;
   }
 
   .page-back .rc-back-student {

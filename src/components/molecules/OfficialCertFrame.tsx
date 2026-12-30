@@ -113,7 +113,7 @@ export function OfficialCertFrame({
           <div className="w-full sm:w-auto text-xs sm:text-sm print:text-sm font-semibold text-slate-700 space-y-1 print:space-y-1 text-center sm:text-left print:text-left">
             <p className="break-words">
               <span className="text-slate-500">{serialLabel}:</span>{" "}
-              <b className="text-slate-900">{serialValue}</b>
+              <b className="text-slate-900 tabular-nums">{toBn(serialValue)}</b>
             </p>
             <p className="tabular-nums">
               <span className="text-slate-500">{dateLabel}:</span>{" "}

@@ -36,7 +36,7 @@ export interface PromotionPolicy {
 }
 
 export const DEFAULT_PROMOTION_POLICY: PromotionPolicy = {
-  autoPromoteOnNewYear: true,
+  autoPromoteOnNewYear: false,
   passThresholdPct: NCTB_2026_PASS_PERCENT,
   specialNeedsThresholdPct: NCTB_2026_SPECIAL_NEEDS_PASS_PERCENT,
   requireAttendance85: false,

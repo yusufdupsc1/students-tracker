@@ -1,0 +1,254 @@
+name: Release Gate — CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+# Production deploy is gated by this CI pipeline: vercel.json disables direct
+# main-branch auto-deploys, and the final vercel-deploy job triggers VERCEL_DEPLOY_HOOK_URL
+# only after lint, test, build, docker-headers, lighthouse, and all e2e shards pass.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Zero-trust default: deny all GITHUB_TOKEN scopes unless explicitly granted per job.
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Design System & Token Lint (zero warnings) + strict typecheck
+        run: npm run lint
+      - name: Layout Overflow & Fluid Reflow Guard
+        run: npm run verify:overflow
+      - name: Bengali Typography & Text Overlap Guard
+        run: npm run verify:text-overlap
+      - name: Storybook A11y & Touch Target Suite
+        run: npm run test:a11y
+      - name: Build Storybook Static Bundle
+        run: npm run build-storybook
+      - name: Prettier check
+        run: npm run lint:prettier
+
+  test:
+    name: Unit Tests + Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Vitest with coverage thresholds
+        run: npm run test
+
+  build:
+    name: Production Build + PWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build
+      - name: Bundle Size & Font Performance Budget Guard
+        run: npm run verify:budget
+      - name: Verify production build excludes dev routes
+        run: npm run verify:no-dev-routes
+      - name: Scan dist/ and Workbox precache for student PII
+        env:
+          PII_DENYLIST_SECRET: ${{ secrets.PII_DENYLIST }}
+        run: |
+          if [ -n "$PII_DENYLIST_SECRET" ]; then
+            printf '%s\n' "$PII_DENYLIST_SECRET" > "${{ runner.temp }}/pii-denylist.txt"
+            PII_DENYLIST_FILE="${{ runner.temp }}/pii-denylist.txt" REQUIRE_PII_DENYLIST=1 npm run verify:no-pii
+          else
+            npm run verify:no-pii
+          fi
+      - name: Cleanup temporary denylist file
+        if: always()
+        run: rm -f "${{ runner.temp }}/pii-denylist.txt"
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  e2e:
+    name: Playwright E2E (Shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download built dist artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Get installed Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright OS dependencies (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Run E2E shard ${{ matrix.shard }}/4
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+        env:
+          CI: true
+      - name: Upload Playwright HTML report (Shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-shard-${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 30
+      - name: Upload trace artifacts on failure (Shard ${{ matrix.shard }})
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trace-artifacts-shard-${{ matrix.shard }}
+          path: |
+            test-results/**/trace.zip
+            test-results/**/*.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  lighthouse:
+    name: Lighthouse CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download built dist artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Start preview server
+        run: |
+          nohup npm run preview -- --port 4173 --host 0.0.0.0 > /tmp/preview.log 2>&1 &
+          echo $! > /tmp/preview.pid
+          cat /tmp/preview.log
+      - name: Wait for server
+        run: npx --yes wait-on http://localhost:4173 --timeout 60000 --verbose
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v13
+        with:
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+          urls: |
+            http://localhost:4173/
+            http://localhost:4173/login
+            http://localhost:4173/signup
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+      - name: Cleanup preview
+        if: always()
+        run: |
+          kill $(cat /tmp/preview.pid) || true
+          cat /tmp/preview.log || true
+
+  docker-headers:
+    name: Docker NGINX Security & Cache Headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build Docker image
+        run: docker build -t students-tracker:ci .
+      - name: Start NGINX container and verify headers per path
+        run: |
+          docker rm -f headers-check >/dev/null 2>&1 || true
+          trap 'docker rm -f headers-check >/dev/null 2>&1 || true' EXIT
+          docker run -d --name headers-check -p 8080:8080 students-tracker:ci
+          npx --yes wait-on http://127.0.0.1:8080 --timeout 30000
+          ASSET_FILE=$(docker exec headers-check sh -c 'basename "$(ls /usr/share/nginx/html/assets/*.js | head -n1)"')
+          ASSET_PATH="/assets/${ASSET_FILE}" bash scripts/verify-nginx-headers.sh http://127.0.0.1:8080
+
+  vercel-deploy:
+    name: Gated Vercel Production Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [lint, test, build, docker-headers, lighthouse, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Trigger Vercel Production Deploy Hook (when configured)
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "VERCEL_DEPLOY_HOOK_URL secret not configured; skipping gated hook."
+            exit 0
+          fi
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK_URL")
+          echo "Vercel deploy hook HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

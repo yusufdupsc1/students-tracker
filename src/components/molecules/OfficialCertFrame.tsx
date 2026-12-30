@@ -39,25 +39,25 @@ export function OfficialCertFrame({
         {/* Corner Emerald Accents */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 left-1.5 print:top-1 print:left-1 w-4 h-4 print:w-3 print:h-3 border-t-2 border-l-2 border-bd-green-900"
+          className="pointer-events-none !mt-0 absolute top-1.5 left-1.5 print:top-1 print:left-1 w-4 h-4 print:w-3 print:h-3 border-t-2 border-l-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 right-1.5 print:top-1 print:right-1 w-4 h-4 print:w-3 print:h-3 border-t-2 border-r-2 border-bd-green-900"
+          className="pointer-events-none !mt-0 absolute top-1.5 right-1.5 print:top-1 print:right-1 w-4 h-4 print:w-3 print:h-3 border-t-2 border-r-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1.5 left-1.5 print:bottom-1 print:left-1 w-4 h-4 print:w-3 print:h-3 border-b-2 border-l-2 border-bd-green-900"
+          className="pointer-events-none !mt-0 absolute bottom-1.5 left-1.5 print:bottom-1 print:left-1 w-4 h-4 print:w-3 print:h-3 border-b-2 border-l-2 border-bd-green-900"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1.5 right-1.5 print:bottom-1 print:right-1 w-4 h-4 print:w-3 print:h-3 border-b-2 border-r-2 border-bd-green-900"
+          className="pointer-events-none !mt-0 absolute bottom-1.5 right-1.5 print:bottom-1 print:right-1 w-4 h-4 print:w-3 print:h-3 border-b-2 border-r-2 border-bd-green-900"
         />
 
         {/* Subtle Centered Watermark */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-5"
+          className="pointer-events-none !mt-0 absolute inset-0 flex items-center justify-center opacity-5"
         >
           <AppLogoMark className="w-56 h-56 print:w-44 print:h-44" />
         </div>

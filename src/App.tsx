@@ -4,86 +4,19 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import ErrorBoundary, {
   RouteErrorBoundary,
 } from "./components/organisms/ErrorBoundary";
-import { OfflineStatusBanner } from "./components/organisms/OfflineStatusBanner";
 import { SwUpdatePrompt } from "./components/organisms/SwUpdatePrompt";
 import PageLoader from "./components/atoms/PageLoader";
 import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
 import { ToastProvider } from "./contexts/ToastContext";
 import { APP_BOOT_TIMEOUT_MS, db, type SafeDbOpenResult } from "./db/schema";
 import { tryRecoverChunkLoadError } from "./lib/chunkReload";
-import type { SyncStatusModalProps } from "./components/organisms/SyncStatusModal";
-import { useSyncStatus } from "./hooks/useSyncStatus";
 
 const Layout = lazy(
   safeLazyImport(() => import("./components/templates/AppShellTemplate")),
 );
-const SyncStatusModal = lazy(
-  safeLazyImport<SyncStatusModalProps>(() =>
-    import("./components/organisms/SyncStatusModal").then((m) => ({
-      default: m.SyncStatusModal,
-    })),
-  ),
+const SyncedOfflineBanner = lazy(
+  safeLazyImport(() => import("./components/organisms/SyncedOfflineBanner")),
 );
-
-function SyncedOfflineBanner() {
-  const sync = useSyncStatus({ startWorker: true });
-  const [modalOpen, setModalOpen] = useState(false);
-  const rawPending = sync.counts.pending + sync.counts.inflight;
-  // Local-first hysteresis: fast Supabase live pushes (80-400ms) never flash a
-  // yellow pending banner. Only surface pending telemetry if un-drained >= 2.5s.
-  const [stalledPendingCount, setStalledPendingCount] = useState(0);
-
-  useEffect(() => {
-    if (rawPending === 0) {
-      setStalledPendingCount(0);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setStalledPendingCount(rawPending);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [rawPending]);
-
-  return (
-    <>
-      <div className="fixed top-2 inset-x-0 z-50 pointer-events-none flex justify-center px-3 no-print">
-        <div className="pointer-events-auto w-full max-w-2xl rounded-xl overflow-hidden shadow-lg empty:hidden">
-          <OfflineStatusBanner
-            syncConfigured={sync.runtime.configured}
-            pendingOutboxCount={stalledPendingCount}
-            failedOutboxCount={sync.counts.failed}
-            deadLetterCount={sync.counts.dead}
-            conflictCount={sync.conflicts.length}
-            errorMessage={sync.runtime.lastSyncError}
-            onRetrySync={() => {
-              void sync.retryNow();
-            }}
-            onInspectDetails={() => setModalOpen(true)}
-          />
-        </div>
-      </div>
-      {modalOpen && (
-        <Suspense fallback={null}>
-          <SyncStatusModal
-            isOpen={modalOpen}
-            onClose={() => setModalOpen(false)}
-            status={sync.status}
-            canSyncPush={sync.canSyncPush}
-            counts={sync.counts}
-            runtime={sync.runtime}
-            deadItems={sync.deadItems}
-            conflicts={sync.conflicts}
-            onRetrySync={sync.retryNow}
-            onBackfillLocal={sync.backfillLocalToCloud}
-            onReplayDead={sync.replayDead}
-            onExportDeadJson={sync.exportDeadJson}
-            onResolveConflict={sync.resolveConflict}
-          />
-        </Suspense>
-      )}
-    </>
-  );
-}
 
 function safeLazyImport<P extends object = Record<string, never>>(
   loader: () => Promise<{ default?: unknown }>,
@@ -250,7 +183,9 @@ export default function App({
 
   return (
     <ToastProvider>
-      <SyncedOfflineBanner />
+      <Suspense fallback={null}>
+        <SyncedOfflineBanner />
+      </Suspense>
       <SwUpdatePrompt />
       {initError && (
         <div

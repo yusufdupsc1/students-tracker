@@ -133,7 +133,15 @@ export function calculateMeritRank(
   classConfig: ClassConfig,
   term?: TermKey,
 ): Record<string, number> {
+  const active = getActiveSubjects(classConfig);
   const ranked = students
+    .filter((s) => {
+      const marks = getStudentTermMarks(s, term);
+      return active.some((sub) => {
+        const v = marks[sub.name];
+        return v !== null && v !== undefined && Number.isFinite(v);
+      });
+    })
     .map((s) => ({ id: s.id, total: calculateTotal(s, classConfig, term) }))
     .sort((a, b) => b.total - a.total);
 

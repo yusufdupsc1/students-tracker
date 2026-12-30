@@ -171,6 +171,16 @@ describe("calculateMeritRank", () => {
     expect(ranks["1_4"]).toBe(2); // tie shares rank 2
     expect(ranks["1_3"]).toBe(4);
   });
+
+  it("omits students with no entered marks instead of tying everyone at rank 1", () => {
+    const list = [
+      student(1, {}),
+      student(2, { বাংলা: null, English: null, গণিত: null }),
+    ];
+    const ranks = calculateMeritRank(list, cc);
+    expect(ranks["1_1"]).toBeUndefined();
+    expect(ranks["1_2"]).toBeUndefined();
+  });
 });
 
 describe("calculateAnnualSummary", () => {

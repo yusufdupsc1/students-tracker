@@ -267,8 +267,9 @@ export async function adminBulkDeleteRecords(
   } else if (table === "attendance") {
     await db.transaction(
       "rw",
-      [db.attendance, db.auditLogs, db.syncOutbox],
+      [db.attendance, db.students, db.auditLogs, db.syncOutbox],
       async () => {
+        const affectedStudentIds = new Set<string>();
         for (const id of uniqueIds) {
           const existing = await db.attendance.get(id);
           if (
@@ -279,6 +280,7 @@ export async function adminBulkDeleteRecords(
           }
           await db.attendance.delete(id);
           deletedCount += 1;
+          if (existing.studentId) affectedStudentIds.add(existing.studentId);
 
           await appendAuditEntry({
             actor,
@@ -299,6 +301,41 @@ export async function adminBulkDeleteRecords(
             operation: "delete",
             baseSnapshot: { ...existing },
             payload: { id, schoolId },
+          });
+        }
+
+        const nowIso = new Date().toISOString();
+        for (const studentId of affectedStudentIds) {
+          const st = await db.students.get(studentId);
+          if (!st || (st.schoolId && st.schoolId !== schoolId)) continue;
+          const remaining = await db.attendance
+            .where("studentId")
+            .equals(studentId)
+            .toArray();
+          const present = remaining.filter(
+            (r) => r.status === "present",
+          ).length;
+          const nextAttendance =
+            remaining.length > 0
+              ? Math.round((present / remaining.length) * 1000) / 10
+              : undefined;
+          const updatedStudent = {
+            ...st,
+            attendance: nextAttendance,
+            version: (st.version ?? 1) + 1,
+            updatedAt: nowIso,
+          };
+          await db.students.put(updatedStudent);
+          await enqueueOutboxInTx({
+            opId: makeOpId(),
+            actor,
+            entity: "student",
+            entityId: st.id,
+            classId: st.classId,
+            operation: "upsert",
+            baseVersion: st.version ?? 1,
+            baseSnapshot: { ...st },
+            payload: { ...updatedStudent },
           });
         }
       },

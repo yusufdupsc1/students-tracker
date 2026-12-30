@@ -382,7 +382,6 @@ export default function ClassRoster() {
           guardian: row.guardian,
           phone: row.phone,
           gender: row.gender,
-          attendance: 0,
           marks: {},
           termMarks: { term1: {}, term2: {}, term3: {} },
         };
@@ -1493,10 +1492,14 @@ export default function ClassRoster() {
                               );
                               return (
                                 <>
-                                  মেধা স্থান: {ranks[s.id] ?? "—"} | উপস্থিতি:{" "}
-                                  {att.pct != null ? `${att.pct}%` : "—"}
+                                  মেধা স্থান:{" "}
+                                  {ranks[s.id] != null
+                                    ? toBn(ranks[s.id]!)
+                                    : "—"}{" "}
+                                  | উপস্থিতি:{" "}
+                                  {att.pct != null ? `${toBn(att.pct)}%` : "—"}
                                   {att.totalDays > 0
-                                    ? ` (${att.presentDays}/${att.totalDays} দিন)`
+                                    ? ` (${toBn(att.presentDays)}/${toBn(att.totalDays)} দিন)`
                                     : ""}
                                 </>
                               );
@@ -1535,7 +1538,7 @@ export default function ClassRoster() {
                                     : "text-gray-900 dark:text-slate-100"
                               }`}
                             >
-                              {m == null ? "—" : m}
+                              {m == null ? "—" : toBn(m)}
                             </div>
                           </div>
                         );
@@ -1545,8 +1548,8 @@ export default function ClassRoster() {
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
                       <span>
                         মোট:{" "}
-                        <span className="text-bd-green-700 dark:text-bd-green-400">
-                          {total}
+                        <span className="text-bd-green-700 dark:text-bd-green-400 tabular-nums">
+                          {toBn(total)}
                         </span>
                       </span>
                       <span>
@@ -1557,8 +1560,8 @@ export default function ClassRoster() {
                       </span>
                       <span>
                         GPA:{" "}
-                        <span className="text-bd-green-700 dark:text-bd-green-400">
-                          {gpa.toFixed(2)}
+                        <span className="text-bd-green-700 dark:text-bd-green-400 tabular-nums">
+                          {toBn(gpa.toFixed(2))}
                         </span>
                       </span>
                       <span>

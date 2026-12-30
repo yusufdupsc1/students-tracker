@@ -543,7 +543,7 @@ export async function startFreshAcademicYear(
           ...st,
           marks: {},
           termMarks: {},
-          attendance: 0,
+          attendance: undefined,
           version: (st.version ?? 1) + 1,
           updatedAt: nowIso,
         };

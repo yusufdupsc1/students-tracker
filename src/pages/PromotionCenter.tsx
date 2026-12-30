@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useAuth } from "../contexts/AuthContext";
+import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
+import { downloadBackup } from "../lib/backup";
 import { toBn } from "../lib/numerals";
 import {
   buildRolloverPlan,
@@ -19,6 +21,7 @@ import {
   loadPromotionHistory,
   rollbackLastPromotionBatch,
   runAutonomousNewYearPromotionIfDue,
+  startFreshAcademicYear,
 } from "../services/promotionService";
 
 const CLASS_NAMES_BN: Record<number, string> = {
@@ -82,6 +85,10 @@ export default function PromotionCenter() {
   );
   const [advanceYear, setAdvanceYear] = useState(true);
   const [resetMarks, setResetMarks] = useState(true);
+  const [freshYearBackup, setFreshYearBackup] = useState(true);
+  const [freshYearClearActivity, setFreshYearClearActivity] = useState(true);
+  const [freshYearDialogOpen, setFreshYearDialogOpen] = useState(false);
+  const [freshYearBusy, setFreshYearBusy] = useState(false);
   const [running, setRunning] = useState(false);
   const [confirmExecute, setConfirmExecute] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -211,6 +218,34 @@ export default function PromotionCenter() {
     }
   }
 
+  async function handleExecuteFreshStart() {
+    setFreshYearBusy(true);
+    setBanner(null);
+    try {
+      if (freshYearBackup) {
+        await downloadBackup();
+      }
+      const res = await startFreshAcademicYear({
+        targetAcademicYear: rolloverStatus.nextAcademicYear,
+        clearActivityRecords: freshYearClearActivity,
+        actor,
+      });
+      setPolicy(loadPromotionPolicy());
+      setFreshYearDialogOpen(false);
+      setBanner({
+        tone: "success",
+        text: `শিক্ষাবর্ষ ${toBn(res.academicYear)} ফ্রেশ স্টার্ট সম্পন্ন! ${toBn(res.studentsReset)} জন শিক্ষার্থীর নম্বর জিরো করা হয়েছে (উপস্থিতি: ${toBn(res.attendanceCleared)}, FLN: ${toBn(res.flnCleared)}, MTR: ${toBn(res.mtrCleared)} রেকর্ড রিসেট)। এখন নতুন ১ম শ্রেণির শিক্ষার্থী যোগ করুন।`,
+      });
+    } catch (err) {
+      setBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "ফ্রেশ স্টার্ট ব্যর্থ হয়েছে",
+      });
+    } finally {
+      setFreshYearBusy(false);
+    }
+  }
+
   async function handleUndoLast() {
     setRunning(true);
     try {
@@ -281,6 +316,75 @@ export default function PromotionCenter() {
           </div>
         </div>
       </div>
+
+      {/* New-Year Fresh Start Card (Keep Manually Edited Students, Reset Marks & Activity to Zero) */}
+      <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-300/70 dark:border-emerald-800/70 p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-base font-heading font-extrabold text-bd-green-950 dark:text-emerald-100">
+              নতুন শিক্ষাবর্ষ ({toBn(rolloverStatus.nextAcademicYear)}) ফ্রেশ স্টার্ট
+              — শিক্ষার্থী অপরিবর্তিত রেখে ফলাফল রিসেট
+            </h2>
+            <p className="text-xs text-text-secondary">
+              আপনি যদি ইতিমধ্যে ম্যানুয়ালি শ্রেণি ও শিক্ষার্থী ঠিক করে থাকেন, তবে কোনো
+              অটো-প্রমোশন ছাড়াই শুধু শিক্ষাবর্ষ{" "}
+              {toBn(rolloverStatus.nextAcademicYear)} করে সব রিপোর্ট কার্ড, নম্বর,
+              উপস্থিতি, FLN ও MTR জিরো থেকে শুরু করুন।
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFreshYearDialogOpen(true)}
+            disabled={freshYearBusy}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white text-xs sm:text-sm font-heading font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {freshYearBusy
+              ? "রিসেট হচ্ছে…"
+              : `${toBn(rolloverStatus.nextAcademicYear)} ফ্রেশ স্টার্ট করুন`}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-text-primary">
+          <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={freshYearBackup}
+              onChange={(e) => setFreshYearBackup(e.target.checked)}
+              className="h-4 w-4 accent-bd-green-800 rounded"
+            />
+            <span>
+              আগে {toBn(school?.academicYear || "2026")}-এর সম্পূর্ণ JSON ব্যাকআপ
+              ডাউনলোড করুন
+            </span>
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={freshYearClearActivity}
+              onChange={(e) => setFreshYearClearActivity(e.target.checked)}
+              className="h-4 w-4 accent-bd-green-800 rounded"
+            />
+            <span>দৈনিক উপস্থিতি, FLN ও MTR রেকর্ডও জিরো থেকে শুরু করুন</span>
+          </label>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={freshYearDialogOpen}
+        title={`শিক্ষাবর্ষ ${toBn(rolloverStatus.nextAcademicYear)} ফ্রেশ স্টার্ট নিশ্চিত করুন`}
+        message={`সকল শিক্ষার্থীর তালিকা ও শ্রেণি অপরিবর্তিত থাকবে, তবে সবার নম্বর ও ফলাফল জিরো করা হবে এবং শিক্ষাবর্ষ ${toBn(rolloverStatus.nextAcademicYear)}-এ আপডেট হবে।`}
+        detail={
+          freshYearBackup
+            ? "রিসেটের আগে স্বয়ংক্রিয়ভাবে একটি সম্পূর্ণ JSON ব্যাকআপ ফাইল ডাউনলোড হবে।"
+            : "ব্যাকআপ ডাউনলোড বন্ধ আছে — নিশ্চিত হয়ে এগিয়ে যান।"
+        }
+        confirmLabel="হ্যাঁ, ফ্রেশ স্টার্ট করুন"
+        cancelLabel="বাতিল"
+        tone="primary"
+        isBusy={freshYearBusy}
+        onConfirm={() => void handleExecuteFreshStart()}
+        onCancel={() => setFreshYearDialogOpen(false)}
+      />
 
       {/* Autonomous Policy Controls */}
       <div className="rounded-2xl bg-surface border border-border p-4 sm:p-5 shadow-2xs space-y-4">

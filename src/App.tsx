@@ -10,6 +10,10 @@ import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
 import { ToastProvider } from "./contexts/ToastContext";
 import { APP_BOOT_TIMEOUT_MS, db, type SafeDbOpenResult } from "./db/schema";
 import { tryRecoverChunkLoadError } from "./lib/chunkReload";
+import {
+  DEFAULT_SCHOOL_NAME,
+  resolveSchoolDisplayName,
+} from "./lib/schoolDefaults";
 
 const Layout = lazy(
   safeLazyImport(() => import("./components/templates/AppShellTemplate")),
@@ -103,7 +107,7 @@ export default function App({
   const [initError, setInitError] = useState<string | null>(null);
 
   useEffect(() => {
-    const name = school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়";
+    const name = resolveSchoolDisplayName(school?.name);
     document.title = name;
   }, [school]);
 
@@ -174,7 +178,7 @@ export default function App({
           </p>
           <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-overline font-medium text-emerald-800">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            বেজখণ্ড সঃ প্রাঃ বিদ্যালয়
+            {DEFAULT_SCHOOL_NAME}
           </div>
         </div>
       </div>

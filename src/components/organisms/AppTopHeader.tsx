@@ -1,3 +1,4 @@
+import { resolveSchoolDisplayName } from "../../lib/schoolDefaults";
 import { Link, NavLink } from "react-router-dom";
 import type { SyncUiStatus } from "../../hooks/useSyncStatus";
 import type { LocalProfile, School } from "../../types";
@@ -65,7 +66,7 @@ export function AppTopHeader({
           <AppLogoMark size={32} />
           <div className="min-w-0">
             <h1 className="font-heading font-bold text-text-primary truncate text-sm leading-tight">
-              {school?.name || "বেজখণ্ড"}
+              {resolveSchoolDisplayName(school?.name, "short")}
             </h1>
             <p className="text-xs font-semibold text-accent truncate">
               {pageTitle}

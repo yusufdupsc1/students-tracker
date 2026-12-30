@@ -1,4 +1,5 @@
 import { toBn } from "../../lib/numerals";
+import { resolveSchoolDisplayName } from "../../lib/schoolDefaults";
 import { Link, NavLink } from "react-router-dom";
 import {
   ADMIN_SYSTEM_ITEM,
@@ -69,7 +70,7 @@ export function AppSidebar({
           <AppLogoMark size={42} />
           <div className="min-w-0">
             <h1 className="text-body font-heading font-bold leading-tight truncate">
-              {school?.name || "বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"}
+              {resolveSchoolDisplayName(school?.name)}
             </h1>
             <p className="text-xs text-emerald-200/75 truncate">
               {school?.academicYear

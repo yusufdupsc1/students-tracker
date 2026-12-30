@@ -1,4 +1,4 @@
-import type { Actor } from "../auth/policy";
+import { assertCan, type Actor } from "../auth/policy";
 import { db } from "../db/schema";
 import { generateUuidV7 } from "../domain";
 import {
@@ -454,4 +454,194 @@ export async function runAutonomousNewYearPromotionIfDue(
   });
 
   return result;
+}
+
+export interface FreshAcademicYearOptions {
+  readonly targetAcademicYear: string;
+  readonly clearActivityRecords: boolean;
+  readonly actor?: Actor | null | undefined;
+}
+
+export interface FreshAcademicYearResult {
+  readonly academicYear: string;
+  readonly studentsReset: number;
+  readonly attendanceCleared: number;
+  readonly flnCleared: number;
+  readonly mtrCleared: number;
+}
+
+/**
+ * Starts a clean new academic year (e.g. 2027) WITHOUT auto-promoting or
+ * removing manually organized students:
+ * - Updates school.academicYear & school.session to targetAcademicYear
+ * - Zeroes marks, termMarks, and attendance count on every student
+ * - Optionally clears attendance, FLN, and MTR rows (enqueuing idempotent
+ *   outbox deletes so cloud sync stays cleanly aligned)
+ * - Disables autoPromoteOnNewYear so rollover will not re-run unexpectedly
+ */
+export async function startFreshAcademicYear(
+  opts: FreshAcademicYearOptions,
+): Promise<FreshAcademicYearResult> {
+  const actor = opts.actor ?? null;
+  if (actor) {
+    assertCan(actor, "update", {
+      type: "student",
+      schoolId: actor.scope.schoolId,
+    });
+  }
+
+  const targetYear =
+    opts.targetAcademicYear.trim() || String(new Date().getFullYear());
+  const nowIso = new Date().toISOString();
+  const schoolId = actor?.scope.schoolId ?? "school";
+
+  let studentsReset = 0;
+  let attendanceCleared = 0;
+  let flnCleared = 0;
+  let mtrCleared = 0;
+
+  await db.transaction(
+    "rw",
+    [
+      db.school,
+      db.students,
+      db.attendance,
+      db.flnPhases,
+      db.mtrRecords,
+      db.syncOutbox,
+    ],
+    async () => {
+      const school = await db.school.get("school");
+      if (school) {
+        const updatedSchool: School = {
+          ...school,
+          academicYear: targetYear,
+          session: targetYear,
+          version: (school.version ?? 1) + 1,
+          updatedAt: nowIso,
+        };
+        await db.school.put(updatedSchool);
+        if (actor) {
+          await enqueueOutboxInTx({
+            opId: generateUuidV7(),
+            actor,
+            entity: "school",
+            entityId: "school",
+            operation: "upsert",
+            baseVersion: school.version ?? 1,
+            payload: { ...updatedSchool },
+          });
+        }
+      }
+
+      const students = await db.students
+        .where("schoolId")
+        .equals(schoolId)
+        .toArray();
+      for (const st of students) {
+        const updatedStudent: Student = {
+          ...st,
+          marks: {},
+          termMarks: {},
+          attendance: 0,
+          version: (st.version ?? 1) + 1,
+          updatedAt: nowIso,
+        };
+        await db.students.put(updatedStudent);
+        studentsReset += 1;
+        if (actor) {
+          await enqueueOutboxInTx({
+            opId: generateUuidV7(),
+            actor,
+            entity: "student",
+            entityId: st.id,
+            classId: st.classId,
+            operation: "upsert",
+            baseVersion: st.version ?? 1,
+            payload: { ...updatedStudent },
+          });
+        }
+      }
+
+      if (opts.clearActivityRecords) {
+        const [attRows, flnRows, mtrRows] = await Promise.all([
+          db.attendance.where("schoolId").equals(schoolId).toArray(),
+          db.flnPhases.where("schoolId").equals(schoolId).toArray(),
+          db.mtrRecords.where("schoolId").equals(schoolId).toArray(),
+        ]);
+
+        if (attRows.length > 0) {
+          await db.attendance.bulkDelete(attRows.map((r) => r.id));
+          attendanceCleared = attRows.length;
+          if (actor) {
+            for (const row of attRows) {
+              await enqueueOutboxInTx({
+                opId: generateUuidV7(),
+                actor,
+                entity: "attendance",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "delete",
+                baseVersion: row.version ?? 1,
+                payload: { id: row.id, schoolId: row.schoolId, deleted: true },
+              });
+            }
+          }
+        }
+
+        if (flnRows.length > 0) {
+          await db.flnPhases.bulkDelete(flnRows.map((r) => r.id));
+          flnCleared = flnRows.length;
+          if (actor) {
+            for (const row of flnRows) {
+              await enqueueOutboxInTx({
+                opId: generateUuidV7(),
+                actor,
+                entity: "fln",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "delete",
+                baseVersion: row.version ?? 1,
+                payload: { id: row.id, schoolId: row.schoolId, deleted: true },
+              });
+            }
+          }
+        }
+
+        if (mtrRows.length > 0) {
+          await db.mtrRecords.bulkDelete(mtrRows.map((r) => r.id));
+          mtrCleared = mtrRows.length;
+          if (actor) {
+            for (const row of mtrRows) {
+              await enqueueOutboxInTx({
+                opId: generateUuidV7(),
+                actor,
+                entity: "mtr",
+                entityId: row.id,
+                classId: row.classId,
+                operation: "delete",
+                baseVersion: row.version ?? 1,
+                payload: { id: row.id, schoolId: row.schoolId, deleted: true },
+              });
+            }
+          }
+        }
+      }
+    },
+  );
+
+  const policy = loadPromotionPolicy();
+  savePromotionPolicy({
+    ...policy,
+    autoPromoteOnNewYear: false,
+    lastAutoRunYear: targetYear,
+  });
+
+  return {
+    academicYear: targetYear,
+    studentsReset,
+    attendanceCleared,
+    flnCleared,
+    mtrCleared,
+  };
 }

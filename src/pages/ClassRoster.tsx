@@ -1068,14 +1068,16 @@ export default function ClassRoster() {
                           ? `${ann.term3Pct.toFixed(1)}%`
                           : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-bold text-bd-green-900 dark:text-bd-green-300 bg-emerald-50/40 dark:bg-emerald-900/20">
-                        {ann.weightedAvgPct.toFixed(2)}%
+                      <td className="px-2 py-2.5 text-center font-bold text-bd-green-900 dark:text-bd-green-300 bg-emerald-50/40 dark:bg-emerald-900/20 tabular-nums">
+                        {toBn(ann.weightedAvgPct.toFixed(2))}%
                       </td>
-                      <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
-                        {annualRanks[s.id] ?? "—"}
+                      <td className="px-2 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100 tabular-nums">
+                        {annualRanks[s.id] != null
+                          ? toBn(annualRanks[s.id]!)
+                          : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-semibold text-gray-800 dark:text-slate-200">
-                        {ann.gpa.toFixed(2)}
+                      <td className="px-2 py-2.5 text-center font-semibold text-gray-800 dark:text-slate-200 tabular-nums">
+                        {toBn(ann.gpa.toFixed(2))}
                       </td>
                       <td className="px-3 py-2.5 text-center font-bold text-gray-900 dark:text-slate-100">
                         {ann.grade}
@@ -1296,14 +1298,14 @@ export default function ClassRoster() {
                             </td>
                           );
                         })}
-                        <td className="px-3 py-2 text-center font-semibold">
-                          {total}
+                        <td className="px-2 py-2 text-center font-semibold tabular-nums">
+                          {toBn(total)}
                         </td>
-                        <td className="px-3 py-2 text-center">
-                          {avg.toFixed(2)}
+                        <td className="px-2 py-2 text-center tabular-nums">
+                          {toBn(avg.toFixed(2))}
                         </td>
-                        <td className="px-3 py-2 text-center">
-                          {gpa.toFixed(2)}
+                        <td className="px-2 py-2 text-center tabular-nums">
+                          {toBn(gpa.toFixed(2))}
                         </td>
                         <td className="px-3 py-2 text-center font-semibold">
                           {grade}
@@ -1483,8 +1485,8 @@ export default function ClassRoster() {
                       </span>
                       <span>
                         গড়:{" "}
-                        <span className="text-bd-green-700 dark:text-bd-green-400">
-                          {avg.toFixed(2)}%
+                        <span className="text-bd-green-700 dark:text-bd-green-400 tabular-nums">
+                          {toBn(avg.toFixed(2))}%
                         </span>
                       </span>
                       <span>

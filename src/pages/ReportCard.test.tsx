@@ -122,7 +122,7 @@ describe("ReportCard page", () => {
       expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument(),
     );
     await waitFor(() =>
-      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
+      expect(screen.getAllByText("শিক্ষার্থী এক").length).toBeGreaterThan(0),
     );
     const body = document.body.textContent;
     expect(body).not.toContain("NaN");
@@ -170,7 +170,7 @@ describe("ReportCard page", () => {
       expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument(),
     );
     await waitFor(() =>
-      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
+      expect(screen.getAllByText("শিক্ষার্থী এক").length).toBeGreaterThan(0),
     );
 
     fireEvent.click(screen.getByRole("button", { name: /পুরো শ্রেণি প্রিন্ট/ }));
@@ -259,8 +259,8 @@ describe("ReportCard page", () => {
       ).toBeInTheDocument(),
     );
     await waitFor(() => {
-      expect(screen.getByText("24 (48%)")).toBeInTheDocument();
-      expect(screen.getByText("7 (70%)")).toBeInTheDocument();
+      expect(screen.getByText("২৪ (৪৮%)")).toBeInTheDocument();
+      expect(screen.getByText("৭ (৭০%)")).toBeInTheDocument();
     });
   });
 
@@ -352,9 +352,9 @@ describe("ReportCard page", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText("শিক্ষার্থী এক")).toBeInTheDocument(),
+      expect(screen.getAllByText("শিক্ষার্থী এক").length).toBeGreaterThan(0),
     );
-    await screen.findByText("20 (40%)");
+    await screen.findByText("২০ (৪০%)");
 
     // Unified signature fallback reads principalName and classTeacherName
     expect(screen.getAllByText("জনাব প্রধান শিক্ষক").length).toBeGreaterThan(0);

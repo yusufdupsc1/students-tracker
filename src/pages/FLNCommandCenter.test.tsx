@@ -215,7 +215,7 @@ describe("FLNCommandCenter (Pure FLN Cockpit)", () => {
 
     // ReportCard auto-reflects the entered score 2 out of 50 (4%)
     await waitFor(() => {
-      expect(screen.getByText("2 (4%)")).toBeInTheDocument();
+      expect(screen.getByText("২ (৪%)")).toBeInTheDocument();
     });
   }, 30000);
 

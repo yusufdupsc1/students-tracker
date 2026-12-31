@@ -5,6 +5,13 @@ import { validateLogoDataUrl } from "./sanitization";
  * Keeping every photo strictly <= 30 KB (~40 KB Base64 DataURL) prevents row bloat
  * and minimizes Supabase storage & egress load across all schools.
  */
+const ALLOWED_RASTER_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
+
 export const MAX_STUDENT_PHOTO_BYTES = 30 * 1024; // 30 KB
 
 /**
@@ -224,8 +231,10 @@ export async function compressStudentPhoto(
   file: File,
   maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
 ): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("অনুগ্রহ করে একটি বৈধ ছবি (JPG/PNG/WebP) নির্বাচন করুন।");
+  if (!ALLOWED_RASTER_MIME_TYPES.has(file.type.toLowerCase())) {
+    throw new Error(
+      "শুধুমাত্র PNG, JPG, WebP বা GIF ছবি নির্বাচন করুন (SVG অনুমোদিত নয়)।",
+    );
   }
 
   const rawDataUrl = await new Promise<string>((resolve, reject) => {
@@ -344,8 +353,10 @@ export async function compressSchoolAsset(
   kind: "logo" | "seal" | "signature",
   maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
 ): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("অনুগ্রহ করে একটি বৈধ ছবি (PNG/JPG/WebP) নির্বাচন করুন।");
+  if (!ALLOWED_RASTER_MIME_TYPES.has(file.type.toLowerCase())) {
+    throw new Error(
+      "শুধুমাত্র PNG, JPG, WebP বা GIF ছবি নির্বাচন করুন (SVG অনুমোদিত নয়)।",
+    );
   }
 
   const rawDataUrl = await new Promise<string>((resolve, reject) => {

@@ -30,6 +30,9 @@ MIGRATIONS=(
   "supabase/migrations/20261231000001_master_admin_cockpit_and_multi_school_fix.sql"
   "supabase/migrations/20261231000002_master_delete_user_rpc.sql"
   "supabase/migrations/20261231000003_central_admin_isolation_and_school_email.sql"
+  "supabase/migrations/20261231000004_photo_cap_public_schools_and_storage_quota.sql"
+  "supabase/migrations/20261231000005_public_qr_verify_and_realtime_profiles.sql"
+  "supabase/migrations/20261231000006_fix_seed_school_defaults_grading_scale.sql"
 )
 
 run_sql_file() {

@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../db/schema";
+import { getSupabaseAuthConfig } from "../lib/supabaseAuth";
 import { isFirstRunSetup } from "../lib/localAuth";
 import { reportError } from "../lib/errorReporter";
 import {
@@ -40,6 +41,10 @@ export default function Signup() {
   const [existingSchoolName, setExistingSchoolName] = useState<string | null>(
     null,
   );
+  const [directorySchools, setDirectorySchools] = useState<
+    Array<{ id: string; name: string; upazila: string; district: string }>
+  >([]);
+  const [schoolSearch, setSchoolSearch] = useState("");
   const [firstRunSetup, setFirstRunSetup] = useState<boolean>(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,6 +83,38 @@ export default function Signup() {
         if (schName) {
           setExistingSchoolName(schName);
           setSchoolName(schName);
+        }
+        const sbCfg = getSupabaseAuthConfig();
+        if (sbCfg) {
+          try {
+            const resp = await fetch(
+              `${sbCfg.url}/rest/v1/rpc/list_active_schools_public`,
+              {
+                method: "POST",
+                headers: {
+                  apikey: sbCfg.anonKey,
+                  Authorization: `Bearer ${sbCfg.anonKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: "{}",
+              },
+            );
+            if (resp.ok) {
+              const data: unknown = await resp.json();
+              if (active && Array.isArray(data)) {
+                setDirectorySchools(
+                  data as Array<{
+                    id: string;
+                    name: string;
+                    upazila: string;
+                    district: string;
+                  }>,
+                );
+              }
+            }
+          } catch {
+            // Non-fatal offline fallback
+          }
         }
       } catch (err) {
         reportError(err, "Signup.isFirstRunSetup");
@@ -315,7 +352,7 @@ export default function Signup() {
               )}
 
               {/* Institutional Role Status Callout */}
-              <div className="mt-4 rounded-2xl bg-bd-green-950 dark:bg-slate-800 text-white p-3.5 flex gap-3 items-start border border-bd-green-800/50 dark:border-slate-700">
+              <div className="mt-4 rounded-2xl bg-emerald-50 dark:bg-slate-800 text-bd-green-950 dark:text-white p-3.5 flex gap-3 items-start border border-emerald-200 dark:border-slate-700">
                 <div className="w-8 h-8 rounded-xl bg-bd-green-700 flex items-center justify-center shrink-0">
                   <CheckIcon size={16} className="text-white" />
                 </div>
@@ -325,7 +362,7 @@ export default function Signup() {
                       ? "তাৎক্ষণিক প্রধান অ্যাডমিন অ্যাক্সেস"
                       : "অ্যাডমিন অনুমোদন ভিত্তিক শিক্ষক অ্যাক্সেস"}
                   </p>
-                  <p className="text-emerald-100/80 text-xs mt-0.5">
+                  <p className="text-bd-green-900/80 dark:text-emerald-100/80 text-xs mt-0.5">
                     {isCreateMode
                       ? "সম্পূর্ণ আলাদা স্কুল কোড ও ডাটাবেস তৈরি হবে — অন্য বিদ্যালয়ের ডেটা মিশবে না"
                       : firstRunSetup
@@ -361,7 +398,7 @@ export default function Signup() {
                           onChange={(e) => setNewSchoolName(e.target.value)}
                           required
                           aria-invalid={submitted && !newSchoolName.trim()}
-                          className={`w-full min-h-11 rounded-xl border ${submitted && !newSchoolName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
+                          className={`w-full min-h-11 rounded-xl border ${submitted && !newSchoolName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                           placeholder="যেমন: মটরা সরকারি প্রাথমিক বিদ্যালয়"
                         />
                       </div>
@@ -385,7 +422,7 @@ export default function Signup() {
                           type="text"
                           value={upazila}
                           onChange={(e) => setUpazila(e.target.value)}
-                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                           placeholder="কালাই"
                         />
                       </div>
@@ -402,7 +439,7 @@ export default function Signup() {
                           type="text"
                           value={district}
                           onChange={(e) => setDistrict(e.target.value)}
-                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                           placeholder="জয়পুরহাট"
                         />
                       </div>
@@ -410,65 +447,143 @@ export default function Signup() {
                   </>
                 ) : (
                   <>
-                    <div>
-                      <label
-                        htmlFor="signup-school"
-                        className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
-                      >
-                        স্কুলের নাম{" "}
-                        {firstRunSetup && !existingSchoolName ? "*" : ""}
-                      </label>
-                      <div className="relative">
-                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
-                          <BuildingIcon size={16} />
-                        </span>
-                        {existingSchoolName ? (
-                          <input
-                            id="signup-school"
-                            name="schoolName"
-                            type="text"
-                            value={
-                              schoolCode.trim().toLowerCase() === "school"
-                                ? existingSchoolName
-                                : schoolCode.trim()
-                                  ? `স্কুল কোড (${schoolCode.trim()}) অনুযায়ী নির্ধারিত হবে`
-                                  : "স্কুল কোড লিখুন (যেমন: school বা sch-xxxxxx)"
-                            }
-                            readOnly
-                            className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 text-gray-700 dark:text-slate-300 pl-10 pr-3.5 py-2 text-base sm:text-sm"
-                          />
-                        ) : (
+                    {firstRunSetup && !existingSchoolName ? (
+                      <div>
+                        <label
+                          htmlFor="signup-school"
+                          className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                        >
+                          বিদ্যালয়ের নাম *
+                        </label>
+                        <div className="relative">
+                          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                            <BuildingIcon size={16} />
+                          </span>
                           <input
                             id="signup-school"
                             name="schoolName"
                             type="text"
                             value={schoolName}
                             onChange={(e) => setSchoolName(e.target.value)}
-                            required={firstRunSetup}
-                            className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                            required
+                            className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
                             placeholder="বিদ্যালয়ের নাম লিখুন"
                           />
-                        )}
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {directorySchools.length > 0 && !inviteSchoolParam && (
+                          <div>
+                            <label
+                              htmlFor="signup-school-select"
+                              className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                            >
+                              আপনার বিদ্যালয় নির্বাচন করুন
+                            </label>
+                            {directorySchools.length > 6 && (
+                              <input
+                                type="search"
+                                value={schoolSearch}
+                                onChange={(e) =>
+                                  setSchoolSearch(e.target.value)
+                                }
+                                aria-label="বিদ্যালয় খুঁজুন"
+                                placeholder="বিদ্যালয়ের নাম বা উপজেলা লিখে খুঁজুন..."
+                                className="w-full min-h-10 mb-1.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none"
+                              />
+                            )}
+                            <select
+                              id="signup-school-select"
+                              value={
+                                directorySchools.some(
+                                  (s) => s.id === schoolCode.trim(),
+                                )
+                                  ? schoolCode.trim()
+                                  : ""
+                              }
+                              onChange={(e) => {
+                                const pickedId = e.target.value;
+                                setSchoolCode(pickedId);
+                                const found = directorySchools.find(
+                                  (s) => s.id === pickedId,
+                                );
+                                if (found) setSchoolName(found.name);
+                              }}
+                              className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15"
+                            >
+                              <option value="">
+                                — তালিকা থেকে বিদ্যালয় বেছে নিন অথবা নিচে কোড
+                                লিখুন —
+                              </option>
+                              {directorySchools
+                                .filter((s) => {
+                                  const q = schoolSearch.trim().toLowerCase();
+                                  if (!q) return true;
+                                  return (
+                                    s.name.toLowerCase().includes(q) ||
+                                    s.upazila.toLowerCase().includes(q) ||
+                                    s.district.toLowerCase().includes(q) ||
+                                    s.id.toLowerCase().includes(q)
+                                  );
+                                })
+                                .map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.name}
+                                    {s.upazila ? ` (${s.upazila})` : ""} — [
+                                    {s.id}]
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+                        )}
 
-                    {!firstRunSetup && (
-                      <div>
-                        <label
-                          htmlFor="signup-school-code"
-                          className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
-                        >
-                          স্কুল কোড (ঐচ্ছিক — নির্দিষ্ট বিদ্যালয়ের জন্য)
-                        </label>
-                        <input
-                          id="signup-school-code"
-                          name="schoolCode"
-                          type="text"
-                          value={schoolCode}
-                          onChange={(e) => setSchoolCode(e.target.value)}
-                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 px-3.5 py-2 text-base sm:text-sm font-mono placeholder:font-sans placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
-                          placeholder="যেমন: school বা sch-k7m4p9"
-                        />
+                        <div>
+                          <label
+                            htmlFor="signup-school-code"
+                            className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1"
+                          >
+                            স্কুল কোড{" "}
+                            {inviteSchoolParam
+                              ? "(ইনভাইট লিংক থেকে সংযুক্ত)"
+                              : "(নির্দিষ্ট বিদ্যালয়ের জন্য)"}
+                          </label>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
+                              <BuildingIcon size={16} />
+                            </span>
+                            <input
+                              id="signup-school-code"
+                              name="schoolCode"
+                              type="text"
+                              value={schoolCode}
+                              readOnly={Boolean(inviteSchoolParam)}
+                              onChange={(e) => setSchoolCode(e.target.value)}
+                              className={`w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 pl-10 pr-3.5 py-2 text-base sm:text-sm font-mono placeholder:font-sans placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow] ${
+                                inviteSchoolParam
+                                  ? "bg-emerald-50/70 dark:bg-slate-800/60 text-bd-green-900 dark:text-emerald-200 cursor-not-allowed"
+                                  : "bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100"
+                              }`}
+                              placeholder="যেমন: school বা sch-k7m4p9"
+                            />
+                          </div>
+                          {(() => {
+                            const matched = directorySchools.find(
+                              (s) => s.id === schoolCode.trim(),
+                            );
+                            if (matched) {
+                              return (
+                                <p className="mt-1 text-xs font-semibold text-bd-green-800 dark:text-emerald-400">
+                                  ✓ নির্বাচিত বিদ্যালয়: {matched.name}
+                                  {matched.upazila
+                                    ? `, ${matched.upazila}`
+                                    : ""}
+                                </p>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
                       </div>
                     )}
                   </>
@@ -496,7 +611,7 @@ export default function Signup() {
                       required
                       aria-invalid={submitted && !fullName.trim()}
                       autoComplete="name"
-                      className={`w-full min-h-11 rounded-xl border ${submitted && !fullName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
+                      className={`w-full min-h-11 rounded-xl border ${submitted && !fullName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                       placeholder="মোঃ কামরুল হাসান"
                     />
                   </div>
@@ -527,8 +642,12 @@ export default function Signup() {
                       required
                       aria-invalid={submitted && !email.trim()}
                       autoComplete="email"
-                      className={`w-full min-h-11 rounded-xl border ${submitted && !email.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
-                      placeholder="admin@school.edu.bd"
+                      className={`w-full min-h-11 rounded-xl border ${submitted && !email.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
+                      placeholder={
+                        isCreateMode || firstRunSetup
+                          ? "admin@school.edu.bd"
+                          : "teacher@school.edu.bd"
+                      }
                     />
                   </div>
                   {submitted && !email.trim() && (
@@ -559,7 +678,7 @@ export default function Signup() {
                       minLength={6}
                       aria-invalid={submitted && password.length < 6}
                       autoComplete="new-password"
-                      className={`w-full min-h-11 rounded-xl border ${submitted && password.length < 6 ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
+                      className={`w-full min-h-11 rounded-xl border ${submitted && password.length < 6 ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                       placeholder="কমপক্ষে ৬ অক্ষর"
                     />
                     <button
@@ -652,7 +771,11 @@ export default function Signup() {
                     </>
                   ) : (
                     <>
-                      <span>অ্যাকাউন্ট তৈরি</span>
+                      <span>
+                        {isCreateMode
+                          ? "বিদ্যালয় ও অ্যাকাউন্ট তৈরি"
+                          : "অ্যাকাউন্ট তৈরি"}
+                      </span>
                       <ArrowRightIcon size={16} />
                     </>
                   )}

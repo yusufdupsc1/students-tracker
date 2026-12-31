@@ -5,6 +5,8 @@ export interface CentralAdminSchoolSummary {
   readonly name: string;
   readonly is_suspended: boolean;
   readonly student_count: number;
+  readonly photo_count?: number;
+  readonly media_kb?: number;
   readonly user_count?: number;
   readonly attendance_count?: number;
   readonly fln_count?: number;

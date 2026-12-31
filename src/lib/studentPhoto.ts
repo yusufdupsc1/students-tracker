@@ -336,12 +336,13 @@ export async function optimizeStudentsPhotos<
 }
 
 /**
- * Compresses an uploaded or camera-captured official school seal or Head Teacher signature.
- * Preserves transparent PNG when within CSP size limits; falls back to JPEG if needed.
+ * Compresses an uploaded or camera-captured official school logo, seal, or Head Teacher signature
+ * strictly <= 30 KB (preserving transparency via PNG/WebP whenever possible, with JPEG fallback).
  */
 export async function compressSchoolAsset(
   file: File,
-  kind: "seal" | "signature",
+  kind: "logo" | "seal" | "signature",
+  maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
 ): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("অনুগ্রহ করে একটি বৈধ ছবি (PNG/JPG/WebP) নির্বাচন করুন।");
@@ -359,40 +360,73 @@ export async function compressSchoolAsset(
 
   const img = await loadImageElement(rawDataUrl);
 
-  const maxW = kind === "signature" ? 360 : 240;
-  const maxH = kind === "signature" ? 120 : 240;
-  const scale = Math.min(
-    1,
-    maxW / Math.max(1, img.width),
-    maxH / Math.max(1, img.height),
-  );
-  const w = Math.max(1, Math.round(img.width * scale));
-  const h = Math.max(1, Math.round(img.height * scale));
+  const baseMaxW = kind === "signature" ? 320 : 220;
+  const baseMaxH = kind === "signature" ? 110 : 220;
+  const scaleSteps = [1, 0.85, 0.7, 0.55] as const;
 
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("ছবি প্রসেস করতে সমস্যা হয়েছে।");
   }
 
-  ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
+  const webpOk = supportsCanvasWebp();
 
-  // Try transparent PNG first
-  const pngUrl = canvas.toDataURL("image/png");
-  const validPng = sanitizeStudentPhotoUrl(pngUrl);
-  if (validPng) return validPng;
+  for (const factor of scaleSteps) {
+    const maxW = Math.max(64, Math.round(baseMaxW * factor));
+    const maxH = Math.max(40, Math.round(baseMaxH * factor));
+    const scale = Math.min(
+      1,
+      maxW / Math.max(1, img.width),
+      maxH / Math.max(1, img.height),
+    );
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
 
-  // Fallback to white-background JPEG if PNG exceeds size cap
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
-  const jpgUrl = canvas.toDataURL("image/jpeg", 0.82);
-  const validJpg = sanitizeStudentPhotoUrl(jpgUrl);
-  if (!validJpg) {
-    throw new Error("ছবির আকার সীমা অতিক্রম করেছে। ছোট একটি ছবি দিন।");
+    // 1. Try transparent PNG if already <= 30 KB
+    const pngUrl = canvas.toDataURL("image/png");
+    if (estimateDataUrlBytes(pngUrl) <= maxBytes) {
+      const validPng = sanitizeStudentPhotoUrl(pngUrl);
+      if (validPng) return validPng;
+    }
+
+    // 2. Try transparent WebP binary-searched to highest quality <= 30 KB
+    if (webpOk) {
+      const webpHit = findHighestQualityUnderLimit(
+        canvas,
+        "image/webp",
+        maxBytes,
+        MIN_QUALITY,
+        MAX_QUALITY,
+      );
+      if (webpHit) {
+        const validWebp = sanitizeStudentPhotoUrl(webpHit);
+        if (validWebp) return validWebp;
+      }
+    }
+
+    // 3. Fallback to crisp white-background JPEG binary-searched <= 30 KB
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const jpgHit = findHighestQualityUnderLimit(
+      canvas,
+      "image/jpeg",
+      maxBytes,
+      FALLBACK_MIN_QUALITY,
+      MAX_QUALITY,
+    );
+    if (jpgHit) {
+      const validJpg = sanitizeStudentPhotoUrl(jpgHit);
+      if (validJpg) return validJpg;
+    }
   }
-  return validJpg;
+
+  throw new Error("ছবির আকার ৩০ KB সীমার মধ্যে আনা যায়নি। অন্য একটি ছবি দিন।");
 }

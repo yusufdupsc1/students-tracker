@@ -28,10 +28,8 @@ import { storageStatus, getStorageWarning } from "../lib/persistence";
 import { generateId as uid } from "../lib/localAuth";
 import { normalizeClassSubjects } from "../lib/classes";
 import { validateClassConfig, validateGradingScale } from "../domain";
-import {
-  MAX_LOGO_DATA_URL_LENGTH,
-  validateLogoDataUrl,
-} from "../lib/sanitization";
+import { validateLogoDataUrl } from "../lib/sanitization";
+import { compressSchoolAsset } from "../lib/studentPhoto";
 import { CheckIcon, ShieldCheckIcon } from "../components/atoms";
 
 function Field({
@@ -559,8 +557,8 @@ export default function Settings() {
               স্কুল লোগো (ছবি আপলোড)
             </div>
             <div className="text-xs text-slate-700 dark:text-slate-400 font-medium mt-1">
-              প্রিন্ট কার্ডে লোগো দেখাতে PNG/JPG/WebP ছবি আপলোড করুন (সর্বোচ্চ ~১০০ KB
-              ডাটা URI)
+              প্রিন্ট কার্ডে লোগো দেখাতে PNG/JPG/WebP ছবি আপলোড করুন (স্বয়ংক্রিয়ভাবে
+              ৩০ KB-এর নিচে রিসাইজ হবে)
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-3">
               {validateLogoDataUrl(school?.logoUrl) && (
@@ -579,33 +577,17 @@ export default function Settings() {
                   e.target.value = "";
                   if (!file) return;
                   setLogoError(null);
-                  if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
-                    setLogoError(
-                      "শুধুমাত্র PNG, JPG, WebP বা GIF ছবি আপলোড করা যাবে।",
-                    );
-                    return;
-                  }
-                  if (file.size > MAX_LOGO_DATA_URL_LENGTH) {
-                    setLogoError(
-                      "ছবির আকার অনেক বড় — অনুগ্রহ করে ১০০ KB-এর নিচে ছবি দিন।",
-                    );
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const validated = validateLogoDataUrl(reader.result);
-                    if (!validated) {
+                  void compressSchoolAsset(file, "logo")
+                    .then((compressed) => {
+                      onSchool({ logoUrl: compressed });
+                    })
+                    .catch((err) => {
                       setLogoError(
-                        "ছবিটি নিরাপদ ফরম্যাটে নেই বা নির্ধারিত আকারের বেশি।",
+                        err instanceof Error
+                          ? err.message
+                          : "লোগো আপলোড করতে সমস্যা হয়েছে।",
                       );
-                      return;
-                    }
-                    onSchool({ logoUrl: validated });
-                  };
-                  reader.onerror = () => {
-                    setLogoError("ছবি পড়তে সমস্যা হয়েছে।");
-                  };
-                  reader.readAsDataURL(file);
+                    });
                 }}
                 className="text-xs text-slate-700 dark:text-slate-300 file:mr-2.5 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-bd-green-800 file:text-white file:text-xs file:font-semibold hover:file:bg-bd-green-900 cursor-pointer"
               />

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toBn } from "../../lib/numerals";
+
 export interface SchoolInspectorSchool {
   readonly id: string;
   readonly name: string;
@@ -11,6 +12,8 @@ export interface SchoolInspectorSchool {
   readonly academic_year: number | null;
   readonly is_suspended: boolean;
   readonly student_count: number;
+  readonly photo_count?: number;
+  readonly media_kb?: number;
   readonly user_count: number;
   readonly attendance_count: number;
   readonly fln_count: number;
@@ -45,7 +48,8 @@ const ROLE_LABELS: Record<string, string> = {
 
 /**
  * Slide-over / modal inspector displaying full school profile, telemetry,
- * associated users, and 1-click teacher invite URL for Central Admin.
+ * media storage footprint, associated users, and 1-click teacher invite
+ * (Copy URL, QR Code, and WhatsApp share) for Central Admin.
  */
 export function CentralAdminSchoolInspector({
   school,
@@ -55,6 +59,41 @@ export function CentralAdminSchoolInspector({
   onEditSchool,
   onManageSchoolUsers,
 }: CentralAdminSchoolInspectorProps) {
+  const [showQr, setShowQr] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  const inviteUrl = school
+    ? typeof window !== "undefined"
+      ? `${window.location.origin}/signup?school=${encodeURIComponent(school.id)}`
+      : `https://bdgps.vercel.app/signup?school=${encodeURIComponent(school.id)}`
+    : "";
+
+  useEffect(() => {
+    setShowQr(false);
+    setQrDataUrl("");
+  }, [school?.id]);
+
+  useEffect(() => {
+    if (!showQr || !inviteUrl) return;
+    let active = true;
+    void (async () => {
+      try {
+        const QRCode = await import("qrcode");
+        const dataUrl = await QRCode.toDataURL(inviteUrl, {
+          width: 184,
+          margin: 1,
+          color: { dark: "#064e3b", light: "#ffffff" },
+        });
+        if (active) setQrDataUrl(dataUrl);
+      } catch {
+        if (active) setQrDataUrl("");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showQr, inviteUrl]);
+
   useEffect(() => {
     if (!school) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,10 +106,10 @@ export function CentralAdminSchoolInspector({
   if (!school) return null;
 
   const schoolUsers = users.filter((u) => u.school_id === school.id);
-  const inviteUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/signup?school=${encodeURIComponent(school.id)}`
-      : `https://bdgps.vercel.app/signup?school=${encodeURIComponent(school.id)}`;
+  const whatsappText = encodeURIComponent(
+    `${school.name}-এর ডিজিটাল পোর্টালে শিক্ষক হিসেবে যোগ দিতে নিচের লিংকে ক্লিক করে অ্যাকাউন্ট তৈরি করুন:\n${inviteUrl}\nস্কুল কোড: ${school.id}`,
+  );
+  const whatsappUrl = `https://wa.me/?text=${whatsappText}`;
 
   const activityScore = Math.min(
     100,
@@ -147,27 +186,67 @@ export function CentralAdminSchoolInspector({
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
+            <span className="text-text-secondary">মিডিয়া স্টোরেজ</span>
+            <span className="font-semibold text-text-primary tabular-nums">
+              {toBn(school.photo_count ?? 0)}টি ছবি •{" "}
+              {toBn(Number((school.media_kb ?? 0).toFixed(1)))} KB
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
             <span className="text-text-secondary">সক্রিয়তা সূচক</span>
             <span className="font-bold text-bd-green-700 dark:text-emerald-400 tabular-nums">
               {toBn(activityScore)}%
             </span>
           </div>
-          <div className="pt-2 border-t border-border-subtle dark:border-slate-800 space-y-1.5">
+          <div className="pt-2.5 border-t border-border-subtle dark:border-slate-800 space-y-2">
             <div className="text-micro font-semibold text-text-secondary">
-              শিক্ষক নিবন্ধন ইনভাইট লিংক
+              শিক্ষক নিবন্ধন ইনভাইট লিংক ও QR
             </div>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 truncate rounded-lg bg-surface-muted dark:bg-slate-800 px-2.5 py-1.5 text-micro text-text-primary">
-                {inviteUrl}
-              </code>
+            <code className="block w-full truncate rounded-lg bg-surface-muted dark:bg-slate-800 px-2.5 py-1.5 text-micro text-text-primary">
+              {inviteUrl}
+            </code>
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => onCopyInviteLink(school.id)}
-                className="px-3 py-1.5 rounded-lg bg-bd-green-700 hover:bg-bd-green-800 text-white text-micro font-bold shrink-0 cursor-pointer"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-bd-green-700 hover:bg-bd-green-800 text-white text-micro font-bold cursor-pointer transition-colors"
               >
                 লিংক কপি
               </button>
+              <button
+                type="button"
+                onClick={() => setShowQr((prev) => !prev)}
+                className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-800 hover:bg-surface-muted dark:hover:bg-slate-700 text-text-primary text-micro font-bold cursor-pointer transition-colors"
+              >
+                {showQr ? "QR লুকান" : "QR কোড"}
+              </button>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-micro font-bold inline-flex items-center justify-center transition-colors"
+              >
+                WhatsApp
+              </a>
             </div>
+            {showQr && (
+              <div className="pt-2 flex flex-col items-center gap-1.5 rounded-xl bg-white p-3 border border-border-subtle">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`${school.name} শিক্ষক ইনভাইট QR কোড`}
+                    className="w-40 h-40 object-contain"
+                  />
+                ) : (
+                  <span className="text-micro text-slate-600 py-8">
+                    QR কোড তৈরি হচ্ছে...
+                  </span>
+                )}
+                <span className="text-micro text-slate-700 font-semibold text-center">
+                  স্ক্যান করে সরাসরি {school.name}-এ নিবন্ধন করুন
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -260,23 +339,23 @@ export function CentralAdminSchoolInspector({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-border-subtle dark:border-slate-800">
+        <div className="pt-3 border-t border-border-subtle dark:border-slate-800 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[38px] px-4 py-2 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800 cursor-pointer"
+          >
+            বন্ধ করুন
+          </button>
           <button
             type="button"
             onClick={() => {
               onEditSchool(school);
               onClose();
             }}
-            className="px-4 py-2 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800 cursor-pointer"
+            className="min-h-[38px] px-4 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-heading font-bold cursor-pointer"
           >
-            বিদ্যালয় সম্পাদনা
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-bold cursor-pointer"
-          >
-            বন্ধ করুন
+            তথ্য এডিট করুন
           </button>
         </div>
       </div>

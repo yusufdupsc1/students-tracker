@@ -19,6 +19,8 @@ export interface MasterSchoolRow {
   readonly version: number;
   readonly updated_at: string;
   readonly student_count: number;
+  readonly photo_count?: number;
+  readonly media_kb?: number;
   readonly user_count: number;
   readonly attendance_count: number;
   readonly fln_count: number;
@@ -53,6 +55,8 @@ export interface MasterTelemetry {
   readonly active_schools: number;
   readonly suspended_schools: number;
   readonly total_students: number;
+  readonly total_photos?: number;
+  readonly total_media_kb?: number;
   readonly total_users: number;
   readonly pending_users: number;
   readonly total_attendance: number;

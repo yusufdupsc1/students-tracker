@@ -112,7 +112,7 @@ export function SwUpdatePrompt() {
   if (update === null || blocked) {
     if (!justUpdated) return null;
     return (
-      <div className="print:hidden fixed inset-x-0 bottom-20 md:bottom-4 z-50 px-3 sm:px-4 pointer-events-none">
+      <div className="print:hidden fixed inset-x-0 bottom-24 md:bottom-16 z-50 px-3 sm:px-4 pointer-events-none">
         <div
           role="status"
           aria-live="polite"
@@ -156,7 +156,7 @@ export function SwUpdatePrompt() {
   }
 
   return (
-    <div className="print:hidden fixed inset-x-0 bottom-20 md:bottom-4 z-50 px-3 sm:px-4 pointer-events-none">
+    <div className="print:hidden fixed inset-x-0 bottom-24 md:bottom-16 z-50 px-3 sm:px-4 pointer-events-none">
       <div
         role="alertdialog"
         aria-label="অ্যাপ আপডেট"

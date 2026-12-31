@@ -85,4 +85,75 @@ describe("atRiskStudents", () => {
     expect(msg).toContain("উপস্থিতি ৬০%");
     expect(msg).toContain("অতিরিক্ত সহায়তা প্রয়োজন");
   });
+
+  it("groups live attendanceRecords, handles empty scale & tie-breakers, and falls back cleanly on outreach copy", () => {
+    const extraStudents: Student[] = [
+      {
+        id: "3_10",
+        classId: 99,
+        roll: 10,
+        name: "অজানা শ্রেণি",
+        attendance: 20,
+        marks: {},
+      },
+      {
+        id: "3_11",
+        classId: 3,
+        roll: 11,
+        name: "ফেল এ",
+        marks: { বাংলা: 20, গণিত: 20 },
+        termMarks: { term1: { বাংলা: 20, গণিত: 20 } },
+      },
+      {
+        id: "3_12",
+        classId: 3,
+        roll: 12,
+        name: "ফেল বি",
+        marks: { বাংলা: 10, গণিত: 10 },
+        termMarks: { term1: { বাংলা: 10, গণিত: 10 } },
+      },
+    ];
+    const records = [
+      {
+        id: "r1",
+        studentId: "3_11",
+        classId: 3,
+        date: "2026-03-01",
+        status: "present" as const,
+        updatedAt: "2026-03-01T00:00:00.000Z",
+      },
+      {
+        id: "r2",
+        studentId: "3_11",
+        classId: 3,
+        date: "2026-03-02",
+        status: "present" as const,
+        updatedAt: "2026-03-01T00:00:00.000Z",
+      },
+    ];
+    const flagged = findAtRiskStudents({
+      students: extraStudents,
+      classes: CLASSES,
+      scale: SCALE,
+      attendanceRecords: records,
+    });
+    expect(flagged.map((f) => f.student.id)).toEqual(["3_12", "3_11"]);
+
+    const emptyScaleFlagged = findAtRiskStudents({
+      students: extraStudents,
+      classes: CLASSES,
+      scale: [],
+      attendanceRecords: [],
+    });
+    expect(emptyScaleFlagged).toHaveLength(0);
+
+    const fallbackMsg = buildGuardianFollowupMessage({
+      student: extraStudents[1]!,
+      className: "তৃতীয়",
+      attendancePct: null,
+      academicFail: false,
+    });
+    expect(fallbackMsg).toContain("সরকারি প্রাথমিক বিদ্যালয়");
+    expect(fallbackMsg).toContain("নিয়মিত খোঁজখবর");
+  });
 });

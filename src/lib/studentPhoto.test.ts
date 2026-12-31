@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  compressSchoolAsset,
+  compressStudentPhoto,
   compressStudentPhotoDataUrl,
   estimateDataUrlBytes,
   getStudentInitials,
@@ -48,5 +50,15 @@ describe("studentPhoto helpers", () => {
     expect(list).toHaveLength(2);
     expect(list[0]?.photoUrl).toBe(tinyPng);
     expect(list[1]?.photoUrl).toBeUndefined();
+  });
+
+  it("rejects SVG and non-raster uploads immediately in compressStudentPhoto and compressSchoolAsset", async () => {
+    const fakeSvg = { type: "image/svg+xml", name: "x.svg" } as File;
+    await expect(compressStudentPhoto(fakeSvg)).rejects.toThrow(
+      /শুধুমাত্র PNG, JPG, WebP বা GIF ছবি/,
+    );
+    await expect(compressSchoolAsset(fakeSvg, "logo")).rejects.toThrow(
+      /শুধুমাত্র PNG, JPG, WebP বা GIF ছবি/,
+    );
   });
 });

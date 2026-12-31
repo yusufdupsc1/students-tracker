@@ -96,6 +96,7 @@ export default function MasterAdminCockpit() {
   } | null>(null);
 
   const [schoolModal, setSchoolModal] = useState<SchoolFormState | null>(null);
+  const [schoolModalError, setSchoolModalError] = useState<string | null>(null);
   const [inspectSchoolId, setInspectSchoolId] = useState<string | null>(null);
   const [bulkApproveOpen, setBulkApproveOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MasterSchoolRow | null>(
@@ -422,18 +423,25 @@ export default function MasterAdminCockpit() {
 
   const handleSaveSchool = async () => {
     if (!schoolModal) return;
+    setSchoolModalError(null);
     if (!schoolModal.name.trim()) {
-      notify("বিদ্যালয়ের নাম আবশ্যক", "error");
+      const msg = "বিদ্যালয়ের নাম আবশ্যক";
+      setSchoolModalError(msg);
+      notify(msg, "error");
       return;
     }
     const trimmedEmail = schoolModal.contactEmail.trim();
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      notify("সঠিক বিদ্যালয়ের ইমেইল ঠিকানা দিন", "error");
+      const msg = "সঠিক বিদ্যালয়ের ইমেইল ঠিকানা দিন";
+      setSchoolModalError(msg);
+      notify(msg, "error");
       return;
     }
     setBusy(true);
     try {
-      const yearNum = Number.parseInt(schoolModal.academicYear, 10) || 2027;
+      const yearNum =
+        Number.parseInt(schoolModal.academicYear, 10) ||
+        new Date().getFullYear();
       if (schoolModal.mode === "create") {
         await masterCreateSchool({
           schoolId: schoolModal.schoolId.trim().toLowerCase(),
@@ -445,7 +453,7 @@ export default function MasterAdminCockpit() {
           district: schoolModal.district,
           academicYear: yearNum,
         });
-        notify(`নতুন বিদ্যালয় "${schoolModal.name}" তৈরি হয়েছে`, "success");
+        notify(`নতুন বিদ্যালয় "${schoolModal.name}" সংরক্ষণ হয়েছে`, "success");
       } else {
         await masterUpdateSchool({
           schoolId: schoolModal.schoolId,
@@ -457,15 +465,16 @@ export default function MasterAdminCockpit() {
           district: schoolModal.district,
           academicYear: yearNum,
         });
-        notify(`বিদ্যালয় "${schoolModal.name}" আপডেট হয়েছে`, "success");
+        notify(`বিদ্যালয় "${schoolModal.name}" হালনাগাদ হয়েছে`, "success");
       }
+      setSchoolModalError(null);
       setSchoolModal(null);
       await refresh();
     } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "বিদ্যালয় সংরক্ষণ ব্যর্থ",
-        "error",
-      );
+      const msg =
+        err instanceof Error ? err.message : "বিদ্যালয় সংরক্ষণ ব্যর্থ হয়েছে";
+      setSchoolModalError(msg);
+      notify(msg, "error");
     } finally {
       setBusy(false);
     }
@@ -863,20 +872,22 @@ export default function MasterAdminCockpit() {
       <main className="max-w-7xl mx-auto px-4 pt-5 pb-24 md:pb-8 space-y-5">
         {toast && (
           <div
-            role="status"
-            className={`rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 ${
+            role={toast.tone === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={`fixed top-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 rounded-2xl border px-4 py-3 text-sm font-heading font-semibold shadow-2xl backdrop-blur-md flex items-center justify-between gap-3 ${
               toast.tone === "success"
-                ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-bd-green-800 dark:text-emerald-200"
-                : "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-200"
+                ? "bg-emerald-950/95 border-emerald-500/50 text-emerald-100"
+                : "bg-rose-950/95 border-rose-500/50 text-rose-100"
             }`}
+            style={{ zIndex: 90 }}
           >
-            <span>{toast.text}</span>
+            <span className="leading-snug">{toast.text}</span>
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="text-xs font-bold opacity-80 hover:opacity-100 shrink-0"
+              className="shrink-0 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition-colors"
             >
-              বন্ধ করুন
+              বন্ধ
             </button>
           </div>
         )}
@@ -967,7 +978,7 @@ export default function MasterAdminCockpit() {
                   village: "",
                   upazila: "",
                   district: "",
-                  academicYear: "2027",
+                  academicYear: String(new Date().getFullYear()),
                 })
               }
               onRunCloudRepair={() => void handleCloudRepair()}
@@ -1006,7 +1017,7 @@ export default function MasterAdminCockpit() {
                       village: "",
                       upazila: "",
                       district: "",
-                      academicYear: "2027",
+                      academicYear: String(new Date().getFullYear()),
                     })
                   }
                   className="px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
@@ -1683,10 +1694,21 @@ export default function MasterAdminCockpit() {
                 </div>
               </div>
             </div>
+            {schoolModalError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-300 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:text-rose-200"
+              >
+                {schoolModalError}
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setSchoolModal(null)}
+                onClick={() => {
+                  setSchoolModalError(null);
+                  setSchoolModal(null);
+                }}
                 className="px-4 py-2 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold"
               >
                 বাতিল

@@ -656,72 +656,125 @@ export default function MasterAdminCockpit() {
     <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-surface dark:bg-slate-950 text-text-primary">
       {/* Central Administration Header */}
       <header className="sticky top-0 z-30 border-b border-bd-green-800/30 dark:border-emerald-900/60 bg-bd-green-950 text-white backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-              <span className="text-micro font-semibold uppercase tracking-wider text-emerald-200">
-                CENTRAL SCHOOL ADMINISTRATION
-              </span>
-              {overview && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-micro font-bold ${
-                    overview.source === "cloud"
-                      ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
-                      : "bg-amber-500/20 text-amber-200 border border-amber-400/30"
-                  }`}
-                >
-                  {overview.source === "cloud" ? "ক্লাউড লাইভ" : "লোকাল ফলব্যাক"}
+        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                <span className="text-micro font-semibold uppercase tracking-wider text-emerald-200">
+                  CENTRAL SCHOOL ADMINISTRATION
                 </span>
-              )}
+                {overview && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-micro font-bold ${
+                      overview.source === "cloud"
+                        ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
+                        : "bg-amber-500/20 text-amber-200 border border-amber-400/30"
+                    }`}
+                  >
+                    {overview.source === "cloud"
+                      ? "ক্লাউড লাইভ"
+                      : "লোকাল ফলব্যাক"}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-base sm:text-xl font-heading font-bold truncate mt-1">
+                সেন্ট্রাল অ্যাডমিন প্যানেল • সকল বিদ্যালয় ব্যবস্থাপনা
+              </h1>
+              <p className="text-micro text-emerald-100/80 mt-0.5 truncate">
+                অ্যাডমিন: {profile?.full_name || "ইউসুফ আলী"} ({user?.email})
+              </p>
             </div>
-            <h1 className="text-lg sm:text-xl font-heading font-bold truncate mt-0.5">
-              সেন্ট্রাল অ্যাডমিন প্যানেল • সকল বিদ্যালয় ব্যবস্থাপনা
-            </h1>
-            <p className="text-micro text-emerald-100/80 mt-0.5 truncate">
-              অ্যাডমিন: {profile?.full_name || "ইউসুফ আলী"} ({user?.email})
-            </p>
+            <div className="sm:hidden shrink-0">
+              <DarkModeToggle variant="hero" />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => setAutoRefresh((prev) => !prev)}
               aria-pressed={autoRefresh}
               title="প্রতি ৩০ সেকেন্ডে স্বয়ংক্রিয় রিফ্রেশ"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap ${
                 autoRefresh
-                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-100"
-                  : "bg-white/10 hover:bg-white/20 border-white/15 text-white/85"
+                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-100 shadow-xs"
+                  : "bg-white/[0.08] hover:bg-white/[0.16] border-white/15 text-white/90"
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-white/40"}`}
+                className={`w-2 h-2 rounded-full shrink-0 ${autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-white/45"}`}
               />
-              <span>{autoRefresh ? "অটো ৩০সে" : "অটো রিফ্রেশ"}</span>
+              <span>{autoRefresh ? "অটো ৩০সে চালু" : "অটো রিফ্রেশ"}</span>
             </button>
-            <DarkModeToggle variant="hero" />
+
             <button
               type="button"
               onClick={() => void refresh()}
               disabled={loading || busy}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition-colors disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-white/95 text-xs font-semibold border border-white/15 backdrop-blur-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              রিফ্রেশ
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span>রিফ্রেশ</span>
             </button>
+
             <Link
               to="/"
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-white/95 text-xs font-semibold border border-white/15 backdrop-blur-xs transition-all whitespace-nowrap"
             >
-              হোম পেজ
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5 shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M3 10.5L12 3l9 7.5" />
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              </svg>
+              <span>হোম পেজ</span>
             </Link>
+
             <button
               type="button"
               onClick={() => void signOut()}
-              className="px-3 py-1.5 rounded-xl bg-bd-red-600/80 hover:bg-bd-red-600 text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-semibold backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
             >
-              লগআউট
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5 shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>লগআউট</span>
             </button>
+
+            <div className="hidden sm:flex items-center">
+              <DarkModeToggle variant="hero" />
+            </div>
           </div>
         </div>
 

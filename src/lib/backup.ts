@@ -5,7 +5,7 @@ import { ValidationError } from "./errors";
 import { reportError } from "./errorReporter";
 import { SCHOOL_ID, stampSchoolId } from "./schoolScope";
 import { normalizeAndValidateText, validateLogoDataUrl } from "./sanitization";
-import { sanitizeStudentPhotoUrl } from "./studentPhoto";
+import { sanitizeRawStudentPhotoUrl } from "./studentPhoto";
 import type {
   School,
   GradingScaleRow,
@@ -354,7 +354,7 @@ export async function parseBackup(json: string): Promise<ParsedBackupData> {
       name: normalizeAndValidateText(s.name),
       guardian: s.guardian ? normalizeAndValidateText(s.guardian) : undefined,
       village: s.village ? normalizeAndValidateText(s.village) : undefined,
-      photoUrl: sanitizeStudentPhotoUrl(
+      photoUrl: sanitizeRawStudentPhotoUrl(
         typeof s.photoUrl === "string" ? s.photoUrl : undefined,
       ),
       specialNeeds: s.specialNeeds === true ? true : undefined,

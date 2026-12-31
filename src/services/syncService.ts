@@ -1,3 +1,8 @@
+import {
+  compressStudentPhotoDataUrl,
+  estimateDataUrlBytes,
+  MAX_STUDENT_PHOTO_BYTES,
+} from "../lib/studentPhoto";
 import { db } from "../db/schema";
 import { assertCan, AuthzError, type Actor } from "../auth/policy";
 import {
@@ -935,6 +940,29 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     return "retried";
   }
 
+  async function ensureCompressedPhotoPayload(
+    item: SyncOutboxRecord,
+  ): Promise<SyncOutboxRecord> {
+    if (item.entity !== "student") return item;
+    const payload = item.payload;
+    if (!payload || typeof payload !== "object") return item;
+    const rec = payload as Record<string, unknown>;
+    const rawPhoto = rec.photoUrl;
+    if (
+      typeof rawPhoto !== "string" ||
+      rawPhoto.length === 0 ||
+      estimateDataUrlBytes(rawPhoto) <= MAX_STUDENT_PHOTO_BYTES
+    ) {
+      return item;
+    }
+    const shrunk = await compressStudentPhotoDataUrl(rawPhoto);
+    if (shrunk === rawPhoto) return item;
+    return {
+      ...item,
+      payload: { ...rec, photoUrl: shrunk ?? "" },
+    };
+  }
+
   async function processSingleItem(
     actor: Actor,
     item: SyncOutboxRecord,
@@ -946,8 +974,9 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       return "synced";
     }
     try {
+      const safeItem = await ensureCompressedPhotoPayload(item);
       const pushRes = await runBounded((signal) =>
-        transport.push(item, { signal }),
+        transport.push(safeItem, { signal }),
       );
       return recordSinglePushSuccess(item, pushRes, waveSuccesses);
     } catch (err) {
@@ -970,8 +999,11 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       );
     }
     try {
+      const safeRemoteItems = await Promise.all(
+        remoteItems.map((it) => ensureCompressedPhotoPayload(it)),
+      );
       const batchResults = await runBounded((signal) =>
-        transport.pushBatch!(remoteItems, { signal }),
+        transport.pushBatch!(safeRemoteItems, { signal }),
       );
       const resultByOpId = new Map(batchResults.map((r) => [r.opId, r]));
       const outcomes: SinglePushOutcome[] = [];

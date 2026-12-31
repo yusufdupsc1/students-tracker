@@ -32,7 +32,7 @@ import {
   normalizeAndValidateText,
   validateLogoDataUrl,
 } from "./sanitization";
-import { sanitizeStudentPhotoUrl } from "./studentPhoto";
+import { sanitizeRawStudentPhotoUrl } from "./studentPhoto";
 
 export interface ImportResult {
   school: School;
@@ -315,7 +315,7 @@ function validateStudents(raw: unknown): Student[] {
 
     const guardian = normalizeAndValidateText(clean.guardian) || undefined;
     const village = normalizeAndValidateText(clean.village) || undefined;
-    const photoUrl = sanitizeStudentPhotoUrl(
+    const photoUrl = sanitizeRawStudentPhotoUrl(
       typeof clean.photoUrl === "string" ? clean.photoUrl : undefined,
     );
     const specialNeeds = clean.specialNeeds === true ? true : undefined;

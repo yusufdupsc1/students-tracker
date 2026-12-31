@@ -17,6 +17,7 @@ import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import { NotFoundError, ValidationError } from "../lib/errors";
+import { compressStudentPhotoDataUrl } from "../lib/studentPhoto";
 import type { Student } from "../types";
 import { runLoggedServiceCall } from "./serviceLogger";
 
@@ -176,10 +177,16 @@ export async function saveStudent(
         resourceId: resolvedId,
       });
 
+      const optimizedPhotoUrl = student.photoUrl
+        ? await compressStudentPhotoDataUrl(student.photoUrl)
+        : undefined;
       const candidate: Student = {
         ...student,
         id: resolvedId,
         schoolId: effectiveSchoolId,
+        ...(optimizedPhotoUrl !== undefined
+          ? { photoUrl: optimizedPhotoUrl }
+          : { photoUrl: undefined }),
       };
       unwrapResult(validateStudentRecord(candidate), "studentService.save");
 

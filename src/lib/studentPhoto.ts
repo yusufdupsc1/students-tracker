@@ -3,11 +3,45 @@ import { validateLogoDataUrl } from "./sanitization";
 /**
  * Hard binary size ceiling for every student portrait stored in IndexedDB / Supabase.
  * Keeping every photo strictly <= 30 KB (~40 KB Base64 DataURL) prevents row bloat
- * and minimizes Supabase egress/storage load across all schools.
+ * and minimizes Supabase storage & egress load across all schools.
  */
 export const MAX_STUDENT_PHOTO_BYTES = 30 * 1024; // 30 KB
-const DIMENSION_STEPS = [200, 160, 128, 96, 80] as const;
-const QUALITY_STEPS = [0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.26] as const;
+
+/**
+ * Maximum raw imported DataURL character length accepted at parse time before
+ * automatic <= 30 KB re-compression (~8 MB binary image).
+ */
+export const MAX_RAW_IMPORT_PHOTO_DATA_URL_LENGTH = 11_000_000;
+
+const SAFE_RASTER_DATA_URL_RE =
+  /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+// High-resolution portrait ladder: WebP at 256px q~0.85-0.90 stays ~15-26 KB with crisp detail
+const DIMENSION_STEPS = [256, 224, 192, 160, 128, 96] as const;
+const MAX_QUALITY = 0.92;
+const MIN_QUALITY = 0.52;
+const FALLBACK_MIN_QUALITY = 0.3;
+
+let cachedWebpSupport: boolean | null = null;
+
+function supportsCanvasWebp(): boolean {
+  if (cachedWebpSupport !== null) return cachedWebpSupport;
+  if (typeof document === "undefined") {
+    cachedWebpSupport = false;
+    return false;
+  }
+  try {
+    const probe = document.createElement("canvas");
+    probe.width = 2;
+    probe.height = 2;
+    cachedWebpSupport = probe
+      .toDataURL("image/webp", 0.8)
+      .startsWith("data:image/webp");
+  } catch {
+    cachedWebpSupport = false;
+  }
+  return cachedWebpSupport;
+}
 
 /**
  * Computes the exact decoded binary byte size of a Base64 DataURL.
@@ -36,6 +70,21 @@ export function sanitizeStudentPhotoUrl(input: unknown): string | undefined {
 }
 
 /**
+ * Validates a raw imported student photo DataURL before automatic <= 30 KB compression.
+ * Accepts larger raster images (up to ~8 MB) so imports compress them instead of dropping them,
+ * while still strictly blocking `http:`, `https:`, `javascript:`, and `image/svg+xml`.
+ */
+export function sanitizeRawStudentPhotoUrl(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined;
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.length > MAX_RAW_IMPORT_PHOTO_DATA_URL_LENGTH) {
+    return undefined;
+  }
+  if (!SAFE_RASTER_DATA_URL_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+/**
  * Extracts a clean 1-2 character monogram fallback for students without a photo.
  */
 export function getStudentInitials(name: string): string {
@@ -59,6 +108,44 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/**
+ * Binary-searches the highest visual quality in `[minQ, maxQ]` whose encoded
+ * output fits strictly within `maxBytes`.
+ */
+function findHighestQualityUnderLimit(
+  canvas: HTMLCanvasElement,
+  mime: "image/webp" | "image/jpeg",
+  maxBytes: number,
+  minQ: number,
+  maxQ: number,
+): string | null {
+  const highCandidate = canvas.toDataURL(mime, maxQ);
+  if (estimateDataUrlBytes(highCandidate) <= maxBytes) {
+    return highCandidate;
+  }
+  const lowCandidate = canvas.toDataURL(mime, minQ);
+  if (estimateDataUrlBytes(lowCandidate) > maxBytes) {
+    return null;
+  }
+
+  let lo = minQ;
+  let hi = maxQ;
+  let best = lowCandidate;
+
+  // 6 binary-search steps gives ~0.006 quality precision in <5ms
+  for (let i = 0; i < 6; i++) {
+    const mid = (lo + hi) / 2;
+    const candidate = canvas.toDataURL(mime, mid);
+    if (estimateDataUrlBytes(candidate) <= maxBytes) {
+      best = candidate;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return best;
+}
+
 function renderSquarePortraitUnderLimit(
   img: HTMLImageElement,
   maxBytes: number,
@@ -67,39 +154,71 @@ function renderSquarePortraitUnderLimit(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
+  // Smart portrait framing: center horizontally, and bias slightly toward the top
+  // for tall portrait photos so students' heads are never clipped.
   const minSide = Math.min(img.width, img.height);
   const sx = Math.max(0, (img.width - minSide) / 2);
-  const sy = Math.max(0, (img.height - minSide) / 2);
+  const sy =
+    img.height > img.width
+      ? Math.max(0, (img.height - minSide) * 0.2)
+      : Math.max(0, (img.height - minSide) / 2);
 
-  let smallestCandidate: string | null = null;
-  let smallestBytes = Number.POSITIVE_INFINITY;
+  const preferredMime: "image/webp" | "image/jpeg" = supportsCanvasWebp()
+    ? "image/webp"
+    : "image/jpeg";
+  const mimes: readonly ("image/webp" | "image/jpeg")[] =
+    preferredMime === "image/webp"
+      ? ["image/webp", "image/jpeg"]
+      : ["image/jpeg"];
 
-  for (const sizePx of DIMENSION_STEPS) {
-    canvas.width = sizePx;
-    canvas.height = sizePx;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, sizePx, sizePx);
-    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sizePx, sizePx);
+  // Pass 1: High visual quality (0.52..0.92) across resolution ladder (256px..96px)
+  for (const mime of mimes) {
+    for (const sizePx of DIMENSION_STEPS) {
+      canvas.width = sizePx;
+      canvas.height = sizePx;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sizePx, sizePx);
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sizePx, sizePx);
 
-    for (const quality of QUALITY_STEPS) {
-      const candidate = canvas.toDataURL("image/jpeg", quality);
-      const bytes = estimateDataUrlBytes(candidate);
-      if (bytes < smallestBytes) {
-        smallestBytes = bytes;
-        smallestCandidate = candidate;
-      }
-      if (bytes <= maxBytes) {
-        return candidate;
-      }
+      const hit = findHighestQualityUnderLimit(
+        canvas,
+        mime,
+        maxBytes,
+        MIN_QUALITY,
+        MAX_QUALITY,
+      );
+      if (hit) return hit;
     }
   }
 
-  return smallestBytes <= maxBytes ? smallestCandidate : null;
+  // Pass 2: Extreme high-entropy fallback at 96px down to 0.30 quality
+  canvas.width = 96;
+  canvas.height = 96;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 96, 96);
+  ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 96, 96);
+  for (const mime of mimes) {
+    const hit = findHighestQualityUnderLimit(
+      canvas,
+      mime,
+      maxBytes,
+      FALLBACK_MIN_QUALITY,
+      MIN_QUALITY,
+    );
+    if (hit) return hit;
+  }
+
+  return null;
 }
 
 /**
- * Reads an uploaded or camera-captured image File, center-crops to a square portrait,
- * adaptively compresses to JPEG strictly <= 30 KB, and returns a validated CSP-safe DataURL.
+ * Reads an uploaded or camera-captured image File, smart-crops to a square portrait,
+ * compresses with WebP-first (JPEG fallback) binary-searched to maximum quality strictly
+ * <= 30 KB, and returns a validated CSP-safe DataURL.
  */
 export async function compressStudentPhoto(
   file: File,
@@ -133,39 +252,42 @@ export async function compressStudentPhoto(
 }
 
 /**
- * Automatically re-compresses any imported or restored student photo DataURL
- * that exceeds `maxBytes` (default: 30 KB) so bulk imports/backups never bloat
- * IndexedDB or Supabase storage across any school.
+ * Automatically re-compresses any imported, saved, or pre-sync student photo DataURL
+ * that exceeds `maxBytes` (default: 30 KB) so oversized photos never bloat IndexedDB
+ * or Supabase storage for any school.
  *
- * No-ops immediately if the photo is already <= 30 KB or if running outside a browser DOM.
+ * Accepts raw imported DataURLs up to ~8 MB and shrinks them strictly <= 30 KB
+ * while maximizing sharpness via WebP + binary-search quality tuning.
  */
 export async function compressStudentPhotoDataUrl(
   dataUrl: string | undefined,
   maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
 ): Promise<string | undefined> {
-  const safe = sanitizeStudentPhotoUrl(dataUrl);
-  if (!safe) return undefined;
-  if (estimateDataUrlBytes(safe) <= maxBytes) return safe;
+  const rawSafe = sanitizeRawStudentPhotoUrl(dataUrl);
+  if (!rawSafe) return undefined;
+  if (estimateDataUrlBytes(rawSafe) <= maxBytes) {
+    return sanitizeStudentPhotoUrl(rawSafe);
+  }
 
-  // Non-browser environment (e.g., Node/Vitest without Canvas) — return sanitized original
+  // Non-browser environment (e.g., Node/Vitest without Canvas) — return sanitized if within CSP cap
   if (typeof document === "undefined" || typeof Image === "undefined") {
-    return safe;
+    return sanitizeStudentPhotoUrl(rawSafe);
   }
 
   try {
-    const img = await loadImageElement(safe);
+    const img = await loadImageElement(rawSafe);
     const compressed = renderSquarePortraitUnderLimit(img, maxBytes);
-    if (!compressed) return safe;
-    return sanitizeStudentPhotoUrl(compressed) ?? safe;
+    if (!compressed) return sanitizeStudentPhotoUrl(rawSafe);
+    return sanitizeStudentPhotoUrl(compressed);
   } catch {
-    return safe;
+    return sanitizeStudentPhotoUrl(rawSafe);
   }
 }
 
 /**
  * Batch-optimizes `photoUrl` fields across a list of imported/restored students
  * with bounded concurrency so every photo is guaranteed <= 30 KB before writing
- * to IndexedDB or syncing to Supabase.
+ * to IndexedDB or uploading to Supabase.
  */
 export async function optimizeStudentsPhotos<
   T extends { readonly photoUrl?: string | undefined },

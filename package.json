@@ -1,7 +1,7 @@
 {
   "name": "students-tracker",
   "private": true,
-  "version": "3.3.0",
+  "version": "3.3.1",
   "type": "module",
   "description": "Offline-first PWA for student result cards, MTR, and QR IDs (Bejkhonda school) — local IndexedDB source of truth, optional Supabase sync when VITE_SUPABASE_* configured",
   "scripts": {
@@ -42,7 +42,9 @@
     "storybook": "storybook dev -p 6006 --disable-telemetry",
     "build-storybook": "storybook build --disable-telemetry",
     "test:a11y": "vitest run --no-coverage src/components/stories.a11y.test.tsx",
-    "photos:optimize": "node scripts/optimize-student-photos.mjs"
+    "photos:optimize": "node scripts/optimize-student-photos.mjs",
+    "photos:audit-supabase": "node scripts/optimize-student-photos.mjs --supabase --dry-run",
+    "photos:fix-supabase": "node scripts/optimize-student-photos.mjs --supabase"
   },
   "dependencies": {
     "dexie": "^4.4.7",

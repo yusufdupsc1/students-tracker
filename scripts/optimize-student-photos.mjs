@@ -1,23 +1,29 @@
 #!/usr/bin/env node
 /**
- * Batch Student Photo Optimizer (<= 30 KB) — Minimizes Supabase storage & egress load
- * across all schools.
+ * High-Quality Student Photo Optimizer (<= 30 KB) — Minimizes Supabase load across ALL schools.
  *
- * Usage:
- *   1. Optimize a folder of student photos (JPG/PNG/WebP):
+ * Uses WebP-first (with automatic JPEG fallback) + binary-search quality tuning at up to 256x256
+ * so student portraits stay crisp and clear while strictly staying <= 30 KB.
+ *
+ * Usage (Termux / Linux / macOS):
+ *   1. Audit oversized photos currently stored in Supabase across ALL schools:
+ *      npm run photos:audit-supabase
+ *
+ *   2. Fix & compress all oversized photos already in Supabase (ALL schools):
+ *      npm run photos:fix-supabase
+ *      (Reuses $HOME/.supabase_token or SUPABASE_ACCESS_TOKEN automatically — same as db:summary!)
+ *
+ *   3. Optimize a folder of student photos before upload:
  *      npm run photos:optimize -- <input-dir> [output-dir] [--max-kb=30]
  *
- *   2. Optimize embedded student photos inside a JSON backup file:
+ *   4. Optimize embedded student photos inside a JSON backup file:
  *      npm run photos:optimize -- --backup <input.json> [output.json] [--max-kb=30]
- *
- *   3. Audit & shrink oversized student photos already stored in Supabase (all schools):
- *      npm run photos:optimize -- --supabase [--dry-run] [--max-kb=30]
  *
  * Supported image engines (auto-detected):
  *   - sharp (npm package, if installed)
- *   - python3 + Pillow (PIL)
+ *   - python3 + Pillow (PIL) — recommended in Termux (`pkg install python-pillow`)
+ *   - ImageMagick (`magick` / `convert`)
  *   - ffmpeg
- *   - ImageMagick (magick / convert)
  */
 
 import fs from "node:fs";
@@ -26,18 +32,21 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const DEFAULT_MAX_KB = 30;
+const DEFAULT_PROJECT_REF = "ubxkjajsqdsghiwleziz";
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".bmp"]);
-const DIMENSION_STEPS = [200, 160, 128, 96, 80];
-const QUALITY_STEPS = [80, 70, 60, 50, 42, 34, 26];
+const DIMENSION_STEPS = [256, 224, 192, 160, 128, 96];
 
 function printHelp() {
   console.log(`
-Student Photo Optimizer (<= ${DEFAULT_MAX_KB} KB cap for Supabase load minimization)
+Student Photo Optimizer (<= ${DEFAULT_MAX_KB} KB cap, WebP-first high quality)
 
-Usage:
+Termux / Supabase Commands (ALL schools):
+  npm run photos:audit-supabase              Dry-run audit of all Supabase student photos
+  npm run photos:fix-supabase                Compress all > 30 KB photos in Supabase in place
+
+Local Folder & Backup Commands:
   npm run photos:optimize -- <input-dir> [output-dir] [--max-kb=30]
   npm run photos:optimize -- --backup <backup.json> [output.json] [--max-kb=30]
-  npm run photos:optimize -- --supabase [--dry-run] [--max-kb=30]
 
 Options:
   --max-kb=<N>   Maximum photo size in KB (default: 30)
@@ -89,29 +98,36 @@ function parseArgs(argv) {
 function loadEnvLocal() {
   const env = { ...process.env };
   const envPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envPath)) return env;
-  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq <= 0) continue;
-    const key = trimmed.slice(0, eq).trim();
-    let val = trimmed.slice(eq + 1).trim();
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1);
+  if (fs.existsSync(envPath)) {
+    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq <= 0) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let val = trimmed.slice(eq + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (!env[key]) env[key] = val;
     }
-    if (!env[key]) env[key] = val;
+  }
+  if (!env.SUPABASE_ACCESS_TOKEN) {
+    const tokenPath = path.join(os.homedir(), ".supabase_token");
+    if (fs.existsSync(tokenPath)) {
+      env.SUPABASE_ACCESS_TOKEN = fs.readFileSync(tokenPath, "utf8").trim();
+    }
   }
   return env;
 }
 
 function decodeDataUrl(dataUrl) {
   if (typeof dataUrl !== "string") return null;
-  const match = /^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i.exec(
+  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i.exec(
     dataUrl.trim(),
   );
   if (!match) return null;
@@ -120,8 +136,8 @@ function decodeDataUrl(dataUrl) {
   return { mime, buffer };
 }
 
-function encodeJpegDataUrl(buffer) {
-  return `data:image/jpeg;base64,${buffer.toString("base64")}`;
+function encodeDataUrl(buffer, mime) {
+  return `data:${mime};base64,${buffer.toString("base64")}`;
 }
 
 function hasCmd(cmd, args = ["--version"]) {
@@ -150,27 +166,82 @@ async function detectEngine() {
   return null;
 }
 
-async function compressBufferWithSharp(sharp, inputBuffer, maxBytes) {
-  let best = null;
-  for (const size of DIMENSION_STEPS) {
-    for (const quality of QUALITY_STEPS) {
-      const out = await sharp(inputBuffer)
-        .rotate()
-        .resize(size, size, { fit: "cover", position: "centre" })
-        .flatten({ background: "#ffffff" })
-        .jpeg({ quality, mozjpeg: true })
-        .toBuffer();
-      if (!best || out.length < best.length) best = out;
-      if (out.length <= maxBytes) return out;
+async function binarySearchSharp(
+  sharp,
+  inputBuffer,
+  size,
+  format,
+  maxBytes,
+  minQ,
+  maxQ,
+) {
+  const encode = (q) => {
+    const pipeline = sharp(inputBuffer)
+      .rotate()
+      .resize(size, size, { fit: "cover", position: "attention" })
+      .flatten({ background: "#ffffff" });
+    return format === "webp"
+      ? pipeline.webp({ quality: q, effort: 5 }).toBuffer()
+      : pipeline.jpeg({ quality: q, mozjpeg: true }).toBuffer();
+  };
+
+  const hiBuf = await encode(maxQ);
+  if (hiBuf.length <= maxBytes) return hiBuf;
+  const loBuf = await encode(minQ);
+  if (loBuf.length > maxBytes) return null;
+
+  let lo = minQ;
+  let hi = maxQ;
+  let best = loBuf;
+  for (let i = 0; i < 6; i++) {
+    const mid = Math.round((lo + hi) / 2);
+    if (mid === lo || mid === hi) break;
+    const buf = await encode(mid);
+    if (buf.length <= maxBytes) {
+      best = buf;
+      lo = mid;
+    } else {
+      hi = mid;
     }
   }
   return best;
 }
 
+async function compressBufferWithSharp(sharp, inputBuffer, maxBytes) {
+  for (const format of ["webp", "jpeg"]) {
+    const mime = format === "webp" ? "image/webp" : "image/jpeg";
+    for (const size of DIMENSION_STEPS) {
+      const buf = await binarySearchSharp(
+        sharp,
+        inputBuffer,
+        size,
+        format,
+        maxBytes,
+        52,
+        92,
+      );
+      if (buf)
+        return { buffer: buf, mime, ext: format === "webp" ? ".webp" : ".jpg" };
+    }
+  }
+  const fallback = await binarySearchSharp(
+    sharp,
+    inputBuffer,
+    96,
+    "jpeg",
+    maxBytes,
+    28,
+    52,
+  );
+  if (!fallback)
+    throw new Error("Could not compress image under limit with sharp");
+  return { buffer: fallback, mime: "image/jpeg", ext: ".jpg" };
+}
+
 function compressBufferWithPillow(inputBuffer, maxBytes) {
   const pyCode = `
 import io, sys
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, features
 
 max_bytes = int(sys.argv[1])
 raw = sys.stdin.buffer.read()
@@ -186,93 +257,142 @@ else:
 w, h = img.size
 side = min(w, h)
 left = (w - side) // 2
-top = (h - side) // 2
+top = int((h - side) * 0.2) if h > w else (h - side) // 2
 img = img.crop((left, top, left + side, top + side))
 
-best = None
-for dim in (200, 160, 128, 96, 80):
-    resized = img.resize((dim, dim), Image.Resampling.LANCZOS)
-    for q in (80, 70, 60, 50, 42, 34, 26):
-        buf = io.BytesIO()
+formats = []
+if features.check("webp"):
+    formats.append(("WEBP", b"WEBP"))
+formats.append(("JPEG", b"JPEG"))
+
+def encode(resized, fmt, q):
+    buf = io.BytesIO()
+    if fmt == "WEBP":
+        resized.save(buf, format="WEBP", quality=q, method=5)
+    else:
         resized.save(buf, format="JPEG", quality=q, optimize=True)
-        data = buf.getvalue()
-        if best is None or len(data) < len(best):
-            best = data
-        if len(data) <= max_bytes:
-            sys.stdout.buffer.write(data)
+    return buf.getvalue()
+
+def bsearch(resized, fmt, lo_q, hi_q):
+    hi_b = encode(resized, fmt, hi_q)
+    if len(hi_b) <= max_bytes:
+        return hi_b
+    lo_b = encode(resized, fmt, lo_q)
+    if len(lo_b) > max_bytes:
+        return None
+    best = lo_b
+    lo, hi = lo_q, hi_q
+    for _ in range(6):
+        mid = (lo + hi) // 2
+        if mid == lo or mid == hi:
+            break
+        cand = encode(resized, fmt, mid)
+        if len(cand) <= max_bytes:
+            best = cand
+            lo = mid
+        else:
+            hi = mid
+    return best
+
+for fmt, tag in formats:
+    for dim in (256, 224, 192, 160, 128, 96):
+        resized = img.resize((dim, dim), Image.Resampling.LANCZOS)
+        hit = bsearch(resized, fmt, 52, 92)
+        if hit is not None:
+            sys.stdout.buffer.write(tag + b":" + hit)
             sys.exit(0)
-if best:
-    sys.stdout.buffer.write(best)
+
+resized = img.resize((96, 96), Image.Resampling.LANCZOS)
+hit = bsearch(resized, "JPEG", 28, 52)
+if hit is not None:
+    sys.stdout.buffer.write(b"JPEG:" + hit)
+    sys.exit(0)
+sys.exit(2)
 `;
   const res = spawnSync("python3", ["-c", pyCode, String(maxBytes)], {
     input: inputBuffer,
-    maxBuffer: 20 * 1024 * 1024,
+    maxBuffer: 25 * 1024 * 1024,
   });
-  if (res.status !== 0 || !res.stdout || res.stdout.length === 0) {
+  if (res.status !== 0 || !res.stdout || res.stdout.length < 6) {
     throw new Error(
       `Pillow compression failed: ${res.stderr?.toString("utf8") || "unknown error"}`,
     );
   }
-  return res.stdout;
+  const tag = res.stdout.subarray(0, 5).toString("ascii");
+  const buffer = res.stdout.subarray(5);
+  if (tag === "WEBP:") {
+    return { buffer, mime: "image/webp", ext: ".webp" };
+  }
+  return { buffer, mime: "image/jpeg", ext: ".jpg" };
 }
 
 function compressBufferWithCli(engineName, inputBuffer, maxBytes) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "bdgps-photo-"));
   const inPath = path.join(tmpDir, "in.img");
-  const outPath = path.join(tmpDir, "out.jpg");
   try {
     fs.writeFileSync(inPath, inputBuffer);
-    let best = null;
-    for (const size of DIMENSION_STEPS) {
-      for (const quality of QUALITY_STEPS) {
-        if (engineName === "magick" || engineName === "convert") {
-          const args = [
-            inPath,
-            "-auto-orient",
-            "-background",
-            "white",
-            "-alpha",
-            "remove",
-            "-thumbnail",
-            `${size}x${size}^`,
-            "-gravity",
-            "center",
-            "-extent",
-            `${size}x${size}`,
-            "-strip",
-            "-quality",
-            String(quality),
-            outPath,
-          ];
-          const res = spawnSync(engineName, args, { stdio: "ignore" });
-          if (res.status !== 0 || !fs.existsSync(outPath)) continue;
-        } else if (engineName === "ffmpeg") {
-          const qscale = Math.max(
-            2,
-            Math.min(31, Math.round((100 - quality) / 3)),
-          );
-          const args = [
-            "-y",
-            "-loglevel",
-            "error",
-            "-i",
-            inPath,
-            "-vf",
-            `crop='min(iw,ih)':'min(iw,ih)',scale=${size}:${size}`,
-            "-q:v",
-            String(qscale),
-            outPath,
-          ];
-          const res = spawnSync("ffmpeg", args, { stdio: "ignore" });
-          if (res.status !== 0 || !fs.existsSync(outPath)) continue;
+    const qualities = [90, 82, 74, 66, 58, 50, 42, 34];
+    const formats =
+      engineName === "magick" || engineName === "convert"
+        ? [
+            { ext: ".webp", mime: "image/webp" },
+            { ext: ".jpg", mime: "image/jpeg" },
+          ]
+        : [{ ext: ".jpg", mime: "image/jpeg" }];
+
+    for (const fmt of formats) {
+      const outPath = path.join(tmpDir, `out${fmt.ext}`);
+      for (const size of DIMENSION_STEPS) {
+        for (const quality of qualities) {
+          if (engineName === "magick" || engineName === "convert") {
+            const args = [
+              inPath,
+              "-auto-orient",
+              "-background",
+              "white",
+              "-alpha",
+              "remove",
+              "-thumbnail",
+              `${size}x${size}^`,
+              "-gravity",
+              "center",
+              "-extent",
+              `${size}x${size}`,
+              "-strip",
+              "-quality",
+              String(quality),
+              outPath,
+            ];
+            const res = spawnSync(engineName, args, { stdio: "ignore" });
+            if (res.status !== 0 || !fs.existsSync(outPath)) continue;
+          } else if (engineName === "ffmpeg") {
+            const qscale = Math.max(
+              2,
+              Math.min(31, Math.round((100 - quality) / 3)),
+            );
+            const args = [
+              "-y",
+              "-loglevel",
+              "error",
+              "-i",
+              inPath,
+              "-vf",
+              `crop='min(iw,ih)':'min(iw,ih)',scale=${size}:${size}`,
+              "-q:v",
+              String(qscale),
+              outPath,
+            ];
+            const res = spawnSync("ffmpeg", args, { stdio: "ignore" });
+            if (res.status !== 0 || !fs.existsSync(outPath)) continue;
+          }
+          const out = fs.readFileSync(outPath);
+          if (out.length <= maxBytes) {
+            return { buffer: out, mime: fmt.mime, ext: fmt.ext };
+          }
         }
-        const out = fs.readFileSync(outPath);
-        if (!best || out.length < best.length) best = out;
-        if (out.length <= maxBytes) return out;
       }
     }
-    if (!best) throw new Error(`${engineName} could not compress image`);
-    return best;
+    throw new Error(`${engineName} could not compress image under limit`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -290,6 +410,28 @@ async function compressBuffer(engine, inputBuffer, maxBytes) {
 
 function formatKb(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+function sqlLiteral(str) {
+  return `'${String(str).replace(/'/g, "''")}'`;
+}
+
+async function runManagementSql(projectRef, accessToken, query) {
+  const url = `https://api.supabase.com/v1/projects/${projectRef}/database/query`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query }),
+  });
+  if (!resp.ok) {
+    throw new Error(
+      `Supabase Management API error (${resp.status}): ${await resp.text()}`,
+    );
+  }
+  return resp.json();
 }
 
 async function runFolderMode(engine, positional, maxBytes) {
@@ -326,10 +468,13 @@ async function runFolderMode(engine, positional, maxBytes) {
     const srcPath = path.join(absIn, filename);
     const raw = fs.readFileSync(srcPath);
     totalBefore += raw.length;
-    const outName = `${path.parse(filename).name}.jpg`;
+    const { buffer: compressed, ext } = await compressBuffer(
+      engine,
+      raw,
+      maxBytes,
+    );
+    const outName = `${path.parse(filename).name}${ext}`;
     const dstPath = path.join(absOut, outName);
-
-    const compressed = await compressBuffer(engine, raw, maxBytes);
     fs.writeFileSync(dstPath, compressed);
     totalAfter += compressed.length;
     processed += 1;
@@ -380,8 +525,12 @@ async function runBackupMode(engine, positional, maxBytes) {
       totalAfter += decoded.buffer.length;
       continue;
     }
-    const shrunk = await compressBuffer(engine, decoded.buffer, maxBytes);
-    student.photoUrl = encodeJpegDataUrl(shrunk);
+    const { buffer: shrunk, mime } = await compressBuffer(
+      engine,
+      decoded.buffer,
+      maxBytes,
+    );
+    student.photoUrl = encodeDataUrl(shrunk, mime);
     totalAfter += shrunk.length;
     optimizedCount += 1;
   }
@@ -398,31 +547,52 @@ async function runBackupMode(engine, positional, maxBytes) {
 
 async function runSupabaseMode(engine, dryRun, maxBytes) {
   const env = loadEnvLocal();
+  const accessToken = env.SUPABASE_ACCESS_TOKEN;
+  const projectRef = env.SUPABASE_PROJECT_REF || DEFAULT_PROJECT_REF;
   const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!supabaseUrl || !serviceKey) {
+  const useManagementApi = Boolean(accessToken);
+  const useServiceRole =
+    !useManagementApi && Boolean(supabaseUrl && serviceKey);
+
+  if (!useManagementApi && !useServiceRole) {
     console.error(
-      "Error: --supabase mode requires SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY in .env.local or environment.",
+      "Error: Supabase auth not found.\n" +
+        "Set SUPABASE_ACCESS_TOKEN (or save it in ~/.supabase_token — same as npm run db:summary),\n" +
+        "OR set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env.local.",
     );
     process.exit(1);
   }
 
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    "Content-Type": "application/json",
-  };
+  console.log(
+    `Connecting to Supabase via ${useManagementApi ? `Management API (project: ${projectRef})` : "PostgREST Service Role"} | Engine: ${engine.name} | Cap: ${formatKb(maxBytes)}`,
+  );
 
-  const listUrl = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/students?select=id,school_id,name,photo_url&photo_url=not.is.null`;
-  const resp = await fetch(listUrl, { headers });
-  if (!resp.ok) {
-    console.error(
-      `Failed to fetch students from Supabase (${resp.status}): ${await resp.text()}`,
+  let rows = [];
+  if (useManagementApi) {
+    rows = await runManagementSql(
+      projectRef,
+      accessToken,
+      `SELECT id, school_id, name, photo_url FROM public.students WHERE photo_url IS NOT NULL AND photo_url <> '' AND deleted_at IS NULL ORDER BY school_id, id;`,
     );
-    process.exit(1);
+  } else {
+    const headers = {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+    };
+    const listUrl = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/students?select=id,school_id,name,photo_url&photo_url=not.is.null&deleted_at=is.null`;
+    const resp = await fetch(listUrl, { headers });
+    if (!resp.ok) {
+      throw new Error(
+        `Failed to fetch students from Supabase (${resp.status}): ${await resp.text()}`,
+      );
+    }
+    rows = await resp.json();
   }
-  const rows = await resp.json();
+
+  const perSchool = new Map();
   let oversized = 0;
   let updated = 0;
   let totalBefore = 0;
@@ -431,47 +601,96 @@ async function runSupabaseMode(engine, dryRun, maxBytes) {
   for (const row of rows) {
     const decoded = decodeDataUrl(row.photo_url);
     if (!decoded) continue;
+    const schoolStats = perSchool.get(row.school_id) || {
+      total: 0,
+      oversized: 0,
+      before: 0,
+      after: 0,
+    };
+    schoolStats.total += 1;
+    schoolStats.before += decoded.buffer.length;
     totalBefore += decoded.buffer.length;
+
     if (decoded.buffer.length <= maxBytes) {
+      schoolStats.after += decoded.buffer.length;
       totalAfter += decoded.buffer.length;
+      perSchool.set(row.school_id, schoolStats);
       continue;
     }
+
     oversized += 1;
+    schoolStats.oversized += 1;
+
     if (dryRun) {
+      schoolStats.after += decoded.buffer.length;
       totalAfter += decoded.buffer.length;
+      perSchool.set(row.school_id, schoolStats);
       console.log(
         `  [DRY-RUN] [${row.school_id}] ${row.name} (${row.id}): ${formatKb(decoded.buffer.length)} > ${formatKb(maxBytes)}`,
       );
       continue;
     }
-    const shrunk = await compressBuffer(engine, decoded.buffer, maxBytes);
-    const nextDataUrl = encodeJpegDataUrl(shrunk);
-    const patchUrl = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/students?id=eq.${encodeURIComponent(row.id)}`;
-    const patchResp = await fetch(patchUrl, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({ photo_url: nextDataUrl }),
-    });
-    if (!patchResp.ok) {
-      console.error(
-        `  ✗ Failed to update ${row.id} (${patchResp.status}): ${await patchResp.text()}`,
+
+    const { buffer: shrunk, mime } = await compressBuffer(
+      engine,
+      decoded.buffer,
+      maxBytes,
+    );
+    const nextDataUrl = encodeDataUrl(shrunk, mime);
+
+    if (useManagementApi) {
+      await runManagementSql(
+        projectRef,
+        accessToken,
+        `UPDATE public.students SET photo_url = ${sqlLiteral(nextDataUrl)}, updated_at = NOW() WHERE id = ${sqlLiteral(row.id)} AND school_id = ${sqlLiteral(row.school_id)};`,
       );
-      totalAfter += decoded.buffer.length;
-      continue;
+    } else {
+      const patchUrl = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/students?id=eq.${encodeURIComponent(row.id)}`;
+      const patchResp = await fetch(patchUrl, {
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ photo_url: nextDataUrl }),
+      });
+      if (!patchResp.ok) {
+        console.error(
+          `  ✗ Failed to update ${row.id} (${patchResp.status}): ${await patchResp.text()}`,
+        );
+        schoolStats.after += decoded.buffer.length;
+        totalAfter += decoded.buffer.length;
+        perSchool.set(row.school_id, schoolStats);
+        continue;
+      }
     }
+
     updated += 1;
+    schoolStats.after += shrunk.length;
     totalAfter += shrunk.length;
+    perSchool.set(row.school_id, schoolStats);
     console.log(
-      `  ✓ [${row.school_id}] ${row.name}: ${formatKb(decoded.buffer.length)} -> ${formatKb(shrunk.length)}`,
+      `  ✓ [${row.school_id}] ${row.name}: ${formatKb(decoded.buffer.length)} -> ${formatKb(shrunk.length)} (${mime.replace("image/", "").toUpperCase()})`,
     );
   }
 
+  console.log("\n--- PER-SCHOOL PHOTO SUMMARY ---");
+  if (perSchool.size === 0) {
+    console.log("  No student photos stored in Supabase yet.");
+  } else {
+    for (const [sid, st] of perSchool.entries()) {
+      console.log(
+        `  • [${sid}] Photos: ${st.total} | >${formatKb(maxBytes)}: ${st.oversized} | Size: ${formatKb(st.before)} -> ${formatKb(st.after)}`,
+      );
+    }
+  }
   console.log(
-    `\nSupabase audit complete: ${rows.length} student photo(s) checked, ${oversized} exceeded ${formatKb(maxBytes)}.`,
+    `\nSupabase audit complete: ${rows.length} student photo(s) checked across ${perSchool.size} school(s), ${oversized} exceeded ${formatKb(maxBytes)}.`,
   );
-  if (!dryRun) {
+  if (!dryRun && updated > 0) {
     console.log(
-      `Updated ${updated} row(s). Total size: ${formatKb(totalBefore)} -> ${formatKb(totalAfter)} (saved ${formatKb(Math.max(0, totalBefore - totalAfter))}).`,
+      `Updated ${updated} row(s). Total saved: ${formatKb(Math.max(0, totalBefore - totalAfter))}.`,
     );
   }
 }

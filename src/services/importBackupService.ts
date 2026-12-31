@@ -805,7 +805,11 @@ export async function restoreSnapshotById(
         });
       }
       // Parse before opening the tx (lazy-import await would kill it).
-      const parsedBackup = await parseBackup(snap.json);
+      const rawSnapBackup = await parseBackup(snap.json);
+      const parsedBackup = {
+        ...rawSnapBackup,
+        students: await optimizeStudentsPhotos(rawSnapBackup.students),
+      };
       await db.transaction(
         "rw",
         [

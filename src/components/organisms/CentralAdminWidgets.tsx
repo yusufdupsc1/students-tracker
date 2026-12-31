@@ -148,7 +148,7 @@ export function CentralAdminWidgets({
               অপ্রয়োজনীয় অ্যাকাউন্ট সরিয়ে ফেলুন।
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
             <button
               type="button"
               disabled={busy || overview?.source !== "cloud"}

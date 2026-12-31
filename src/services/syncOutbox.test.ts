@@ -1144,6 +1144,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
     let staleDeleted = false;
 
     const svc = createSyncCoordinator({
+      isOnline: () => true,
       transport: {
         push: async (op) => {
           pushedOps.push({ entityId: op.entityId, operation: op.operation });
@@ -1232,6 +1233,7 @@ describe("Transactional Outbox Sync & Fault Injection", () => {
 
     let pushCount = 0;
     const svc = createSyncCoordinator({
+      isOnline: () => true,
       transport: {
         push: async (op) => {
           pushCount += 1;

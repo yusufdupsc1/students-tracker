@@ -181,7 +181,8 @@ describe("Extracted FLN Cockpit & ReportCard organisms (mocked props/hooks)", ()
     );
 
     expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument();
-    expect(screen.getByText("24 (80%)")).toBeInTheDocument();
+    expect(screen.getByText(/৮০%/)).toBeInTheDocument();
+    expect(screen.getByText(/২৪\/৩০ দিন/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "প্রিন্ট করুন" }));
     expect(onPrint).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: /তবুও প্রিন্ট করুন/ }));

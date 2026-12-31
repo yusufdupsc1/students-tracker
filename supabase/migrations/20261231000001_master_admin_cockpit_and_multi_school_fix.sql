@@ -323,7 +323,8 @@ BEGIN
     'total_attendance', (SELECT COUNT(*)::INTEGER FROM public.attendance),
     'total_fln', (SELECT COUNT(*)::INTEGER FROM public.fln_phases),
     'total_mtr', (SELECT COUNT(*)::INTEGER FROM public.mtr_records),
-    'realtime_tables', (SELECT COUNT(*)::INTEGER FROM pg_publication_tables WHERE pubname = 'supabase_realtime')
+    'realtime_tables', (SELECT COUNT(*)::INTEGER FROM pg_publication_tables WHERE pubname = 'supabase_realtime'),
+    'database_size_mb', ROUND(pg_database_size(current_database())::NUMERIC / 1048576.0, 2)
   ) INTO v_telemetry;
 
   RETURN jsonb_build_object(

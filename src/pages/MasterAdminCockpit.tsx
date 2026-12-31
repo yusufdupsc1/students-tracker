@@ -21,6 +21,7 @@ import {
 import type { SyncOutboxRecord } from "../types";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
+import { CentralAdminWidgets } from "../components/organisms/CentralAdminWidgets";
 
 type CockpitTab = "schools" | "users" | "diagnostics" | "audits";
 
@@ -61,6 +62,13 @@ export default function MasterAdminCockpit() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
+  const [schoolStatusFilter, setSchoolStatusFilter] = useState<
+    "all" | "active" | "suspended"
+  >("all");
+  const [userStatusFilter, setUserStatusFilter] = useState<
+    "all" | "approved" | "pending"
+  >("all");
+  const [userSchoolFilter, setUserSchoolFilter] = useState<string>("all");
   const [toast, setToast] = useState<{
     text: string;
     tone: "success" | "error";
@@ -107,29 +115,134 @@ export default function MasterAdminCockpit() {
   const filteredSchools = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = overview?.schools ?? [];
-    if (!q) return list;
-    return list.filter(
-      (s) =>
+    return list.filter((s) => {
+      if (schoolStatusFilter === "active" && s.is_suspended) return false;
+      if (schoolStatusFilter === "suspended" && !s.is_suspended) return false;
+      if (!q) return true;
+      return (
         s.name.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q) ||
         s.upazila.toLowerCase().includes(q) ||
         s.district.toLowerCase().includes(q) ||
-        s.emis.toLowerCase().includes(q),
-    );
-  }, [overview?.schools, search]);
+        s.emis.toLowerCase().includes(q)
+      );
+    });
+  }, [overview?.schools, search, schoolStatusFilter]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = overview?.users ?? [];
-    if (!q) return list;
-    return list.filter(
-      (u) =>
+    return list.filter((u) => {
+      if (userStatusFilter === "approved" && !u.approved) return false;
+      if (userStatusFilter === "pending" && u.approved) return false;
+      if (userSchoolFilter !== "all" && u.school_id !== userSchoolFilter)
+        return false;
+      if (!q) return true;
+      return (
         u.full_name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.school_name.toLowerCase().includes(q) ||
-        u.school_id.toLowerCase().includes(q),
-    );
-  }, [overview?.users, search]);
+        u.school_id.toLowerCase().includes(q)
+      );
+    });
+  }, [overview?.users, search, userStatusFilter, userSchoolFilter]);
+
+  const handleCopySchoolId = async (schoolId: string) => {
+    try {
+      await navigator.clipboard.writeText(schoolId);
+      notify(`স্কুল আইডি "${schoolId}" কপি করা হয়েছে`, "success");
+    } catch {
+      notify(`স্কুল আইডি: ${schoolId}`, "success");
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!overview) return;
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const schoolLines = [
+      [
+        "School ID",
+        "School Name",
+        "EMIS",
+        "Upazila",
+        "District",
+        "Year",
+        "Status",
+        "Students",
+        "Users",
+        "Attendance",
+        "FLN",
+        "MTR",
+      ]
+        .map(esc)
+        .join(","),
+      ...overview.schools.map((s) =>
+        [
+          s.id,
+          s.name,
+          s.emis,
+          s.upazila,
+          s.district,
+          s.academic_year ?? 2027,
+          s.is_suspended ? "SUSPENDED" : "ACTIVE",
+          s.student_count,
+          s.user_count,
+          s.attendance_count,
+          s.fln_count,
+          s.mtr_count,
+        ]
+          .map(esc)
+          .join(","),
+      ),
+      "",
+      [
+        "User Email",
+        "Full Name",
+        "School ID",
+        "School Name",
+        "Role",
+        "Approved",
+      ]
+        .map(esc)
+        .join(","),
+      ...overview.users.map((u) =>
+        [
+          u.email,
+          u.full_name,
+          u.school_id,
+          u.school_name,
+          u.role,
+          u.approved ? "YES" : "PENDING",
+        ]
+          .map(esc)
+          .join(","),
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + schoolLines.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `central-admin-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("CSV সিস্টেম রিপোর্ট ডাউনলোড শুরু হয়েছে", "success");
+  };
+
+  const handleExportJson = () => {
+    if (!overview) return;
+    const blob = new Blob([JSON.stringify(overview, null, 2)], {
+      type: "application/json;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `central-admin-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("JSON সিস্টেম ব্যাকআপ ডাউনলোড শুরু হয়েছে", "success");
+  };
 
   const handleSaveSchool = async () => {
     if (!schoolModal) return;
@@ -493,7 +606,34 @@ export default function MasterAdminCockpit() {
           </div>
         </section>
 
-        {/* Cockpit Tab Bar + Search + Action */}
+        {/* Enterprise Analytics, Capacity Gauge & Quick Ops Widgets */}
+        <CentralAdminWidgets
+          overview={overview}
+          deadLetterCount={deadLetters.length}
+          busy={busy}
+          onJumpPendingUsers={() => {
+            setTab("users");
+            setUserStatusFilter("pending");
+            setUserSchoolFilter("all");
+          }}
+          onOpenCreateSchool={() =>
+            setSchoolModal({
+              mode: "create",
+              schoolId: generateSchoolSlug(),
+              name: "",
+              emis: "",
+              village: "",
+              upazila: "",
+              district: "",
+              academicYear: "2027",
+            })
+          }
+          onRunCloudRepair={() => void handleCloudRepair()}
+          onExportCsv={handleExportCsv}
+          onExportJson={handleExportJson}
+        />
+
+        {/* Navigation Tabs + Search + Filters */}
         <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -560,144 +700,212 @@ export default function MasterAdminCockpit() {
 
         {/* Tab 1: Schools Management */}
         {tab === "schools" && (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {loading && !overview ? (
-              <div className="col-span-full rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-8 text-center text-sm text-text-secondary">
-                সকল বিদ্যালয়ের তথ্য লোড হচ্ছে...
-              </div>
-            ) : filteredSchools.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-8 text-center text-sm text-text-secondary">
-                কোনো বিদ্যালয় পাওয়া যায়নি।
-              </div>
-            ) : (
-              filteredSchools.map((s) => (
-                <article
-                  key={s.id}
-                  className={`rounded-2xl border p-4 bg-surface-raised dark:bg-slate-900 space-y-3 ${
-                    s.is_suspended
-                      ? "border-rose-400 dark:border-rose-800"
-                      : "border-border-subtle dark:border-slate-800"
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["all", "সকল বিদ্যালয়"],
+                  ["active", "সক্রিয়"],
+                  ["suspended", "স্থগিত"],
+                ] as const
+              ).map(([st, lbl]) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setSchoolStatusFilter(st)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    schoolStatusFilter === st
+                      ? "bg-bd-green-700 text-white"
+                      : "bg-surface-raised dark:bg-slate-900 border border-border-subtle dark:border-slate-800 text-text-secondary hover:text-text-primary"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-micro px-2 py-0.5 rounded-md bg-surface-muted dark:bg-slate-800 text-text-secondary">
-                          {s.id}
-                        </span>
-                        {s.id === "school" && (
-                          <span className="text-micro px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300 font-semibold">
-                            মূল বিদ্যালয়
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {loading && !overview ? (
+                <div className="col-span-full rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-8 text-center text-sm text-text-secondary">
+                  সকল বিদ্যালয়ের তথ্য লোড হচ্ছে...
+                </div>
+              ) : filteredSchools.length === 0 ? (
+                <div className="col-span-full rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-8 text-center text-sm text-text-secondary">
+                  কোনো বিদ্যালয় পাওয়া যায়নি।
+                </div>
+              ) : (
+                filteredSchools.map((s) => (
+                  <article
+                    key={s.id}
+                    className={`rounded-2xl border p-4 bg-surface-raised dark:bg-slate-900 space-y-3 ${
+                      s.is_suspended
+                        ? "border-rose-400 dark:border-rose-800"
+                        : "border-border-subtle dark:border-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-micro px-2 py-0.5 rounded-md bg-surface-muted dark:bg-slate-800 text-text-secondary">
+                            {s.id}
                           </span>
-                        )}
-                        <span
-                          className={`text-micro px-2 py-0.5 rounded-md font-semibold ${
-                            s.is_suspended
-                              ? "bg-rose-100 dark:bg-rose-950 text-bd-red-700 dark:text-rose-300"
-                              : "bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300"
-                          }`}
-                        >
-                          {s.is_suspended ? "স্থগিত" : "সচল"}
-                        </span>
+                          {s.id === "school" && (
+                            <span className="text-micro px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300 font-semibold">
+                              মূল বিদ্যালয়
+                            </span>
+                          )}
+                          <span
+                            className={`text-micro px-2 py-0.5 rounded-md font-semibold ${
+                              s.is_suspended
+                                ? "bg-rose-100 dark:bg-rose-950 text-bd-red-700 dark:text-rose-300"
+                                : "bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300"
+                            }`}
+                          >
+                            {s.is_suspended ? "স্থগিত" : "সচল"}
+                          </span>
+                        </div>
+                        <h2 className="text-base font-heading font-bold text-text-primary mt-1.5 break-words">
+                          {s.name}
+                        </h2>
+                        <p className="text-xs text-text-secondary mt-0.5">
+                          {[s.village, s.upazila, s.district]
+                            .filter(Boolean)
+                            .join(", ") || "ঠিকানা যুক্ত হয়নি"}{" "}
+                          • শিক্ষাবর্ষ {toBn(s.academic_year ?? 2027)}
+                          {s.emis ? ` • EMIS: ${toBn(s.emis)}` : ""}
+                        </p>
                       </div>
-                      <h2 className="text-base font-heading font-bold text-text-primary mt-1.5 break-words">
-                        {s.name}
-                      </h2>
-                      <p className="text-xs text-text-secondary mt-0.5">
-                        {[s.village, s.upazila, s.district]
-                          .filter(Boolean)
-                          .join(", ") || "ঠিকানা যুক্ত হয়নি"}{" "}
-                        • শিক্ষাবর্ষ {toBn(s.academic_year ?? 2027)}
-                        {s.emis ? ` • EMIS: ${toBn(s.emis)}` : ""}
-                      </p>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
-                      <div className="text-sm font-bold tabular-nums">
-                        {toBn(s.student_count)}
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
+                        <div className="text-sm font-bold tabular-nums">
+                          {toBn(s.student_count)}
+                        </div>
+                        <div className="text-micro text-text-secondary">
+                          শিক্ষার্থী
+                        </div>
                       </div>
-                      <div className="text-micro text-text-secondary">
-                        শিক্ষার্থী
+                      <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
+                        <div className="text-sm font-bold tabular-nums">
+                          {toBn(s.user_count)}
+                        </div>
+                        <div className="text-micro text-text-secondary">
+                          শিক্ষক
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
+                        <div className="text-sm font-bold tabular-nums">
+                          {toBn(s.attendance_count)}
+                        </div>
+                        <div className="text-micro text-text-secondary">
+                          হাজিরা
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
+                        <div className="text-sm font-bold tabular-nums">
+                          {toBn(s.fln_count + s.mtr_count)}
+                        </div>
+                        <div className="text-micro text-text-secondary">
+                          FLN/MTR
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
-                      <div className="text-sm font-bold tabular-nums">
-                        {toBn(s.user_count)}
-                      </div>
-                      <div className="text-micro text-text-secondary">
-                        শিক্ষক
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
-                      <div className="text-sm font-bold tabular-nums">
-                        {toBn(s.attendance_count)}
-                      </div>
-                      <div className="text-micro text-text-secondary">
-                        হাজিরা
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-surface-muted dark:bg-slate-800/70 py-2 px-1">
-                      <div className="text-sm font-bold tabular-nums">
-                        {toBn(s.fln_count + s.mtr_count)}
-                      </div>
-                      <div className="text-micro text-text-secondary">
-                        FLN/MTR
-                      </div>
-                    </div>
-                  </div>
 
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      type="button"
-                      disabled={busy || overview?.source !== "cloud"}
-                      onClick={() =>
-                        setSchoolModal({
-                          mode: "edit",
-                          schoolId: s.id,
-                          name: s.name,
-                          emis: s.emis,
-                          village: s.village,
-                          upazila: s.upazila,
-                          district: s.district,
-                          academicYear: String(s.academic_year ?? 2027),
-                        })
-                      }
-                      className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold hover:bg-surface-muted dark:hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      সম্পাদনা
-                    </button>
-                    {s.id !== "school" && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy || overview?.source !== "cloud"}
-                          onClick={() => void handleToggleSuspend(s)}
-                          className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/40 disabled:opacity-50"
-                        >
-                          {s.is_suspended ? "সচল করুন" : "অ্যাক্সেস স্থগিত"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy || overview?.source !== "cloud"}
-                          onClick={() => setDeleteTarget(s)}
-                          className="px-3 py-1.5 rounded-xl border border-rose-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50"
-                        >
-                          ডিলিট
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))
-            )}
-          </section>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={busy || overview?.source !== "cloud"}
+                        onClick={() =>
+                          setSchoolModal({
+                            mode: "edit",
+                            schoolId: s.id,
+                            name: s.name,
+                            emis: s.emis,
+                            village: s.village,
+                            upazila: s.upazila,
+                            district: s.district,
+                            academicYear: String(s.academic_year ?? 2027),
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold hover:bg-surface-muted dark:hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        সম্পাদনা
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopySchoolId(s.id)}
+                        className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800"
+                      >
+                        আইডি কপি
+                      </button>
+                      {s.id !== "school" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy || overview?.source !== "cloud"}
+                            onClick={() => void handleToggleSuspend(s)}
+                            className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/40 disabled:opacity-50"
+                          >
+                            {s.is_suspended ? "সচল করুন" : "অ্যাক্সেস স্থগিত"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || overview?.source !== "cloud"}
+                            onClick={() => setDeleteTarget(s)}
+                            className="px-3 py-1.5 rounded-xl border border-rose-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50"
+                          >
+                            ডিলিট
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                ))
+              )}
+            </section>
+          </div>
         )}
 
         {/* Tab 2: Global Access Control */}
         {tab === "users" && (
           <section className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ["all", "সকল ব্যবহারকারী"],
+                    ["approved", "অনুমোদিত"],
+                    ["pending", "অপেক্ষমাণ"],
+                  ] as const
+                ).map(([st, lbl]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setUserStatusFilter(st)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      userStatusFilter === st
+                        ? "bg-bd-green-700 text-white"
+                        : "bg-surface-raised dark:bg-slate-900 border border-border-subtle dark:border-slate-800 text-text-secondary hover:text-text-primary"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <select
+                aria-label="বিদ্যালয় অনুযায়ী ফিল্টার"
+                value={userSchoolFilter}
+                onChange={(e) => setUserSchoolFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-xs font-semibold text-text-primary max-w-full"
+              >
+                <option value="all">সকল বিদ্যালয়</option>
+                {(overview?.schools ?? []).map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.name} ({sc.id})
+                  </option>
+                ))}
+              </select>
+            </div>
             {filteredUsers.map((u) => {
               const isMasterRow = isPrimaryAdminEmail(u.email);
               return (

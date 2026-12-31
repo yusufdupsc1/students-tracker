@@ -58,6 +58,7 @@ export interface MasterTelemetry {
   readonly total_fln: number;
   readonly total_mtr: number;
   readonly realtime_tables: number;
+  readonly database_size_mb?: number;
 }
 
 export interface MasterCockpitOverview {
@@ -191,6 +192,7 @@ async function buildLocalCockpitFallback(): Promise<MasterCockpitOverview> {
       total_fln: fln.length,
       total_mtr: mtr.length,
       realtime_tables: 0,
+      database_size_mb: 0,
     },
     schools: schoolRows,
     users: userRows,

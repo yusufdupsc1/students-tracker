@@ -206,7 +206,7 @@ export default function Landing() {
   return (
     <div className="min-h-full w-full max-w-full overflow-x-clip bg-surface dark:bg-slate-950 text-text-primary">
       {/* Sticky Top Navigation Bar */}
-      <div className="sticky top-0 z-40 bg-bd-green-950/92 backdrop-blur-md border-b border-white/10 text-white">
+      <div className="sticky top-0 z-40 bg-bd-green-950/95 backdrop-blur-md border-b border-white/10 text-white">
         <div className="max-w-6xl mx-auto px-4 lg:px-6">
           {/* Top Navigation Bar — Clean Single-Row Enterprise Controls */}
           <nav

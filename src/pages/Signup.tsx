@@ -88,6 +88,8 @@ export default function Signup() {
         const sbCfg = getSupabaseAuthConfig();
         if (sbCfg) {
           if (active) setDirectoryLoading(true);
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 4500);
           try {
             const resp = await fetch(
               `${sbCfg.url}/rest/v1/rpc/list_active_schools_public`,
@@ -99,6 +101,7 @@ export default function Signup() {
                   "Content-Type": "application/json",
                 },
                 body: "{}",
+                signal: ctrl.signal,
               },
             );
             if (resp.ok) {
@@ -116,6 +119,9 @@ export default function Signup() {
             }
           } catch {
             // Non-fatal offline fallback
+          } finally {
+            clearTimeout(timer);
+            if (active) setDirectoryLoading(false);
           }
         }
       } catch (err) {
@@ -257,7 +263,8 @@ export default function Signup() {
             <AppLogo
               size={42}
               theme="dark"
-              subtitle="সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল"
+              title="সরকারি প্রাথমিক শিক্ষা"
+              subtitle="BD-GPS ডিজিটাল পোর্টাল"
             />
           </div>
 

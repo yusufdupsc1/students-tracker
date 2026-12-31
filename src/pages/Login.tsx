@@ -132,7 +132,8 @@ export default function Login() {
             <AppLogo
               size={44}
               theme="dark"
-              subtitle="সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল"
+              title="সরকারি প্রাথমিক শিক্ষা"
+              subtitle="BD-GPS ডিজিটাল পোর্টাল"
             />
           </div>
 

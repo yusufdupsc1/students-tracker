@@ -14,6 +14,11 @@ import { runIdempotentInTx } from "../repositories/idempotencyRepo";
 import { enqueueOutboxInTx } from "../repositories/outboxRepo";
 import { createScopedRepositories } from "../repositories/scopedRepo";
 import { NotFoundError, ValidationError } from "../lib/errors";
+import {
+  deleteSchoolCloudProfile,
+  fetchSchoolCloudProfiles,
+  updateSchoolCloudProfile,
+} from "../lib/supabaseAuth";
 import { runLoggedServiceCall } from "./serviceLogger";
 
 function sanitizeClassAssignments(
@@ -47,6 +52,156 @@ export async function listUsers(actor: Actor): Promise<LocalUser[]> {
 }
 
 export const listUsersAuthorized = listUsers;
+
+const CLOUD_MANAGED_PASSWORD_PLACEHOLDER = "cloud-managed-auth";
+
+function toCloudAssignedClassIds(
+  assigned: LocalUser["assignedClassIds"],
+): number[] {
+  if (!Array.isArray(assigned)) return [];
+  return assigned.filter(
+    (cid): cid is number => Number.isInteger(cid) && cid >= 1 && cid <= 5,
+  );
+}
+
+export interface SyncSchoolUsersResult {
+  readonly ok: boolean;
+  readonly syncedCount: number;
+  readonly addedCount: number;
+  readonly updatedCount: number;
+  readonly reason?: string | undefined;
+}
+
+/**
+ * Pulls live Supabase `public.profiles` rows for the actor's active school
+ * and merges them into local Dexie `db.users` with strict `school_id` isolation.
+ * Works for every school so School Admins immediately see teachers who signed up
+ * on other devices or were approved in Central Admin.
+ */
+export async function syncSchoolUsersFromCloud(
+  actor: Actor,
+): Promise<SyncSchoolUsersResult> {
+  return runLoggedServiceCall({
+    actor,
+    operation: "syncSchoolUsersFromCloud",
+    meta: { entity: "user" },
+    fn: async () => {
+      const schoolId = actor.scope.schoolId;
+      assertCan(actor, "read", {
+        type: "users",
+        schoolId,
+      });
+      if (!schoolId || schoolId === "__central__") {
+        return {
+          ok: false,
+          syncedCount: 0,
+          addedCount: 0,
+          updatedCount: 0,
+          reason: "invalid_school_scope",
+        };
+      }
+
+      const remote = await fetchSchoolCloudProfiles(schoolId);
+      if (!remote.ok) {
+        return {
+          ok: false,
+          syncedCount: 0,
+          addedCount: 0,
+          updatedCount: 0,
+          reason: remote.reason,
+        };
+      }
+
+      let addedCount = 0;
+      let updatedCount = 0;
+      const now = new Date().toISOString();
+
+      await db.transaction("rw", [db.users], async () => {
+        const localUsers = await db.users
+          .where("schoolId")
+          .equals(schoolId)
+          .toArray();
+        const byId = new Map<string, LocalUser>();
+        const byEmail = new Map<string, LocalUser>();
+        for (const u of localUsers) {
+          byId.set(u.id, u);
+          byEmail.set(u.email.trim().toLowerCase(), u);
+        }
+
+        for (const cloud of remote.profiles) {
+          if (cloud.school_id !== schoolId) continue;
+          const normalizedEmail = cloud.email.trim().toLowerCase();
+          const existingById = byId.get(cloud.id);
+          const existingByEmail = byEmail.get(normalizedEmail);
+          const existing = existingById ?? existingByEmail;
+
+          const assignedClassIds: number[] | "all" =
+            cloud.role === "admin" ||
+            cloud.role === "head_teacher" ||
+            cloud.role === "viewer"
+              ? "all"
+              : cloud.assigned_class_ids.filter(
+                  (cid) => Number.isInteger(cid) && cid >= 1 && cid <= 5,
+                );
+
+          const candidate: LocalUser = {
+            id: cloud.id,
+            email: normalizedEmail,
+            fullName: cloud.full_name,
+            passwordHash:
+              existing?.passwordHash || CLOUD_MANAGED_PASSWORD_PLACEHOLDER,
+            role: cloud.role,
+            approved: cloud.approved,
+            assignedClassIds,
+            ...(existing?.customPrivileges !== undefined
+              ? { customPrivileges: existing.customPrivileges }
+              : {}),
+            schoolId,
+            createdAt: existing?.createdAt ?? cloud.created_at ?? now,
+            updatedAt: cloud.updated_at ?? now,
+            ...(existing?.passwordChangedAt !== undefined
+              ? { passwordChangedAt: existing.passwordChangedAt }
+              : {}),
+            version: Math.max(existing?.version ?? 1, cloud.version ?? 1),
+          };
+
+          const validated = validateUserRecord(candidate);
+          if (!validated.ok) continue;
+
+          if (existingByEmail && existingByEmail.id !== cloud.id) {
+            await db.users.delete(existingByEmail.id);
+          }
+
+          if (!existing) {
+            await db.users.put(candidate);
+            addedCount += 1;
+          } else {
+            const changed =
+              existing.id !== candidate.id ||
+              existing.fullName !== candidate.fullName ||
+              existing.role !== candidate.role ||
+              existing.approved !== candidate.approved ||
+              JSON.stringify(existing.assignedClassIds ?? []) !==
+                JSON.stringify(candidate.assignedClassIds ?? []);
+            if (changed) {
+              await db.users.put(candidate);
+              updatedCount += 1;
+            }
+          }
+        }
+      });
+
+      return {
+        ok: true,
+        syncedCount: remote.profiles.length,
+        addedCount,
+        updatedCount,
+      };
+    },
+  });
+}
+
+export const syncSchoolUsersFromCloudAuthorized = syncSchoolUsersFromCloud;
 
 export async function listAuditLogs(actor: Actor): Promise<AuditLogRow[]> {
   return runLoggedServiceCall({
@@ -171,6 +326,12 @@ export async function approveUser(
         },
       );
 
+      void updateSchoolCloudProfile(actor.scope.schoolId, savedUser.id, {
+        role: savedUser.role,
+        approved: true,
+        assigned_class_ids: toCloudAssignedClassIds(savedUser.assignedClassIds),
+      });
+
       return savedUser;
     },
   });
@@ -275,6 +436,8 @@ export async function rejectUser(
           logMeta.opId = resolvedOpId;
         },
       );
+
+      void deleteSchoolCloudProfile(actor.scope.schoolId, userId);
     },
   });
 }
@@ -396,6 +559,11 @@ export async function updateUserRoleAndScope(
           savedUser = result;
         },
       );
+
+      void updateSchoolCloudProfile(actor.scope.schoolId, savedUser.id, {
+        role: savedUser.role,
+        assigned_class_ids: toCloudAssignedClassIds(savedUser.assignedClassIds),
+      });
 
       return savedUser;
     },
@@ -811,6 +979,13 @@ export async function updateUserByAdmin(
           savedUser = result;
         },
       );
+
+      void updateSchoolCloudProfile(actor.scope.schoolId, savedUser.id, {
+        full_name: savedUser.fullName,
+        role: savedUser.role,
+        approved: savedUser.approved !== false,
+        assigned_class_ids: toCloudAssignedClassIds(savedUser.assignedClassIds),
+      });
 
       return savedUser;
     },

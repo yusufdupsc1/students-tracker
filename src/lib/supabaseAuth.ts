@@ -410,14 +410,72 @@ export async function signOutSupabase(opts?: {
   }
 }
 
+export type CloudProfileRole = "admin" | "head_teacher" | "teacher" | "viewer";
+
 export interface CloudProfileRecord {
   readonly id: string;
   readonly school_id: string;
   readonly email: string;
   readonly full_name: string;
-  readonly role: "admin" | "teacher";
+  readonly role: CloudProfileRole;
   readonly approved: boolean;
   readonly assigned_class_ids: number[];
+  readonly created_at?: string | undefined;
+  readonly updated_at?: string | undefined;
+  readonly version?: number | undefined;
+}
+
+function normalizeCloudRole(raw: unknown): CloudProfileRole {
+  if (raw === "admin") return "admin";
+  if (raw === "head_teacher" || raw === "headteacher") return "head_teacher";
+  if (raw === "viewer") return "viewer";
+  return "teacher";
+}
+
+function parseCloudProfileRow(
+  row: Record<string, unknown>,
+  fallback?: { readonly id?: string; readonly email?: string },
+): CloudProfileRecord | null {
+  const id =
+    typeof row.id === "string" && row.id.trim()
+      ? row.id.trim()
+      : (fallback?.id ?? "");
+  const emailRaw =
+    typeof row.email === "string" && row.email.trim()
+      ? row.email.trim().toLowerCase()
+      : (fallback?.email?.trim().toLowerCase() ?? "");
+  if (!id || !emailRaw || !emailRaw.includes("@")) return null;
+  const schoolId =
+    typeof row.school_id === "string" && row.school_id.trim()
+      ? row.school_id.trim()
+      : "school";
+  const fullName =
+    typeof row.full_name === "string" && row.full_name.trim()
+      ? row.full_name.trim()
+      : emailRaw.split("@")[0] || "শিক্ষক";
+  const assigned = Array.isArray(row.assigned_class_ids)
+    ? row.assigned_class_ids.filter(
+        (n): n is number => typeof n === "number" && Number.isInteger(n),
+      )
+    : [];
+  return {
+    id,
+    school_id: schoolId,
+    email: emailRaw,
+    full_name: fullName,
+    role: normalizeCloudRole(row.role),
+    approved: row.approved === true,
+    assigned_class_ids: assigned,
+    ...(typeof row.created_at === "string"
+      ? { created_at: row.created_at }
+      : {}),
+    ...(typeof row.updated_at === "string"
+      ? { updated_at: row.updated_at }
+      : {}),
+    ...(typeof row.version === "number" && Number.isFinite(row.version)
+      ? { version: row.version }
+      : {}),
+  };
 }
 
 export async function fetchSupabaseProfile(
@@ -434,7 +492,7 @@ export async function fetchSupabaseProfile(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
   try {
-    const url = `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.userId)}&select=id,school_id,email,full_name,role,approved,assigned_class_ids`;
+    const url = `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.userId)}&select=id,school_id,email,full_name,role,approved,assigned_class_ids,created_at,updated_at,version`;
     const res = await fetchImpl(url, {
       method: "GET",
       headers: {
@@ -447,26 +505,192 @@ export async function fetchSupabaseProfile(
     if (!res.ok) return null;
     const rows = (await res.json()) as unknown;
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    const row = rows[0] as Record<string, unknown>;
-    const role = row.role === "admin" ? "admin" : "teacher";
-    const assigned = Array.isArray(row.assigned_class_ids)
-      ? row.assigned_class_ids.filter((n): n is number => typeof n === "number")
-      : [];
-    return {
-      id: typeof row.id === "string" ? row.id : session.userId,
-      school_id: typeof row.school_id === "string" ? row.school_id : "school",
-      email: typeof row.email === "string" ? row.email : session.email,
-      full_name:
-        typeof row.full_name === "string" && row.full_name.trim()
-          ? row.full_name.trim()
-          : session.email.split("@")[0] || "শিক্ষক",
-      role,
-      approved: row.approved === true,
-      assigned_class_ids: assigned,
-    };
+    return parseCloudProfileRow(rows[0] as Record<string, unknown>, {
+      id: session.userId,
+      email: session.email,
+    });
   } catch (err) {
     reportError(err, "supabaseAuth.fetchProfile");
     return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchSchoolCloudProfiles(
+  schoolId: string,
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{
+  readonly ok: boolean;
+  readonly profiles: CloudProfileRecord[];
+  readonly reason?: string;
+}> {
+  const trimmedSchool = schoolId.trim();
+  if (!trimmedSchool || trimmedSchool === "__central__") {
+    return { ok: false, profiles: [], reason: "invalid_school_scope" };
+  }
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg) return { ok: false, profiles: [], reason: "unconfigured" };
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: false, profiles: [], reason: "offline" };
+  }
+  const token = await getValidCloudAccessToken({
+    config: cfg,
+    ...(opts?.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
+  });
+  if (!token) return { ok: false, profiles: [], reason: "no_cloud_session" };
+
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const url = `${cfg.url}/rest/v1/profiles?school_id=eq.${encodeURIComponent(trimmedSchool)}&select=id,school_id,email,full_name,role,approved,assigned_class_ids,created_at,updated_at,version&order=full_name.asc`;
+    const res = await fetchImpl(url, {
+      method: "GET",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return { ok: false, profiles: [], reason: `HTTP_${res.status}` };
+    }
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) {
+      return { ok: false, profiles: [], reason: "invalid_payload" };
+    }
+    const profiles: CloudProfileRecord[] = [];
+    for (const raw of rows) {
+      if (!raw || typeof raw !== "object") continue;
+      const parsed = parseCloudProfileRow(raw as Record<string, unknown>);
+      if (parsed && parsed.school_id === trimmedSchool) {
+        profiles.push(parsed);
+      }
+    }
+    return { ok: true, profiles };
+  } catch (err) {
+    reportError(err, "supabaseAuth.fetchSchoolCloudProfiles");
+    return { ok: false, profiles: [], reason: "network_error" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function updateSchoolCloudProfile(
+  schoolId: string,
+  userId: string,
+  patch: {
+    readonly full_name?: string | undefined;
+    readonly role?: CloudProfileRole | undefined;
+    readonly approved?: boolean | undefined;
+    readonly assigned_class_ids?: number[] | undefined;
+  },
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly ok: boolean; readonly reason?: string }> {
+  const trimmedSchool = schoolId.trim();
+  if (!trimmedSchool || trimmedSchool === "__central__" || !userId.trim()) {
+    return { ok: false, reason: "invalid_args" };
+  }
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: false, reason: "offline" };
+  }
+  const token = await getValidCloudAccessToken({
+    config: cfg,
+    ...(opts?.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
+  });
+  if (!token) return { ok: false, reason: "no_cloud_session" };
+
+  const body: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+  if (patch.full_name !== undefined) body.full_name = patch.full_name;
+  if (patch.role !== undefined) body.role = patch.role;
+  if (patch.approved !== undefined) body.approved = patch.approved;
+  if (patch.assigned_class_ids !== undefined) {
+    body.assigned_class_ids = patch.assigned_class_ids;
+  }
+
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const url = `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&school_id=eq.${encodeURIComponent(trimmedSchool)}`;
+    const res = await fetchImpl(url, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${token}`,
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!res.ok) return { ok: false, reason: `HTTP_${res.status}` };
+    return { ok: true };
+  } catch (err) {
+    reportError(err, "supabaseAuth.updateSchoolCloudProfile");
+    return { ok: false, reason: "network_error" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function deleteSchoolCloudProfile(
+  schoolId: string,
+  userId: string,
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly ok: boolean; readonly reason?: string }> {
+  const trimmedSchool = schoolId.trim();
+  if (!trimmedSchool || trimmedSchool === "__central__" || !userId.trim()) {
+    return { ok: false, reason: "invalid_args" };
+  }
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: false, reason: "offline" };
+  }
+  const token = await getValidCloudAccessToken({
+    config: cfg,
+    ...(opts?.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
+  });
+  if (!token) return { ok: false, reason: "no_cloud_session" };
+
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const url = `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&school_id=eq.${encodeURIComponent(trimmedSchool)}`;
+    const res = await fetchImpl(url, {
+      method: "DELETE",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${token}`,
+        Prefer: "return=minimal",
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return { ok: false, reason: `HTTP_${res.status}` };
+    return { ok: true };
+  } catch (err) {
+    reportError(err, "supabaseAuth.deleteSchoolCloudProfile");
+    return { ok: false, reason: "network_error" };
   } finally {
     clearTimeout(timer);
   }

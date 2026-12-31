@@ -1,4 +1,11 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  lazy,
+  Suspense,
+} from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -18,6 +25,7 @@ import {
   deleteUserAuthorized,
   listAuditLogsAuthorized,
   rejectUserAuthorized,
+  syncSchoolUsersFromCloud,
   updateUserByAdminAuthorized,
 } from "../services";
 import { ChangePasswordCard } from "../components/organisms/ChangePasswordCard";
@@ -125,6 +133,7 @@ export default function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | Role>("all");
   const [copiedSchoolCode, setCopiedSchoolCode] = useState(false);
+  const [cloudUsersSyncing, setCloudUsersSyncing] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -138,6 +147,49 @@ export default function AdminDashboard() {
       type: "users",
       schoolId: verifiedActor.scope.schoolId,
     }).allow;
+
+  const handleSyncCloudUsers = useCallback(
+    async (showFeedback = false) => {
+      if (
+        !verifiedActor ||
+        !isAdmin ||
+        !schoolId ||
+        schoolId === "__central__"
+      ) {
+        return;
+      }
+      setCloudUsersSyncing(true);
+      try {
+        const res = await syncSchoolUsersFromCloud(verifiedActor);
+        if (showFeedback) {
+          if (res.ok) {
+            setMessage({
+              type: "success",
+              text:
+                res.addedCount > 0 || res.updatedCount > 0
+                  ? `ক্লাউড থেকে ${toBn(res.syncedCount)} জন শিক্ষক সিঙ্ক হয়েছে (${toBn(res.addedCount)} জন নতুন)।`
+                  : `ক্লাউডের সাথে ${toBn(res.syncedCount)} জন শিক্ষকের তালিকা হালনাগাদ আছে।`,
+            });
+          } else {
+            setMessage({
+              type: "error",
+              text: "ক্লাউড থেকে শিক্ষক তালিকা আনা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+            });
+          }
+        }
+      } finally {
+        setCloudUsersSyncing(false);
+      }
+    },
+    [verifiedActor, isAdmin, schoolId],
+  );
+
+  useEffect(() => {
+    if (!verifiedActor || !isAdmin || !schoolId || schoolId === "__central__") {
+      return;
+    }
+    void handleSyncCloudUsers(false);
+  }, [verifiedActor, isAdmin, schoolId, handleSyncCloudUsers]);
 
   useEffect(() => {
     if (message) {
@@ -571,14 +623,24 @@ export default function AdminDashboard() {
                 সম্পাদনা করুন
               </p>
             </div>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="নাম বা ইমেইল খুঁজুন…"
-              aria-label="নাম বা ইমেইল খুঁজুন"
-              className="w-full sm:w-60 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-bd-green-600"
-            />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                disabled={cloudUsersSyncing}
+                onClick={() => void handleSyncCloudUsers(true)}
+                className="shrink-0 min-h-9 px-3 py-1.5 rounded-xl border border-bd-green-200 dark:border-emerald-800/60 bg-bd-green-50 dark:bg-emerald-950/60 text-bd-green-800 dark:text-emerald-300 text-xs font-heading font-bold hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 transition-colors disabled:opacity-60"
+              >
+                {cloudUsersSyncing ? "সিঙ্ক হচ্ছে…" : "ক্লাউড সিঙ্ক"}
+              </button>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="নাম বা ইমেইল খুঁজুন…"
+                aria-label="নাম বা ইমেইল খুঁজুন"
+                className="w-full sm:w-56 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-bd-green-600"
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">

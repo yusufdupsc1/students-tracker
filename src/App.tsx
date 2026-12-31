@@ -5,15 +5,13 @@ import ErrorBoundary, {
   RouteErrorBoundary,
 } from "./components/organisms/ErrorBoundary";
 import { SwUpdatePrompt } from "./components/organisms/SwUpdatePrompt";
+import { AppLogoMark } from "./components/atoms/AppLogoMark";
 import PageLoader from "./components/atoms/PageLoader";
 import { ProtectedRoute } from "./components/organisms/ProtectedRoute";
 import { ToastProvider } from "./contexts/ToastContext";
 import { APP_BOOT_TIMEOUT_MS, db, type SafeDbOpenResult } from "./db/schema";
 import { tryRecoverChunkLoadError } from "./lib/chunkReload";
-import {
-  DEFAULT_SCHOOL_NAME,
-  resolveSchoolDisplayName,
-} from "./lib/schoolDefaults";
+import { resolveSchoolDisplayName } from "./lib/schoolDefaults";
 
 const Layout = lazy(
   safeLazyImport(() => import("./components/templates/AppShellTemplate")),
@@ -106,9 +104,16 @@ export default function App({
   initPromise?: Promise<SafeDbOpenResult | void>;
 }) {
   const location = useLocation();
-  const school = useLiveQuery(() => db.school.get("school"));
+  const isSchoolWorkspaceRoute =
+    location.pathname.startsWith("/app") &&
+    !location.pathname.startsWith("/app/master-admin");
   const [initDone, setInitDone] = useState(false);
+  const [showSkipBoot, setShowSkipBoot] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
+  const school = useLiveQuery(
+    () => (initDone ? db.school.get("school") : undefined),
+    [initDone],
+  );
 
   useEffect(() => {
     if (location.pathname.startsWith("/app/master-admin")) {
@@ -128,18 +133,26 @@ export default function App({
 
     let cancelled = false;
     let settled = false;
+    const UI_BOOT_SPLASH_MAX_MS = Math.min(2500, APP_BOOT_TIMEOUT_MS);
+
+    const skipHintTimer = setTimeout(() => {
+      if (!settled && !cancelled) {
+        setShowSkipBoot(true);
+      }
+    }, 1200);
+
     const t = setTimeout(() => {
       if (!settled && !cancelled) {
         settled = true;
-        setInitError("ডাটাবেস চালু হতে অতিরিক্ত সময় নিচ্ছে");
         setInitDone(true);
       }
-    }, APP_BOOT_TIMEOUT_MS);
+    }, UI_BOOT_SPLASH_MAX_MS);
 
     initPromise
       .then((res) => {
         if (cancelled) return;
         clearTimeout(t);
+        clearTimeout(skipHintTimer);
         if (res && typeof res === "object" && "ok" in res) {
           if (res.ok) {
             setInitError(null);
@@ -155,6 +168,7 @@ export default function App({
       .catch((err) => {
         if (cancelled) return;
         clearTimeout(t);
+        clearTimeout(skipHintTimer);
         if (!settled) {
           setInitError(
             err instanceof Error ? err.message : "ডাটাবেস চালু করতে সমস্যা হয়েছে",
@@ -168,35 +182,63 @@ export default function App({
       cancelled = true;
       settled = true;
       clearTimeout(t);
+      clearTimeout(skipHintTimer);
     };
   }, [initPromise]);
 
-  if (!initDone) {
+  // Never block Landing, Login, Signup, or Central Admin on local IndexedDB boot
+  if (!initDone && isSchoolWorkspaceRoute) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface text-gray-900 p-4">
-        <div className="text-center max-w-xs w-full">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-900 text-white font-heading font-bold text-xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bd-green-900/15 border border-bd-green-700/40">
-            BD
+      <div className="relative min-h-dvh w-full overflow-hidden flex items-center justify-center bg-gradient-to-b from-emerald-50/70 via-surface to-slate-100 dark:from-emerald-950/40 dark:via-slate-950 dark:to-slate-950 text-text-primary p-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-emerald-500/20 dark:bg-emerald-500/15 blur-3xl"
+        />
+        <div className="relative w-full max-w-xs rounded-3xl border border-emerald-200/70 dark:border-emerald-500/20 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl shadow-2xl shadow-emerald-950/15 dark:shadow-black/50 px-6 py-8 text-center">
+          <div className="relative mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-bd-green-800 via-bd-green-900 to-bd-green-950 border border-emerald-400/35 shadow-xl shadow-bd-green-900/35 flex items-center justify-center">
+            <AppLogoMark size={38} />
           </div>
-          <div className="w-9 h-9 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin mx-auto mb-4" />
-          <h1 className="text-base font-heading font-bold text-gray-900">
+          <div className="mt-4 text-micro font-bold uppercase tracking-[0.2em] text-bd-green-700 dark:text-emerald-400">
             BD-GPS
-          </h1>
-          <p className="text-xs text-gray-500 mt-1 font-medium">
-            ডাটাবেস চালু হচ্ছে…
-          </p>
-          <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-overline font-medium text-emerald-800">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            {DEFAULT_SCHOOL_NAME}
           </div>
+          <h1 className="mt-1 text-base font-heading font-bold text-text-primary">
+            সরকারি প্রাথমিক শিক্ষা পোর্টাল
+          </h1>
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-4 w-44 h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden"
+          >
+            <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-bd-green-700 animate-[bdgps-slide_1.15s_cubic-bezier(0.4,0,0.2,1)_infinite]" />
+          </div>
+          <p className="mt-3 text-xs text-text-secondary font-medium">
+            ডাটাবেস ও সেশন প্রস্তুত হচ্ছে…
+          </p>
+          <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-400/10 border border-emerald-500/25 text-overline font-semibold text-bd-green-800 dark:text-emerald-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            অফলাইন-ফার্স্ট • রিয়েল-টাইম সিঙ্ক
+          </div>
+          {showSkipBoot && (
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setInitDone(true)}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-heading font-bold transition-colors cursor-pointer"
+              >
+                সরাসরি প্রবেশ
+              </button>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-800 text-text-primary text-xs font-semibold hover:bg-surface-muted transition-colors cursor-pointer"
+              >
+                রিলোড
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
   }
-
-  const isSchoolWorkspaceRoute =
-    location.pathname.startsWith("/app") &&
-    !location.pathname.startsWith("/app/master-admin");
 
   return (
     <ToastProvider>

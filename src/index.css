@@ -1559,3 +1559,12 @@ svg {
     padding-right: 2rem;
   }
 }
+
+@keyframes bdgps-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}

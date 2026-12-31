@@ -85,12 +85,21 @@ async function initializeAppCore(): Promise<SafeDbOpenResult> {
     });
 
     if (dbOpen.ok || db.isOpen()) {
-      await seedDatabase();
-      try {
-        await normalizeSchoolId();
-      } catch (e) {
-        reportError(e, "main.normalizeSchoolId");
-      }
+      // Run seed & normalization without blocking initial UI paint past 1200ms
+      const postOpen = (async () => {
+        await seedDatabase();
+        try {
+          await normalizeSchoolId();
+        } catch (e) {
+          reportError(e, "main.normalizeSchoolId");
+        }
+      })().catch((e: unknown) => {
+        reportError(e, "main.postOpenSeed");
+      });
+      await Promise.race([
+        postOpen,
+        new Promise<void>((r) => setTimeout(r, 1200)),
+      ]);
     }
 
     if (dbOpen.ok || db.isOpen()) {

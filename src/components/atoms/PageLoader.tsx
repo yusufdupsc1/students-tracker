@@ -1,23 +1,37 @@
+import { AppLogoMark } from "./AppLogoMark";
+
 export interface PageLoaderProps {
   readonly text?: string | undefined;
 }
 
 /**
- * Accessible loading spinner atom backed by border and accent tokens.
+ * Flagship modern loading state atom with frosted DPE emblem and sleek indeterminate progress bar.
  */
 export default function PageLoader({ text }: PageLoaderProps) {
   return (
     <div
-      className="min-h-[60vh] flex flex-col items-center justify-center py-16"
+      className="min-h-[60vh] flex flex-col items-center justify-center py-16 px-4"
       role="status"
       aria-label={text || "লোড হচ্ছে"}
     >
-      <div className="h-10 w-10 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin" />
-      {text && (
+      <div className="relative flex flex-col items-center">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-6 rounded-full bg-emerald-500/15 dark:bg-emerald-400/10 blur-2xl pointer-events-none"
+        />
+        <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-950 border border-emerald-400/30 shadow-lg shadow-bd-green-900/25 flex items-center justify-center">
+          <AppLogoMark size={32} />
+        </div>
+        <div
+          aria-hidden="true"
+          className="mt-4 w-36 h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+        >
+          <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 animate-[bdgps-slide_1.15s_cubic-bezier(0.4,0,0.2,1)_infinite]" />
+        </div>
         <p className="mt-3 text-body-sm text-text-secondary font-medium font-body leading-relaxed">
-          {text}
+          {text || "লোড হচ্ছে…"}
         </p>
-      )}
+      </div>
       <span className="sr-only">লোড হচ্ছে…</span>
     </div>
   );

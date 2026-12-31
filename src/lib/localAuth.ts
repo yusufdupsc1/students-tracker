@@ -1148,7 +1148,7 @@ export async function hydrateLocalUserFromCloud(params: {
   readonly email: string;
   readonly password: string;
   readonly fullName: string;
-  readonly role: "admin" | "teacher";
+  readonly role: LocalUser["role"];
   readonly approved: boolean;
   readonly assignedClassIds: number[] | "all";
   readonly schoolId: string;
@@ -1158,7 +1158,11 @@ export async function hydrateLocalUserFromCloud(params: {
   const effectiveRole: LocalUser["role"] = isPrimary ? "admin" : params.role;
   const effectiveApproved = isPrimary ? true : params.approved;
   const effectiveClasses: LocalUser["assignedClassIds"] =
-    effectiveRole === "admin" ? "all" : params.assignedClassIds;
+    effectiveRole === "admin" ||
+    effectiveRole === "head_teacher" ||
+    effectiveRole === "viewer"
+      ? "all"
+      : params.assignedClassIds;
 
   if (!effectiveApproved) {
     throw new Error(

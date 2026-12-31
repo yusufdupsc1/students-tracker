@@ -45,6 +45,7 @@ export default function Signup() {
     Array<{ id: string; name: string; upazila: string; district: string }>
   >([]);
   const [schoolSearch, setSchoolSearch] = useState("");
+  const [directoryLoading, setDirectoryLoading] = useState(false);
   const [firstRunSetup, setFirstRunSetup] = useState<boolean>(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -86,6 +87,7 @@ export default function Signup() {
         }
         const sbCfg = getSupabaseAuthConfig();
         if (sbCfg) {
+          if (active) setDirectoryLoading(true);
           try {
             const resp = await fetch(
               `${sbCfg.url}/rest/v1/rpc/list_active_schools_public`,
@@ -301,6 +303,7 @@ export default function Signup() {
                     onClick={() => {
                       setMode("join_school");
                       setError("");
+                      setSubmitted(false);
                     }}
                     className={`min-h-11 rounded-xl px-2.5 py-2 text-xs font-heading font-bold transition-colors ${
                       !isCreateMode
@@ -317,6 +320,7 @@ export default function Signup() {
                     onClick={() => {
                       setMode("create_school");
                       setError("");
+                      setSubmitted(false);
                     }}
                     className={`min-h-11 rounded-xl px-2.5 py-2 text-xs font-heading font-bold transition-colors ${
                       isCreateMode
@@ -473,6 +477,13 @@ export default function Signup() {
                       </div>
                     ) : (
                       <div className="space-y-2.5">
+                        {directoryLoading &&
+                          directorySchools.length === 0 &&
+                          !inviteSchoolParam && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              সক্রিয় বিদ্যালয়ের তালিকা লোড হচ্ছে…
+                            </p>
+                          )}
                         {directorySchools.length > 0 && !inviteSchoolParam && (
                           <div>
                             <label

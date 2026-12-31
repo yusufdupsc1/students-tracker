@@ -22,7 +22,10 @@ import {
 } from "../components/atoms";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { isFirstRunSetup, isPrimaryAdminEmail } from "../lib/localAuth";
-import { isSupabaseEnvConfigured } from "../lib/supabaseAuth";
+import {
+  isSupabaseEnvConfigured,
+  requestSupabasePasswordReset,
+} from "../lib/supabaseAuth";
 import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
 
@@ -36,6 +39,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [showRecoveryHelp, setShowRecoveryHelp] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetStatus, setResetStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState(false);
@@ -102,7 +111,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-surface dark:bg-slate-950">
+    <div className="min-h-dvh w-full overflow-x-clip grid grid-cols-1 lg:grid-cols-2 bg-surface dark:bg-slate-950">
       {/* Left — Flagship Auth Stage */}
       <main className="relative flex flex-col justify-between p-4 sm:p-6 lg:p-10 bg-gradient-to-br from-bd-green-50/40 via-white to-bd-red-50/20 dark:from-slate-950 dark:via-slate-950 dark:to-bd-green-950/25">
         {/* Top Utility Bar */}
@@ -213,7 +222,13 @@ export default function Login() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setShowRecoveryHelp((v) => !v)}
+                      onClick={() => {
+                        setShowRecoveryHelp((v) => !v);
+                        setResetStatus(null);
+                        if (!resetEmail && email.trim()) {
+                          setResetEmail(email.trim());
+                        }
+                      }}
                       className="text-xs font-semibold text-bd-green-800 dark:text-emerald-400 hover:underline cursor-pointer"
                     >
                       পাসওয়ার্ড ভুলে গেছেন?
@@ -251,10 +266,78 @@ export default function Login() {
                     </button>
                   </div>
                   {showRecoveryHelp && (
-                    <div className="mt-2 rounded-xl border border-bd-green-200 dark:border-emerald-800/70 bg-bd-green-50/70 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      পাসওয়ার্ড পুনরুদ্ধারের জন্য সহকারী শিক্ষকরা নিজ বিদ্যালয়ের
-                      অ্যাডমিনের সাথে এবং বিদ্যালয় অ্যাডমিনরা সেন্ট্রাল সিস্টেম
-                      অ্যাডমিনের সাথে যোগাযোগ করুন।
+                    <div className="mt-2.5 rounded-2xl border border-bd-green-200 dark:border-emerald-800/70 bg-bd-green-50/80 dark:bg-emerald-950/40 p-3.5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="font-heading font-bold text-bd-green-900 dark:text-emerald-200">
+                        ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠান
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="email"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          placeholder="আপনার নিবন্ধিত ইমেইল লিখুন"
+                          aria-label="পাসওয়ার্ড রিসেট ইমেইল"
+                          className="flex-1 min-h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={resetBusy}
+                          onClick={() => {
+                            const targetEmail = (resetEmail || email).trim();
+                            if (!targetEmail || !targetEmail.includes("@")) {
+                              setResetStatus({
+                                type: "error",
+                                text: "সঠিক ইমেইল ঠিকানা লিখুন।",
+                              });
+                              return;
+                            }
+                            setResetBusy(true);
+                            setResetStatus(null);
+                            const redirectTo = `${window.location.origin}/reset-password`;
+                            void requestSupabasePasswordReset(
+                              targetEmail,
+                              redirectTo,
+                            ).then((res) => {
+                              setResetBusy(false);
+                              if (res.ok) {
+                                setResetStatus({
+                                  type: "success",
+                                  text: "রিসেট লিংক ইমেইলে পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার চেক করুন।",
+                                });
+                              } else if (res.reason === "offline") {
+                                setResetStatus({
+                                  type: "error",
+                                  text: "ইন্টারনেট সংযোগ নেই। অনলাইনে এসে আবার চেষ্টা করুন।",
+                                });
+                              } else {
+                                setResetStatus({
+                                  type: "error",
+                                  text: "ইমেইল পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন বা বিদ্যালয়ের অ্যাডমিনের সাথে যোগাযোগ করুন।",
+                                });
+                              }
+                            });
+                          }}
+                          className="shrink-0 min-h-10 px-3.5 py-1.5 rounded-xl bg-bd-green-800 hover:bg-bd-green-900 text-white font-heading font-bold transition-colors disabled:opacity-50"
+                        >
+                          {resetBusy ? "পাঠানো হচ্ছে…" : "রিসেট লিংক পাঠান"}
+                        </button>
+                      </div>
+                      {resetStatus && (
+                        <p
+                          role="status"
+                          className={`font-medium ${
+                            resetStatus.type === "success"
+                              ? "text-emerald-800 dark:text-emerald-300"
+                              : "text-bd-red-700 dark:text-rose-400"
+                          }`}
+                        >
+                          {resetStatus.text}
+                        </p>
+                      )}
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        ইমেইল অ্যাক্সেস না থাকলে সহকারী শিক্ষকরা নিজ বিদ্যালয়ের
+                        অ্যাডমিনের সাথে যোগাযোগ করুন।
+                      </p>
                     </div>
                   )}
                 </div>

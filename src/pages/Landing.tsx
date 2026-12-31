@@ -204,39 +204,22 @@ export default function Landing() {
   }, [loginMenuOpen]);
 
   return (
-    <div className="min-h-full w-full max-w-full overflow-x-hidden bg-surface dark:bg-slate-950 text-text-primary">
-      {/* Hero — Flagship Bangladesh Bottle-Green & Crimson Sun Editorial Layout */}
-      <header className="relative bg-bd-green-950 text-white">
-        {/* Deep National Bottle-Green Gradient + Subtle Crimson Rising Sun Glow */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-bd-green-950 to-emerald-950" />
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <div className="absolute -top-24 -right-20 w-96 h-96 rounded-full bg-bd-red-600/20 blur-3xl" />
-          <div className="absolute top-1/3 right-1/4 w-72 h-72 rounded-full bg-bd-red-500/15 blur-3xl" />
-          <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-bd-green-500/20 blur-3xl" />
-        </div>
-        {/* Subtle institutional dot pattern */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-5"
-          style={{
-            backgroundImage:
-              "radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <div className="relative max-w-6xl mx-auto px-4 lg:px-6">
+    <div className="min-h-full w-full max-w-full overflow-x-clip bg-surface dark:bg-slate-950 text-text-primary">
+      {/* Sticky Top Navigation Bar */}
+      <div className="sticky top-0 z-40 bg-bd-green-950/92 backdrop-blur-md border-b border-white/10 text-white">
+        <div className="max-w-6xl mx-auto px-4 lg:px-6">
           {/* Top Navigation Bar — Clean Single-Row Enterprise Controls */}
           <nav
             aria-label="প্রধান নেভিগেশন"
-            className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 md:py-5 border-b border-white/10"
+            className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 md:py-3.5"
           >
-            <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
+            <AppLogo
+              size={42}
+              theme="light"
+              title="সরকারি প্রাথমিক শিক্ষা"
+              subtitle="BD-GPS ডিজিটাল পোর্টাল"
+              className="min-w-0 max-w-full"
+            />
             <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
               <DarkModeToggle variant="hero" />
 
@@ -260,7 +243,7 @@ export default function Landing() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`}
+                    className={`shrink-0 transition-transform duration-200 ${loginMenuOpen ? "rotate-180" : ""}`}
                   >
                     <path d="m6 9 6 6 6-6" />
                   </svg>
@@ -310,7 +293,35 @@ export default function Landing() {
               </Link>
             </div>
           </nav>
+        </div>
+      </div>
 
+      {/* Hero — Flagship Bangladesh Bottle-Green & Crimson Sun Editorial Layout */}
+      <header className="relative bg-bd-green-950 text-white">
+        {/* Deep National Bottle-Green Gradient + Subtle Crimson Rising Sun Glow */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-bd-green-950 to-emerald-950" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-24 -right-20 w-96 h-96 rounded-full bg-bd-red-600/20 blur-3xl" />
+          <div className="absolute top-1/3 right-1/4 w-72 h-72 rounded-full bg-bd-red-500/15 blur-3xl" />
+          <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-bd-green-500/20 blur-3xl" />
+        </div>
+        {/* Subtle institutional dot pattern */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-5"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
+
+        <div className="relative max-w-6xl mx-auto px-4 lg:px-6">
           {/* Asymmetric Editorial Hero */}
           <div className="py-10 sm:py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left — Authoritative Hind Siliguri Headline & Actions */}
@@ -657,8 +668,8 @@ export default function Landing() {
           <div className="flex items-center gap-2.5">
             <AppLogoMark size={26} glow={false} />
             <p className="font-medium">
-              © {Math.max(2027, new Date().getFullYear())} সরকারি প্রাথমিক শিক্ষা
-              পোর্টাল (BD-GPS) • ওপেন সোর্স PWA
+              © {new Date().getFullYear()} সরকারি প্রাথমিক শিক্ষা পোর্টাল (BD-GPS)
+              • ওপেন সোর্স PWA
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-5">

@@ -43,6 +43,9 @@ function safeLazyImport<P extends object = Record<string, never>>(
 const Landing = lazy(safeLazyImport(() => import("./pages/Landing")));
 const Login = lazy(safeLazyImport(() => import("./pages/Login")));
 const Signup = lazy(safeLazyImport(() => import("./pages/Signup")));
+const ResetPassword = lazy(
+  safeLazyImport(() => import("./pages/ResetPassword")),
+);
 
 // FLN Command Center — 100% from screenshots, now the main dashboard
 const FLNCommandCenter = lazy(
@@ -281,6 +284,10 @@ export default function App({
           <Route path="/" element={lazyPage(<Landing />, "landing")} />
           <Route path="/login" element={lazyPage(<Login />, "login")} />
           <Route path="/signup" element={lazyPage(<Signup />, "signup")} />
+          <Route
+            path="/reset-password"
+            element={lazyPage(<ResetPassword />, "reset-password")}
+          />
           {import.meta.env.DEV && TokenShowcase && (
             <Route
               path="/tokens"

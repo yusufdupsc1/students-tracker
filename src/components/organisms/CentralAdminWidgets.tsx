@@ -227,7 +227,8 @@ export function CentralAdminWidgets({
                 ডেটাবেস ক্যাপাসিটি ও প্রস্তুতি
               </h3>
               <p className="text-xs text-text-secondary mt-0.5">
-                Supabase ফ্রি-টিয়ার স্টোরেজ ও ২০২৭ প্রোডাকশন হেলথ
+                Supabase ফ্রি-টিয়ার স্টোরেজ ও {toBn(new Date().getFullYear())}{" "}
+                প্রোডাকশন হেলথ
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300 px-2.5 py-0.5 text-micro font-bold tabular-nums">

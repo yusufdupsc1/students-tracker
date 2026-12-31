@@ -75,7 +75,7 @@ describe("Landing page", () => {
     expect(startLink.className).toContain("whitespace-nowrap");
 
     // AppLogo stays bounded within its container
-    const brandTitle = screen.getByText("Students Management System");
+    const brandTitle = screen.getByText("সরকারি প্রাথমিক শিক্ষা");
     const brandWrapper = brandTitle.closest("div.inline-flex");
     expect(brandWrapper?.className).toContain("max-w-full");
     expect(brandWrapper?.className).toContain("min-w-0");

@@ -695,3 +695,80 @@ export async function deleteSchoolCloudProfile(
     clearTimeout(timer);
   }
 }
+
+export async function requestSupabasePasswordReset(
+  email: string,
+  redirectTo?: string,
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly ok: boolean; readonly reason?: string }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes("@")) {
+    return { ok: false, reason: "invalid_email" };
+  }
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: false, reason: "offline" };
+  }
+  try {
+    const query = redirectTo
+      ? `?redirect_to=${encodeURIComponent(redirectTo)}`
+      : "";
+    const { status } = await fetchAuthJson(
+      `${cfg.url}/auth/v1/recover${query}`,
+      cfg.anonKey,
+      { email: normalizedEmail },
+      undefined,
+      opts?.fetchImpl,
+    );
+    if (status >= 200 && status < 300) {
+      return { ok: true };
+    }
+    return { ok: false, reason: `HTTP_${status}` };
+  } catch (err) {
+    reportError(err, "supabaseAuth.requestPasswordReset");
+    return { ok: false, reason: "network_error" };
+  }
+}
+
+export async function updateSupabasePassword(
+  accessToken: string,
+  newPassword: string,
+  opts?: {
+    readonly config?: SupabaseAuthConfig | null;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly ok: boolean; readonly reason?: string }> {
+  if (!accessToken.trim() || newPassword.length < 8) {
+    return { ok: false, reason: "invalid_args" };
+  }
+  const cfg =
+    opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
+  if (!cfg) return { ok: false, reason: "unconfigured" };
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const res = await fetchImpl(`${cfg.url}/auth/v1/user`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken.trim()}`,
+      },
+      body: JSON.stringify({ password: newPassword }),
+      signal: controller.signal,
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, reason: `HTTP_${res.status}` };
+  } catch (err) {
+    reportError(err, "supabaseAuth.updatePassword");
+    return { ok: false, reason: "network_error" };
+  } finally {
+    clearTimeout(timer);
+  }
+}

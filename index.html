@@ -45,6 +45,19 @@
   </head>
   <body>
     <div id="root">
+      <script>
+        (function () {
+          var p = location.pathname;
+          if (
+            p === "/" ||
+            p === "/login" ||
+            p === "/signup" ||
+            p === "/reset-password"
+          ) {
+            document.documentElement.setAttribute("data-public-boot", "1");
+          }
+        })();
+      </script>
       <div class="preboot-shell">
         <div class="preboot-glow" aria-hidden="true"></div>
         <div class="preboot-card">
@@ -60,6 +73,9 @@
         </div>
       </div>
       <style>
+        [data-public-boot="1"] .preboot-shell {
+          display: none;
+        }
         .preboot-shell {
           position: relative;
           min-height: 100dvh;

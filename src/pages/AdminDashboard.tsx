@@ -133,6 +133,9 @@ export default function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | Role>("all");
   const [copiedSchoolCode, setCopiedSchoolCode] = useState(false);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
+  const [inviteQrOpen, setInviteQrOpen] = useState(false);
+  const [inviteQrDataUrl, setInviteQrDataUrl] = useState("");
   const [cloudUsersSyncing, setCloudUsersSyncing] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -484,28 +487,105 @@ export default function AdminDashboard() {
               <span>(পার-ইউজার র্যান্ডম সল্ট)</span>
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 min-w-0 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                স্কুল কোড (মাল্টি-স্কুল আইডি)
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 min-w-0 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                  স্কুল কোড ও শিক্ষক ইনভাইট
+                </div>
+                <div className="text-sm font-mono font-bold text-bd-green-800 dark:text-emerald-300 break-all mt-0.5">
+                  {schoolId || "school"}
+                </div>
               </div>
-              <div className="text-sm font-mono font-bold text-bd-green-800 dark:text-emerald-300 break-all mt-0.5">
-                {schoolId || "school"}
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const code = schoolId || "school";
+                  void navigator.clipboard?.writeText(code).then(() => {
+                    setCopiedSchoolCode(true);
+                    setTimeout(() => setCopiedSchoolCode(false), 2000);
+                  });
+                }}
+                className="shrink-0 min-h-9 px-2.5 py-1.5 rounded-lg bg-bd-green-50 dark:bg-emerald-950/60 border border-bd-green-200 dark:border-emerald-800/60 text-xs font-heading font-bold text-bd-green-800 dark:text-emerald-300 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 transition-colors"
+              >
+                {copiedSchoolCode ? "কপি হয়েছে" : "কোড কপি"}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const code = schoolId || "school";
-                void navigator.clipboard?.writeText(code).then(() => {
-                  setCopiedSchoolCode(true);
-                  setTimeout(() => setCopiedSchoolCode(false), 2000);
-                });
-              }}
-              className="shrink-0 min-h-9 px-3 py-1.5 rounded-lg bg-bd-green-50 dark:bg-emerald-950/60 border border-bd-green-200 dark:border-emerald-800/60 text-xs font-heading font-bold text-bd-green-800 dark:text-emerald-300 hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 transition-colors"
-            >
-              {copiedSchoolCode ? "কপি হয়েছে" : "কপি করুন"}
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  const code = schoolId || "school";
+                  const inviteUrl = `${window.location.origin}/signup?school=${encodeURIComponent(code)}`;
+                  void navigator.clipboard?.writeText(inviteUrl).then(() => {
+                    setCopiedInviteLink(true);
+                    setTimeout(() => setCopiedInviteLink(false), 2200);
+                  });
+                }}
+                className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-heading font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+              >
+                {copiedInviteLink ? "লিংক কপি হয়েছে" : "ইনভাইট লিংক"}
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `${school?.name || "আমাদের বিদ্যালয়"}-এর ডিজিটাল পোর্টালে (BD-GPS) সহকারী শিক্ষক হিসেবে যোগ দিন:\n${typeof window !== "undefined" ? window.location.origin : "https://bdgps.vercel.app"}/signup?school=${encodeURIComponent(schoolId || "school")}`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-8 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-heading font-semibold transition-colors"
+              >
+                WhatsApp শেয়ার
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  const code = schoolId || "school";
+                  const inviteUrl = `${window.location.origin}/signup?school=${encodeURIComponent(code)}`;
+                  setInviteQrOpen(true);
+                  void import("qrcode")
+                    .then((qr) =>
+                      qr.toDataURL(inviteUrl, {
+                        width: 220,
+                        margin: 2,
+                        color: { dark: "#064e3b", light: "#ffffff" },
+                      }),
+                    )
+                    .then((url) => setInviteQrDataUrl(url))
+                    .catch(() => setInviteQrDataUrl(""));
+                }}
+                className="min-h-8 px-2.5 py-1 rounded-lg border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-800 dark:text-emerald-300 text-xs font-heading font-semibold hover:bg-bd-green-50 dark:hover:bg-emerald-950/60 transition-colors"
+              >
+                QR কোড
+              </button>
+            </div>
+            {inviteQrOpen && (
+              <div className="mt-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3 flex flex-col items-center gap-2 text-center">
+                {inviteQrDataUrl ? (
+                  <img
+                    src={inviteQrDataUrl}
+                    alt="শিক্ষক ইনভাইট QR কোড"
+                    width={168}
+                    height={168}
+                    className="rounded-lg bg-white p-1.5 shadow-xs"
+                  />
+                ) : (
+                  <div className="text-xs text-slate-500 dark:text-slate-400 py-4">
+                    QR কোড তৈরি হচ্ছে…
+                  </div>
+                )}
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  সহকারী শিক্ষকরা এই QR স্ক্যান করে সরাসরি আপনার বিদ্যালয়ে সাইন আপ
+                  করতে পারবেন।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setInviteQrOpen(false)}
+                  className="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  বন্ধ করুন
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

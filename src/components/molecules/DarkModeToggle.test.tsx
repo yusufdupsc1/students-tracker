@@ -23,7 +23,7 @@ describe("DarkModeToggle", () => {
   it("toggles dark mode class and persists preference in localStorage", () => {
     render(<DarkModeToggle />);
 
-    const btn = screen.getByRole("button", { name: "Toggle dark mode" });
+    const btn = screen.getByRole("button", { name: "ডার্ক মোড পরিবর্তন করুন" });
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(btn).toHaveTextContent("ডার্ক");
 
@@ -54,7 +54,7 @@ describe("DarkModeToggle", () => {
 
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(
-      screen.getByRole("button", { name: "Toggle dark mode" }),
+      screen.getByRole("button", { name: "ডার্ক মোড পরিবর্তন করুন" }),
     ).toHaveTextContent("লাইট");
 
     act(() => {
@@ -69,7 +69,7 @@ describe("DarkModeToggle", () => {
 
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(
-      screen.getByRole("button", { name: "Toggle dark mode" }),
+      screen.getByRole("button", { name: "ডার্ক মোড পরিবর্তন করুন" }),
     ).toHaveTextContent("ডার্ক");
   });
 });

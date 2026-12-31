@@ -29,6 +29,7 @@ MIGRATIONS=(
   "supabase/migrations/20261230000002_production_realtime_and_attendance_sync.sql"
   "supabase/migrations/20261231000001_master_admin_cockpit_and_multi_school_fix.sql"
   "supabase/migrations/20261231000002_master_delete_user_rpc.sql"
+  "supabase/migrations/20261231000003_central_admin_isolation_and_school_email.sql"
 )
 
 run_sql_file() {
@@ -90,6 +91,32 @@ NODE_EOF
   fi
   rm -f "$PW_RESP"
   echo "✅ Master Admin password synced in Supabase Auth"
+fi
+
+if [ -n "${SCHOOL_ADMIN_PASSWORD:-}" ]; then
+  echo "▶ Syncing School Admin (gpsbezkhonda@gmail.com) password in Supabase Auth..."
+  SPW_PAYLOAD=$(SCHOOL_ADMIN_PASSWORD="$SCHOOL_ADMIN_PASSWORD" node - << 'NODE_EOF'
+const pw = process.env.SCHOOL_ADMIN_PASSWORD || "";
+const escaped = pw.replace(/'/g, "''");
+const sql = `SET search_path = extensions, public, auth;
+UPDATE auth.users
+SET encrypted_password = crypt('${escaped}', gen_salt('bf')),
+    email_confirmed_at = COALESCE(email_confirmed_at, now()),
+    updated_at = now()
+WHERE LOWER(email) = 'gpsbezkhonda@gmail.com';`;
+console.log(JSON.stringify({ query: sql }));
+NODE_EOF
+)
+  SPW_RESP=$(mktemp)
+  SPW_CODE=$(curl -sS -o "$SPW_RESP" -w "%{http_code}"     -X POST "$API_URL"     -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}"     -H "Content-Type: application/json"     -d "$SPW_PAYLOAD")
+  if [ "$SPW_CODE" -lt 200 ] || [ "$SPW_CODE" -ge 300 ]; then
+    echo "❌ Failed (${SPW_CODE}) syncing School Admin password:"
+    cat "$SPW_RESP"
+    rm -f "$SPW_RESP"
+    exit 1
+  fi
+  rm -f "$SPW_RESP"
+  echo "✅ School Admin password synced in Supabase Auth"
 fi
 
 echo "▶ Verifying live database health (schools, students, attendance, realtime tables)..."

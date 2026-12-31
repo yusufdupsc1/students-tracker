@@ -89,7 +89,9 @@ export function useSyncStatus(
   opts?: UseSyncStatusOptions,
 ): UseSyncStatusResult {
   const coordinator = opts?.coordinator ?? defaultSyncCoordinator;
-  const actor = useOptionalVerifiedActor(opts?.actor);
+  const rawActor = useOptionalVerifiedActor(opts?.actor);
+  const isCentralAdminScope = rawActor?.scope.schoolId === "__central__";
+  const actor = isCentralAdminScope ? null : rawActor;
   const canSyncPush = canActorPushSync(actor);
   const [runtime, setRuntime] = useState<SyncRuntimeState>(() =>
     coordinator.getState(),

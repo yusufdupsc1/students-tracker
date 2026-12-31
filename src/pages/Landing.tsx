@@ -373,7 +373,7 @@ export default function Landing() {
                     <AppLogoMark size={38} glow={false} />
                     <div className="min-w-0">
                       <p className="font-heading font-bold text-sm sm:text-base text-white truncate">
-                        বেজখণ্ড সঃ প্রাঃ বিদ্যালয়
+                        সরকারি প্রাথমিক বিদ্যালয় (নমুনা)
                       </p>
                       <p className="text-xs text-emerald-200/90 truncate">
                         সরকারি প্রাথমিক শিক্ষা • ১ম–৫ম শ্রেণি
@@ -624,8 +624,8 @@ export default function Landing() {
                 আজই শুরু করুন
               </h2>
               <p className="text-sm sm:text-base text-white/85 mb-8 max-w-xl mx-auto leading-relaxed">
-                বেজখণ্ড সঃ প্রাঃ বিদ্যালয়সহ বাংলাদেশের সরকারি প্রাথমিক বিদ্যালয়সমূহের
-                আধুনিক ও ডিজিটাল ব্যবস্থাপনার জন্য নির্মিত
+                বাংলাদেশের সকল সরকারি প্রাথমিক বিদ্যালয়ের আধুনিক ও ডিজিটাল
+                ব্যবস্থাপনার জন্য নির্মিত
               </p>
               <Link
                 to="/signup"

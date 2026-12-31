@@ -30,6 +30,7 @@ interface SchoolFormState {
   schoolId: string;
   name: string;
   emis: string;
+  contactEmail: string;
   village: string;
   upazila: string;
   district: string;
@@ -53,7 +54,7 @@ function generateSchoolSlug(): string {
 }
 
 export default function MasterAdminCockpit() {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const isMaster = isPrimaryAdminEmail(user?.email ?? "");
 
   const [tab, setTab] = useState<CockpitTab>("schools");
@@ -258,6 +259,7 @@ export default function MasterAdminCockpit() {
           schoolId: schoolModal.schoolId.trim().toLowerCase(),
           name: schoolModal.name,
           emis: schoolModal.emis,
+          contactEmail: schoolModal.contactEmail,
           village: schoolModal.village,
           upazila: schoolModal.upazila,
           district: schoolModal.district,
@@ -269,6 +271,7 @@ export default function MasterAdminCockpit() {
           schoolId: schoolModal.schoolId,
           name: schoolModal.name,
           emis: schoolModal.emis,
+          contactEmail: schoolModal.contactEmail,
           village: schoolModal.village,
           upazila: schoolModal.upazila,
           district: schoolModal.district,
@@ -495,6 +498,9 @@ export default function MasterAdminCockpit() {
             <h1 className="text-lg sm:text-xl font-heading font-bold truncate mt-0.5">
               সেন্ট্রাল অ্যাডমিন প্যানেল • সকল বিদ্যালয় ব্যবস্থাপনা
             </h1>
+            <p className="text-micro text-emerald-100/80 mt-0.5 truncate">
+              অ্যাডমিন: {profile?.full_name || "ইউসুফ আলী"} ({user?.email})
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -508,10 +514,10 @@ export default function MasterAdminCockpit() {
               রিফ্রেশ
             </button>
             <Link
-              to="/app/dashboard"
-              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition-colors"
+              to="/"
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition-colors"
             >
-              মূল অ্যাপ
+              হোম পেজ
             </Link>
             <button
               type="button"
@@ -622,6 +628,7 @@ export default function MasterAdminCockpit() {
               schoolId: generateSchoolSlug(),
               name: "",
               emis: "",
+              contactEmail: "",
               village: "",
               upazila: "",
               district: "",
@@ -684,6 +691,7 @@ export default function MasterAdminCockpit() {
                     schoolId: generateSchoolSlug(),
                     name: "",
                     emis: "",
+                    contactEmail: "",
                     village: "",
                     upazila: "",
                     district: "",
@@ -773,6 +781,11 @@ export default function MasterAdminCockpit() {
                           • শিক্ষাবর্ষ {toBn(s.academic_year ?? 2027)}
                           {s.emis ? ` • EMIS: ${toBn(s.emis)}` : ""}
                         </p>
+                        {s.contact_email && (
+                          <p className="text-micro text-bd-green-700 dark:text-emerald-300 font-medium mt-0.5 break-all">
+                            বিদ্যালয়ের ইমেইল: {s.contact_email}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -821,6 +834,7 @@ export default function MasterAdminCockpit() {
                             schoolId: s.id,
                             name: s.name,
                             emis: s.emis,
+                            contactEmail: s.contact_email ?? "",
                             village: s.village,
                             upazila: s.upazila,
                             district: s.district,
@@ -929,7 +943,7 @@ export default function MasterAdminCockpit() {
                       </span>
                       {isMasterRow && (
                         <span className="text-micro px-2 py-0.5 rounded-full bg-bd-green-700 text-white font-bold">
-                          মাস্টার অ্যাডমিন
+                          সেন্ট্রাল অ্যাডমিন
                         </span>
                       )}
                     </div>
@@ -1159,6 +1173,23 @@ export default function MasterAdminCockpit() {
                   value={schoolModal.name}
                   onChange={(e) =>
                     setSchoolModal({ ...schoolModal, name: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface dark:bg-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-secondary mb-1">
+                  বিদ্যালয়ের ইমেইল
+                </label>
+                <input
+                  type="email"
+                  placeholder="school@gmail.com"
+                  value={schoolModal.contactEmail}
+                  onChange={(e) =>
+                    setSchoolModal({
+                      ...schoolModal,
+                      contactEmail: e.target.value,
+                    })
                   }
                   className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface dark:bg-slate-800"
                 />

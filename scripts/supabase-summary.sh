@@ -52,6 +52,7 @@ SELECT jsonb_build_object(
       SELECT
         s.id,
         s.name,
+        COALESCE(to_jsonb(s)->>'contact_email', '') AS contact_email,
         COALESCE(s.upazila, '') AS upazila,
         COALESCE(s.district, '') AS district,
         COALESCE((to_jsonb(s)->>'academic_year')::integer, 2027) AS year,

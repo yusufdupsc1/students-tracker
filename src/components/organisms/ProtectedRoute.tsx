@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { isPrimaryAdminEmail } from "../../lib/localAuth";
 import {
   can,
   deriveActorFromVerifiedUser,
@@ -94,6 +95,13 @@ export function ProtectedRoute({
         </div>
       </div>
     );
+  }
+
+  const isCentralAdmin =
+    isPrimaryAdminEmail(profile.email) || profile.school_id === "__central__";
+  const isCentralRoute = location.pathname.startsWith("/app/master-admin");
+  if (isCentralAdmin && !isCentralRoute) {
+    return <Navigate to="/app/master-admin" replace />;
   }
 
   if (requireAdmin) {

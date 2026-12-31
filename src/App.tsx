@@ -175,12 +175,12 @@ export default function App({
     return (
       <div className="min-h-screen flex items-center justify-center bg-surface text-gray-900 p-4">
         <div className="text-center max-w-xs w-full">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-900 text-white font-heading font-bold text-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bd-green-900/15 border border-bd-green-700/40">
-            বে
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bd-green-800 to-bd-green-900 text-white font-heading font-bold text-xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bd-green-900/15 border border-bd-green-700/40">
+            BD
           </div>
           <div className="w-9 h-9 rounded-full border-4 border-bd-green-200 border-t-bd-green-700 animate-spin mx-auto mb-4" />
           <h1 className="text-base font-heading font-bold text-gray-900">
-            BGPS
+            BD-GPS
           </h1>
           <p className="text-xs text-gray-500 mt-1 font-medium">
             ডাটাবেস চালু হচ্ছে…
@@ -194,11 +194,17 @@ export default function App({
     );
   }
 
+  const isSchoolWorkspaceRoute =
+    location.pathname.startsWith("/app") &&
+    !location.pathname.startsWith("/app/master-admin");
+
   return (
     <ToastProvider>
-      <Suspense fallback={null}>
-        <SyncedOfflineBanner />
-      </Suspense>
+      {isSchoolWorkspaceRoute && (
+        <Suspense fallback={null}>
+          <SyncedOfflineBanner />
+        </Suspense>
+      )}
       <SwUpdatePrompt />
       {initError && (
         <div
@@ -398,15 +404,10 @@ export default function App({
             path="app/master-admin"
             element={
               <ProtectedRoute resource="users" action="manage">
-                <Layout />
+                {lazyPage(<MasterAdminCockpit />, "master-admin")}
               </ProtectedRoute>
             }
-          >
-            <Route
-              index
-              element={lazyPage(<MasterAdminCockpit />, "master-admin")}
-            />
-          </Route>
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ErrorBoundary>

@@ -249,7 +249,33 @@ export function AuthProvider({
           (typeof navigator === "undefined" || navigator.onLine)
         ) {
           const cloudRes = await signInSupabase(email, password);
-          if (!cloudRes.ok && cloudRes.status === 400) {
+          if (cloudRes.ok && cloudRes.session) {
+            const cloudProfile = await fetchSupabaseProfile(cloudRes.session);
+            if (cloudProfile) {
+              const isPrimary = isPrimaryAdminEmail(cloudProfile.email);
+              const { user: freshU, profile: freshP } =
+                await hydrateLocalUserFromCloud({
+                  id: cloudProfile.id,
+                  email: cloudProfile.email,
+                  password,
+                  fullName:
+                    cloudProfile.full_name ||
+                    (isPrimary ? "ইউসুফ আলী" : p.full_name),
+                  role: cloudProfile.role,
+                  approved: cloudProfile.approved || isPrimary,
+                  assignedClassIds:
+                    cloudProfile.role === "admin" || isPrimary
+                      ? "all"
+                      : cloudProfile.assigned_class_ids,
+                  schoolId:
+                    cloudProfile.school_id ||
+                    (isPrimary ? "__central__" : "school"),
+                });
+              setUser(freshU);
+              setProfile(freshP);
+              setStoredSession(freshU);
+            }
+          } else if (!cloudRes.ok && cloudRes.status === 400) {
             // Pre-existing local-only user: transparently provision their Supabase Auth account.
             await signUpSupabase(email, password, p.full_name, "", {
               schoolId: p.school_id,
@@ -284,14 +310,16 @@ export function AuthProvider({
               password,
               fullName:
                 cloudProfile?.full_name ??
-                (isPrimary ? "মোঃ ইউসুফ আলী" : email.split("@")[0] || "শিক্ষক"),
+                (isPrimary ? "ইউসুফ আলী" : email.split("@")[0] || "শিক্ষক"),
               role: cloudProfile?.role ?? (isPrimary ? "admin" : "teacher"),
               approved: true,
               assignedClassIds:
                 cloudProfile?.role === "admin" || isPrimary
                   ? "all"
                   : (cloudProfile?.assigned_class_ids ?? []),
-              schoolId: cloudProfile?.school_id ?? "school",
+              schoolId:
+                cloudProfile?.school_id ??
+                (isPrimary ? "__central__" : "school"),
             });
             setUser(u);
             setProfile(p);

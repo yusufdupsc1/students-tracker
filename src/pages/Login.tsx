@@ -21,7 +21,7 @@ import {
   SyncLiveIcon,
 } from "../components/atoms";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
-import { isFirstRunSetup } from "../lib/localAuth";
+import { isFirstRunSetup, isPrimaryAdminEmail } from "../lib/localAuth";
 import { isSupabaseEnvConfigured } from "../lib/supabaseAuth";
 import { reportError } from "../lib/errorReporter";
 import { sanitizeReturnUrl } from "../lib/navigation";
@@ -94,7 +94,10 @@ export default function Login() {
       setError(error.message || "লগইন ব্যর্থ হয়েছে। ইমেইল বা পাসওয়ার্ড চেক করুন।");
       setBusy(false);
     } else {
-      void navigate(destination, { replace: true });
+      const target = isPrimaryAdminEmail(email)
+        ? "/app/master-admin"
+        : destination;
+      void navigate(target, { replace: true });
     }
   }
 

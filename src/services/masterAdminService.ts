@@ -9,6 +9,7 @@ export interface MasterSchoolRow {
   readonly id: string;
   readonly name: string;
   readonly emis: string;
+  readonly contact_email?: string;
   readonly village: string;
   readonly post_office: string;
   readonly upazila: string;
@@ -129,6 +130,7 @@ async function buildLocalCockpitFallback(): Promise<MasterCockpitOverview> {
     id: s.id,
     name: s.name || "সরকারি প্রাথমিক বিদ্যালয়",
     emis: s.eiin ?? "",
+    contact_email: "",
     village: s.village ?? "",
     post_office: s.postOffice ?? "",
     upazila: s.upazila ?? "",
@@ -215,6 +217,7 @@ export async function masterCreateSchool(input: {
   schoolId: string;
   name: string;
   emis?: string;
+  contactEmail?: string;
   village?: string;
   upazila?: string;
   district?: string;
@@ -228,6 +231,7 @@ export async function masterCreateSchool(input: {
     p_upazila: input.upazila?.trim() ?? "",
     p_district: input.district?.trim() ?? "",
     p_academic_year: input.academicYear ?? 2027,
+    p_contact_email: input.contactEmail?.trim().toLowerCase() ?? "",
   });
 }
 
@@ -235,6 +239,7 @@ export async function masterUpdateSchool(input: {
   schoolId: string;
   name?: string;
   emis?: string;
+  contactEmail?: string;
   village?: string;
   upazila?: string;
   district?: string;
@@ -251,6 +256,10 @@ export async function masterUpdateSchool(input: {
     p_academic_year: input.academicYear ?? null,
     p_is_suspended:
       typeof input.isSuspended === "boolean" ? input.isSuspended : null,
+    p_contact_email:
+      typeof input.contactEmail === "string"
+        ? input.contactEmail.trim().toLowerCase()
+        : null,
   });
 }
 

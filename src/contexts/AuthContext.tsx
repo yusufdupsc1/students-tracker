@@ -251,7 +251,11 @@ export function AuthProvider({
           const cloudRes = await signInSupabase(email, password);
           if (!cloudRes.ok && cloudRes.status === 400) {
             // Pre-existing local-only user: transparently provision their Supabase Auth account.
-            await signUpSupabase(email, password, p.full_name, "");
+            await signUpSupabase(email, password, p.full_name, "", {
+              schoolId: p.school_id,
+              schoolMode:
+                p.school_id && p.school_id !== "school" ? "create" : "join",
+            });
           }
         }
         return { error: null };
@@ -335,7 +339,12 @@ export function AuthProvider({
         isSupabaseEnvConfigured() &&
         (typeof navigator === "undefined" || navigator.onLine)
       ) {
-        await signUpSupabase(email, password, fullName, schoolName);
+        await signUpSupabase(email, password, fullName, schoolName, {
+          schoolId: p.school_id,
+          schoolMode: multiSchool?.mode === "create_school" ? "create" : "join",
+          upazila: multiSchool?.upazila,
+          district: multiSchool?.district,
+        });
       }
       return { error: null, pendingApproval, schoolId: p.school_id };
     } catch (e) {

@@ -281,6 +281,10 @@ export async function signUpSupabase(
   opts?: {
     readonly config?: SupabaseAuthConfig | null;
     readonly fetchImpl?: typeof fetch;
+    readonly schoolId?: string | undefined;
+    readonly schoolMode?: "create" | "join" | undefined;
+    readonly upazila?: string | undefined;
+    readonly district?: string | undefined;
   },
 ): Promise<CloudAuthResult> {
   const cfg =
@@ -297,6 +301,10 @@ export async function signUpSupabase(
         data: {
           full_name: fullName.trim(),
           school_name: schoolName.trim(),
+          ...(opts?.schoolId ? { school_id: opts.schoolId.trim() } : {}),
+          ...(opts?.schoolMode ? { school_mode: opts.schoolMode } : {}),
+          ...(opts?.upazila ? { upazila: opts.upazila.trim() } : {}),
+          ...(opts?.district ? { district: opts.district.trim() } : {}),
         },
       },
       undefined,

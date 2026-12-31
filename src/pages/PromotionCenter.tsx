@@ -63,11 +63,27 @@ export default function PromotionCenter() {
   const showToast = (text: string, tone: "success" | "error") =>
     setBanner({ text, tone });
 
-  const school = useLiveQuery(() => db.school.get("school"), []);
-  const studentsRaw = useLiveQuery(() => db.students.toArray(), []);
+  const activeSchoolId = actor?.scope.schoolId ?? "school";
+  const school = useLiveQuery(
+    () => db.school.get(activeSchoolId),
+    [activeSchoolId],
+  );
+  const studentsRaw = useLiveQuery(
+    () =>
+      db.students
+        .filter((s) => (s.schoolId ?? "school") === activeSchoolId)
+        .toArray(),
+    [activeSchoolId],
+  );
   const classesRaw = useLiveQuery(() => db.classes.toArray(), []);
   const scaleRaw = useLiveQuery(() => db.gradingScale.toArray(), []);
-  const attendanceRaw = useLiveQuery(() => db.attendance.toArray(), []);
+  const attendanceRaw = useLiveQuery(
+    () =>
+      db.attendance
+        .filter((a) => (a.schoolId ?? "school") === activeSchoolId)
+        .toArray(),
+    [activeSchoolId],
+  );
   const students = useMemo(() => studentsRaw ?? [], [studentsRaw]);
   const classes = useMemo(() => classesRaw ?? [], [classesRaw]);
   const scale = useMemo(() => scaleRaw ?? [], [scaleRaw]);
@@ -656,7 +672,7 @@ export default function PromotionCenter() {
           aria-label="শিক্ষার্থী পদোন্নতি ও শ্রেণি রূপান্তর টেবিল"
           className="overflow-x-auto rounded-xl border border-border"
         >
-          <table className="w-full min-w-[760px] border-collapse text-xs sm:text-sm">
+          <table className="w-full min-w-[820px] border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-surface-raised border-b border-border text-text-secondary font-heading font-extrabold text-left">
                 <th className="sticky left-0 z-10 bg-surface-raised px-3 py-2.5 w-10 text-center border-r border-border">
@@ -723,9 +739,9 @@ export default function PromotionCenter() {
                           ? `${toBn(ev.annualPct.toFixed(1))}%`
                           : "—"}
                       </td>
-                      <td className="px-3 py-2 text-center">
+                      <td className="px-3 py-2 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-extrabold border ${
+                          className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${
                             ev.nctbGrade === "D" || ev.nctbGrade === "—"
                               ? "bg-rose-100 text-bd-red-700 border-rose-300"
                               : "bg-emerald-100 text-bd-green-950 border-emerald-300"

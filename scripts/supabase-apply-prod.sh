@@ -23,6 +23,7 @@ fi
 MIGRATIONS=(
   "supabase/migrations/20261230000001_sync_rpc_clear_student_attendance.sql"
   "supabase/migrations/20261230000002_production_realtime_and_attendance_sync.sql"
+  "supabase/migrations/20261231000001_master_admin_cockpit_and_multi_school_fix.sql"
 )
 
 run_sql_file() {
@@ -56,8 +57,39 @@ for m in "${MIGRATIONS[@]}"; do
   run_sql_file "$m"
 done
 
-echo "▶ Verifying live database health (students, attendance, realtime tables)..."
+if [ -n "${MASTER_ADMIN_PASSWORD:-}" ]; then
+  echo "▶ Syncing Master Admin (yusufdupsc1@gmail.com) password in Supabase Auth..."
+  PW_PAYLOAD=$(MASTER_ADMIN_PASSWORD="$MASTER_ADMIN_PASSWORD" node - << 'NODE_EOF'
+const pw = process.env.MASTER_ADMIN_PASSWORD || "";
+const escaped = pw.replace(/'/g, "''");
+const sql = `SET search_path = extensions, public, auth;
+UPDATE auth.users
+SET encrypted_password = crypt('${escaped}', gen_salt('bf')),
+    email_confirmed_at = COALESCE(email_confirmed_at, now()),
+    updated_at = now()
+WHERE LOWER(email) = 'yusufdupsc1@gmail.com';`;
+console.log(JSON.stringify({ query: sql }));
+NODE_EOF
+)
+  PW_RESP=$(mktemp)
+  PW_CODE=$(curl -sS -o "$PW_RESP" -w "%{http_code}" \
+    -X POST "$API_URL" \
+    -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "$PW_PAYLOAD")
+  if [ "$PW_CODE" -lt 200 ] || [ "$PW_CODE" -ge 300 ]; then
+    echo "❌ Failed (${PW_CODE}) syncing Master Admin password:"
+    cat "$PW_RESP"
+    rm -f "$PW_RESP"
+    exit 1
+  fi
+  rm -f "$PW_RESP"
+  echo "✅ Master Admin password synced in Supabase Auth"
+fi
+
+echo "▶ Verifying live database health (schools, students, attendance, realtime tables)..."
 VERIFY_SQL="SELECT
+  (SELECT COUNT(*) FROM public.schools) AS total_schools,
   (SELECT COUNT(*) FROM public.students WHERE deleted_at IS NULL) AS active_students,
   (SELECT COUNT(*) FROM public.students WHERE deleted_at IS NULL AND attendance IS NOT NULL) AS students_with_attendance,
   (SELECT COUNT(*) FROM public.attendance) AS attendance_rows,

@@ -159,6 +159,13 @@ export default function Landing() {
                 অ্যাডমিন লগইন
               </Link>
               <Link
+                to="/login?returnTo=/app/master-admin"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-heading font-bold text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 border border-amber-300/45 rounded-xl transition-colors whitespace-nowrap"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>মাস্টার ককপিট</span>
+              </Link>
+              <Link
                 to="/signup"
                 className="inline-flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-heading font-bold hover:bg-bd-green-50 transition-all shadow-lg whitespace-nowrap"
               >

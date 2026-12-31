@@ -75,6 +75,9 @@ const FLNRubricEntry = lazy(
 const AdminDashboard = lazy(
   safeLazyImport(() => import("./pages/AdminDashboard")),
 );
+const MasterAdminCockpit = lazy(
+  safeLazyImport(() => import("./pages/MasterAdminCockpit")),
+);
 const PromotionCenter = lazy(
   safeLazyImport(() => import("./pages/PromotionCenter")),
 );
@@ -384,6 +387,19 @@ export default function App({
             }
           >
             <Route index element={lazyPage(<AdminDashboard />, "admin")} />
+          </Route>
+          <Route
+            path="app/master-admin"
+            element={
+              <ProtectedRoute resource="users" action="manage">
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route
+              index
+              element={lazyPage(<MasterAdminCockpit />, "master-admin")}
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

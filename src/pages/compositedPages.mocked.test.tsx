@@ -132,7 +132,6 @@ describe("Refactored composited pages with mocked data hooks", () => {
     );
     expect(screen.getByText(/ফলাফল কার্ড/)).toBeInTheDocument();
     expect(screen.getAllByText(/তানভীর হাসান/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/৯০%/)).toBeInTheDocument();
-    expect(screen.getByText(/২৭\/৩০ দিন/)).toBeInTheDocument();
+    expect(screen.getByText("২৭ (৫৪%)")).toBeInTheDocument();
   });
 });

@@ -280,6 +280,25 @@ export default function Landing() {
                           </p>
                         </Link>
                       ))}
+                      <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                      <Link
+                        to="/verify"
+                        role="menuitem"
+                        onClick={() => setLoginMenuOpen(false)}
+                        className="block rounded-xl px-3 py-2.5 hover:bg-bd-green-50 dark:hover:bg-emerald-950/60 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-heading font-bold text-slate-900 dark:text-white">
+                            সনদ ও আইডি যাচাই
+                          </span>
+                          <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-bd-green-800 dark:text-emerald-200 px-2 py-0.5 text-micro font-bold">
+                            পাবলিক QR
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                          প্রত্যয়ন, ফলাফল কার্ড ও শিক্ষার্থী আইডি যাচাই করুন
+                        </p>
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -673,6 +692,12 @@ export default function Landing() {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-5">
+            <Link
+              to="/verify"
+              className="text-bd-green-800 dark:text-emerald-300 hover:underline font-semibold transition-colors"
+            >
+              সনদ যাচাই
+            </Link>
             <button
               type="button"
               onClick={() => setFooterDoc("privacy")}

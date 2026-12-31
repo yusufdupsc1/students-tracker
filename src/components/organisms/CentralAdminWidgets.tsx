@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { toBn } from "../../lib/numerals";
+import { isPrimaryAdminEmail } from "../../lib/localAuth";
 export interface CentralAdminSchoolSummary {
   readonly id: string;
   readonly name: string;
@@ -14,6 +15,8 @@ export interface CentralAdminSchoolSummary {
 }
 
 export interface CentralAdminUserSummary {
+  readonly school_id?: string;
+  readonly email?: string;
   readonly role:
     "admin" | "head_teacher" | "headteacher" | "teacher" | "viewer";
   readonly approved: boolean;
@@ -91,18 +94,30 @@ export function CentralAdminWidgets({
 
   const roleStats = useMemo(() => {
     const counts = { admin: 0, head_teacher: 0, teacher: 0, viewer: 0 };
+    let centralAdminCount = 0;
+    const schoolUsers: CentralAdminUserSummary[] = [];
+
     for (const u of users) {
+      const isCentral =
+        u.school_id === "__central__" || isPrimaryAdminEmail(u.email ?? "");
+      if (isCentral) {
+        centralAdminCount += 1;
+        continue;
+      }
+      schoolUsers.push(u);
       if (u.role === "headteacher" || u.role === "head_teacher") {
         counts.head_teacher += 1;
       } else if (u.role in counts) {
         counts[u.role] += 1;
       }
     }
-    const approved = users.filter((u) => u.approved).length;
-    const pending = users.length - approved;
+    const approved = schoolUsers.filter((u) => u.approved).length;
+    const pending = schoolUsers.length - approved;
     const approvedPct =
-      users.length > 0 ? Math.round((approved / users.length) * 100) : 100;
-    return { counts, approved, pending, approvedPct };
+      schoolUsers.length > 0
+        ? Math.round((approved / schoolUsers.length) * 100)
+        : 100;
+    return { counts, centralAdminCount, approved, pending, approvedPct };
   }, [users]);
 
   const engagementBoard = useMemo(() => {
@@ -403,6 +418,22 @@ export function CentralAdminWidgets({
               </div>
             ))}
           </div>
+
+          {roleStats.centralAdminCount > 0 && (
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 px-3 py-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-bd-green-800 dark:text-emerald-300">
+                  সেন্ট্রাল অ্যাডমিন
+                </span>
+                <span className="text-micro text-text-tertiary ml-1.5">
+                  (বিদ্যালয় তালিকা থেকে পৃথক)
+                </span>
+              </div>
+              <span className="text-sm font-heading font-bold text-bd-green-800 dark:text-emerald-300 tabular-nums shrink-0">
+                {toBn(roleStats.centralAdminCount)}
+              </span>
+            </div>
+          )}
         </article>
       </div>
 

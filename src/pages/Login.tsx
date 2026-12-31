@@ -256,7 +256,7 @@ export default function Login() {
                       aria-label={
                         showPass ? "পাসওয়ার্ড আড়াল করুন" : "পাসওয়ার্ড প্রদর্শন করুন"
                       }
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-11 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 text-xs font-semibold transition-colors"
+                      className="absolute right-1.5 inset-y-1.5 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {showPass ? (
                         <EyeOffIcon size={15} />

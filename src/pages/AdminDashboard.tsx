@@ -39,6 +39,7 @@ import type { AdminUserFormPayload } from "../components/organisms/AdminUserModa
 import { TrashIcon, EditIcon, CheckCircleIcon } from "../components/atoms";
 import { CLASS_NAMES } from "../lib/classes";
 import { toBn } from "../lib/numerals";
+import { isPrimaryAdminEmail } from "../lib/localAuth";
 
 const AdminUserModal = lazy(() =>
   import("../components/organisms/AdminUserModal").then((m) => ({
@@ -72,10 +73,17 @@ export default function AdminDashboard() {
 
   const adminEmail = profile?.email || user?.email || "admin@school.edu.bd";
 
-  const users = useLiveQuery(
+  const rawUsers = useLiveQuery(
     () =>
       schoolId ? db.users.where("schoolId").equals(schoolId).toArray() : [],
     [schoolId],
+  );
+  const users = useMemo(
+    () =>
+      (rawUsers ?? []).filter(
+        (u) => u.schoolId !== "__central__" && !isPrimaryAdminEmail(u.email),
+      ),
+    [rawUsers],
   );
   const school = useLiveQuery(
     () => (schoolId ? db.school.get(schoolId) : undefined),

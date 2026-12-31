@@ -232,10 +232,23 @@ export default function MasterAdminCockpit() {
     });
   }, [overview?.audits, auditSearch, auditSchoolFilter, auditActionFilter]);
 
+  const { centralAdminUsers, schoolUsersOnly } = useMemo(() => {
+    const list = overview?.users ?? [];
+    const central: MasterUserRow[] = [];
+    const schoolOnly: MasterUserRow[] = [];
+    for (const u of list) {
+      if (u.school_id === "__central__" || isPrimaryAdminEmail(u.email)) {
+        central.push(u);
+      } else {
+        schoolOnly.push(u);
+      }
+    }
+    return { centralAdminUsers: central, schoolUsersOnly: schoolOnly };
+  }, [overview?.users]);
+
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = overview?.users ?? [];
-    return list.filter((u) => {
+    return schoolUsersOnly.filter((u) => {
       if (userStatusFilter === "approved" && !u.approved) return false;
       if (userStatusFilter === "pending" && u.approved) return false;
       if (userSchoolFilter !== "all" && u.school_id !== userSchoolFilter)
@@ -248,7 +261,7 @@ export default function MasterAdminCockpit() {
         u.school_id.toLowerCase().includes(q)
       );
     });
-  }, [overview?.users, search, userStatusFilter, userSchoolFilter]);
+  }, [schoolUsersOnly, search, userStatusFilter, userSchoolFilter]);
 
   const handleCopySchoolId = async (schoolId: string) => {
     try {
@@ -925,13 +938,16 @@ export default function MasterAdminCockpit() {
 
               <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
                 <div className="text-xs font-semibold text-text-secondary">
-                  ব্যবহারকারী ও অ্যাক্সেস
+                  বিদ্যালয়ের ব্যবহারকারী
                 </div>
                 <div className="text-2xl font-heading font-bold text-text-primary tabular-nums mt-1">
-                  {toBn(t?.total_users ?? 0)}
+                  {toBn(schoolUsersOnly.length)}
                 </div>
                 <div className="text-xs text-amber-700 dark:text-amber-300 mt-1">
-                  অনুমোদনের অপেক্ষায়: {toBn(t?.pending_users ?? 0)} জন
+                  অপেক্ষমাণ: {toBn(t?.pending_users ?? 0)} জন
+                  {centralAdminUsers.length > 0
+                    ? ` • সেন্ট্রাল: ${toBn(centralAdminUsers.length)}`
+                    : ""}
                 </div>
               </div>
 
@@ -1283,6 +1299,45 @@ export default function MasterAdminCockpit() {
                 ))}
               </select>
             </div>
+            {userSchoolFilter === "all" &&
+              userStatusFilter !== "pending" &&
+              !search.trim() &&
+              centralAdminUsers.length > 0 && (
+                <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-heading font-bold text-bd-green-800 dark:text-emerald-300">
+                      সেন্ট্রাল সিস্টেম অ্যাডমিন (সকল বিদ্যালয় থেকে পৃথক)
+                    </span>
+                    <span className="text-micro px-2 py-0.5 rounded-full bg-bd-green-700 text-white font-bold tabular-nums">
+                      {toBn(centralAdminUsers.length)} জন
+                    </span>
+                  </div>
+                  {centralAdminUsers.map((ca) => (
+                    <div
+                      key={ca.id}
+                      className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-surface-raised dark:bg-slate-900 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-heading font-bold text-sm text-text-primary">
+                            {ca.full_name}
+                          </span>
+                          <span className="text-micro px-2 py-0.5 rounded-full bg-bd-green-700 text-white font-bold">
+                            সেন্ট্রাল অ্যাডমিন
+                          </span>
+                        </div>
+                        <div className="text-xs text-text-secondary mt-0.5 break-all">
+                          {ca.email} • স্কোপ:{" "}
+                          <strong>সেন্ট্রাল অ্যাডমিনিস্ট্রেশন</strong>
+                        </div>
+                      </div>
+                      <span className="text-micro px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300 font-semibold shrink-0">
+                        পূর্ণ সিস্টেম অ্যাক্সেস
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             {filteredUsers.map((u) => {
               const isMasterRow = isPrimaryAdminEmail(u.email);
               return (

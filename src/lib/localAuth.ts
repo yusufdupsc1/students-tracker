@@ -715,6 +715,7 @@ export interface MultiSchoolSignUpOptions {
   readonly schoolCode?: string | undefined;
   readonly upazila?: string | undefined;
   readonly district?: string | undefined;
+  readonly allowCloudSchoolCode?: boolean | undefined;
 }
 
 const SCHOOL_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -801,7 +802,12 @@ export async function signUpLocal(
     } catch (err) {
       reportError(err, "localAuth.signUpLocal.schoolLookup");
     }
-    if (requestedCode && requestedCode !== "school" && !existingSchool) {
+    if (
+      requestedCode &&
+      requestedCode !== "school" &&
+      !existingSchool &&
+      !multiSchool?.allowCloudSchoolCode
+    ) {
       throw new Error(
         "এই স্কুল কোডটি পাওয়া যায়নি। বিদ্যালয়ের অ্যাডমিনের কাছ থেকে সঠিক কোডটি নিন।",
       );

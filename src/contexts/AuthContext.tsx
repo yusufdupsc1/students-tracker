@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
+import { db, DB_INIT_TIMEOUT_MS, type SafeDbOpenResult } from "../db/schema";
 import { deriveActorFromVerifiedUser, type Actor } from "../auth/policy";
 import { reportError } from "../lib/errorReporter";
 import {
@@ -346,6 +346,18 @@ export function AuthProvider({
   ) {
     setLoading(true);
     try {
+      const cloudOnline =
+        isSupabaseEnvConfigured() &&
+        (typeof navigator === "undefined" || navigator.onLine);
+      const effectiveMultiSchool: MultiSchoolSignUpOptions | undefined =
+        multiSchool
+          ? {
+              ...multiSchool,
+              allowCloudSchoolCode:
+                multiSchool.allowCloudSchoolCode ?? cloudOnline,
+            }
+          : undefined;
+
       const {
         user: u,
         profile: p,
@@ -356,25 +368,80 @@ export function AuthProvider({
         fullName,
         schoolName,
         undefined,
-        multiSchool,
+        effectiveMultiSchool,
       );
-      if (!pendingApproval) {
+      let finalProfile = p;
+      let finalPending = pendingApproval;
+
+      if (cloudOnline) {
+        const cloudRes = await signUpSupabase(
+          email,
+          password,
+          fullName,
+          schoolName,
+          {
+            schoolId: p.school_id,
+            schoolMode:
+              multiSchool?.mode === "create_school" ? "create" : "join",
+            upazila: multiSchool?.upazila,
+            district: multiSchool?.district,
+          },
+        );
+        if (
+          !cloudRes.ok &&
+          cloudRes.reason !== "confirmation_required" &&
+          cloudRes.reason !== "unconfigured" &&
+          cloudRes.reason !== "network_error"
+        ) {
+          await db.users.delete(u.id).catch(() => undefined);
+          return {
+            error: new Error(
+              cloudRes.reason === "over_email_send_rate_limit"
+                ? "অনেকবার চেষ্টা করা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                : `ক্লাউড নিবন্ধন ব্যর্থ হয়েছে (${cloudRes.reason ?? "ত্রুটি"})। আবার চেষ্টা করুন।`,
+            ),
+          };
+        }
+        if (cloudRes.ok && cloudRes.session) {
+          const cloudProfile = await fetchSupabaseProfile(
+            cloudRes.session,
+          ).catch(() => null);
+          if (cloudProfile) {
+            const alignedApproved = Boolean(cloudProfile.approved);
+            const alignedRole = cloudProfile.role;
+            const alignedClasses =
+              alignedRole === "admin" || alignedRole === "head_teacher"
+                ? ("all" as const)
+                : cloudProfile.assigned_class_ids;
+            finalPending = !alignedApproved;
+            finalProfile = {
+              ...p,
+              school_id: cloudProfile.school_id || p.school_id,
+              role: alignedRole,
+              approved: alignedApproved,
+              assignedClassIds: alignedClasses,
+            };
+            await db.users
+              .update(u.id, {
+                schoolId: finalProfile.school_id,
+                role: alignedRole,
+                approved: alignedApproved,
+                assignedClassIds: alignedClasses,
+              })
+              .catch(() => undefined);
+          }
+        }
+      }
+      if (!finalPending) {
         setUser(u);
-        setProfile(p);
+        setProfile(finalProfile);
         setStoredSession(u);
       }
-      if (
-        isSupabaseEnvConfigured() &&
-        (typeof navigator === "undefined" || navigator.onLine)
-      ) {
-        await signUpSupabase(email, password, fullName, schoolName, {
-          schoolId: p.school_id,
-          schoolMode: multiSchool?.mode === "create_school" ? "create" : "join",
-          upazila: multiSchool?.upazila,
-          district: multiSchool?.district,
-        });
-      }
-      return { error: null, pendingApproval, schoolId: p.school_id };
+      return {
+        error: null,
+        pendingApproval: finalPending,
+        schoolId: finalProfile.school_id,
+      };
     } catch (e) {
       const err = e as Error;
       return { error: err };

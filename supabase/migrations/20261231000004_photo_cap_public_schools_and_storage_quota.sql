@@ -107,7 +107,6 @@ BEGIN
       (SELECT COUNT(*)::INTEGER FROM public.students st WHERE st.school_id = s.id AND st.deleted_at IS NULL AND st.photo_url IS NOT NULL AND st.photo_url <> '') AS photo_count,
       ROUND((
         COALESCE((SELECT SUM(char_length(st.photo_url)) FROM public.students st WHERE st.school_id = s.id AND st.deleted_at IS NULL AND st.photo_url IS NOT NULL), 0)
-        + COALESCE(char_length(s.logo_url), 0)
         + COALESCE(char_length(s.head_teacher_signature_url), 0)
         + COALESCE(char_length(s.school_seal_url), 0)
       )::NUMERIC * 0.75 / 1024.0, 1) AS media_kb,

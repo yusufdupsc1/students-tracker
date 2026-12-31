@@ -29,7 +29,6 @@ BEGIN
     st.class_id,
     st.roll,
     st.name,
-    st.gender,
     st.attendance,
     coalesce(sc.name, 'সরকারি প্রাথমিক বিদ্যালয়') AS school_name,
     coalesce(sc.upazila, '') AS school_upazila,
@@ -39,6 +38,7 @@ BEGIN
   FROM public.students st
   LEFT JOIN public.schools sc ON sc.id = st.school_id
   WHERE st.id = v_clean_id
+    AND st.deleted_at IS NULL
   LIMIT 1;
 
   IF NOT FOUND THEN

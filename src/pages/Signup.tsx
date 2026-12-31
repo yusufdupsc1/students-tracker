@@ -46,7 +46,9 @@ export default function Signup() {
   >([]);
   const [schoolSearch, setSchoolSearch] = useState("");
   const [directoryLoading, setDirectoryLoading] = useState(false);
-  const [firstRunSetup, setFirstRunSetup] = useState<boolean>(true);
+  const [firstRunSetup, setFirstRunSetup] = useState<boolean>(
+    () => !getSupabaseAuthConfig(),
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -80,7 +82,7 @@ export default function Signup() {
           reportError(schoolErr, "Signup.schoolLookup");
         }
         if (!active) return;
-        setFirstRunSetup(firstRun);
+        setFirstRunSetup(getSupabaseAuthConfig() ? false : firstRun);
         if (schName) {
           setExistingSchoolName(schName);
           setSchoolName(schName);
@@ -169,8 +171,14 @@ export default function Signup() {
     const effectiveSchoolName = isCreateMode
       ? newSchoolName
       : (existingSchoolName ?? schoolName);
+    const missingJoinCode =
+      !firstRunSetup &&
+      !isCreateMode &&
+      directorySchools.length > 0 &&
+      !schoolCode.trim();
     const missingSchool =
-      (firstRunSetup || isCreateMode) && !effectiveSchoolName.trim();
+      ((firstRunSetup || isCreateMode) && !effectiveSchoolName.trim()) ||
+      missingJoinCode;
     const missingName = !fullName.trim();
     const missingEmail = !email.trim();
     const shortPassword = password.length < 6;
@@ -180,7 +188,9 @@ export default function Signup() {
       const firstInvalidId = missingSchool
         ? isCreateMode
           ? "signup-new-school"
-          : "signup-school"
+          : missingJoinCode
+            ? "signup-school-select"
+            : "signup-school"
         : missingName
           ? "signup-fullname"
           : missingEmail
@@ -409,12 +419,12 @@ export default function Signup() {
                           onChange={(e) => setNewSchoolName(e.target.value)}
                           required
                           aria-invalid={submitted && !newSchoolName.trim()}
-                          className={`w-full min-h-11 rounded-xl border ${submitted && !newSchoolName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
+                          className={`w-full min-h-11 rounded-xl border ${submitted && !newSchoolName.trim() ? "border-2 border-bd-red-600 ring-2 ring-bd-red-500/20 focus:border-bd-red-600 focus:ring-bd-red-500/25" : "border-gray-300 dark:border-slate-700 focus:border-bd-green-700 focus:ring-bd-green-700/15"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none focus:ring-4 transition-[border-color,box-shadow]`}
                           placeholder="যেমন: মটরা সরকারি প্রাথমিক বিদ্যালয়"
                         />
                       </div>
                       {submitted && !newSchoolName.trim() && (
-                        <p className="mt-1 text-xs font-medium text-bd-red-700 dark:text-rose-400">
+                        <p className="mt-1.5 text-xs font-medium text-bd-red-700 dark:text-rose-400">
                           নতুন বিদ্যালয়ের নাম লিখুন
                         </p>
                       )}
@@ -634,7 +644,7 @@ export default function Signup() {
                     />
                   </div>
                   {submitted && !fullName.trim() && (
-                    <p className="mt-1 text-xs font-medium text-bd-red-700 dark:text-rose-400">
+                    <p className="mt-1.5 text-xs font-medium text-bd-red-700 dark:text-rose-400">
                       আপনার পূর্ণ নাম লিখুন
                     </p>
                   )}
@@ -669,7 +679,7 @@ export default function Signup() {
                     />
                   </div>
                   {submitted && !email.trim() && (
-                    <p className="mt-1 text-xs font-medium text-bd-red-700 dark:text-rose-400">
+                    <p className="mt-1.5 text-xs font-medium text-bd-red-700 dark:text-rose-400">
                       সঠিক ইমেইল ঠিকানা লিখুন
                     </p>
                   )}
@@ -749,7 +759,7 @@ export default function Signup() {
                   )}
 
                   {submitted && password.length < 6 ? (
-                    <p className="mt-1 text-xs font-medium text-bd-red-700 dark:text-rose-400">
+                    <p className="mt-1.5 text-xs font-medium text-bd-red-700 dark:text-rose-400">
                       কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন
                     </p>
                   ) : (

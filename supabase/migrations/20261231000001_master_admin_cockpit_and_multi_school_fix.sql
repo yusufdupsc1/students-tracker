@@ -11,6 +11,8 @@ BEGIN;
 
 -- 1. Add is_suspended flag on public.schools for Master Admin access control
 ALTER TABLE public.schools
+  ADD COLUMN IF NOT EXISTS emis TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS academic_year INTEGER NOT NULL DEFAULT 2027,
   ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 2. Master Admin identity predicate (server-enforced via verified JWT email)
@@ -298,15 +300,16 @@ BEGIN
   INTO v_audits
   FROM (
     SELECT
-      id,
-      school_id,
-      actor_email,
-      action,
-      resource_type,
-      resource_id,
-      created_at
-    FROM public.audit_logs
-    ORDER BY created_at DESC
+      al.id,
+      al.school_id,
+      COALESCE(p.email, al.actor_id::TEXT) AS actor_email,
+      al.action,
+      al.resource_type,
+      al.resource_id,
+      al.created_at
+    FROM public.audit_logs al
+    LEFT JOIN public.profiles p ON p.id = al.actor_id
+    ORDER BY al.created_at DESC
     LIMIT 40
   ) a;
 

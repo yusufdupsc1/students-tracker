@@ -192,14 +192,14 @@ export default function Landing() {
           {/* Top Navigation Bar — Clean Single-Row Enterprise Controls */}
           <nav
             aria-label="প্রধান নেভিগেশন"
-            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 md:py-5 border-b border-white/10"
+            className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 md:py-5 border-b border-white/10"
           >
             <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
             <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
               <DarkModeToggle variant="hero" />
 
               {/* Unified Role-Aware Portal Login Menu */}
-              <div ref={loginMenuRef} className="relative">
+              <div ref={loginMenuRef} className="sm:relative">
                 <button
                   type="button"
                   aria-haspopup="menu"
@@ -228,7 +228,7 @@ export default function Landing() {
                   <div
                     role="menu"
                     aria-label="লগইন পোর্টাল নির্বাচন"
-                    className="absolute right-0 mt-2 w-[min(calc(100vw-2rem),21rem)] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-2 z-50"
+                    className="absolute left-0 right-0 sm:left-auto sm:right-0 top-full mt-2 sm:w-80 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-2 z-50"
                   >
                     <div className="px-3 py-1.5 text-micro font-heading font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       লগইন পোর্টাল নির্বাচন করুন

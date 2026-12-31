@@ -35,8 +35,8 @@ SELECT jsonb_build_object(
   'database_size_mb', ROUND(pg_database_size(current_database())::numeric / 1048576.0, 2),
   'totals', jsonb_build_object(
     'schools', (SELECT COUNT(*) FROM public.schools),
-    'active_schools', (SELECT COUNT(*) FROM public.schools WHERE COALESCE(is_suspended, FALSE) = FALSE),
-    'suspended_schools', (SELECT COUNT(*) FROM public.schools WHERE COALESCE(is_suspended, FALSE) = TRUE),
+    'active_schools', (SELECT COUNT(*) FROM public.schools s WHERE COALESCE((to_jsonb(s)->>'is_suspended')::boolean, FALSE) = FALSE),
+    'suspended_schools', (SELECT COUNT(*) FROM public.schools s WHERE COALESCE((to_jsonb(s)->>'is_suspended')::boolean, FALSE) = TRUE),
     'active_students', (SELECT COUNT(*) FROM public.students WHERE deleted_at IS NULL),
     'deleted_students', (SELECT COUNT(*) FROM public.students WHERE deleted_at IS NOT NULL),
     'users', (SELECT COUNT(*) FROM public.profiles),
@@ -54,8 +54,8 @@ SELECT jsonb_build_object(
         s.name,
         COALESCE(s.upazila, '') AS upazila,
         COALESCE(s.district, '') AS district,
-        COALESCE(s.academic_year, 2027) AS year,
-        CASE WHEN COALESCE(s.is_suspended, FALSE) THEN 'SUSPENDED' ELSE 'ACTIVE' END AS status,
+        COALESCE((to_jsonb(s)->>'academic_year')::integer, 2027) AS year,
+        CASE WHEN COALESCE((to_jsonb(s)->>'is_suspended')::boolean, FALSE) THEN 'SUSPENDED' ELSE 'ACTIVE' END AS status,
         (SELECT COUNT(*) FROM public.students st WHERE st.school_id = s.id AND st.deleted_at IS NULL) AS students,
         (SELECT COUNT(*) FROM public.profiles p WHERE p.school_id = s.id) AS users,
         s.updated_at
@@ -79,13 +79,14 @@ SELECT jsonb_build_object(
     SELECT jsonb_agg(row_to_json(a) ORDER BY a.created_at DESC)
     FROM (
       SELECT
-        school_id,
-        COALESCE(actor_email, 'system') AS actor,
-        action,
-        resource_type,
-        created_at
-      FROM public.audit_logs
-      ORDER BY created_at DESC
+        al.school_id,
+        COALESCE(p.email, al.actor_id::text, 'system') AS actor,
+        al.action,
+        al.resource_type,
+        al.created_at
+      FROM public.audit_logs al
+      LEFT JOIN public.profiles p ON p.id = al.actor_id
+      ORDER BY al.created_at DESC
       LIMIT 8
     ) a
   ), '[]'::jsonb)

@@ -1,13 +1,95 @@
--- Central Admin Isolation, Identity Separation & School Contact Email (v3.2.2)
+-- Central Admin Isolation, Identity Separation & School Contact Email (v3.2.3)
 -- Fixes:
--- 1. Decouples Central System Admin (yusufdupsc1@gmail.com -> ইউসুফ আলী) from individual school
+-- 1. Updates app.enforce_profile_non_escalation() BEFORE profile updates so trusted SQL
+--    migrations (auth.uid() IS NULL) and Central System Admin (app.is_master_admin()) can
+--    safely manage profile roles/approvals while preserving strict non-escalation for all
+--    non-admin authenticated users.
+-- 2. Decouples Central System Admin (yusufdupsc1@gmail.com -> ইউসুফ আলী) from individual school
 --    data by assigning school_id = '__central__', preventing school-scoped RLS/sync mutations.
--- 2. Promotes gpsbezkhonda@gmail.com (শাপলা পারভীন) to approved School Admin of
+-- 3. Promotes gpsbezkhonda@gmail.com (শাপলা পারভীন) to approved School Admin of
 --    বেজখন্ড সঃ প্রাঃ বিদ্যালয় (school_id = 'school') and records contact_email on public.schools.
--- 3. Exposes contact_email in master_get_cockpit_overview(), master_create_school(), and
---    master_update_school().
+-- 4. Exposes contact_email in master_get_cockpit_overview(), master_create_school(), and
+--    master_update_school(), and guards master_repair_database() against creating a '__central__' school.
 
 BEGIN;
+
+-- 0. Update profile non-escalation trigger FIRST so server migrations & Central Admin RPCs work
+CREATE OR REPLACE FUNCTION app.enforce_profile_non_escalation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app, auth
+AS $$
+DECLARE
+  caller_role app.app_role;
+  has_approved_admin BOOLEAN;
+  v_is_primary_admin BOOLEAN;
+BEGIN
+  v_is_primary_admin := (LOWER(COALESCE(NEW.email, '')) = 'yusufdupsc1@gmail.com');
+
+  IF TG_OP = 'INSERT' THEN
+    IF auth.uid() IS NULL OR app.is_master_admin() THEN
+      RETURN NEW;
+    END IF;
+
+    caller_role := app.current_role();
+    IF caller_role IS DISTINCT FROM 'admin'::app.app_role THEN
+      IF NEW.role = 'admin'::app.app_role AND NEW.approved = TRUE THEN
+        IF v_is_primary_admin THEN
+          RETURN NEW;
+        END IF;
+
+        SELECT EXISTS (
+          SELECT 1
+          FROM public.profiles
+          WHERE school_id = NEW.school_id
+            AND role = 'admin'::app.app_role
+            AND approved = TRUE
+        ) INTO has_approved_admin;
+
+        IF NOT has_approved_admin THEN
+          RETURN NEW;
+        END IF;
+      END IF;
+
+      NEW.role := 'teacher'::app.app_role;
+      NEW.approved := FALSE;
+      NEW.assigned_class_ids := '{}'::INTEGER[];
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    IF LOWER(COALESCE(OLD.email, '')) = 'yusufdupsc1@gmail.com' THEN
+      NEW.role := 'admin'::app.app_role;
+      NEW.approved := TRUE;
+      IF COALESCE(array_length(NEW.assigned_class_ids, 1), 0) = 0 THEN
+        NEW.assigned_class_ids := ARRAY[1, 2, 3, 4, 5];
+      END IF;
+      RETURN NEW;
+    END IF;
+
+    -- Trusted server/migration context (postgres/service_role) or verified Central System Admin
+    IF auth.uid() IS NULL OR app.is_master_admin() THEN
+      RETURN NEW;
+    END IF;
+
+    caller_role := app.current_role();
+    IF caller_role IS DISTINCT FROM 'admin'::app.app_role THEN
+      IF NEW.role IS DISTINCT FROM OLD.role
+         OR NEW.approved IS DISTINCT FROM OLD.approved
+         OR NEW.assigned_class_ids IS DISTINCT FROM OLD.assigned_class_ids
+         OR NEW.school_id IS DISTINCT FROM OLD.school_id THEN
+        RAISE EXCEPTION 'Only an approved school admin may modify role, approval, school_id, or class assignments'
+          USING ERRCODE = '42501';
+      END IF;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 -- 1. Add contact_email column on public.schools and set বেজখন্ড সঃ প্রাঃ বিদ্যালয় email
 ALTER TABLE public.schools
@@ -18,6 +100,9 @@ SET
   contact_email = 'gpsbezkhonda@gmail.com',
   updated_at = NOW()
 WHERE id = 'school';
+
+-- Clean up any accidental '__central__' school row if ever created
+DELETE FROM public.schools WHERE id = '__central__';
 
 -- 2. Decouple Central Admin (yusufdupsc1@gmail.com) as ইউসুফ আলী under '__central__' scope
 UPDATE public.profiles
@@ -303,7 +388,7 @@ BEGIN
   END IF;
 
   v_id := LOWER(BTRIM(COALESCE(p_school_id, '')));
-  IF v_id = '' OR v_id !~ '^[a-z0-9_-]{3,40}$' THEN
+  IF v_id = '' OR v_id = '__central__' OR v_id !~ '^[a-z0-9_-]{3,40}$' THEN
     RAISE EXCEPTION 'Invalid school_id format (use 3-40 lowercase letters, digits, hyphens)' USING ERRCODE = '22023';
   END IF;
   IF BTRIM(COALESCE(p_name, '')) = '' THEN
@@ -386,8 +471,96 @@ BEGIN
 END;
 $$;
 
+-- 7. Guard master_repair_database() so '__central__' is never provisioned as a school row
+CREATE OR REPLACE FUNCTION public.master_repair_database()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, app, auth
+AS $$
+DECLARE
+  v_attendance_fixed INTEGER := 0;
+  v_ops_purged INTEGER := 0;
+  v_schools_seeded INTEGER := 0;
+  v_rec RECORD;
+BEGIN
+  IF NOT app.is_master_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Master Admin access required' USING ERRCODE = '42501';
+  END IF;
+
+  FOR v_rec IN
+    SELECT DISTINCT p.school_id
+    FROM public.profiles p
+    WHERE p.school_id IS NOT NULL
+      AND p.school_id <> ''
+      AND p.school_id <> '__central__'
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM public.schools WHERE id = v_rec.school_id) THEN
+      INSERT INTO public.schools (id, name, academic_year, version, updated_at)
+      VALUES (v_rec.school_id, 'নতুন সরকারি প্রাথমিক বিদ্যালয়', EXTRACT(YEAR FROM NOW())::INTEGER, 1, NOW())
+      ON CONFLICT (id) DO NOTHING;
+      v_schools_seeded := v_schools_seeded + 1;
+    END IF;
+    PERFORM app.seed_school_defaults(v_rec.school_id);
+  END LOOP;
+
+  WITH agg AS (
+    SELECT
+      school_id,
+      student_id,
+      ROUND(
+        (COUNT(*) FILTER (WHERE status = 'present')::NUMERIC / NULLIF(COUNT(*)::NUMERIC, 0)) * 100,
+        1
+      ) AS live_pct
+    FROM public.attendance
+    GROUP BY school_id, student_id
+  ),
+  updated_students AS (
+    UPDATE public.students s
+    SET attendance = a.live_pct,
+        updated_at = NOW()
+    FROM agg a
+    WHERE s.school_id = a.school_id
+      AND s.id = a.student_id
+      AND s.deleted_at IS NULL
+      AND s.attendance IS DISTINCT FROM a.live_pct
+    RETURNING s.id
+  )
+  SELECT COUNT(*)::INTEGER INTO v_attendance_fixed FROM updated_students;
+
+  WITH cleared_students AS (
+    UPDATE public.students s
+    SET attendance = NULL,
+        updated_at = NOW()
+    WHERE s.deleted_at IS NULL
+      AND s.attendance IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM public.attendance a
+        WHERE a.school_id = s.school_id AND a.student_id = s.id
+      )
+    RETURNING s.id
+  )
+  SELECT v_attendance_fixed + COUNT(*)::INTEGER INTO v_attendance_fixed FROM cleared_students;
+
+  WITH deleted_ops AS (
+    DELETE FROM public.sync_applied_ops
+    WHERE expires_at < NOW()
+    RETURNING op_id
+  )
+  SELECT COUNT(*)::INTEGER INTO v_ops_purged FROM deleted_ops;
+
+  RETURN jsonb_build_object(
+    'attendance_reconciled', v_attendance_fixed,
+    'expired_ops_purged', v_ops_purged,
+    'schools_repaired', v_schools_seeded,
+    'repaired_at', NOW()
+  );
+END;
+$$;
+
 GRANT EXECUTE ON FUNCTION public.master_get_cockpit_overview() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.master_create_school(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.master_update_school(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.master_repair_database() TO authenticated;
 
 COMMIT;

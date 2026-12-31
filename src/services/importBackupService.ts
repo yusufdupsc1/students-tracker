@@ -279,10 +279,10 @@ export async function importRoster(
         };
       }
 
-      const optimizedResult: ValidatedImport = {
+      const optimizedResult: ValidatedImport = validateImportResult({
         ...result,
         students: await optimizeStudentsPhotos(result.students),
-      };
+      });
 
       let outcome!: IdempotentImportResult;
       await db.transaction(
@@ -432,10 +432,10 @@ export async function importRosterChunked(
       });
 
       const rawValidated = validateImportResult(result);
-      const validated: ValidatedImport = {
+      const validated: ValidatedImport = validateImportResult({
         ...rawValidated,
         students: await optimizeStudentsPhotos(rawValidated.students),
-      };
+      });
       const { school, gradingScale, classes, students } = validated;
       if (classes.length === 0 || students.length === 0) {
         throw new ValidationError({

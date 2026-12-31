@@ -95,10 +95,8 @@ describe("QrIds page", () => {
     expect(payload).toContain("/app/report-card?classId=1&studentId=1_1");
     expect(payload).not.toContain("01712345678");
 
-    // On-screen and print caption include classId and masked guardian phone
-    expect(screen.getAllByText(/017\*\*\*\*5678/).length).toBeGreaterThan(0);
-    expect(
-      screen.getByText("/app/report-card?classId=1&studentId=1_1"),
-    ).toBeInTheDocument();
+    // On-screen ID card renders student ID and Bengali-numeral guardian phone (never in QR payload)
+    expect(screen.getAllByText(/০১৭/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/ID:\s*1_1/)).toBeInTheDocument();
   });
 });

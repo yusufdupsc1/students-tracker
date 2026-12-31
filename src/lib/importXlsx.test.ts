@@ -155,11 +155,11 @@ describe("importXlsx", () => {
       expect(count).toBe(1);
     });
 
-    it("importXlsxFile rejects files larger than 10MB", async () => {
+    it("importXlsxFile rejects files larger than 20MB", async () => {
       const bigFile = new File(["dummy"], "big.xlsx", {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      Object.defineProperty(bigFile, "size", { value: 11 * 1024 * 1024 });
+      Object.defineProperty(bigFile, "size", { value: 21 * 1024 * 1024 });
       await expect(importXlsxFile(bigFile)).rejects.toThrow("ফাইলটি অনেক বড়");
     });
 

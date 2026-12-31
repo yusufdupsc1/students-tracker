@@ -23,7 +23,7 @@ export async function signUpTestUser(
   await page.waitForLoadState("domcontentloaded");
 
   await page
-    .getByLabel(/স্কুলের নাম/)
+    .getByLabel(/বিদ্যালয়ের নাম/)
     .fill(options.schoolName ?? "স্বর্ণ ট্রাকিং স্কুল");
   await page.getByLabel(/প্রধান শিক্ষক/).fill(options.fullName ?? "স্বর্ণ শিক্ষক");
   await page.getByLabel(/ইমেইল/).fill(email);

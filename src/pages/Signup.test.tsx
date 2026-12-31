@@ -37,7 +37,7 @@ describe("Signup first-run admin setup vs teacher signup", () => {
       await screen.findByRole("heading", { name: "প্রথমবার অ্যাডমিন সেটআপ" }),
     ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/স্কুলের নাম/), {
+    fireEvent.change(screen.getByLabelText(/বিদ্যালয়ের নাম/), {
       target: { value: "আদর্শ সরকারি প্রাথমিক বিদ্যালয়" },
     });
     fireEvent.change(screen.getByLabelText(/অ্যাডমিনের নাম/), {

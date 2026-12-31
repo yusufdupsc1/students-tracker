@@ -59,7 +59,7 @@ describe("print.css semantic-class contract", () => {
 
   it("keeps the exactly-2-pages geometry guardrails", () => {
     expect(printCss).toContain(".report-page {");
-    expect(printCss).toContain("height: 282mm");
+    expect(printCss).toContain("height: 262mm");
     expect(printCss).toContain(".page-front");
     expect(printCss).toContain("break-after: page");
     expect(printCss).toContain(".page-back");

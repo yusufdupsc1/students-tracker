@@ -190,3 +190,24 @@ jobs:
           npx --yes wait-on http://127.0.0.1:8080 --timeout 30000
           ASSET_FILE=$(docker exec headers-check sh -c 'basename "$(ls /usr/share/nginx/html/assets/*.js | head -n1)"')
           ASSET_PATH="/assets/${ASSET_FILE}" bash scripts/verify-nginx-headers.sh http://127.0.0.1:8080
+
+  vercel-deploy:
+    name: Gated Vercel Production Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [lint, test, build, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Trigger Vercel Production Deploy Hook (when configured)
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "VERCEL_DEPLOY_HOOK_URL secret not configured; skipping gated hook."
+            exit 0
+          fi
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK_URL")
+          echo "Vercel deploy hook HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

@@ -104,7 +104,7 @@ describe("SkillGapHeatmap page", () => {
       { timeout: 3500 },
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "গণিত রুব্রিক" }));
+    fireEvent.click(screen.getByRole("tab", { name: "গণিত রুব্রিক" }));
     await waitFor(
       () => {
         expect(

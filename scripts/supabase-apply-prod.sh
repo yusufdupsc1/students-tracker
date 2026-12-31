@@ -13,6 +13,10 @@ set -euo pipefail
 PROJECT_REF="${SUPABASE_PROJECT_REF:-ubxkjajsqdsghiwleziz}"
 API_URL="https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query"
 
+if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -f "$HOME/.supabase_token" ]; then
+  SUPABASE_ACCESS_TOKEN=$(tr -d '[:space:]' < "$HOME/.supabase_token")
+fi
+
 if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
   echo "❌ SUPABASE_ACCESS_TOKEN সেট করা নেই।"
   echo "👉 https://supabase.com/dashboard/account/tokens থেকে একটি Personal Access Token (sbp_...) তৈরি করুন, তারপর চালান:"
@@ -24,6 +28,7 @@ MIGRATIONS=(
   "supabase/migrations/20261230000001_sync_rpc_clear_student_attendance.sql"
   "supabase/migrations/20261230000002_production_realtime_and_attendance_sync.sql"
   "supabase/migrations/20261231000001_master_admin_cockpit_and_multi_school_fix.sql"
+  "supabase/migrations/20261231000002_master_delete_user_rpc.sql"
 )
 
 run_sql_file() {

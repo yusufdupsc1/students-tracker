@@ -272,6 +272,10 @@ export async function masterManageUser(input: {
   });
 }
 
+export async function masterDeleteUser(userId: string): Promise<void> {
+  await callMasterRpc("master_delete_user", { p_user_id: userId });
+}
+
 export async function masterRepairCloudDatabase(): Promise<MasterRepairReport> {
   return callMasterRpc<MasterRepairReport>("master_repair_database");
 }

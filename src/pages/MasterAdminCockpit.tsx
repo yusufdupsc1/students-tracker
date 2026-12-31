@@ -9,6 +9,7 @@ import {
   listLocalDeadLetters,
   masterCreateSchool,
   masterDeleteSchool,
+  masterDeleteUser,
   masterManageUser,
   masterRepairCloudDatabase,
   masterUpdateSchool,
@@ -69,6 +70,8 @@ export default function MasterAdminCockpit() {
   const [deleteTarget, setDeleteTarget] = useState<MasterSchoolRow | null>(
     null,
   );
+  const [deleteUserTarget, setDeleteUserTarget] =
+    useState<MasterUserRow | null>(null);
 
   const notify = (text: string, tone: "success" | "error") => {
     setToast({ text, tone });
@@ -243,6 +246,27 @@ export default function MasterAdminCockpit() {
     } catch (err) {
       notify(
         err instanceof Error ? err.message : "ব্যবহারকারী আপডেট ব্যর্থ",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteUserTarget) return;
+    setBusy(true);
+    try {
+      await masterDeleteUser(deleteUserTarget.id);
+      notify(
+        `"${deleteUserTarget.email}" অ্যাকাউন্টটি স্থায়ীভাবে ডিলিট করা হয়েছে`,
+        "success",
+      );
+      setDeleteUserTarget(null);
+      await refresh();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "ব্যবহারকারী ডিলিট ব্যর্থ হয়েছে",
         "error",
       );
     } finally {
@@ -753,11 +777,19 @@ export default function MasterAdminCockpit() {
                         }
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 ${
                           u.approved
-                            ? "border border-rose-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            ? "border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                             : "bg-bd-green-700 text-white hover:bg-bd-green-800"
                         }`}
                       >
-                        {u.approved ? "অ্যাক্সেস বাতিল" : "অনুমোদন দিন"}
+                        {u.approved ? "অ্যাক্সেস স্থগিত" : "অনুমোদন দিন"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || overview?.source !== "cloud"}
+                        onClick={() => setDeleteUserTarget(u)}
+                        className="px-3 py-1.5 rounded-xl border border-rose-300 dark:border-rose-800 text-bd-red-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50"
+                      >
+                        ডিলিট
                       </button>
                     </div>
                   )}
@@ -1025,6 +1057,23 @@ export default function MasterAdminCockpit() {
         isBusy={busy}
         onConfirm={() => void handleConfirmDeleteSchool()}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      {/* Delete User Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteUserTarget)}
+        title="ব্যবহারকারী স্থায়ীভাবে মুছে ফেলবেন?"
+        message={
+          deleteUserTarget
+            ? `"${deleteUserTarget.full_name}" (${deleteUserTarget.email}) অ্যাকাউন্টটি প্রোফাইল ও অথেনটিকেশন থেকে স্থায়ীভাবে মুছে যাবে।`
+            : ""
+        }
+        confirmLabel="হ্যাঁ, ডিলিট করুন"
+        cancelLabel="বাতিল"
+        tone="danger"
+        isBusy={busy}
+        onConfirm={() => void handleConfirmDeleteUser()}
+        onCancel={() => setDeleteUserTarget(null)}
       />
     </div>
   );

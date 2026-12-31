@@ -160,7 +160,7 @@ export function SwUpdatePrompt() {
       <div
         role="alertdialog"
         aria-label="অ্যাপ আপডেট"
-        className="pointer-events-auto mx-auto max-w-xl rounded-2xl border border-bd-green-200 dark:border-bd-green-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl p-3.5 sm:p-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+        className="pointer-events-auto mx-auto max-w-xl rounded-2xl border-2 border-bd-green-600 dark:border-emerald-500/80 bg-white dark:bg-slate-900 backdrop-blur-md shadow-2xl p-3.5 sm:p-4 flex flex-col gap-3 sm:flex-row sm:items-center"
       >
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div

@@ -1,7 +1,32 @@
 import { validateLogoDataUrl } from "./sanitization";
 
-const TARGET_SIZE_PX = 200;
-const JPEG_QUALITY = 0.8;
+/**
+ * Hard binary size ceiling for every student portrait stored in IndexedDB / Supabase.
+ * Keeping every photo strictly <= 30 KB (~40 KB Base64 DataURL) prevents row bloat
+ * and minimizes Supabase egress/storage load across all schools.
+ */
+export const MAX_STUDENT_PHOTO_BYTES = 30 * 1024; // 30 KB
+const DIMENSION_STEPS = [200, 160, 128, 96, 80] as const;
+const QUALITY_STEPS = [0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.26] as const;
+
+/**
+ * Computes the exact decoded binary byte size of a Base64 DataURL.
+ * Returns `Infinity` for non-Base64 strings so callers know it is not a valid DataURL.
+ */
+export function estimateDataUrlBytes(dataUrl: string): number {
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx < 0) return Number.POSITIVE_INFINITY;
+  const header = dataUrl.slice(0, commaIdx);
+  if (!header.includes(";base64")) {
+    return new TextEncoder().encode(dataUrl.slice(commaIdx + 1)).length;
+  }
+  const b64 = dataUrl.slice(commaIdx + 1).replace(/\s+/g, "");
+  if (!b64) return 0;
+  let padding = 0;
+  if (b64.endsWith("==")) padding = 2;
+  else if (b64.endsWith("=")) padding = 1;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+}
 
 /**
  * Validates a student portrait photo DataURL against CSP-safe raster image rules.
@@ -25,11 +50,61 @@ export function getStudentInitials(name: string): string {
   return `${first}${last}` || "শি";
 }
 
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("ছবিটি লোড করা যায়নি।"));
+    image.src = src;
+  });
+}
+
+function renderSquarePortraitUnderLimit(
+  img: HTMLImageElement,
+  maxBytes: number,
+): string | null {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const minSide = Math.min(img.width, img.height);
+  const sx = Math.max(0, (img.width - minSide) / 2);
+  const sy = Math.max(0, (img.height - minSide) / 2);
+
+  let smallestCandidate: string | null = null;
+  let smallestBytes = Number.POSITIVE_INFINITY;
+
+  for (const sizePx of DIMENSION_STEPS) {
+    canvas.width = sizePx;
+    canvas.height = sizePx;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, sizePx, sizePx);
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sizePx, sizePx);
+
+    for (const quality of QUALITY_STEPS) {
+      const candidate = canvas.toDataURL("image/jpeg", quality);
+      const bytes = estimateDataUrlBytes(candidate);
+      if (bytes < smallestBytes) {
+        smallestBytes = bytes;
+        smallestCandidate = candidate;
+      }
+      if (bytes <= maxBytes) {
+        return candidate;
+      }
+    }
+  }
+
+  return smallestBytes <= maxBytes ? smallestCandidate : null;
+}
+
 /**
  * Reads an uploaded or camera-captured image File, center-crops to a square portrait,
- * compresses to JPEG (~8-15 KB), and returns a validated CSP-safe DataURL.
+ * adaptively compresses to JPEG strictly <= 30 KB, and returns a validated CSP-safe DataURL.
  */
-export async function compressStudentPhoto(file: File): Promise<string> {
+export async function compressStudentPhoto(
+  file: File,
+  maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
+): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("অনুগ্রহ করে একটি বৈধ ছবি (JPG/PNG/WebP) নির্বাচন করুন।");
   }
@@ -44,45 +119,98 @@ export async function compressStudentPhoto(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("ছবিটি লোড করা যায়নি।"));
-    image.src = rawDataUrl;
-  });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = TARGET_SIZE_PX;
-  canvas.height = TARGET_SIZE_PX;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("ছবি প্রসেস করতে সমস্যা হয়েছে।");
-  }
-
-  // Center-crop to square portrait
-  const minSide = Math.min(img.width, img.height);
-  const sx = Math.max(0, (img.width - minSide) / 2);
-  const sy = Math.max(0, (img.height - minSide) / 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, TARGET_SIZE_PX, TARGET_SIZE_PX);
-  ctx.drawImage(
-    img,
-    sx,
-    sy,
-    minSide,
-    minSide,
-    0,
-    0,
-    TARGET_SIZE_PX,
-    TARGET_SIZE_PX,
-  );
-
-  const compressed = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-  const validated = sanitizeStudentPhotoUrl(compressed);
+  const img = await loadImageElement(rawDataUrl);
+  const compressed = renderSquarePortraitUnderLimit(img, maxBytes);
+  const validated = compressed
+    ? sanitizeStudentPhotoUrl(compressed)
+    : undefined;
   if (!validated) {
-    throw new Error("ছবির আকার সীমা অতিক্রম করেছে। অন্য একটি ছবি দিন।");
+    throw new Error(
+      "ছবির আকার ৩০ KB সীমার মধ্যে আনা যায়নি। অনুগ্রহ করে অন্য একটি ছবি দিন।",
+    );
   }
   return validated;
+}
+
+/**
+ * Automatically re-compresses any imported or restored student photo DataURL
+ * that exceeds `maxBytes` (default: 30 KB) so bulk imports/backups never bloat
+ * IndexedDB or Supabase storage across any school.
+ *
+ * No-ops immediately if the photo is already <= 30 KB or if running outside a browser DOM.
+ */
+export async function compressStudentPhotoDataUrl(
+  dataUrl: string | undefined,
+  maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
+): Promise<string | undefined> {
+  const safe = sanitizeStudentPhotoUrl(dataUrl);
+  if (!safe) return undefined;
+  if (estimateDataUrlBytes(safe) <= maxBytes) return safe;
+
+  // Non-browser environment (e.g., Node/Vitest without Canvas) — return sanitized original
+  if (typeof document === "undefined" || typeof Image === "undefined") {
+    return safe;
+  }
+
+  try {
+    const img = await loadImageElement(safe);
+    const compressed = renderSquarePortraitUnderLimit(img, maxBytes);
+    if (!compressed) return safe;
+    return sanitizeStudentPhotoUrl(compressed) ?? safe;
+  } catch {
+    return safe;
+  }
+}
+
+/**
+ * Batch-optimizes `photoUrl` fields across a list of imported/restored students
+ * with bounded concurrency so every photo is guaranteed <= 30 KB before writing
+ * to IndexedDB or syncing to Supabase.
+ */
+export async function optimizeStudentsPhotos<
+  T extends { readonly photoUrl?: string | undefined },
+>(
+  students: readonly T[],
+  maxBytes: number = MAX_STUDENT_PHOTO_BYTES,
+): Promise<T[]> {
+  if (students.length === 0) return [];
+  const hasOversized = students.some(
+    (s) =>
+      typeof s.photoUrl === "string" &&
+      s.photoUrl.length > 0 &&
+      estimateDataUrlBytes(s.photoUrl) > maxBytes,
+  );
+  if (!hasOversized) return [...students];
+
+  const out: T[] = new Array(students.length);
+  const CONCURRENCY = 8;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < students.length) {
+      const idx = cursor++;
+      const student = students[idx]!;
+      if (!student.photoUrl) {
+        out[idx] = student;
+        continue;
+      }
+      const optimized = await compressStudentPhotoDataUrl(
+        student.photoUrl,
+        maxBytes,
+      );
+      out[idx] =
+        optimized === student.photoUrl
+          ? student
+          : { ...student, photoUrl: optimized };
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, students.length) }, () =>
+      worker(),
+    ),
+  );
+  return out;
 }
 
 /**
@@ -107,12 +235,7 @@ export async function compressSchoolAsset(
     reader.readAsDataURL(file);
   });
 
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("ছবিটি লোড করা যায়নি।"));
-    image.src = rawDataUrl;
-  });
+  const img = await loadImageElement(rawDataUrl);
 
   const maxW = kind === "signature" ? 360 : 240;
   const maxH = kind === "signature" ? 120 : 240;

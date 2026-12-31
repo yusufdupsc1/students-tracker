@@ -31,7 +31,7 @@ export interface MasterUserRow {
   readonly school_name: string;
   readonly email: string;
   readonly full_name: string;
-  readonly role: "admin" | "headteacher" | "teacher" | "viewer";
+  readonly role: "admin" | "head_teacher" | "teacher" | "viewer";
   readonly approved: boolean;
   readonly assigned_class_ids: number[];
   readonly created_at: string;
@@ -159,7 +159,7 @@ async function buildLocalCockpitFallback(): Promise<MasterCockpitOverview> {
     role:
       u.role === "admin" || u.role === "teacher" || u.role === "viewer"
         ? u.role
-        : "headteacher",
+        : "head_teacher",
     approved: Boolean(u.approved),
     assigned_class_ids:
       u.assignedClassIds === "all"
@@ -270,7 +270,7 @@ export async function masterDeleteSchool(schoolId: string): Promise<void> {
 export async function masterManageUser(input: {
   userId: string;
   schoolId?: string;
-  role?: "admin" | "headteacher" | "teacher" | "viewer";
+  role?: "admin" | "head_teacher" | "teacher" | "viewer";
   approved?: boolean;
   assignedClassIds?: number[];
 }): Promise<void> {

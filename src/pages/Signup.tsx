@@ -52,6 +52,14 @@ export default function Signup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const inviteSchoolParam = (searchParams.get("school") || "").trim();
+
+  useEffect(() => {
+    if (inviteSchoolParam) {
+      setMode("join_school");
+      setSchoolCode(inviteSchoolParam);
+    }
+  }, [inviteSchoolParam]);
 
   useEffect(() => {
     let active = true;

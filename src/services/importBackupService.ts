@@ -10,6 +10,7 @@ import {
   type Backup,
 } from "../lib/backup";
 import { validateImportResult, type ImportResult } from "../lib/importSchema";
+import { optimizeStudentsPhotos } from "../lib/studentPhoto";
 import {
   applyImport,
   type ApplyImportResult,
@@ -157,7 +158,11 @@ export async function restoreBackup(
       let snapshotId: number | undefined;
       // Parse before opening the tx: parseBackup awaits a lazy import,
       // which would kill the Dexie transaction if done inside it.
-      const parsedBackup = await parseBackup(json);
+      const rawBackup = await parseBackup(json);
+      const parsedBackup = {
+        ...rawBackup,
+        students: await optimizeStudentsPhotos(rawBackup.students),
+      };
       await db.transaction(
         "rw",
         [
@@ -274,6 +279,11 @@ export async function importRoster(
         };
       }
 
+      const optimizedResult: ValidatedImport = {
+        ...result,
+        students: await optimizeStudentsPhotos(result.students),
+      };
+
       let outcome!: IdempotentImportResult;
       await db.transaction(
         "rw",
@@ -319,7 +329,7 @@ export async function importRoster(
                 };
               }
 
-              const applied = await applyImport(result, {
+              const applied = await applyImport(optimizedResult, {
                 ...options,
                 schoolId,
               });
@@ -421,7 +431,11 @@ export async function importRosterChunked(
         resourceId: "import",
       });
 
-      const validated = validateImportResult(result);
+      const rawValidated = validateImportResult(result);
+      const validated: ValidatedImport = {
+        ...rawValidated,
+        students: await optimizeStudentsPhotos(rawValidated.students),
+      };
       const { school, gradingScale, classes, students } = validated;
       if (classes.length === 0 || students.length === 0) {
         throw new ValidationError({

@@ -5,10 +5,15 @@ export interface CentralAdminSchoolSummary {
   readonly name: string;
   readonly is_suspended: boolean;
   readonly student_count: number;
+  readonly user_count?: number;
+  readonly attendance_count?: number;
+  readonly fln_count?: number;
+  readonly mtr_count?: number;
 }
 
 export interface CentralAdminUserSummary {
-  readonly role: "admin" | "headteacher" | "teacher" | "viewer";
+  readonly role:
+    "admin" | "head_teacher" | "headteacher" | "teacher" | "viewer";
   readonly approved: boolean;
 }
 
@@ -29,6 +34,8 @@ export interface CentralAdminWidgetsProps {
   readonly deadLetterCount: number;
   readonly busy: boolean;
   readonly onJumpPendingUsers: () => void;
+  readonly onBulkApprovePending: () => void;
+  readonly onInspectSchool: (schoolId: string) => void;
   readonly onOpenCreateSchool: () => void;
   readonly onRunCloudRepair: () => void;
   readonly onExportCsv: () => void;
@@ -46,6 +53,8 @@ export function CentralAdminWidgets({
   deadLetterCount,
   busy,
   onJumpPendingUsers,
+  onBulkApprovePending,
+  onInspectSchool,
   onOpenCreateSchool,
   onRunCloudRepair,
   onExportCsv,
@@ -79,9 +88,11 @@ export function CentralAdminWidgets({
   );
 
   const roleStats = useMemo(() => {
-    const counts = { admin: 0, headteacher: 0, teacher: 0, viewer: 0 };
+    const counts = { admin: 0, head_teacher: 0, teacher: 0, viewer: 0 };
     for (const u of users) {
-      if (u.role in counts) {
+      if (u.role === "headteacher" || u.role === "head_teacher") {
+        counts.head_teacher += 1;
+      } else if (u.role in counts) {
         counts[u.role] += 1;
       }
     }
@@ -91,6 +102,22 @@ export function CentralAdminWidgets({
       users.length > 0 ? Math.round((approved / users.length) * 100) : 100;
     return { counts, approved, pending, approvedPct };
   }, [users]);
+
+  const engagementBoard = useMemo(() => {
+    return [...schools]
+      .map((s) => {
+        const score = Math.min(
+          100,
+          (s.student_count > 0 ? 40 : 0) +
+            ((s.user_count ?? 0) > 0 ? 20 : 0) +
+            ((s.attendance_count ?? 0) > 0 ? 20 : 0) +
+            ((s.fln_count ?? 0) + (s.mtr_count ?? 0) > 0 ? 20 : 0),
+        );
+        return { ...s, score };
+      })
+      .sort((a, b) => b.score - a.score || b.student_count - a.student_count)
+      .slice(0, 5);
+  }, [schools]);
 
   const readinessChecks = useMemo(() => {
     const realtimeOk = (t?.realtime_tables ?? 0) >= 5;
@@ -121,13 +148,23 @@ export function CentralAdminWidgets({
               অপ্রয়োজনীয় অ্যাকাউন্ট সরিয়ে ফেলুন।
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onJumpPendingUsers}
-            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-heading font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            অপেক্ষমাণ তালিকা দেখুন →
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={busy || overview?.source !== "cloud"}
+              onClick={onBulkApprovePending}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs font-heading font-bold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              সব অনুমোদন ({toBn(roleStats.pending)})
+            </button>
+            <button
+              type="button"
+              onClick={onJumpPendingUsers}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-heading font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              তালিকা দেখুন →
+            </button>
+          </div>
         </div>
       )}
 
@@ -345,7 +382,7 @@ export function CentralAdminWidgets({
             {(
               [
                 ["অ্যাডমিন", roleStats.counts.admin],
-                ["প্রধান শিক্ষক", roleStats.counts.headteacher],
+                ["প্রধান শিক্ষক", roleStats.counts.head_teacher],
                 ["সহকারী শিক্ষক", roleStats.counts.teacher],
                 ["পর্যবেক্ষক", roleStats.counts.viewer],
               ] as const
@@ -365,6 +402,77 @@ export function CentralAdminWidgets({
           </div>
         </article>
       </div>
+
+      {/* Widget 4: School Adoption & Engagement Leaderboard */}
+      <article className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-heading font-bold text-text-primary">
+              বিদ্যালয় সক্রিয়তা ও এনগেজমেন্ট লিডারবোর্ড
+            </h3>
+            <p className="text-xs text-text-secondary mt-0.5">
+              শিক্ষার্থী, শিক্ষক, হাজিরা ও FLN/MTR ব্যবহারের ভিত্তিতে প্রতিটি
+              বিদ্যালয়ের প্রস্তুতি স্কোর
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-surface-muted dark:bg-slate-800 text-text-secondary px-2.5 py-0.5 text-micro font-bold">
+            শীর্ষ {toBn(engagementBoard.length)} বিদ্যালয়
+          </span>
+        </div>
+
+        {engagementBoard.length === 0 ? (
+          <p className="text-xs text-text-secondary py-2">
+            কোনো বিদ্যালয়ের সক্রিয়তা ডেটা এখনো পাওয়া যায়নি।
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {engagementBoard.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => onInspectSchool(sc.id)}
+                className="text-left rounded-xl border border-border-subtle dark:border-slate-800 bg-surface dark:bg-slate-950/60 hover:border-bd-green-600 dark:hover:border-emerald-600 p-3 space-y-2 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-heading font-bold text-text-primary truncate">
+                    {sc.name}
+                  </span>
+                  <span
+                    className={`shrink-0 text-micro px-2 py-0.5 rounded-full font-bold tabular-nums ${
+                      sc.score >= 80
+                        ? "bg-emerald-100 dark:bg-emerald-950 text-bd-green-800 dark:text-emerald-300"
+                        : sc.score >= 40
+                          ? "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
+                          : "bg-rose-100 dark:bg-rose-950 text-bd-red-700 dark:text-rose-300"
+                    }`}
+                  >
+                    {toBn(sc.score)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      sc.score >= 80
+                        ? "bg-bd-green-700 dark:bg-emerald-500"
+                        : sc.score >= 40
+                          ? "bg-amber-500"
+                          : "bg-bd-red-600"
+                    }`}
+                    style={{ width: `${Math.max(sc.score, 6)}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-1 text-micro text-text-tertiary tabular-nums">
+                  <span>শিক্ষার্থী: {toBn(sc.student_count)}</span>
+                  <span>হাজিরা: {toBn(sc.attendance_count ?? 0)}</span>
+                  <span>
+                    FLN/MTR: {toBn((sc.fln_count ?? 0) + (sc.mtr_count ?? 0))}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </article>
     </section>
   );
 }

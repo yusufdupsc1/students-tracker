@@ -22,8 +22,9 @@ import type { SyncOutboxRecord } from "../types";
 import { ConfirmDialog } from "../components/molecules/ConfirmDialog";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import { CentralAdminWidgets } from "../components/organisms/CentralAdminWidgets";
+import { CentralAdminSchoolInspector } from "../components/organisms/CentralAdminSchoolInspector";
 
-type CockpitTab = "schools" | "users" | "diagnostics" | "audits";
+type CockpitTab = "overview" | "schools" | "users" | "diagnostics" | "audits";
 
 interface SchoolFormState {
   mode: "create" | "edit";
@@ -39,10 +40,21 @@ interface SchoolFormState {
 
 const ROLE_LABELS: Record<MasterUserRow["role"], string> = {
   admin: "অ্যাডমিন",
-  headteacher: "প্রধান শিক্ষক",
+  head_teacher: "প্রধান শিক্ষক",
   teacher: "সহকারী শিক্ষক",
   viewer: "পর্যবেক্ষক",
 };
+
+function formatBnDateTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("bn-BD", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 16).replace("T", " ");
+  }
+}
 
 function generateSchoolSlug(): string {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -57,25 +69,35 @@ export default function MasterAdminCockpit() {
   const { user, profile, signOut } = useAuth();
   const isMaster = isPrimaryAdminEmail(user?.email ?? "");
 
-  const [tab, setTab] = useState<CockpitTab>("schools");
+  const [tab, setTab] = useState<CockpitTab>("overview");
   const [overview, setOverview] = useState<MasterCockpitOverview | null>(null);
   const [deadLetters, setDeadLetters] = useState<SyncOutboxRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const [search, setSearch] = useState("");
   const [schoolStatusFilter, setSchoolStatusFilter] = useState<
     "all" | "active" | "suspended"
   >("all");
+  const [schoolSort, setSchoolSort] = useState<"students" | "name" | "updated">(
+    "students",
+  );
   const [userStatusFilter, setUserStatusFilter] = useState<
     "all" | "approved" | "pending"
   >("all");
   const [userSchoolFilter, setUserSchoolFilter] = useState<string>("all");
+  const [auditSearch, setAuditSearch] = useState("");
+  const [auditSchoolFilter, setAuditSchoolFilter] = useState<string>("all");
+  const [auditActionFilter, setAuditActionFilter] = useState<string>("all");
   const [toast, setToast] = useState<{
     text: string;
     tone: "success" | "error";
   } | null>(null);
 
   const [schoolModal, setSchoolModal] = useState<SchoolFormState | null>(null);
+  const [inspectSchoolId, setInspectSchoolId] = useState<string | null>(null);
+  const [bulkApproveOpen, setBulkApproveOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MasterSchoolRow | null>(
     null,
   );
@@ -95,6 +117,7 @@ export default function MasterAdminCockpit() {
       ]);
       setOverview(ov);
       setDeadLetters(dl);
+      setLastRefreshedAt(new Date());
     } catch (err) {
       notify(
         err instanceof Error ? err.message : "সিস্টেম ডেটা লোড করা যায়নি",
@@ -113,10 +136,33 @@ export default function MasterAdminCockpit() {
     }
   }, [isMaster, refresh]);
 
+  useEffect(() => {
+    if (!toast || toast.tone !== "success") return;
+    const tId = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(tId);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!autoRefresh || !isMaster) return;
+    const id = setInterval(() => {
+      void refresh();
+    }, 30_000);
+    return () => clearInterval(id);
+  }, [autoRefresh, isMaster, refresh]);
+
+  useEffect(() => {
+    if (!schoolModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSchoolModal(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [schoolModal]);
+
   const filteredSchools = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = overview?.schools ?? [];
-    return list.filter((s) => {
+    const matched = list.filter((s) => {
       if (schoolStatusFilter === "active" && s.is_suspended) return false;
       if (schoolStatusFilter === "suspended" && !s.is_suspended) return false;
       if (!q) return true;
@@ -125,10 +171,65 @@ export default function MasterAdminCockpit() {
         s.id.toLowerCase().includes(q) ||
         s.upazila.toLowerCase().includes(q) ||
         s.district.toLowerCase().includes(q) ||
-        s.emis.toLowerCase().includes(q)
+        s.emis.toLowerCase().includes(q) ||
+        (s.contact_email ?? "").toLowerCase().includes(q)
       );
     });
-  }, [overview?.schools, search, schoolStatusFilter]);
+    return [...matched].sort((a, b) => {
+      if (schoolSort === "name") return a.name.localeCompare(b.name, "bn");
+      if (schoolSort === "updated") {
+        return (
+          new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+        );
+      }
+      return b.student_count - a.student_count;
+    });
+  }, [overview?.schools, search, schoolStatusFilter, schoolSort]);
+
+  const pendingUsersList = useMemo(
+    () =>
+      (overview?.users ?? []).filter(
+        (u) => !u.approved && !isPrimaryAdminEmail(u.email),
+      ),
+    [overview?.users],
+  );
+
+  const inspectedSchool = useMemo(
+    () =>
+      inspectSchoolId
+        ? ((overview?.schools ?? []).find((s) => s.id === inspectSchoolId) ??
+          null)
+        : null,
+    [inspectSchoolId, overview?.schools],
+  );
+
+  const auditActions = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of overview?.audits ?? []) {
+      if (a.action) set.add(a.action);
+    }
+    return Array.from(set).sort();
+  }, [overview?.audits]);
+
+  const filteredAudits = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    return (overview?.audits ?? []).filter((a) => {
+      if (auditSchoolFilter !== "all" && a.school_id !== auditSchoolFilter) {
+        return false;
+      }
+      if (auditActionFilter !== "all" && a.action !== auditActionFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        a.school_id.toLowerCase().includes(q) ||
+        (a.actor_email ?? "").toLowerCase().includes(q) ||
+        a.action.toLowerCase().includes(q) ||
+        a.resource_type.toLowerCase().includes(q) ||
+        a.resource_id.toLowerCase().includes(q)
+      );
+    });
+  }, [overview?.audits, auditSearch, auditSchoolFilter, auditActionFilter]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -155,6 +256,80 @@ export default function MasterAdminCockpit() {
     } catch {
       notify(`স্কুল আইডি: ${schoolId}`, "success");
     }
+  };
+
+  const handleCopyInviteLink = async (schoolId: string) => {
+    const url = `${window.location.origin}/signup?school=${encodeURIComponent(schoolId)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify(`শিক্ষক ইনভাইট লিংক কপি করা হয়েছে (${schoolId})`, "success");
+    } catch {
+      notify(`ইনভাইট লিংক: ${url}`, "success");
+    }
+  };
+
+  const handleBulkApprovePending = async () => {
+    if (pendingUsersList.length === 0) return;
+    setBusy(true);
+    try {
+      let approvedCount = 0;
+      for (const u of pendingUsersList) {
+        await masterManageUser({ userId: u.id, approved: true });
+        approvedCount += 1;
+      }
+      setBulkApproveOpen(false);
+      notify(
+        `${toBn(approvedCount)} জন অপেক্ষমাণ ব্যবহারকারীকে অনুমোদন দেওয়া হয়েছে`,
+        "success",
+      );
+      await refresh();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "বাল্ক অনুমোদন ব্যর্থ হয়েছে",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportAuditCsv = () => {
+    if (filteredAudits.length === 0) return;
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      [
+        "School ID",
+        "Actor Email",
+        "Action",
+        "Resource Type",
+        "Resource ID",
+        "Timestamp",
+      ]
+        .map(esc)
+        .join(","),
+      ...filteredAudits.map((a) =>
+        [
+          a.school_id,
+          a.actor_email ?? "",
+          a.action,
+          a.resource_type,
+          a.resource_id,
+          a.created_at,
+        ]
+          .map(esc)
+          .join(","),
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `central-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("অডিট লগ CSV ডাউনলোড শুরু হয়েছে", "success");
   };
 
   const handleExportCsv = () => {
@@ -249,6 +424,11 @@ export default function MasterAdminCockpit() {
     if (!schoolModal) return;
     if (!schoolModal.name.trim()) {
       notify("বিদ্যালয়ের নাম আবশ্যক", "error");
+      return;
+    }
+    const trimmedEmail = schoolModal.contactEmail.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      notify("সঠিক বিদ্যালয়ের ইমেইল ঠিকানা দিন", "error");
       return;
     }
     setBusy(true);
@@ -353,7 +533,7 @@ export default function MasterAdminCockpit() {
           ? { approved: patch.approved }
           : {}),
         ...(patch.schoolId ? { schoolId: patch.schoolId } : {}),
-        ...(patch.role === "admin" || patch.role === "headteacher"
+        ...(patch.role === "admin" || patch.role === "head_teacher"
           ? { assignedClassIds: [1, 2, 3, 4, 5] }
           : {}),
       });
@@ -504,12 +684,28 @@ export default function MasterAdminCockpit() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((prev) => !prev)}
+              aria-pressed={autoRefresh}
+              title="প্রতি ৩০ সেকেন্ডে স্বয়ংক্রিয় রিফ্রেশ"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                autoRefresh
+                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-100"
+                  : "bg-white/10 hover:bg-white/20 border-white/15 text-white/85"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${autoRefresh ? "bg-emerald-400 animate-pulse" : "bg-white/40"}`}
+              />
+              <span>{autoRefresh ? "অটো ৩০সে" : "অটো রিফ্রেশ"}</span>
+            </button>
             <DarkModeToggle variant="hero" />
             <button
               type="button"
               onClick={() => void refresh()}
               disabled={loading || busy}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition-colors disabled:opacity-50"
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition-colors disabled:opacity-50 cursor-pointer"
             >
               রিফ্রেশ
             </button>
@@ -528,9 +724,90 @@ export default function MasterAdminCockpit() {
             </button>
           </div>
         </div>
+
+        {/* Dedicated Central Admin Desktop Nav Menu */}
+        <nav
+          aria-label="সেন্ট্রাল অ্যাডমিন নেভিগেশন"
+          className="hidden md:block border-t border-white/10 bg-bd-green-950/95"
+        >
+          <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-1 py-1.5">
+              {(
+                [
+                  { id: "overview", label: "ওভারভিউ ও বিশ্লেষণ", badge: null },
+                  {
+                    id: "schools",
+                    label: "সকল বিদ্যালয়",
+                    badge: overview?.schools.length ?? 0,
+                  },
+                  {
+                    id: "users",
+                    label: "অ্যাক্সেস নিয়ন্ত্রণ",
+                    badge:
+                      pendingUsersList.length > 0
+                        ? pendingUsersList.length
+                        : null,
+                    tone: "warn" as const,
+                  },
+                  {
+                    id: "diagnostics",
+                    label: "সিঙ্ক ও রিপেয়ার",
+                    badge: deadLetters.length > 0 ? deadLetters.length : null,
+                    tone: "danger" as const,
+                  },
+                  {
+                    id: "audits",
+                    label: "অডিট লগ",
+                    badge: overview?.audits.length ?? 0,
+                  },
+                ] as const
+              ).map((item) => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-heading font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-white text-bd-green-950 shadow-xs"
+                        : "text-emerald-100/85 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.badge !== null && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-micro font-bold tabular-nums ${
+                          "tone" in item && item.tone === "warn"
+                            ? "bg-amber-400 text-slate-950"
+                            : "tone" in item && item.tone === "danger"
+                              ? "bg-rose-500 text-white"
+                              : active
+                                ? "bg-bd-green-100 text-bd-green-900"
+                                : "bg-white/15 text-white"
+                        }`}
+                      >
+                        {toBn(item.badge)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {lastRefreshedAt && (
+              <span className="text-micro text-emerald-200/80 tabular-nums shrink-0">
+                সর্বশেষ সিঙ্ক:{" "}
+                {lastRefreshedAt.toLocaleTimeString("bn-BD", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+          </div>
+        </nav>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-7xl mx-auto px-4 pt-5 pb-24 md:pb-8 space-y-5">
         {toast && (
           <div
             role="status"
@@ -551,129 +828,111 @@ export default function MasterAdminCockpit() {
           </div>
         )}
 
-        {/* Global Telemetry KPI Grid */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
-            <div className="text-xs font-semibold text-text-secondary">
-              মোট বিদ্যালয়
-            </div>
-            <div className="text-2xl font-heading font-bold text-bd-green-700 dark:text-emerald-400 tabular-nums mt-1">
-              {toBn(t?.total_schools ?? 0)}
-            </div>
-            <div className="text-xs text-text-tertiary mt-1">
-              সচল: {toBn(t?.active_schools ?? 0)} • স্থগিত:{" "}
-              {toBn(t?.suspended_schools ?? 0)}
-            </div>
+        {/* Tab 0: Overview & Analytics */}
+        {tab === "overview" && (
+          <div className="space-y-5">
+            {/* Global Telemetry KPI Grid */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
+                <div className="text-xs font-semibold text-text-secondary">
+                  মোট বিদ্যালয়
+                </div>
+                <div className="text-2xl font-heading font-bold text-bd-green-700 dark:text-emerald-400 tabular-nums mt-1">
+                  {toBn(t?.total_schools ?? 0)}
+                </div>
+                <div className="text-xs text-text-tertiary mt-1">
+                  সচল: {toBn(t?.active_schools ?? 0)} • স্থগিত:{" "}
+                  {toBn(t?.suspended_schools ?? 0)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
+                <div className="text-xs font-semibold text-text-secondary">
+                  মোট শিক্ষার্থী (সব স্কুল)
+                </div>
+                <div className="text-2xl font-heading font-bold text-text-primary tabular-nums mt-1">
+                  {toBn(t?.total_students ?? 0)}
+                </div>
+                <div className="text-xs text-text-tertiary mt-1">
+                  হাজিরা: {toBn(t?.total_attendance ?? 0)} • FLN:{" "}
+                  {toBn(t?.total_fln ?? 0)}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
+                <div className="text-xs font-semibold text-text-secondary">
+                  ব্যবহারকারী ও অ্যাক্সেস
+                </div>
+                <div className="text-2xl font-heading font-bold text-text-primary tabular-nums mt-1">
+                  {toBn(t?.total_users ?? 0)}
+                </div>
+                <div className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                  অনুমোদনের অপেক্ষায়: {toBn(t?.pending_users ?? 0)} জন
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
+                <div className="text-xs font-semibold text-text-secondary">
+                  সিঙ্ক ও রিয়েল-টাইম হেলথ
+                </div>
+                <div
+                  className={`text-2xl font-heading font-bold tabular-nums mt-1 ${
+                    deadLetters.length > 0
+                      ? "text-bd-red-600 dark:text-rose-400"
+                      : "text-bd-green-700 dark:text-emerald-400"
+                  }`}
+                >
+                  {deadLetters.length > 0
+                    ? `${toBn(deadLetters.length)} ডেড-লেটার`
+                    : "১০০% সুস্থ"}
+                </div>
+                <div className="text-xs text-text-tertiary mt-1">
+                  রিয়েল-টাইম টেবিল: {toBn(t?.realtime_tables ?? 0)}টি
+                </div>
+              </div>
+            </section>
+
+            {/* Enterprise Analytics, Capacity Gauge & Quick Ops Widgets */}
+            <CentralAdminWidgets
+              overview={overview}
+              deadLetterCount={deadLetters.length}
+              busy={busy}
+              onJumpPendingUsers={() => {
+                setTab("users");
+                setUserStatusFilter("pending");
+                setUserSchoolFilter("all");
+              }}
+              onBulkApprovePending={() => setBulkApproveOpen(true)}
+              onInspectSchool={(id) => setInspectSchoolId(id)}
+              onOpenCreateSchool={() =>
+                setSchoolModal({
+                  mode: "create",
+                  schoolId: generateSchoolSlug(),
+                  name: "",
+                  emis: "",
+                  contactEmail: "",
+                  village: "",
+                  upazila: "",
+                  district: "",
+                  academicYear: "2027",
+                })
+              }
+              onRunCloudRepair={() => void handleCloudRepair()}
+              onExportCsv={handleExportCsv}
+              onExportJson={handleExportJson}
+            />
           </div>
+        )}
 
-          <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
-            <div className="text-xs font-semibold text-text-secondary">
-              মোট শিক্ষার্থী (সব স্কুল)
-            </div>
-            <div className="text-2xl font-heading font-bold text-text-primary tabular-nums mt-1">
-              {toBn(t?.total_students ?? 0)}
-            </div>
-            <div className="text-xs text-text-tertiary mt-1">
-              হাজিরা: {toBn(t?.total_attendance ?? 0)} • FLN:{" "}
-              {toBn(t?.total_fln ?? 0)}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
-            <div className="text-xs font-semibold text-text-secondary">
-              ব্যবহারকারী ও অ্যাক্সেস
-            </div>
-            <div className="text-2xl font-heading font-bold text-text-primary tabular-nums mt-1">
-              {toBn(t?.total_users ?? 0)}
-            </div>
-            <div className="text-xs text-amber-700 dark:text-amber-300 mt-1">
-              অনুমোদনের অপেক্ষায়: {toBn(t?.pending_users ?? 0)} জন
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-4">
-            <div className="text-xs font-semibold text-text-secondary">
-              সিঙ্ক ও রিয়েল-টাইম হেলথ
-            </div>
-            <div
-              className={`text-2xl font-heading font-bold tabular-nums mt-1 ${
-                deadLetters.length > 0
-                  ? "text-bd-red-600 dark:text-rose-400"
-                  : "text-bd-green-700 dark:text-emerald-400"
-              }`}
-            >
-              {deadLetters.length > 0
-                ? `${toBn(deadLetters.length)} ডেড-লেটার`
-                : "১০০% সুস্থ"}
-            </div>
-            <div className="text-xs text-text-tertiary mt-1">
-              রিয়েল-টাইম টেবিল: {toBn(t?.realtime_tables ?? 0)}টি
-            </div>
-          </div>
-        </section>
-
-        {/* Enterprise Analytics, Capacity Gauge & Quick Ops Widgets */}
-        <CentralAdminWidgets
-          overview={overview}
-          deadLetterCount={deadLetters.length}
-          busy={busy}
-          onJumpPendingUsers={() => {
-            setTab("users");
-            setUserStatusFilter("pending");
-            setUserSchoolFilter("all");
-          }}
-          onOpenCreateSchool={() =>
-            setSchoolModal({
-              mode: "create",
-              schoolId: generateSchoolSlug(),
-              name: "",
-              emis: "",
-              contactEmail: "",
-              village: "",
-              upazila: "",
-              district: "",
-              academicYear: "2027",
-            })
-          }
-          onRunCloudRepair={() => void handleCloudRepair()}
-          onExportCsv={handleExportCsv}
-          onExportJson={handleExportJson}
-        />
-
-        {/* Navigation Tabs + Search + Filters */}
-        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                [
-                  "schools",
-                  `সকল বিদ্যালয় (${toBn(overview?.schools.length ?? 0)})`,
-                ],
-                [
-                  "users",
-                  `অ্যাক্সেস নিয়ন্ত্রণ (${toBn(overview?.users.length ?? 0)})`,
-                ],
-                ["diagnostics", `বাগ ও রিপেয়ার (${toBn(deadLetters.length)})`],
-                ["audits", `অডিট লগ (${toBn(overview?.audits.length ?? 0)})`],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
-                  tab === id
-                    ? "bg-bd-green-700 text-white shadow-sm"
-                    : "bg-surface-raised dark:bg-slate-900 border border-border-subtle dark:border-slate-800 text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {(tab === "schools" || tab === "users") && (
+        {/* Search & Quick Action Bar for Schools / Users */}
+        {(tab === "schools" || tab === "users") && (
+          <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-base sm:text-lg font-heading font-bold text-text-primary">
+              {tab === "schools"
+                ? `সকল বিদ্যালয় (${toBn(overview?.schools.length ?? 0)})`
+                : `ব্যবহারকারী ও অ্যাক্সেস নিয়ন্ত্রণ (${toBn(overview?.users.length ?? 0)})`}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"
                 value={search}
@@ -681,55 +940,81 @@ export default function MasterAdminCockpit() {
                 placeholder="নাম, আইডি, ইমেইল বা উপজেলা খুঁজুন..."
                 className="w-full sm:w-64 px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-sm text-text-primary"
               />
-            )}
-            {tab === "schools" && (
-              <button
-                type="button"
-                onClick={() =>
-                  setSchoolModal({
-                    mode: "create",
-                    schoolId: generateSchoolSlug(),
-                    name: "",
-                    emis: "",
-                    contactEmail: "",
-                    village: "",
-                    upazila: "",
-                    district: "",
-                    academicYear: "2027",
-                  })
-                }
-                className="px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
-              >
-                + নতুন বিদ্যালয়
-              </button>
-            )}
-          </div>
-        </section>
+              {tab === "schools" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSchoolModal({
+                      mode: "create",
+                      schoolId: generateSchoolSlug(),
+                      name: "",
+                      emis: "",
+                      contactEmail: "",
+                      village: "",
+                      upazila: "",
+                      district: "",
+                      academicYear: "2027",
+                    })
+                  }
+                  className="px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  + নতুন বিদ্যালয়
+                </button>
+              )}
+              {tab === "users" && pendingUsersList.length > 0 && (
+                <button
+                  type="button"
+                  disabled={busy || overview?.source !== "cloud"}
+                  onClick={() => setBulkApproveOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  সব অনুমোদন ({toBn(pendingUsersList.length)})
+                </button>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Tab 1: Schools Management */}
         {tab === "schools" && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  ["all", "সকল বিদ্যালয়"],
-                  ["active", "সক্রিয়"],
-                  ["suspended", "স্থগিত"],
-                ] as const
-              ).map(([st, lbl]) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setSchoolStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    schoolStatusFilter === st
-                      ? "bg-bd-green-700 text-white"
-                      : "bg-surface-raised dark:bg-slate-900 border border-border-subtle dark:border-slate-800 text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  {lbl}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ["all", `সকল (${toBn(t?.total_schools ?? 0)})`],
+                    ["active", `সক্রিয় (${toBn(t?.active_schools ?? 0)})`],
+                    ["suspended", `স্থগিত (${toBn(t?.suspended_schools ?? 0)})`],
+                  ] as const
+                ).map(([st, lbl]) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setSchoolStatusFilter(st)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      schoolStatusFilter === st
+                        ? "bg-bd-green-700 text-white"
+                        : "bg-surface-raised dark:bg-slate-900 border border-border-subtle dark:border-slate-800 text-text-secondary hover:text-text-primary"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <select
+                aria-label="বিদ্যালয় সাজান"
+                value={schoolSort}
+                onChange={(e) =>
+                  setSchoolSort(
+                    e.target.value as "students" | "name" | "updated",
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-xs font-semibold text-text-primary"
+              >
+                <option value="students">সর্বাধিক শিক্ষার্থী</option>
+                <option value="name">নাম অনুযায়ী (ক–হ)</option>
+                <option value="updated">সাম্প্রতিক আপডেট</option>
+              </select>
             </div>
             <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {loading && !overview ? (
@@ -847,8 +1132,22 @@ export default function MasterAdminCockpit() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => setInspectSchoolId(s.id)}
+                        className="px-3 py-1.5 rounded-xl bg-bd-green-50 dark:bg-emerald-950/60 border border-bd-green-200 dark:border-emerald-800 text-bd-green-800 dark:text-emerald-200 text-xs font-semibold hover:bg-bd-green-100 dark:hover:bg-emerald-900/60 cursor-pointer"
+                      >
+                        বিস্তারিত
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyInviteLink(s.id)}
+                        className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800 cursor-pointer"
+                      >
+                        ইনভাইট লিংক
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleCopySchoolId(s.id)}
-                        className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800"
+                        className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted dark:hover:bg-slate-800 cursor-pointer"
                       >
                         আইডি কপি
                       </button>
@@ -1103,34 +1402,91 @@ export default function MasterAdminCockpit() {
 
         {/* Tab 4: Global Audit Logs */}
         {tab === "audits" && (
-          <section className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-surface-muted dark:bg-slate-800 text-text-secondary">
-                  <tr>
-                    <th className="px-3 py-2.5">স্কুল</th>
-                    <th className="px-3 py-2.5">ব্যবহারকারী</th>
-                    <th className="px-3 py-2.5">কার্যক্রম</th>
-                    <th className="px-3 py-2.5">রিসোর্স</th>
-                    <th className="px-3 py-2.5">সময়</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle dark:divide-slate-800">
-                  {(overview?.audits ?? []).map((a) => (
-                    <tr key={a.id}>
-                      <td className="px-3 py-2 font-mono">{a.school_id}</td>
-                      <td className="px-3 py-2">{a.actor_email ?? "—"}</td>
-                      <td className="px-3 py-2 font-semibold">{a.action}</td>
-                      <td className="px-3 py-2">
-                        {a.resource_type} ({a.resource_id.slice(0, 12)})
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        {new Date(a.created_at).toLocaleString("bn-BD")}
-                      </td>
-                    </tr>
+          <section className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  value={auditSearch}
+                  onChange={(e) => setAuditSearch(e.target.value)}
+                  placeholder="অ্যাক্টর, রিসোর্স বা অ্যাকশন খুঁজুন..."
+                  className="w-full sm:w-56 px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-xs text-text-primary"
+                />
+                <select
+                  aria-label="অডিট বিদ্যালয় ফিল্টার"
+                  value={auditSchoolFilter}
+                  onChange={(e) => setAuditSchoolFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-xs font-semibold text-text-primary"
+                >
+                  <option value="all">সকল বিদ্যালয়</option>
+                  {(overview?.schools ?? []).map((sc) => (
+                    <option key={sc.id} value={sc.id}>
+                      {sc.name} ({sc.id})
+                    </option>
                   ))}
-                </tbody>
-              </table>
+                </select>
+                <select
+                  aria-label="অডিট কার্যক্রম ফিল্টার"
+                  value={auditActionFilter}
+                  onChange={(e) => setAuditActionFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-xs font-semibold text-text-primary"
+                >
+                  <option value="all">সকল কার্যক্রম</option>
+                  {auditActions.map((act) => (
+                    <option key={act} value={act}>
+                      {act}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={filteredAudits.length === 0}
+                onClick={handleExportAuditCsv}
+                className="px-3.5 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 hover:bg-surface-muted dark:hover:bg-slate-800 text-xs font-semibold text-text-primary shrink-0 disabled:opacity-50 cursor-pointer"
+              >
+                অডিট CSV এক্সপোর্ট ({toBn(filteredAudits.length)})
+              </button>
+            </div>
+            <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-surface-muted dark:bg-slate-800 text-text-secondary">
+                    <tr>
+                      <th className="px-3 py-2.5">স্কুল</th>
+                      <th className="px-3 py-2.5">ব্যবহারকারী</th>
+                      <th className="px-3 py-2.5">কার্যক্রম</th>
+                      <th className="px-3 py-2.5">রিসোর্স</th>
+                      <th className="px-3 py-2.5">সময়</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle dark:divide-slate-800">
+                    {filteredAudits.map((a) => (
+                      <tr key={a.id}>
+                        <td className="px-3 py-2 font-mono">{a.school_id}</td>
+                        <td className="px-3 py-2">{a.actor_email ?? "—"}</td>
+                        <td className="px-3 py-2 font-semibold">{a.action}</td>
+                        <td className="px-3 py-2">
+                          {a.resource_type} ({a.resource_id.slice(0, 12)})
+                        </td>
+                        <td className="px-3 py-2 text-text-secondary whitespace-nowrap">
+                          {formatBnDateTime(a.created_at)}
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredAudits.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-3 py-8 text-center text-text-secondary"
+                        >
+                          কোনো অডিট লগ পাওয়া যায়নি।
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         )}
@@ -1225,6 +1581,20 @@ export default function MasterAdminCockpit() {
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-secondary mb-1">
+                  গ্রাম / এলাকা
+                </label>
+                <input
+                  type="text"
+                  placeholder="যেমন: বেজখন্ড"
+                  value={schoolModal.village}
+                  onChange={(e) =>
+                    setSchoolModal({ ...schoolModal, village: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface dark:bg-slate-800"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-text-secondary mb-1">
@@ -1314,6 +1684,201 @@ export default function MasterAdminCockpit() {
         onConfirm={() => void handleConfirmDeleteUser()}
         onCancel={() => setDeleteUserTarget(null)}
       />
+
+      {/* Bulk Approve Pending Users Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={bulkApproveOpen}
+        title="সকল অপেক্ষমাণ ব্যবহারকারী অনুমোদন করবেন?"
+        message={`মোট ${toBn(pendingUsersList.length)} জন অপেক্ষমাণ ব্যবহারকারীকে একসাথে সক্রিয় অনুমোদন দেওয়া হবে।`}
+        confirmLabel="হ্যাঁ, সবাইকে অনুমোদন দিন"
+        cancelLabel="বাতিল"
+        tone="primary"
+        isBusy={busy}
+        onConfirm={() => void handleBulkApprovePending()}
+        onCancel={() => setBulkApproveOpen(false)}
+      />
+
+      {/* School Detail Slide-Over Inspector */}
+      <CentralAdminSchoolInspector
+        school={inspectedSchool}
+        users={overview?.users ?? []}
+        onClose={() => setInspectSchoolId(null)}
+        onCopyInviteLink={(id) => void handleCopyInviteLink(id)}
+        onEditSchool={(s) =>
+          setSchoolModal({
+            mode: "edit",
+            schoolId: s.id,
+            name: s.name,
+            emis: s.emis,
+            contactEmail: s.contact_email ?? "",
+            village: s.village,
+            upazila: s.upazila,
+            district: s.district,
+            academicYear: String(s.academic_year ?? 2027),
+          })
+        }
+        onManageSchoolUsers={(schoolId) => {
+          setTab("users");
+          setUserSchoolFilter(schoolId);
+          setUserStatusFilter("all");
+        }}
+      />
+
+      {/* Dedicated Central Admin Mobile Bottom Icon Navigation */}
+      <nav
+        aria-label="সেন্ট্রাল অ্যাডমিন মোবাইল মেনু"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border-subtle dark:border-slate-800 bg-surface-raised/95 dark:bg-slate-950/95 backdrop-blur-md pb-safe"
+      >
+        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
+          {[
+            {
+              id: "overview" as const,
+              label: "ওভারভিউ",
+              badge: 0,
+              icon: (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              ),
+            },
+            {
+              id: "schools" as const,
+              label: "বিদ্যালয়",
+              badge: 0,
+              icon: (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l7-4 7 4v14" />
+                  <path d="M9 21v-6h6v6" />
+                </svg>
+              ),
+            },
+            {
+              id: "users" as const,
+              label: "অ্যাক্সেস",
+              badge: pendingUsersList.length,
+              icon: (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              ),
+            },
+            {
+              id: "diagnostics" as const,
+              label: "রিপেয়ার",
+              badge: deadLetters.length,
+              icon: (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                </svg>
+              ),
+            },
+            {
+              id: "audits" as const,
+              label: "অডিট",
+              badge: 0,
+              icon: (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" />
+                  <path d="M9 12h6" />
+                  <path d="M9 16h6" />
+                </svg>
+              ),
+            },
+          ].map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex flex-col items-center justify-center gap-0.5 text-micro font-heading font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "text-bd-green-700 dark:text-emerald-400"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {active && (
+                  <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-bd-green-700 dark:bg-emerald-400" />
+                )}
+                <span className="relative">
+                  {item.icon}
+                  {item.badge > 0 && (
+                    <span
+                      className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-micro font-bold flex items-center justify-center tabular-nums ${
+                        item.id === "diagnostics"
+                          ? "bg-bd-red-600 text-white"
+                          : "bg-amber-500 text-slate-950"
+                      }`}
+                    >
+                      {toBn(item.badge)}
+                    </span>
+                  )}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

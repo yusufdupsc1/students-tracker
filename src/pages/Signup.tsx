@@ -45,6 +45,7 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
   const { signUp } = useAuth();
@@ -111,6 +112,7 @@ export default function Signup() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSubmitted(true);
     const effectiveSchoolName = isCreateMode
       ? newSchoolName
       : (existingSchoolName ?? schoolName);
@@ -120,7 +122,7 @@ export default function Signup() {
       !email.trim() ||
       !password
     ) {
-      setError("সব ফিল্ড পূরণ করুন");
+      setError("আবশ্যিক (*) চিহ্নিত ফিল্ডগুলো পূরণ করুন");
       return;
     }
     if (password.length < 6) {
@@ -196,7 +198,7 @@ export default function Signup() {
             <AppLogo
               size={42}
               theme="dark"
-              subtitle="সরকারি প্রাথমিক শিক্ষা • ১ম–৫ম শ্রেণি"
+              subtitle="সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল"
             />
           </div>
 
@@ -333,11 +335,12 @@ export default function Signup() {
                         </span>
                         <input
                           id="signup-new-school"
+                          name="newSchoolName"
                           type="text"
                           value={newSchoolName}
                           onChange={(e) => setNewSchoolName(e.target.value)}
                           required
-                          className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                          className={`w-full min-h-11 rounded-xl border ${submitted && !newSchoolName.trim() ? "border-bd-red-500" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                           placeholder="যেমন: মটরা সরকারি প্রাথমিক বিদ্যালয়"
                         />
                       </div>
@@ -352,6 +355,7 @@ export default function Signup() {
                         </label>
                         <input
                           id="signup-upazila"
+                          name="upazila"
                           type="text"
                           value={upazila}
                           onChange={(e) => setUpazila(e.target.value)}
@@ -368,6 +372,7 @@ export default function Signup() {
                         </label>
                         <input
                           id="signup-district"
+                          name="district"
                           type="text"
                           value={district}
                           onChange={(e) => setDistrict(e.target.value)}
@@ -394,20 +399,26 @@ export default function Signup() {
                         {existingSchoolName ? (
                           <input
                             id="signup-school"
+                            name="schoolName"
                             type="text"
-                            value={existingSchoolName}
+                            value={
+                              schoolCode.trim()
+                                ? `স্কুল কোড (${schoolCode.trim()}) অনুযায়ী নির্ধারিত হবে`
+                                : existingSchoolName
+                            }
                             readOnly
                             className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/60 text-gray-800 dark:text-slate-200 pl-10 pr-3.5 py-2 text-base sm:text-sm"
                           />
                         ) : (
                           <input
                             id="signup-school"
+                            name="schoolName"
                             type="text"
                             value={schoolName}
                             onChange={(e) => setSchoolName(e.target.value)}
                             required={firstRunSetup}
                             className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
-                            placeholder="বেজখণ্ড সঃ প্রাঃ বিদ্যালয়"
+                            placeholder="বিদ্যালয়ের নাম লিখুন"
                           />
                         )}
                       </div>
@@ -423,6 +434,7 @@ export default function Signup() {
                         </label>
                         <input
                           id="signup-school-code"
+                          name="schoolCode"
                           type="text"
                           value={schoolCode}
                           onChange={(e) => setSchoolCode(e.target.value)}
@@ -449,11 +461,13 @@ export default function Signup() {
                     </span>
                     <input
                       id="signup-fullname"
+                      name="fullName"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       required
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                      autoComplete="name"
+                      className={`w-full min-h-11 rounded-xl border ${submitted && !fullName.trim() ? "border-bd-red-500" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                       placeholder="মোঃ কামরুল হাসান"
                     />
                   </div>
@@ -472,12 +486,13 @@ export default function Signup() {
                     </span>
                     <input
                       id="signup-email"
+                      name="email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoComplete="email"
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                      className={`w-full min-h-11 rounded-xl border ${submitted && !email.trim() ? "border-bd-red-500" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                       placeholder="admin@school.edu.bd"
                     />
                   </div>
@@ -496,13 +511,14 @@ export default function Signup() {
                     </span>
                     <input
                       id="signup-password"
+                      name="password"
                       type={showPass ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       minLength={6}
                       autoComplete="new-password"
-                      className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
+                      className={`w-full min-h-11 rounded-xl border ${submitted && password.length < 6 ? "border-bd-red-500" : "border-gray-300 dark:border-slate-700"} bg-white dark:bg-slate-800/90 text-gray-900 dark:text-slate-100 pl-10 pr-24 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]`}
                       placeholder="কমপক্ষে ৬ অক্ষর"
                     />
                     <button
@@ -555,7 +571,7 @@ export default function Signup() {
                   )}
 
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                    লোকালি PBKDF2 এনক্রিপ্টেড — নিরাপদ প্রমাণীকরণ
+                    নিরাপদ এনক্রিপ্টেড পাসওয়ার্ড — অফলাইন ও অনলাইনে সুরক্ষিত
                   </p>
                 </div>
 

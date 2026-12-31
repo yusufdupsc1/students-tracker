@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import ErrorBoundary, {
   RouteErrorBoundary,
 } from "./components/organisms/ErrorBoundary";
@@ -105,14 +105,20 @@ export default function App({
 }: {
   initPromise?: Promise<SafeDbOpenResult | void>;
 }) {
+  const location = useLocation();
   const school = useLiveQuery(() => db.school.get("school"));
   const [initDone, setInitDone] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
   useEffect(() => {
-    const name = resolveSchoolDisplayName(school?.name);
-    document.title = name;
-  }, [school]);
+    if (location.pathname.startsWith("/app/master-admin")) {
+      document.title = "সেন্ট্রাল অ্যাডমিন প্যানেল • BD-GPS";
+    } else if (location.pathname.startsWith("/app")) {
+      document.title = resolveSchoolDisplayName(school?.name);
+    } else {
+      document.title = "সরকারি প্রাথমিক শিক্ষা • ডিজিটাল পোর্টাল (BD-GPS)";
+    }
+  }, [school, location.pathname]);
 
   useEffect(() => {
     if (!initPromise) {

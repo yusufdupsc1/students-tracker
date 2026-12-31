@@ -35,6 +35,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [showRecoveryHelp, setShowRecoveryHelp] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState(false);
@@ -183,30 +184,45 @@ export default function Login() {
                     </span>
                     <input
                       id="login-email"
+                      name="email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoComplete="email"
                       className="w-full min-h-11 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 pl-10 pr-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-bd-green-700 focus:outline-none focus:ring-4 focus:ring-bd-green-700/15 transition-[border-color,box-shadow]"
-                      placeholder="admin@school.edu.bd"
+                      placeholder={
+                        isCentralAdminPortal
+                          ? "master.admin@portal.gov.bd"
+                          : "teacher@school.edu.bd"
+                      }
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="login-password"
-                    className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200 mb-1.5"
-                  >
-                    পাসওয়ার্ড
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="login-password"
+                      className="block text-sm font-heading font-semibold text-gray-800 dark:text-slate-200"
+                    >
+                      পাসওয়ার্ড
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowRecoveryHelp((v) => !v)}
+                      className="text-xs font-semibold text-bd-green-800 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      পাসওয়ার্ড ভুলে গেছেন?
+                    </button>
+                  </div>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-400">
                       <LockIcon size={17} />
                     </span>
                     <input
                       id="login-password"
+                      name="password"
                       type={showPass ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -231,6 +247,13 @@ export default function Login() {
                       <span>{showPass ? "লুকান" : "দেখুন"}</span>
                     </button>
                   </div>
+                  {showRecoveryHelp && (
+                    <div className="mt-2 rounded-xl border border-bd-green-200 dark:border-emerald-800/70 bg-bd-green-50/70 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      পাসওয়ার্ড পুনরুদ্ধারের জন্য সহকারী শিক্ষকরা নিজ বিদ্যালয়ের
+                      অ্যাডমিনের সাথে এবং বিদ্যালয় অ্যাডমিনরা সেন্ট্রাল সিস্টেম
+                      অ্যাডমিনের সাথে যোগাযোগ করুন।
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -270,23 +293,31 @@ export default function Login() {
                 </button>
               </form>
 
-              <div className="mt-6 flex items-center gap-3">
-                <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
-                <span className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
-                  অথবা
-                </span>
-                <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
-              </div>
+              {isCentralAdminPortal ? (
+                <p className="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 text-center text-xs text-slate-600 dark:text-slate-300">
+                  এই পোর্টালটি কেবল অনুমোদিত সেন্ট্রাল সিস্টেম অ্যাডমিনের জন্য সংরক্ষিত।
+                </p>
+              ) : (
+                <>
+                  <div className="mt-6 flex items-center gap-3">
+                    <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+                    <span className="text-xs text-gray-500 dark:text-slate-400 font-semibold">
+                      অথবা
+                    </span>
+                    <div className="flex-1 h-px bg-gray-200 dark:bg-slate-800" />
+                  </div>
 
-              <p className="mt-5 text-center text-sm text-gray-700 dark:text-slate-300">
-                নতুন অ্যাকাউন্ট প্রয়োজন?{" "}
-                <Link
-                  to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
-                  className="font-heading font-bold text-bd-green-800 dark:text-emerald-400 underline hover:text-bd-green-900 dark:hover:text-emerald-300"
-                >
-                  সাইন আপ করুন
-                </Link>
-              </p>
+                  <p className="mt-5 text-center text-sm text-gray-700 dark:text-slate-300">
+                    নতুন অ্যাকাউন্ট প্রয়োজন?{" "}
+                    <Link
+                      to={`/signup${rawReturn ? `?returnTo=${encodeURIComponent(rawReturn)}` : ""}`}
+                      className="font-heading font-bold text-bd-green-800 dark:text-emerald-400 underline hover:text-bd-green-900 dark:hover:text-emerald-300"
+                    >
+                      সাইন আপ করুন
+                    </Link>
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>

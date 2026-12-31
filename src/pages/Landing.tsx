@@ -136,8 +136,41 @@ const LOGIN_PORTALS = [
   },
 ] as const;
 
+type FooterDocKey = "privacy" | "terms" | "help";
+
+const FOOTER_DOCS: Record<
+  FooterDocKey,
+  { readonly title: string; readonly points: readonly string[] }
+> = {
+  privacy: {
+    title: "গোপনীয়তা ও ডেটা সুরক্ষা নীতি",
+    points: [
+      "প্রতিটি বিদ্যালয়ের শিক্ষার্থী, হাজিরা ও ফলাফলের ডেটা সম্পূর্ণ আলাদা স্কুল-স্কোপে (Row-Level Security) সংরক্ষিত থাকে।",
+      "অফলাইন ব্যবহারের জন্য ডেটা কেবল আপনার ডিভাইসের ব্রাউজারে নিরাপদভাবে সংরক্ষিত হয় এবং অনুমোদিত লগইন ছাড়া অন্য কেউ দেখতে পারে না।",
+      "ব্যক্তিগত পাসওয়ার্ড কখনো প্লেইনটেক্সটে সংরক্ষণ করা হয় না।",
+    ],
+  },
+  terms: {
+    title: "ব্যবহারের শর্তাবলি",
+    points: [
+      "এই পোর্টালটি সরকারি প্রাথমিক বিদ্যালয়ের একাডেমিক ব্যবস্থাপনা, দৈনিক হাজিরা, FLN/MTR ও ফলাফল প্রস্তুতির জন্য নির্মিত।",
+      "প্রতিটি বিদ্যালয়ের প্রধান শিক্ষক বা অনুমোদিত অ্যাডমিন নিজ বিদ্যালয়ের শিক্ষক অ্যাকাউন্ট অনুমোদন ও ডেটা যাচাইয়ের দায়িত্ব পালন করবেন।",
+      "সিস্টেম অ্যাডমিন প্রয়োজনে অনিয়মিত বা স্থগিত বিদ্যালয়ের অ্যাক্সেস নিয়ন্ত্রণ করতে পারবেন।",
+    ],
+  },
+  help: {
+    title: "সহায়তা ও দ্রুত নির্দেশিকা",
+    points: [
+      "নতুন বিদ্যালয় চালু করতে 'শুরু করুন → নতুন বিদ্যালয় চালু করুন' ট্যাব ব্যবহার করুন; সাথে সাথেই আপনার ইউনিক স্কুল কোড তৈরি হবে।",
+      "সহকারী শিক্ষক হিসেবে যোগ দিতে প্রধান শিক্ষকের কাছ থেকে স্কুল কোড নিয়ে 'বিদ্যমান বিদ্যালয়ে যোগ দিন' ট্যাবে নিবন্ধন করুন।",
+      "পাসওয়ার্ড ভুলে গেলে বা অ্যাক্সেস অনুমোদনের জন্য নিজ বিদ্যালয়ের অ্যাডমিন অথবা সেন্ট্রাল অ্যাডমিনের সাথে যোগাযোগ করুন।",
+    ],
+  },
+};
+
 export default function Landing() {
   const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const [footerDoc, setFooterDoc] = useState<FooterDocKey | null>(null);
   const loginMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -275,7 +308,9 @@ export default function Landing() {
             <div className="lg:col-span-7 text-center lg:text-left">
               <div className="inline-flex max-w-full flex-wrap items-center justify-center lg:justify-start gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white/95 text-xs sm:text-sm font-medium mb-6">
                 <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-bd-red-500 ring-4 ring-bd-red-500/25" />
-                <span>গণপ্রজাতন্ত্রী বাংলাদেশ • সরকারি প্রাথমিক শিক্ষা পোর্টাল</span>
+                <span>
+                  গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • সরকারি প্রাথমিক শিক্ষা পোর্টাল
+                </span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-white leading-tight mb-5">
@@ -613,11 +648,32 @@ export default function Landing() {
           <div className="flex items-center gap-2.5">
             <AppLogoMark size={26} glow={false} />
             <p className="font-medium">
-              © {new Date().getFullYear()} সরকারি প্রাথমিক শিক্ষা পোর্টাল (BD-GPS)
-              • ওপেন সোর্স PWA
+              © {Math.max(2027, new Date().getFullYear())} সরকারি প্রাথমিক শিক্ষা
+              পোর্টাল (BD-GPS) • ওপেন সোর্স PWA
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-5">
+            <button
+              type="button"
+              onClick={() => setFooterDoc("privacy")}
+              className="hover:text-bd-green-800 dark:hover:text-emerald-300 font-medium transition-colors cursor-pointer"
+            >
+              গোপনীয়তা নীতি
+            </button>
+            <button
+              type="button"
+              onClick={() => setFooterDoc("terms")}
+              className="hover:text-bd-green-800 dark:hover:text-emerald-300 font-medium transition-colors cursor-pointer"
+            >
+              শর্তাবলি
+            </button>
+            <button
+              type="button"
+              onClick={() => setFooterDoc("help")}
+              className="hover:text-bd-green-800 dark:hover:text-emerald-300 font-medium transition-colors cursor-pointer"
+            >
+              সহায়তা
+            </button>
             <span className="inline-flex items-center gap-2">
               <span className="w-2 h-2 shrink-0 bg-bd-green-600 rounded-full" />
               <span>অফলাইন ও লাইভ সিঙ্ক</span>
@@ -633,6 +689,42 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+
+      {footerDoc && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="footer-doc-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+          onClick={() => setFooterDoc(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2
+                id="footer-doc-title"
+                className="text-lg font-heading font-bold text-slate-900 dark:text-white"
+              >
+                {FOOTER_DOCS[footerDoc].title}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFooterDoc(null)}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                বন্ধ করুন
+              </button>
+            </div>
+            <ul className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed list-disc pl-5">
+              {FOOTER_DOCS[footerDoc].points.map((pt) => (
+                <li key={pt}>{pt}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

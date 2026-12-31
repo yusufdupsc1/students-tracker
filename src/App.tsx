@@ -46,6 +46,12 @@ const Signup = lazy(safeLazyImport(() => import("./pages/Signup")));
 const ResetPassword = lazy(
   safeLazyImport(() => import("./pages/ResetPassword")),
 );
+const VerifyCredential = lazy(
+  safeLazyImport(() => import("./pages/VerifyCredential")),
+);
+const StipendReturn = lazy(
+  safeLazyImport(() => import("./pages/StipendReturn")),
+);
 
 // FLN Command Center — 100% from screenshots, now the main dashboard
 const FLNCommandCenter = lazy(
@@ -288,6 +294,14 @@ export default function App({
             path="/reset-password"
             element={lazyPage(<ResetPassword />, "reset-password")}
           />
+          <Route
+            path="/verify"
+            element={lazyPage(<VerifyCredential />, "verify")}
+          />
+          <Route
+            path="/verify/:studentId"
+            element={lazyPage(<VerifyCredential />, "verify")}
+          />
           {import.meta.env.DEV && TokenShowcase && (
             <Route
               path="/tokens"
@@ -418,6 +432,14 @@ export default function App({
               element={
                 <ProtectedRoute resource="qr_ids" action="read">
                   {lazyPage(<QrIds />, "qr-ids")}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="stipend-return"
+              element={
+                <ProtectedRoute resource="attendance" action="read">
+                  {lazyPage(<StipendReturn />, "stipend-return")}
                 </ProtectedRoute>
               }
             />

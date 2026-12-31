@@ -70,7 +70,10 @@ export function sanitizeReturnUrl(
       pathname.startsWith("/app/") ||
       pathname === "/" ||
       pathname === "/login" ||
-      pathname === "/signup";
+      pathname === "/signup" ||
+      pathname === "/reset-password" ||
+      pathname === "/verify" ||
+      pathname.startsWith("/verify/");
     if (!isAllowed) {
       return fallback;
     }
@@ -102,6 +105,9 @@ export function getAppRouteTitle(pathname: string): string {
   if (clean === "/app/import") return "ইমপোর্ট ও ব্যাকআপ";
   if (clean === "/app/settings") return "সিস্টেম সেটিংস";
   if (clean === "/app/qr-ids") return "আইডি কার্ড ও সনদপত্র";
+  if (clean === "/app/stipend-return") return "উপবৃত্তি ও মাসিক AUEO রিটার্ন";
+  if (clean === "/verify" || clean.startsWith("/verify/"))
+    return "সনদপত্র যাচাই";
   if (clean === "/app/admin") return "অ্যাডমিন ড্যাশবোর্ড";
   if (clean === "/login") return "লগইন";
   if (clean === "/signup") return "সাইন আপ";

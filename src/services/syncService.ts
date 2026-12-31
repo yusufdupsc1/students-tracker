@@ -2173,6 +2173,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       attendance: "attendance",
       fln_phases: "fln",
       mtr_records: "mtr",
+      profiles: "user",
     };
     const entity = entityMap[event.table];
 

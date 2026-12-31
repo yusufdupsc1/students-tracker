@@ -52,7 +52,9 @@
             p === "/" ||
             p === "/login" ||
             p === "/signup" ||
-            p === "/reset-password"
+            p === "/reset-password" ||
+            p === "/verify" ||
+            p.indexOf("/verify/") === 0
           ) {
             document.documentElement.setAttribute("data-public-boot", "1");
           }

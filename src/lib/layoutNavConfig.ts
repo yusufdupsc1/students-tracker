@@ -89,6 +89,12 @@ export const STUDENT_GROUP: NavGroup = {
       icon: QrIcon,
       policy: { resource: "qr_ids", action: "read" },
     },
+    {
+      to: "/app/stipend-return",
+      label: "উপবৃত্তি ও রিটার্ন",
+      icon: ReportCardIcon,
+      policy: { resource: "attendance", action: "read" },
+    },
   ],
 };
 

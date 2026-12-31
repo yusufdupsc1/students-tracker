@@ -2,7 +2,12 @@ import { reportError } from "../lib/errorReporter";
 import { normalizeServerRecord } from "./supabaseSyncGateway";
 
 export type RealtimeTable =
-  "schools" | "students" | "attendance" | "fln_phases" | "mtr_records";
+  | "schools"
+  | "students"
+  | "attendance"
+  | "fln_phases"
+  | "mtr_records"
+  | "profiles";
 
 export interface RealtimeChangeEvent {
   readonly table: RealtimeTable;
@@ -37,6 +42,7 @@ const VALID_TABLES = new Set<string>([
   "attendance",
   "fln_phases",
   "mtr_records",
+  "profiles",
 ]);
 
 function toRealtimeWsUrl(baseUrl: string, anonKey: string): string {
@@ -175,6 +181,8 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
 
   const isOnlineNow = () =>
     typeof navigator === "undefined" || navigator.onLine !== false;
+  const isTabVisible = () =>
+    typeof document === "undefined" || !document.hidden;
 
   function scheduleReconnect(): void {
     if (stopped || reconnectTimer !== null) return;
@@ -192,7 +200,7 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
 
   async function connect(): Promise<void> {
     if (stopped || !WsCtor) return;
-    if (!isOnlineNow()) return;
+    if (!isOnlineNow() || !isTabVisible()) return;
     if (socket && (socket.readyState === 0 || socket.readyState === 1)) return;
 
     const token = await config.getAccessToken();
@@ -248,6 +256,12 @@ export function createSupabaseRealtimeClient(config: SupabaseRealtimeConfig) {
                   schema: "public",
                   table: "schools",
                   filter: `id=eq.${config.schoolId}`,
+                },
+                {
+                  event: "*",
+                  schema: "public",
+                  table: "profiles",
+                  filter: schoolFilter,
                 },
               ],
             },

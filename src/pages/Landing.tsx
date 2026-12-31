@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DarkModeToggle } from "../components/molecules/DarkModeToggle";
 import {
@@ -114,16 +115,63 @@ const PREVIEW_CLASSES = [
   { name: "পঞ্চম শ্রেণি", present: "৯৭%", count: "৩৫/৩৬" },
 ];
 
+const LOGIN_PORTALS = [
+  {
+    to: "/login",
+    title: "সাধারণ লগইন (সকল ব্যবহারকারী)",
+    subtitle: "শিক্ষক, প্রধান শিক্ষক ও বিদ্যালয় অ্যাডমিন",
+    badge: "সকল স্কুল",
+  },
+  {
+    to: "/login?returnTo=/app/admin",
+    title: "বিদ্যালয় অ্যাডমিন প্যানেল",
+    subtitle: "নিজ বিদ্যালয়ের শিক্ষক, শিক্ষার্থী ও সেটিংস ব্যবস্থাপনা",
+    badge: "নিজ বিদ্যালয়",
+  },
+  {
+    to: "/login?returnTo=/app/master-admin",
+    title: "সেন্ট্রাল অ্যাডমিন প্যানেল",
+    subtitle: "অ্যাপের অধীন সকল বিদ্যালয়, অ্যাক্সেস ও সিস্টেম নিয়ন্ত্রণ",
+    badge: "সকল বিদ্যালয়",
+  },
+] as const;
+
 export default function Landing() {
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const loginMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!loginMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        loginMenuRef.current &&
+        !loginMenuRef.current.contains(e.target as Node)
+      ) {
+        setLoginMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLoginMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [loginMenuOpen]);
+
   return (
     <div className="min-h-full w-full max-w-full overflow-x-hidden bg-surface dark:bg-slate-950 text-text-primary">
       {/* Hero — Flagship Bangladesh Bottle-Green & Crimson Sun Editorial Layout */}
-      <header className="relative overflow-hidden bg-bd-green-950 text-white">
+      <header className="relative bg-bd-green-950 text-white">
         {/* Deep National Bottle-Green Gradient + Subtle Crimson Rising Sun Glow */}
-        <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-bd-green-950 to-emerald-950" />
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-br from-bd-green-900 via-bd-green-950 to-emerald-950" />
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div className="absolute -top-24 -right-20 w-96 h-96 rounded-full bg-bd-red-600/20 blur-3xl" />
           <div className="absolute top-1/3 right-1/4 w-72 h-72 rounded-full bg-bd-red-500/15 blur-3xl" />
@@ -141,35 +189,82 @@ export default function Landing() {
         />
 
         <div className="relative max-w-6xl mx-auto px-4 lg:px-6">
-          {/* Top Navigation Bar */}
-          <nav className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 py-4 md:py-5 border-b border-white/10">
-            <AppLogo size={44} theme="light" className="min-w-0 max-w-full" />
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Top Navigation Bar — Clean Single-Row Enterprise Controls */}
+          <nav
+            aria-label="প্রধান নেভিগেশন"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 md:py-5 border-b border-white/10"
+          >
+            <AppLogo size={42} theme="light" className="min-w-0 max-w-full" />
+            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
               <DarkModeToggle variant="hero" />
-              <Link
-                to="/login"
-                className="px-3.5 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 rounded-xl transition-colors whitespace-nowrap"
-              >
-                লগইন
-              </Link>
-              <Link
-                to="/login?returnTo=/app/admin"
-                className="px-3.5 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-medium text-white/95 hover:text-white hover:bg-white/10 transition-colors border border-white/25 rounded-xl whitespace-nowrap"
-              >
-                অ্যাডমিন লগইন
-              </Link>
-              <Link
-                to="/login?returnTo=/app/master-admin"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 md:px-4 md:py-2.5 text-xs sm:text-sm font-heading font-bold text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 border border-amber-300/45 rounded-xl transition-colors whitespace-nowrap"
-              >
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>মাস্টার ককপিট</span>
-              </Link>
+
+              {/* Unified Role-Aware Portal Login Menu */}
+              <div ref={loginMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={loginMenuOpen}
+                  onClick={() => setLoginMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-heading font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/25 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <span>পোর্টাল লগইন</span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className={`transition-transform ${loginMenuOpen ? "rotate-180" : ""}`}
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {loginMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="লগইন পোর্টাল নির্বাচন"
+                    className="absolute right-0 mt-2 w-[min(calc(100vw-2rem),21rem)] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-2 z-50"
+                  >
+                    <div className="px-3 py-1.5 text-micro font-heading font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      লগইন পোর্টাল নির্বাচন করুন
+                    </div>
+                    <div className="space-y-1">
+                      {LOGIN_PORTALS.map((item) => (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          onClick={() => setLoginMenuOpen(false)}
+                          className="block rounded-xl px-3 py-2.5 hover:bg-bd-green-50 dark:hover:bg-emerald-950/60 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-heading font-bold text-slate-900 dark:text-white">
+                              {item.title}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-bd-green-100 dark:bg-emerald-900/60 text-bd-green-800 dark:text-emerald-200 px-2 py-0.5 text-micro font-bold">
+                              {item.badge}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                            {item.subtitle}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-heading font-bold hover:bg-bd-green-50 transition-all shadow-lg whitespace-nowrap"
+                className="inline-flex items-center justify-center min-h-[40px] px-4 sm:px-5 py-2 rounded-full bg-white text-bd-green-900 dark:text-bd-green-900 text-xs sm:text-sm font-heading font-bold hover:bg-bd-green-50 transition-all shadow-lg whitespace-nowrap"
               >
-                <span>শুরু করুন</span>
+                শুরু করুন
               </Link>
             </div>
           </nav>

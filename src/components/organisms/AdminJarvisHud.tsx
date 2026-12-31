@@ -70,7 +70,7 @@ export function AdminJarvisHud({
 
   return (
     <section
-      aria-label="অ্যাডমিন কমান্ড ককপিট"
+      aria-label="বিদ্যালয় অ্যাডমিন প্যানেল"
       className="relative overflow-hidden rounded-3xl border border-emerald-500/30 dark:border-emerald-500/40 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-slate-100 p-4 sm:p-6 shadow-xl"
     >
       {/* Subtle HUD telemetry grid glow */}
@@ -88,7 +88,7 @@ export function AdminJarvisHud({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-micro font-extrabold tracking-wide text-emerald-300">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            কমান্ড ককপিট • লাইভ টেলিমেট্রি
+            বিদ্যালয় অ্যাডমিন • সিস্টেম স্ট্যাটাস
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-micro font-bold text-cyan-200">
             <ShieldCheckIcon size={13} />
@@ -125,7 +125,7 @@ export function AdminJarvisHud({
       <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4 py-4">
         <div className="min-w-0 space-y-1">
           <h1 className="text-xl sm:text-2xl font-heading font-extrabold text-white leading-snug break-words">
-            অ্যাডমিন কন্ট্রোল ও সিঙ্ক ককপিট
+            বিদ্যালয় অ্যাডমিন ড্যাশবোর্ড
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 break-words">
             {schoolName} • {adminName} ({adminEmail})

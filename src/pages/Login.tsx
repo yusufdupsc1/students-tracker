@@ -66,6 +66,19 @@ export default function Login() {
     ? stateFrom.pathname + (stateFrom.search || "") + (stateFrom.hash || "")
     : undefined;
   const destination = sanitizeReturnUrl(rawReturn || statePath || "", "/app");
+  const isCentralAdminPortal = destination.startsWith("/app/master-admin");
+  const isSchoolAdminPortal =
+    !isCentralAdminPortal && destination.startsWith("/app/admin");
+  const portalBadge = isCentralAdminPortal
+    ? "সেন্ট্রাল অ্যাডমিন প্যানেল"
+    : isSchoolAdminPortal
+      ? "বিদ্যালয় অ্যাডমিন প্যানেল"
+      : "শিক্ষক ও বিদ্যালয় পোর্টাল";
+  const portalSubtitle = isCentralAdminPortal
+    ? "সিস্টেমের অধীন সকল বিদ্যালয় ও অ্যাক্সেস নিয়ন্ত্রণের জন্য সাইন ইন করুন"
+    : isSchoolAdminPortal
+      ? "নিজ বিদ্যালয়ের শিক্ষক, শিক্ষার্থী ও সেটিংস পরিচালনার জন্য সাইন ইন করুন"
+      : "আপনার বিদ্যালয়ের ডিজিটাল অ্যাকাউন্টে প্রবেশ করুন";
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -114,14 +127,14 @@ export default function Login() {
             <div className="p-6 sm:p-8">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bd-green-50 dark:bg-emerald-950/50 border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-800 dark:text-emerald-300 text-xs font-heading font-semibold mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-bd-red-500" />
-                <span>শিক্ষক ও অ্যাডমিন পোর্টাল</span>
+                <span>{portalBadge}</span>
               </div>
 
               <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-slate-100 leading-snug">
                 স্বাগতম
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5">
-                আপনার বিদ্যালয়ের ডিজিটাল অ্যাকাউন্টে প্রবেশ করুন
+                {portalSubtitle}
               </p>
 
               {needsFirstRunSetup && (

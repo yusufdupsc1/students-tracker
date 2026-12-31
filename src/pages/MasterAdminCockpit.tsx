@@ -85,7 +85,7 @@ export default function MasterAdminCockpit() {
       setDeadLetters(dl);
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : "ককপিট ডেটা লোড করা যায়নি",
+        err instanceof Error ? err.message : "সিস্টেম ডেটা লোড করা যায়নি",
         "error",
       );
     } finally {
@@ -302,21 +302,21 @@ export default function MasterAdminCockpit() {
       <div className="min-h-dvh w-full bg-surface dark:bg-slate-950 flex items-center justify-center p-4">
         <div className="max-w-md w-full rounded-2xl border border-rose-300 dark:border-rose-800 bg-surface-raised dark:bg-slate-900 p-6 text-center space-y-4">
           <div className="inline-flex px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-bd-red-700 dark:text-rose-300 text-xs font-bold">
-            মাস্টার অ্যাক্সেস সংরক্ষিত
+            সেন্ট্রাল অ্যাডমিন অ্যাক্সেস সংরক্ষিত
           </div>
           <h1 className="text-xl font-heading font-bold text-text-primary">
-            অনুমোদিত মাস্টার অ্যাডমিন নন
+            অনুমোদিত সিস্টেম অ্যাডমিন নন
           </h1>
           <p className="text-sm text-text-secondary">
-            এই মাল্টি-স্কুল কমান্ড ককপিটটি কেবল নির্ধারিত মাস্টার অ্যাডমিন অ্যাকাউন্টের
-            জন্য সংরক্ষিত।
+            এই কেন্দ্রীয় বিদ্যালয় ব্যবস্থাপনা প্যানেলটি কেবল অনুমোদিত সিস্টেম অ্যাডমিন
+            অ্যাকাউন্টের জন্য সংরক্ষিত।
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <Link
               to="/login?returnTo=/app/master-admin"
               className="px-4 py-2 rounded-xl bg-bd-green-700 text-white text-sm font-semibold hover:bg-bd-green-800 transition-colors"
             >
-              মাস্টার লগইন
+              সেন্ট্রাল অ্যাডমিন লগইন
             </Link>
             <Link
               to="/app/dashboard"
@@ -334,14 +334,14 @@ export default function MasterAdminCockpit() {
 
   return (
     <div className="min-h-dvh w-full max-w-full overflow-x-hidden bg-surface dark:bg-slate-950 text-text-primary">
-      {/* Jarvis Command HUD Header */}
+      {/* Central Administration Header */}
       <header className="sticky top-0 z-30 border-b border-bd-green-800/30 dark:border-emerald-900/60 bg-bd-green-950 text-white backdrop-blur">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="text-micro font-mono uppercase tracking-wider text-emerald-300">
-                J.A.R.V.I.S. MULTI-SCHOOL COMMAND COCKPIT
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="text-micro font-semibold uppercase tracking-wider text-emerald-200">
+                CENTRAL SCHOOL ADMINISTRATION
               </span>
               {overview && (
                 <span
@@ -356,7 +356,7 @@ export default function MasterAdminCockpit() {
               )}
             </div>
             <h1 className="text-lg sm:text-xl font-heading font-bold truncate mt-0.5">
-              সকল বিদ্যালয় মাস্টার কন্ট্রোল সেন্টার
+              সেন্ট্রাল অ্যাডমিন প্যানেল • সকল বিদ্যালয় ব্যবস্থাপনা
             </h1>
           </div>
 
@@ -773,7 +773,7 @@ export default function MasterAdminCockpit() {
             <div className="rounded-2xl border border-border-subtle dark:border-slate-800 bg-surface-raised dark:bg-slate-900 p-5 space-y-4">
               <div>
                 <h2 className="text-base font-heading font-bold">
-                  ক্লাউড ডাটাবেস অটো-রিপেয়ার (Jarvis Repair Bay)
+                  ক্লাউড ডেটাবেস রক্ষণাবেক্ষণ ও রিপেয়ার
                 </h2>
                 <p className="text-xs text-text-secondary mt-1">
                   সব স্কুলের পুরোনো ক্যাশড উপস্থিতি ঠিক করা, মিসিং স্কুল/ক্লাস সিড করা

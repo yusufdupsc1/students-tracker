@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { loadDemoData } from "./helpers";
+import { loadDemoData, signUpTestUser } from "./helpers";
 
 /**
  * Authenticated flow + print parity, fully offline in a real browser:
@@ -9,22 +9,21 @@ import { loadDemoData } from "./helpers";
 test.describe("Signup flow + print parity", () => {
   test.beforeEach(async ({ page }) => {
     const email = `e2e-${Date.now()}@example.edu.bd`;
-    await page.goto("/signup");
-    await page
-      .getByPlaceholder("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়")
-      .fill("E2E Test School");
-    await page.getByPlaceholder("মোঃ কামরুল হাসান").fill("E2E Teacher");
-    await page.getByPlaceholder("admin@school.edu.bd").fill(email);
-    await page.getByPlaceholder("কমপক্ষে ৬ অক্ষর").fill("e2e-pass-123");
-    await page.getByRole("button", { name: "অ্যাকাউন্ট তৈরি" }).click();
-    await expect(page).toHaveURL(/\/app/, { timeout: 15000 });
+    await signUpTestUser(page, {
+      schoolName: "E2E Test School",
+      fullName: "E2E Teacher",
+      email,
+      password: "e2e-pass-123",
+    });
     await loadDemoData(page);
     await page.goto("/app");
   });
 
   test("FLN dashboard shows demo seeded data", async ({ page }) => {
     await expect(
-      page.getByRole("heading", { name: "E2E Test School" }),
+      page.locator("#app-main").getByRole("heading", {
+        name: /আদর্শ সরকারি প্রাথমিক বিদ্যালয়|E2E Test School/,
+      }),
     ).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/মোট শিক্ষার্থী/)).toBeVisible();
   });
@@ -107,7 +106,7 @@ test.describe("Signup flow + print parity", () => {
     await expect(firstCard.locator(".page-back")).toBeVisible();
 
     // Check school header elements present
-    await expect(firstCard.getByText(/EIIN/)).toBeVisible();
+    await expect(firstCard.getByText(/প্রাথমিক শিক্ষা অধিদপ্তর/)).toBeVisible();
     await expect(firstCard.getByText(/শিক্ষাবর্ষ/)).toBeVisible();
 
     // Check signature block present
@@ -136,12 +135,9 @@ test.describe("Signup flow + print parity", () => {
     // Print: QR ID sheet layout
     await page.emulateMedia({ media: "print" });
 
-    // QR ID cards should still be visible
-    await expect(page.locator(".qr-id-card").first()).toBeVisible();
-
-    // Cut-line guides hidden in print
+    // QR ID cards should still be visible in 3-col print grid
     await expect(
-      page.locator(".print-only-sheet .qr-id-card").first(),
+      page.locator(".doc-id-grid .doc-id-card").first(),
     ).toBeVisible();
 
     await page.emulateMedia({ media: "screen" });

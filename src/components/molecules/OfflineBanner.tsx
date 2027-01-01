@@ -49,7 +49,7 @@ export function OfflineBanner({
       <div
         role="status"
         aria-live="polite"
-        className="w-full bg-danger text-white px-4 py-2 text-caption font-heading font-semibold flex items-center justify-between gap-3 no-print shadow-sm"
+        className="w-full bg-danger dark:bg-bd-red-700 text-white px-4 py-2 text-caption font-heading font-semibold flex items-center justify-between gap-3 no-print shadow-sm"
       >
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />

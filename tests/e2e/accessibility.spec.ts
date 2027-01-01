@@ -1,6 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { loadDemoData } from "./helpers";
+import { loadDemoData, loginAsUser } from "./helpers";
 
 async function logViolations(route: string, page: Page) {
   const results = await new AxeBuilder({ page })
@@ -32,24 +32,6 @@ async function logViolations(route: string, page: Page) {
   }
 
   return { all: results.violations, serious: seriousOrCritical };
-}
-
-async function loginAsUser(page: Page) {
-  const email = `a11y-${Date.now()}-${Math.floor(Math.random() * 10000)}@school.edu.bd`;
-  await page.goto("/signup");
-  await page.waitForLoadState("domcontentloaded");
-  await page
-    .getByPlaceholder("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়")
-    .fill("বেজখণ্ড সঃ প্রাঃ বিদ্যালয়");
-  await page.getByPlaceholder("মোঃ কামরুল হাসান").fill("মোঃ কামরুল হাসান");
-  await page.getByPlaceholder("admin@school.edu.bd").fill(email);
-  await page.getByPlaceholder("কমপক্ষে ৬ অক্ষর").fill("secret123");
-  await page.getByRole("button", { name: "অ্যাকাউন্ট তৈরি" }).click();
-  await page.waitForURL("**/app**", { timeout: 15000 });
-  await expect(
-    page.locator("aside:visible, nav:visible, header:visible").first(),
-  ).toBeVisible({ timeout: 15000 });
-  await page.waitForLoadState("networkidle");
 }
 
 test.describe("Automated WCAG 2.1 AA Audits on Key Routes", () => {

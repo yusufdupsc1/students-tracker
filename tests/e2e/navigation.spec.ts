@@ -35,17 +35,21 @@ test.describe("Navigation, Deep Links & Security", () => {
       timeout: 15000,
     });
     await expect(
-      page.locator(".report-card").getByText("২য় প্রান্তিক"),
+      page.locator(".report-card").getByText("২য় প্রান্তিক").first(),
     ).toBeVisible();
     await expect(
-      page.locator(".report-card").getByText("ফারহান সাদিক", { exact: true }),
+      page
+        .locator(".report-card")
+        .getByText("ফারহান সাদিক", { exact: true })
+        .first(),
     ).toBeVisible();
     await expect(
       page
         .locator(".report-card")
         .getByText("রোল নম্বর")
         .locator("..")
-        .getByText("5"),
+        .getByText(/5|৫/)
+        .first(),
     ).toBeVisible();
   });
 
@@ -72,9 +76,17 @@ test.describe("Navigation, Deep Links & Security", () => {
     await expect(page.locator(".report-card").first()).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText(/বার্ষিক সমন্বিত/)).toBeVisible();
     await expect(
-      page.locator(".report-card").getByText("অরণ্য চৌধুরী", { exact: true }),
+      page
+        .locator(".report-card")
+        .getByText(/বার্ষিক গড়/)
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator(".report-card")
+        .getByText("অরণ্য চৌধুরী", { exact: true })
+        .first(),
     ).toBeVisible();
   });
 
@@ -136,7 +148,10 @@ test.describe("Navigation, Deep Links & Security", () => {
     await expect(page).toHaveURL(/\/app\/report-card\?classId=1&studentId=1_1/);
     await expect(page.locator(".report-card").first()).toBeVisible();
     await expect(
-      page.locator(".report-card").getByText("অরণ্য চৌধুরী", { exact: true }),
+      page
+        .locator(".report-card")
+        .getByText("অরণ্য চৌধুরী", { exact: true })
+        .first(),
     ).toBeVisible();
   });
 

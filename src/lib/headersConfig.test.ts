@@ -129,12 +129,12 @@ describe("HTTP security, caching, and robots header configs", () => {
 
   it("disables duplicate registerSW injection in vite.config.ts and uses prompt updates", () => {
     // 'prompt': updating must never swap chunks under an open entry session.
-    expect(viteConfig).toContain("registerType: 'prompt'");
-    expect(viteConfig).not.toContain("registerType: 'autoUpdate'");
+    expect(viteConfig).toMatch(/registerType:\s*['"]prompt['"]/);
+    expect(viteConfig).not.toMatch(/registerType:\s*['"]autoUpdate['"]/);
     expect(viteConfig).toContain("injectRegister: false");
     // Precache is shell-only; lazy chunks are runtime-cached by sw.ts.
-    expect(viteConfig).toContain(
-      "globPatterns: ['**/*.{html,webmanifest,png,svg,ico}']",
+    expect(viteConfig).toMatch(
+      /globPatterns:\s*\[\s*['"]\*\*\/\*\.\{html,webmanifest,png,svg,ico\}['"]\s*\]/,
     );
   });
 

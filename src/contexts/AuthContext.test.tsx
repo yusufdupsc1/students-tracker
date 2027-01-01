@@ -105,10 +105,11 @@ describe("AuthContext", () => {
         <TestConsumer />
       </TestWrapper>,
     );
-    await new Promise((r) => setTimeout(r, 0));
-    expect(screen.getByTestId("user").textContent).toBe("a@b.c");
-    expect(screen.getByTestId("profile").textContent).toBe("Teacher");
-    expect(screen.getByTestId("loading").textContent).toBe("false");
+    await waitFor(() => {
+      expect(screen.getByTestId("user").textContent).toBe("a@b.c");
+      expect(screen.getByTestId("profile").textContent).toBe("Teacher");
+      expect(screen.getByTestId("loading").textContent).toBe("false");
+    });
   });
 
   it("signIn calls signInLocal with email and password", async () => {

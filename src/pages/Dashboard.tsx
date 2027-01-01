@@ -542,7 +542,7 @@ export default function Dashboard() {
                     onClick={() => setSelectedTerm(opt.key)}
                     className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                       active
-                        ? "bg-white text-emerald-950 shadow-sm"
+                        ? "bg-white text-emerald-950 dark:bg-emerald-800 dark:text-white shadow-sm"
                         : "text-emerald-100 hover:bg-white/10"
                     }`}
                   >

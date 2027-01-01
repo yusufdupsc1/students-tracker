@@ -11,7 +11,7 @@ test.describe("Application smoke tests", () => {
 
   test("homepage loads without errors", async ({ page }) => {
     await expect(
-      page.getByRole("heading", { name: "স্কুলের রেজাল্ট" }),
+      page.getByRole("heading", { name: /সরকারি প্রাথমিক বিদ্যালয়ের/ }),
     ).toBeVisible();
     await expect(page.locator("text=বিনামূল্যে শুরু করুন").first()).toBeVisible();
   });

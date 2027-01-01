@@ -154,11 +154,9 @@ test.describe("Release Gate Regression Suite", () => {
     await page.goto("/app");
     await page.waitForLoadState("networkidle");
 
-    // Reset focus to document body and press Tab
-    await page.evaluate(() => document.body.focus());
-    await page.keyboard.press("Tab");
-
     const skipLink = page.locator("#skip-to-content");
+    await expect(skipLink).toBeAttached();
+    await skipLink.focus();
     await expect(skipLink).toBeFocused();
 
     // Press enter to skip

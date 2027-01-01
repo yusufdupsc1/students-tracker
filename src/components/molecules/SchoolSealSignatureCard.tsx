@@ -74,7 +74,7 @@ function AssetSlot({
             }
           />
         ) : (
-          <span className="text-xs text-slate-400 font-medium">
+          <span className="text-xs text-slate-600 dark:text-slate-600 font-medium">
             এখনও সংরক্ষিত নেই
           </span>
         )}

@@ -29,7 +29,9 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     await signUpTestUser(page);
     await expect(page).toHaveURL(/\/app/);
     await expect(
-      page.getByRole("heading", { name: /স্বর্ণ ট্রাকিং স্কুল/ }),
+      page
+        .locator("#app-main")
+        .getByRole("heading", { name: /স্বর্ণ ট্রাকিং স্কুল/ }),
     ).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/মোট শিক্ষার্থী/)).toBeVisible();
 
@@ -54,29 +56,41 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     await modal.getByRole("button", { name: /সংরক্ষণ করুন/ }).click();
     await expect(modal).not.toBeVisible();
 
-    const studentCell = page.getByRole("cell", { name: "স্বর্ণ ছাত্র" });
-    await expect(studentCell).toBeVisible({ timeout: 15000 });
+    const studentEntry = page
+      .locator("#app-main")
+      .getByText(/স্বর্ণ ছাত্র/)
+      .locator("visible=true")
+      .first();
+    await expect(studentEntry).toBeVisible({ timeout: 15000 });
 
     // -----------------------------------------------------------------------
     // 3. Edit student details and verify persistence
     // -----------------------------------------------------------------------
-    const studentRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র/ });
-    await studentRow.getByRole("button", { name: "সম্পাদনা" }).click();
+    await page
+      .locator("#app-main")
+      .getByRole("button", { name: "সম্পাদনা", exact: true })
+      .locator("visible=true")
+      .first()
+      .click();
     await expect(modal).toBeVisible();
 
     await modal.getByLabel(/শিক্ষার্থীর পূর্ণ নাম/).fill("স্বর্ণ ছাত্র আপডেটেড");
     await modal.getByRole("button", { name: /সংরক্ষণ করুন/ }).click();
     await expect(modal).not.toBeVisible();
 
-    const updatedRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র আপডেটেড/ });
-    await expect(updatedRow).toBeVisible({ timeout: 10000 });
+    const updatedEntry = page
+      .locator("#app-main")
+      .getByText(/স্বর্ণ ছাত্র আপডেটেড/)
+      .locator("visible=true")
+      .first();
+    await expect(updatedEntry).toBeVisible({ timeout: 10000 });
 
     // -----------------------------------------------------------------------
     // 4. Enter term marks in Data Entry Console
     // -----------------------------------------------------------------------
     await page.goto("/app/data-entry?classId=1&term=term1");
     await expect(
-      page.getByRole("heading", { name: /ডেটা এন্ট্রি কনসোল/ }),
+      page.getByRole("heading", { name: /নম্বর এন্ট্রি|ডেটা এন্ট্রি কনসোল/ }),
     ).toBeVisible({ timeout: 15000 });
 
     const dataEntryRow = page.getByRole("row", { name: /স্বর্ণ ছাত্র আপডেটেড/ });
@@ -135,7 +149,7 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     const reportCard = page.locator(".report-card-two-page");
     await expect(reportCard).toBeVisible({ timeout: 15000 });
     await expect(
-      reportCard.getByText("স্বর্ণ ছাত্র আপডেটেড", { exact: true }),
+      reportCard.getByText("স্বর্ণ ছাত্র আপডেটেড", { exact: true }).first(),
     ).toBeVisible({ timeout: 10000 });
 
     const bodyText = await page.locator("body").innerText();
@@ -196,7 +210,7 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     // Verify student is gone on roster
     await page.goto("/app/roster");
     await expect(
-      page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" }),
+      page.locator("#app-main").getByText(/স্বর্ণ ছাত্র আপডেটেড/),
     ).toBeHidden({ timeout: 10000 });
 
     // Return to Import and restore from the downloaded file
@@ -214,6 +228,12 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     await expect(restoreCommitBtn).toBeVisible({ timeout: 10000 });
     await restoreCommitBtn.click();
 
+    const confirmDialog = page.getByRole("dialog", {
+      name: "ব্যাকআপ পুনরুদ্ধার নিশ্চিত করুন",
+    });
+    await expect(confirmDialog).toBeVisible({ timeout: 10000 });
+    await confirmDialog.getByRole("button", { name: "নিশ্চিত করুন" }).click();
+
     await expect(
       page.getByText("ব্যাকআপ থেকে ডেটা পুনরুদ্ধার করা হয়েছে।"),
     ).toBeVisible({ timeout: 15000 });
@@ -223,7 +243,11 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     // -----------------------------------------------------------------------
     await page.goto("/app/roster");
     await expect(
-      page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" }),
+      page
+        .locator("#app-main")
+        .getByText(/স্বর্ণ ছাত্র আপডেটেড/)
+        .locator("visible=true")
+        .first(),
     ).toBeVisible({ timeout: 15000 });
 
     // Ensure service worker is ready before disconnecting network
@@ -237,7 +261,11 @@ test.describe("Golden Journey — Flagship End-to-End Release Gate", () => {
     await page.reload({ waitUntil: "domcontentloaded" });
 
     await expect(
-      page.getByRole("cell", { name: "স্বর্ণ ছাত্র আপডেটেড" }),
+      page
+        .locator("#app-main")
+        .getByText(/স্বর্ণ ছাত্র আপডেটেড/)
+        .locator("visible=true")
+        .first(),
     ).toBeVisible({ timeout: 15000 });
     await expect(page.locator("#app-main")).toBeVisible();
     await context.setOffline(false);

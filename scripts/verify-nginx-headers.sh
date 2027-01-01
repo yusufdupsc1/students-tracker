@@ -21,7 +21,7 @@ REQUIRED_SEC_HEADERS=(
   "x-xss-protection: 1; mode=block"
   "referrer-policy: strict-origin-when-cross-origin"
   "strict-transport-security: max-age=63072000; includeSubDomains; preload"
-  "permissions-policy: camera=()"
+  "permissions-policy: camera=(self)"
   "content-security-policy: default-src 'self'"
 )
 

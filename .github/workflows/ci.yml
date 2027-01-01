@@ -158,7 +158,7 @@ jobs:
       - name: Wait for server
         run: npx --yes wait-on http://localhost:4173 --timeout 60000 --verbose
       - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           uploadArtifacts: true
           temporaryPublicStorage: true

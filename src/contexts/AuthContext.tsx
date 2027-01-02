@@ -51,6 +51,7 @@ interface AuthContextType {
   ) => Promise<{
     error: Error | null;
     pendingApproval?: boolean | undefined;
+    emailVerificationRequired?: boolean | undefined;
     schoolId?: string | undefined;
   }>;
   signOut: () => Promise<void>;
@@ -398,6 +399,7 @@ export function AuthProvider({
       );
       let finalProfile = p;
       let finalPending = pendingApproval;
+      let emailVerificationRequired = false;
 
       if (cloudOnline) {
         const cloudRes = await signUpSupabase(
@@ -427,6 +429,9 @@ export function AuthProvider({
                 : `ক্লাউড নিবন্ধন ব্যর্থ হয়েছে (${cloudRes.reason ?? "ত্রুটি"})। আবার চেষ্টা করুন।`,
             ),
           };
+        }
+        if (!cloudRes.ok && cloudRes.reason === "confirmation_required") {
+          emailVerificationRequired = true;
         }
         if (cloudRes.ok && cloudRes.session) {
           const cloudProfile = await fetchSupabaseProfile(
@@ -458,7 +463,7 @@ export function AuthProvider({
           }
         }
       }
-      if (!finalPending) {
+      if (!finalPending && !emailVerificationRequired) {
         setUser(u);
         setProfile(finalProfile);
         setStoredSession(u);
@@ -466,6 +471,7 @@ export function AuthProvider({
       return {
         error: null,
         pendingApproval: finalPending,
+        emailVerificationRequired,
         schoolId: finalProfile.school_id,
       };
     } catch (e) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -37,6 +37,9 @@ export default function Login() {
 
   const initialEmail = searchParams.get("email")?.trim() || "";
   const isEmailVerified = searchParams.get("verified") === "1";
+  const isVerifyPending = searchParams.get("verifyPending") === "1";
+  const createdSchoolCode = searchParams.get("schoolCode")?.trim() || "";
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
@@ -51,6 +54,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsFirstRunSetup, setNeedsFirstRunSetup] = useState(false);
+
+  useEffect(() => {
+    if (isEmailVerified && initialEmail) {
+      passwordInputRef.current?.focus();
+    }
+  }, [isEmailVerified, initialEmail]);
 
   useEffect(() => {
     // In cloud-backed production, an empty local IndexedDB on a new browser
@@ -187,6 +196,33 @@ export default function Login() {
                 </div>
               )}
 
+              {isVerifyPending && !isEmailVerified && !error && (
+                <div
+                  role="status"
+                  className="mt-5 flex items-start gap-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs sm:text-sm px-4 py-3.5"
+                >
+                  <MailIcon
+                    size={18}
+                    className="shrink-0 mt-0.5 text-amber-700 dark:text-amber-400"
+                  />
+                  <div className="space-y-1">
+                    <p className="font-semibold">
+                      ইমেইল ভেরিফিকেশন লিংক পাঠানো হয়েছে
+                    </p>
+                    <p className="text-xs text-amber-900 dark:text-amber-300">
+                      আপনার ইনবক্সের ভেরিফিকেশন লিংকে ক্লিক করলেই সরাসরি এই লগইন
+                      পেইজে ফিরে আসবেন এবং ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করতে
+                      পারবেন।
+                    </p>
+                    {createdSchoolCode && (
+                      <p className="text-xs font-mono font-semibold text-amber-950 dark:text-amber-200">
+                        বিদ্যালয়ের কোড: {createdSchoolCode}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {error && (
                 <div
                   role="alert"
@@ -261,6 +297,7 @@ export default function Login() {
                       <LockIcon size={17} />
                     </span>
                     <input
+                      ref={passwordInputRef}
                       id="login-password"
                       name="password"
                       type={showPass ? "text" : "password"}

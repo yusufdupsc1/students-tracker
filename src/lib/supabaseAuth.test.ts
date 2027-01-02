@@ -372,4 +372,53 @@ describe("supabaseAuth", () => {
       "/login?verified=1&email=teacher%40school.edu.bd",
     );
   });
+
+  it("preserves existing cloud session when skipSaveSession is true on signUpSupabase", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            access_token: "master-jwt",
+            refresh_token: "master-ref",
+            expires_in: 3600,
+            user: { id: "u-master", email: "master@portal.gov.bd" },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            access_token: "new-school-admin-jwt",
+            refresh_token: "new-school-ref",
+            expires_in: 3600,
+            user: { id: "u-admin2", email: "admin2@school.edu.bd" },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    await signInSupabase("master@portal.gov.bd", "masterpass", {
+      config: TEST_CONFIG,
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+    expect(getStoredCloudSession()?.accessToken).toBe("master-jwt");
+
+    const res = await signUpSupabase(
+      "admin2@school.edu.bd",
+      "secret123",
+      "নতুন অ্যাডমিন",
+      "দ্বিতীয় বিদ্যালয়",
+      {
+        config: TEST_CONFIG,
+        fetchImpl: fetchMock as unknown as typeof fetch,
+        schoolId: "sch-new02",
+        schoolMode: "create",
+        skipSaveSession: true,
+      },
+    );
+    expect(res.ok).toBe(true);
+    expect(getStoredCloudSession()?.accessToken).toBe("master-jwt");
+  });
 });

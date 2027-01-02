@@ -287,6 +287,7 @@ export async function signUpSupabase(
     readonly upazila?: string | undefined;
     readonly district?: string | undefined;
     readonly emailRedirectTo?: string | undefined;
+    readonly skipSaveSession?: boolean | undefined;
   },
 ): Promise<CloudAuthResult> {
   const cfg =
@@ -328,13 +329,19 @@ export async function signUpSupabase(
     if (status >= 200 && status < 300) {
       const session = parseSessionPayload(data, normalizedEmail);
       if (session) {
-        saveCloudSession(session);
+        if (!opts?.skipSaveSession) {
+          saveCloudSession(session);
+        }
         return { ok: true, session, status };
       }
       return { ok: false, status, reason: "confirmation_required" };
     }
     // If user already exists in Supabase Auth, seamlessly sign in instead
+    // (unless skipSaveSession is set, e.g. Central Admin creating another user)
     if (status === 422 || data.error_code === "user_already_exists") {
+      if (opts?.skipSaveSession) {
+        return { ok: false, status, reason: "user_already_exists" };
+      }
       return signInSupabase(normalizedEmail, password, opts);
     }
     return {

@@ -127,5 +127,26 @@ describe("Login page", () => {
     expect(screen.getByLabelText(/ইমেইল/)).toHaveValue(
       "hridoy135278@gmail.com",
     );
+    expect(document.activeElement).toBe(screen.getByPlaceholderText(/•/));
+  });
+
+  it("shows verifyPending banner with school code and prefilled email", () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          "/login?verifyPending=1&email=newadmin%40school.edu.bd&schoolCode=sch-abc123",
+        ]}
+      >
+        <AuthProvider>
+          <Login />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const banner = screen.getByRole("status");
+    expect(banner).toHaveTextContent("ইমেইল ভেরিফিকেশন লিংক পাঠানো হয়েছে");
+    expect(banner).toHaveTextContent("sch-abc123");
+    expect(screen.getByLabelText(/ইমেইল/)).toHaveValue(
+      "newadmin@school.edu.bd",
+    );
   });
 });

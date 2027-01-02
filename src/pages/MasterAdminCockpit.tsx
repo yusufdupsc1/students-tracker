@@ -9,6 +9,7 @@ import {
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { isPrimaryAdminEmail } from "../lib/localAuth";
+import { signUpSupabase } from "../lib/supabaseAuth";
 import { toBn } from "../lib/calculations";
 import {
   clearLocalDeadLetters,
@@ -55,6 +56,11 @@ interface SchoolFormState {
   upazila: string;
   district: string;
   academicYear: string;
+  createAdmin: boolean;
+  adminFullName: string;
+  adminEmail: string;
+  adminPassword: string;
+  sendVerificationEmail: boolean;
 }
 
 const ROLE_LABELS: Record<MasterUserRow["role"], string> = {
@@ -82,6 +88,34 @@ function generateSchoolSlug(): string {
     suffix += chars[Math.floor(Math.random() * chars.length)] ?? "x";
   }
   return `sch-${suffix}`;
+}
+
+function generateAdminPassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#";
+  let out = "";
+  for (let i = 0; i < 10; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)] ?? "A";
+  }
+  return out;
+}
+
+function createEmptySchoolForm(): SchoolFormState {
+  return {
+    mode: "create",
+    schoolId: generateSchoolSlug(),
+    name: "",
+    emis: "",
+    contactEmail: "",
+    village: "",
+    upazila: "",
+    district: "",
+    academicYear: String(new Date().getFullYear()),
+    createAdmin: true,
+    adminFullName: "",
+    adminEmail: "",
+    adminPassword: "",
+    sendVerificationEmail: true,
+  };
 }
 
 export default function MasterAdminCockpit() {
@@ -475,23 +509,97 @@ export default function MasterAdminCockpit() {
       notify(msg, "error");
       return;
     }
+    const shouldCreateAdmin =
+      schoolModal.mode === "create" && schoolModal.createAdmin;
+    const trimmedAdminEmail = schoolModal.adminEmail.trim().toLowerCase();
+    const trimmedAdminName = schoolModal.adminFullName.trim();
+    if (shouldCreateAdmin) {
+      if (!trimmedAdminName) {
+        const msg = "বিদ্যালয় অ্যাডমিনের পূর্ণ নাম দিন";
+        setSchoolModalError(msg);
+        notify(msg, "error");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedAdminEmail)) {
+        const msg = "বিদ্যালয় অ্যাডমিনের সঠিক ইমেইল ঠিকানা দিন";
+        setSchoolModalError(msg);
+        notify(msg, "error");
+        return;
+      }
+      if (schoolModal.adminPassword.length < 6) {
+        const msg = "অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে";
+        setSchoolModalError(msg);
+        notify(msg, "error");
+        return;
+      }
+    }
     setBusy(true);
     try {
       const yearNum =
         Number.parseInt(schoolModal.academicYear, 10) ||
         new Date().getFullYear();
+      const normalizedSchoolId = schoolModal.schoolId.trim().toLowerCase();
       if (schoolModal.mode === "create") {
         await masterCreateSchool({
-          schoolId: schoolModal.schoolId.trim().toLowerCase(),
+          schoolId: normalizedSchoolId,
           name: schoolModal.name,
           emis: schoolModal.emis,
-          contactEmail: schoolModal.contactEmail,
+          contactEmail: trimmedEmail || trimmedAdminEmail,
           village: schoolModal.village,
           upazila: schoolModal.upazila,
           district: schoolModal.district,
           academicYear: yearNum,
         });
-        notify(`নতুন বিদ্যালয় "${schoolModal.name}" সংরক্ষণ হয়েছে`, "success");
+        if (shouldCreateAdmin) {
+          if (schoolModal.sendVerificationEmail) {
+            const signUpRes = await signUpSupabase(
+              trimmedAdminEmail,
+              schoolModal.adminPassword,
+              trimmedAdminName,
+              schoolModal.name,
+              {
+                schoolId: normalizedSchoolId,
+                schoolMode: "create",
+                upazila: schoolModal.upazila.trim() || undefined,
+                district: schoolModal.district.trim() || undefined,
+                skipSaveSession: true,
+              },
+            );
+            if (!signUpRes.ok && signUpRes.reason !== "confirmation_required") {
+              const reasonMsg =
+                signUpRes.reason === "user_already_exists"
+                  ? `বিদ্যালয় তৈরি হয়েছে, তবে "${trimmedAdminEmail}" ইমেইলটি ইতিমধ্যে নিবন্ধিত।`
+                  : signUpRes.reason === "over_email_send_rate_limit"
+                    ? "বিদ্যালয় তৈরি হয়েছে, তবে ইমেইল পাঠানোর সীমা পূর্ণ হয়েছে — একটু পর আবার চেষ্টা করুন।"
+                    : `বিদ্যালয় তৈরি হয়েছে, তবে অ্যাডমিন অ্যাকাউন্ট তৈরি ব্যর্থ (${signUpRes.reason ?? "ত্রুটি"})।`;
+              setSchoolModalError(reasonMsg);
+              notify(reasonMsg, "error");
+              await refresh();
+              return;
+            }
+            notify(
+              `নতুন বিদ্যালয় "${schoolModal.name}" ও অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে — ${trimmedAdminEmail} ঠিকানায় ভেরিফিকেশন লিংক পাঠানো হয়েছে (ভেরিফাই করলেই সরাসরি লগইন পেইজে নিয়ে যাবে)।`,
+              "success",
+            );
+          } else {
+            await masterCreateCloudUser({
+              email: trimmedAdminEmail,
+              password: schoolModal.adminPassword,
+              fullName: trimmedAdminName,
+              schoolId: normalizedSchoolId,
+              role: "admin",
+              approved: true,
+              assignedClassIds: [],
+              customPrivileges: null,
+            });
+            notify(
+              `নতুন বিদ্যালয় "${schoolModal.name}" ও অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে — এখনই লগইন করা যাবে।`,
+              "success",
+            );
+          }
+        } else {
+          notify(`নতুন বিদ্যালয় "${schoolModal.name}" সংরক্ষণ হয়েছে`, "success");
+        }
       } else {
         await masterUpdateSchool({
           schoolId: schoolModal.schoolId,
@@ -1107,19 +1215,7 @@ export default function MasterAdminCockpit() {
               }}
               onBulkApprovePending={() => setBulkApproveOpen(true)}
               onInspectSchool={(id) => setInspectSchoolId(id)}
-              onOpenCreateSchool={() =>
-                setSchoolModal({
-                  mode: "create",
-                  schoolId: generateSchoolSlug(),
-                  name: "",
-                  emis: "",
-                  contactEmail: "",
-                  village: "",
-                  upazila: "",
-                  district: "",
-                  academicYear: String(new Date().getFullYear()),
-                })
-              }
+              onOpenCreateSchool={() => setSchoolModal(createEmptySchoolForm())}
               onRunCloudRepair={() => void handleCloudRepair()}
               onExportCsv={handleExportCsv}
               onExportJson={handleExportJson}
@@ -1146,19 +1242,7 @@ export default function MasterAdminCockpit() {
               {tab === "schools" && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setSchoolModal({
-                      mode: "create",
-                      schoolId: generateSchoolSlug(),
-                      name: "",
-                      emis: "",
-                      contactEmail: "",
-                      village: "",
-                      upazila: "",
-                      district: "",
-                      academicYear: String(new Date().getFullYear()),
-                    })
-                  }
+                  onClick={() => setSchoolModal(createEmptySchoolForm())}
                   className="px-3.5 py-2 rounded-xl bg-bd-green-700 hover:bg-bd-green-800 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   + নতুন বিদ্যালয়
@@ -1338,6 +1422,11 @@ export default function MasterAdminCockpit() {
                             upazila: s.upazila,
                             district: s.district,
                             academicYear: String(s.academic_year ?? 2027),
+                            createAdmin: false,
+                            adminFullName: "",
+                            adminEmail: "",
+                            adminPassword: "",
+                            sendVerificationEmail: true,
                           })
                         }
                         className="px-3 py-1.5 rounded-xl border border-border-subtle dark:border-slate-700 text-xs font-semibold hover:bg-surface-muted dark:hover:bg-slate-800 disabled:opacity-50"
@@ -1809,7 +1898,7 @@ export default function MasterAdminCockpit() {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 p-5 space-y-4">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 p-5 space-y-4">
             <h2 className="text-base font-heading font-bold">
               {schoolModal.mode === "create"
                 ? "নতুন বিদ্যালয় তৈরি করুন"
@@ -1939,6 +2028,110 @@ export default function MasterAdminCockpit() {
                   />
                 </div>
               </div>
+              {schoolModal.mode === "create" && (
+                <div className="pt-2 border-t border-border-subtle dark:border-slate-700 space-y-3">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-text-primary cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={schoolModal.createAdmin}
+                      onChange={(e) =>
+                        setSchoolModal({
+                          ...schoolModal,
+                          createAdmin: e.target.checked,
+                        })
+                      }
+                      className="rounded border-border-subtle text-bd-green-700 focus:ring-bd-green-700"
+                    />
+                    <span>সাথে সাথে বিদ্যালয় অ্যাডমিন অ্যাকাউন্ট তৈরি করুন</span>
+                  </label>
+                  {schoolModal.createAdmin && (
+                    <div className="space-y-2.5 rounded-xl bg-surface dark:bg-slate-800/60 border border-border-subtle dark:border-slate-700 p-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-text-secondary mb-1">
+                          অ্যাডমিনের পূর্ণ নাম *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="যেমন: মো. মেহেদী হাসান"
+                          value={schoolModal.adminFullName}
+                          onChange={(e) =>
+                            setSchoolModal({
+                              ...schoolModal,
+                              adminFullName: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-text-secondary mb-1">
+                          অ্যাডমিন ইমেইল *
+                        </label>
+                        <input
+                          type="email"
+                          placeholder="admin@school.edu.bd"
+                          value={schoolModal.adminEmail}
+                          onChange={(e) =>
+                            setSchoolModal({
+                              ...schoolModal,
+                              adminEmail: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <label className="block text-xs font-semibold text-text-secondary">
+                            অ্যাডমিন পাসওয়ার্ড *
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSchoolModal({
+                                ...schoolModal,
+                                adminPassword: generateAdminPassword(),
+                              })
+                            }
+                            className="text-micro font-semibold text-bd-green-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                          >
+                            পাসওয়ার্ড তৈরি
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="কমপক্ষে ৬ অক্ষর"
+                          value={schoolModal.adminPassword}
+                          onChange={(e) =>
+                            setSchoolModal({
+                              ...schoolModal,
+                              adminPassword: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-border-subtle dark:border-slate-700 bg-surface-raised dark:bg-slate-900 text-sm font-mono"
+                        />
+                      </div>
+                      <label className="flex items-start gap-2 text-xs text-text-secondary cursor-pointer pt-1">
+                        <input
+                          type="checkbox"
+                          checked={schoolModal.sendVerificationEmail}
+                          onChange={(e) =>
+                            setSchoolModal({
+                              ...schoolModal,
+                              sendVerificationEmail: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5 rounded border-border-subtle text-bd-green-700 focus:ring-bd-green-700"
+                        />
+                        <span>
+                          ইমেইল ভেরিফিকেশন লিংক পাঠান (ভেরিফাই করলেই সরাসরি লগইন
+                          পেইজে নিয়ে যাবে)
+                        </span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             {schoolModalError && (
               <div
@@ -2036,6 +2229,11 @@ export default function MasterAdminCockpit() {
             upazila: s.upazila,
             district: s.district,
             academicYear: String(s.academic_year ?? 2027),
+            createAdmin: false,
+            adminFullName: "",
+            adminEmail: "",
+            adminPassword: "",
+            sendVerificationEmail: true,
           })
         }
         onManageSchoolUsers={(schoolId) => {

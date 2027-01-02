@@ -207,28 +207,49 @@ export default function Signup() {
     setError("");
     setSuccess("");
     setBusy(true);
-    const { error, pendingApproval, schoolId } = await signUp(
-      email,
-      password,
-      fullName,
-      effectiveSchoolName,
-      firstRunSetup
-        ? undefined
-        : isCreateMode
-          ? {
-              mode: "create_school",
-              upazila: upazila.trim() || undefined,
-              district: district.trim() || undefined,
-            }
-          : {
-              mode: "join_school",
-              schoolCode: schoolCode.trim() || undefined,
-            },
-    );
+    const { error, pendingApproval, emailVerificationRequired, schoolId } =
+      await signUp(
+        email,
+        password,
+        fullName,
+        effectiveSchoolName,
+        firstRunSetup
+          ? undefined
+          : isCreateMode
+            ? {
+                mode: "create_school",
+                upazila: upazila.trim() || undefined,
+                district: district.trim() || undefined,
+              }
+            : {
+                mode: "join_school",
+                schoolCode: schoolCode.trim() || undefined,
+              },
+      );
     if (error) {
       const msg = error.message || "";
       setError(msg || "সাইন আপ ব্যর্থ হয়েছে। পরে আবার চেষ্টা করুন।");
       setBusy(false);
+    } else if (emailVerificationRequired) {
+      setBusy(false);
+      const normalizedEmail = email.trim().toLowerCase();
+      setSuccess(
+        isCreateMode
+          ? `নতুন বিদ্যালয় তৈরি হয়েছে (কোড: ${schoolId ?? ""})! আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে — ভেরিফাই করলেই সরাসরি লগইন পেইজে নিয়ে যাবে।`
+          : pendingApproval
+            ? "অ্যাকাউন্ট তৈরি হয়েছে! ইমেইলের ভেরিফিকেশন লিংক নিশ্চিত করুন ও অ্যাডমিন অনুমোদনের পর লগইন করুন।"
+            : "অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে — ভেরিফাই করলেই সরাসরি লগইন পেইজে নিয়ে যাবে।",
+      );
+      const loginParams = new URLSearchParams({
+        verifyPending: "1",
+        email: normalizedEmail,
+      });
+      if (isCreateMode && schoolId) {
+        loginParams.set("schoolCode", schoolId);
+      }
+      timer.current = setTimeout(() => {
+        void navigate(`/login?${loginParams.toString()}`, { replace: true });
+      }, 1800);
     } else if (pendingApproval) {
       setBusy(false);
       setSuccess(

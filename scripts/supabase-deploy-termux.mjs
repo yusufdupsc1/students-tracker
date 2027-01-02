@@ -22,6 +22,7 @@ const MIGRATION_FILES = process.argv[2]
       "supabase/migrations/20270101000003_cloud_pending_review_queue.sql",
       "supabase/migrations/20270102000001_teacher_default_class_scope.sql",
       "supabase/migrations/20270102000002_confirm_approved_user_emails.sql",
+      "supabase/migrations/20270102000003_fix_master_repair_processed_ops.sql",
     ];
 const FUNCTION_SLUG = "admin-user-sync";
 const FUNCTION_FILE = `supabase/functions/${FUNCTION_SLUG}/index.ts`;

@@ -71,13 +71,35 @@ import {
 } from "../repositories/supabaseSyncGateway";
 
 /**
- * Strict Admin-Only Sync Push Gate:
- * Only users with role === "admin" may push local outbox mutations or backfill
- * data to Supabase. Head teachers and teachers input data locally into the
- * review queue so an admin can inspect, verify, and selectively sync it.
+ * Scoped Role-Based Auto-Sync Push Gate:
+ * - Approved `admin` and `head_teacher` can auto-sync school-scoped mutations.
+ * - Approved `teacher` with at least one assigned class (or `"all"`) can
+ *   auto-sync their own class-scoped mutations in real time; PostgreSQL RLS
+ *   and `apply_sync_mutation` enforce strict `school_id` + `assigned_class_ids`.
+ * - `viewer`, unapproved accounts, and teachers with empty `[]` class scope
+ *   remain read-only and cannot push mutations.
  */
 export function canActorPushSync(actor: Actor | null | undefined): boolean {
-  return Boolean(actor && actor.role === "admin");
+  if (!actor || actor.approved !== true) return false;
+  if (actor.role === "admin" || actor.role === "head_teacher") return true;
+  if (actor.role === "teacher") {
+    return (
+      actor.scope.classIds === "all" ||
+      (Array.isArray(actor.scope.classIds) && actor.scope.classIds.length > 0)
+    );
+  }
+  return false;
+}
+
+/**
+ * Administrative Sync Controls Gate:
+ * Bulk backfill, selective outbox force-sync, and discarding queued items
+ * remain restricted to school admins.
+ */
+export function isAdminSyncController(
+  actor: Actor | null | undefined,
+): boolean {
+  return Boolean(actor && actor.approved === true && actor.role === "admin");
 }
 
 export interface SyncDrainSummary {
@@ -1655,7 +1677,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
       actor,
       operation: "sync.backfillLocalToCloud",
       fn: async () => {
-        if (!canActorPushSync(actor)) {
+        if (!isAdminSyncController(actor)) {
           throw new AuthzError(
             {
               allow: false,
@@ -2579,7 +2601,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     actor: Actor,
     opIds: readonly string[],
   ): Promise<SyncDrainSummary> {
-    if (!canActorPushSync(actor)) {
+    if (!isAdminSyncController(actor)) {
       throw new AuthzError(
         {
           allow: false,
@@ -2609,7 +2631,7 @@ export function createSyncCoordinator(deps: SyncCoordinatorDeps = {}) {
     actor: Actor,
     opIds: readonly string[],
   ): Promise<number> {
-    if (!canActorPushSync(actor)) {
+    if (!isAdminSyncController(actor)) {
       throw new AuthzError(
         {
           allow: false,

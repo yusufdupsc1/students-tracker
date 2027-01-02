@@ -123,6 +123,7 @@ function sanitizeClasses(raw: unknown, role: string): number[] {
   if (role === "admin" || role === "head_teacher" || role === "viewer") {
     return [1, 2, 3, 4, 5];
   }
+  if (raw === "all") return [1, 2, 3, 4, 5];
   if (!Array.isArray(raw)) return [];
   const unique = new Set<number>();
   for (const item of raw) {

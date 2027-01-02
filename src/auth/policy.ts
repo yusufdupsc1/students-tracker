@@ -543,8 +543,10 @@ export function deriveActorFromVerifiedUser(
   ) {
     classIds = "all";
   } else {
-    // Teacher: deny by default unless explicit classIds are assigned
-    if (Array.isArray(user.assignedClassIds)) {
+    // Teacher: deny by default unless explicit classIds (or "all") are assigned
+    if (user.assignedClassIds === "all") {
+      classIds = "all";
+    } else if (Array.isArray(user.assignedClassIds)) {
       const valid: ClassId[] = [];
       for (const cid of user.assignedClassIds) {
         const cRes = parseClassId(cid);

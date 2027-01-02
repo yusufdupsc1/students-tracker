@@ -22,12 +22,17 @@ import {
 } from "../lib/supabaseAuth";
 import { runLoggedServiceCall } from "./serviceLogger";
 
+const ALL_PRIMARY_CLASS_IDS: readonly number[] = [1, 2, 3, 4, 5];
+
 function sanitizeClassAssignments(
   role: Role,
   assignedClassIds?: readonly number[] | "all",
 ): number[] | "all" {
   if (role === "admin" || role === "head_teacher" || role === "viewer") {
     return "all";
+  }
+  if (assignedClassIds === "all") {
+    return [...ALL_PRIMARY_CLASS_IDS];
   }
   return Array.isArray(assignedClassIds) ? [...assignedClassIds] : [];
 }
@@ -59,6 +64,7 @@ const CLOUD_MANAGED_PASSWORD_PLACEHOLDER = "cloud-managed-auth";
 function toCloudAssignedClassIds(
   assigned: LocalUser["assignedClassIds"],
 ): number[] {
+  if (assigned === "all") return [...ALL_PRIMARY_CLASS_IDS];
   if (!Array.isArray(assigned)) return [];
   return assigned.filter(
     (cid): cid is number => Number.isInteger(cid) && cid >= 1 && cid <= 5,
@@ -300,9 +306,19 @@ export async function approveUser(
               }
 
               const nextRole: Role = options?.role ?? existing.role;
+              const existingClasses = existing.assignedClassIds;
+              const hasExistingClasses =
+                existingClasses === "all" ||
+                (Array.isArray(existingClasses) && existingClasses.length > 0);
+              const resolvedClassInput =
+                options?.assignedClassIds !== undefined
+                  ? options.assignedClassIds
+                  : nextRole === "teacher" && !hasExistingClasses
+                    ? ALL_PRIMARY_CLASS_IDS
+                    : existingClasses;
               const nextClasses = sanitizeClassAssignments(
                 nextRole,
-                options?.assignedClassIds ?? existing.assignedClassIds,
+                resolvedClassInput,
               );
               const candidate: LocalUser = {
                 ...existing,

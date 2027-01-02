@@ -8,6 +8,7 @@ import {
   invokeAdminUserSync,
   updateSchoolCloudProfile,
 } from "../lib/supabaseAuth";
+import { masterUpdateCloudUser } from "./masterAdminService";
 import { provisionLocalUserToCloud } from "./userService";
 
 type AuthCfg = NonNullable<ReturnType<typeof getSupabaseAuthConfig>>;
@@ -210,5 +211,25 @@ describe("Cloud User Sync & Provisioning (v3.8.0)", () => {
     expect(oldRow).toBeUndefined();
     expect(newRow?.email).toBe("sanjidairin55@gmail.com");
     expect(newRow?.cloudSynced).toBe(true);
+  });
+
+  it("masterUpdateCloudUser throws instead of silently succeeding when password reset fails", async () => {
+    seedCloudSession();
+    vi.spyOn(supabaseAuth, "invokeAdminUserSync").mockResolvedValue({
+      ok: false,
+      reason: "http_error",
+      error: "অথেনটিকেশন আপডেট ব্যর্থ হয়েছে",
+    });
+
+    await expect(
+      masterUpdateCloudUser({
+        userId: "55555555-5555-4555-8555-555555555555",
+        schoolId: "sch-new",
+        fullName: "মেহেদী হাসান",
+        password: "NewPassword123",
+        role: "admin",
+        approved: true,
+      }),
+    ).rejects.toThrow("অথেনটিকেশন আপডেট ব্যর্থ হয়েছে");
   });
 });

@@ -286,15 +286,29 @@ export async function signUpSupabase(
     readonly schoolMode?: "create" | "join" | undefined;
     readonly upazila?: string | undefined;
     readonly district?: string | undefined;
+    readonly emailRedirectTo?: string | undefined;
   },
 ): Promise<CloudAuthResult> {
   const cfg =
     opts?.config !== undefined ? opts.config : getSupabaseAuthConfig();
   if (!cfg) return { ok: false, reason: "unconfigured" };
   const normalizedEmail = email.trim().toLowerCase();
+  const defaultRedirectTo =
+    typeof window !== "undefined" &&
+    window.location?.origin &&
+    window.location.origin !== "null"
+      ? `${window.location.origin}/login?verified=1&email=${encodeURIComponent(normalizedEmail)}`
+      : undefined;
+  const redirectTo =
+    opts?.emailRedirectTo !== undefined
+      ? opts.emailRedirectTo
+      : defaultRedirectTo;
+  const query = redirectTo
+    ? `?redirect_to=${encodeURIComponent(redirectTo)}`
+    : "";
   try {
     const { status, data } = await fetchAuthJson(
-      `${cfg.url}/auth/v1/signup`,
+      `${cfg.url}/auth/v1/signup${query}`,
       cfg.anonKey,
       {
         email: normalizedEmail,

@@ -1,6 +1,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import ErrorBoundary, {
   RouteErrorBoundary,
 } from "./components/organisms/ErrorBoundary";
@@ -113,6 +119,56 @@ export default function App({
   initPromise?: Promise<SafeDbOpenResult | void>;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Redirect Supabase email verification callbacks directly to /login?verified=1
+  // across Central Admin, School Admin, and Assistant Teacher accounts.
+  useEffect(() => {
+    const rawHash = window.location.hash.startsWith("#")
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    const hashParams = new URLSearchParams(rawHash);
+    const searchParams = new URLSearchParams(window.location.search);
+    const callbackType = (
+      hashParams.get("type") ||
+      searchParams.get("type") ||
+      ""
+    ).toLowerCase();
+
+    if (callbackType === "recovery") {
+      if (location.pathname !== "/reset-password") {
+        void navigate(
+          `/reset-password${window.location.search}${window.location.hash}`,
+          { replace: true },
+        );
+      }
+      return;
+    }
+
+    const isEmailVerifyCallback =
+      callbackType === "signup" ||
+      callbackType === "email" ||
+      callbackType === "invite" ||
+      (callbackType === "magiclink" && hashParams.has("access_token"));
+
+    if (isEmailVerifyCallback) {
+      const nextParams = new URLSearchParams();
+      nextParams.set("verified", "1");
+      const emailParam =
+        searchParams.get("email") || hashParams.get("email") || "";
+      if (emailParam.trim()) {
+        nextParams.set("email", emailParam.trim());
+      }
+      const target = `/login?${nextParams.toString()}`;
+      if (window.location.hash) {
+        window.history.replaceState(null, "", target);
+      }
+      if (location.pathname !== "/login" || !searchParams.has("verified")) {
+        void navigate(target, { replace: true });
+      }
+    }
+  }, [location.pathname, location.search, location.hash, navigate]);
+
   const isSchoolWorkspaceRoute =
     location.pathname.startsWith("/app") &&
     !location.pathname.startsWith("/app/master-admin");

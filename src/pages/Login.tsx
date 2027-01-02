@@ -35,7 +35,10 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
-  const [email, setEmail] = useState("");
+  const initialEmail = searchParams.get("email")?.trim() || "";
+  const isEmailVerified = searchParams.get("verified") === "1";
+
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [showRecoveryHelp, setShowRecoveryHelp] = useState(false);
@@ -163,6 +166,24 @@ export default function Login() {
                     <span>প্রধান অ্যাডমিন সেটআপ শুরু করুন</span>
                     <ArrowRightIcon size={14} />
                   </Link>
+                </div>
+              )}
+
+              {isEmailVerified && !error && (
+                <div
+                  role="status"
+                  className="mt-5 flex items-start gap-2.5 rounded-2xl bg-bd-green-50 dark:bg-emerald-950/40 border border-bd-green-200 dark:border-emerald-800/60 text-bd-green-950 dark:text-emerald-200 text-xs sm:text-sm px-4 py-3.5"
+                >
+                  <ShieldCheckIcon
+                    size={18}
+                    className="shrink-0 mt-0.5 text-bd-green-700 dark:text-emerald-400"
+                  />
+                  <div className="space-y-0.5">
+                    <p className="font-semibold">ইমেইল ভেরিফিকেশন সফল হয়েছে!</p>
+                    <p className="text-xs text-bd-green-800 dark:text-emerald-300">
+                      এখন আপনার ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি লগইন করুন।
+                    </p>
+                  </div>
                 </div>
               )}
 

@@ -346,4 +346,30 @@ describe("supabaseAuth", () => {
     expect(hasStoredCloudSession()).toBe(false);
     unsub();
   });
+
+  it("includes /login?verified=1 redirect_to query param on signUpSupabase", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ id: "u-new" }), { status: 200 }),
+      );
+    await signUpSupabase(
+      "Teacher@School.edu.bd",
+      "secret123",
+      "সহকারী শিক্ষক",
+      "নতুন বিদ্যালয়",
+      {
+        config: TEST_CONFIG,
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      },
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const calledUrl = String(fetchMock.mock.calls[0]?.[0] ?? "");
+    expect(calledUrl).toContain("/auth/v1/signup?redirect_to=");
+    const parsed = new URL(calledUrl);
+    const redirectTo = parsed.searchParams.get("redirect_to") ?? "";
+    expect(redirectTo).toContain(
+      "/login?verified=1&email=teacher%40school.edu.bd",
+    );
+  });
 });

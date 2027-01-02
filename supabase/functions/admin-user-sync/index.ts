@@ -652,9 +652,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    // Update Supabase Auth if password, email, or name changed
+    // Update Supabase Auth if password, email, approval, or name changed.
+    // Always confirm email whenever an admin approves the account or resets password
+    // so the user can immediately sign in on any new device.
     const authPatch: Record<string, unknown> = {};
-    if (nextPassword) authPatch.password = nextPassword;
+    if (nextPassword) {
+      authPatch.password = nextPassword;
+      authPatch.email_confirm = true;
+    }
+    if (nextApproved) {
+      authPatch.email_confirm = true;
+    }
     if (nextEmail !== normalizeEmail(target.email)) {
       authPatch.email = nextEmail;
       authPatch.email_confirm = true;

@@ -110,4 +110,22 @@ describe("Login page", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByRole("alert")).toHaveTextContent("পাসওয়ার্ড ভুল হয়েছে।");
   });
+
+  it("shows verification success banner and prefills email when redirected with verified=1", () => {
+    render(
+      <MemoryRouter
+        initialEntries={["/login?verified=1&email=hridoy135278%40gmail.com"]}
+      >
+        <AuthProvider>
+          <Login />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "ইমেইল ভেরিফিকেশন সফল হয়েছে!",
+    );
+    expect(screen.getByLabelText(/ইমেইল/)).toHaveValue(
+      "hridoy135278@gmail.com",
+    );
+  });
 });

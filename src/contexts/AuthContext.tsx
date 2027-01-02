@@ -319,9 +319,15 @@ export function AuthProvider({
               role: cloudProfile?.role ?? (isPrimary ? "admin" : "teacher"),
               approved: true,
               assignedClassIds:
-                cloudProfile?.role === "admin" || isPrimary
+                cloudProfile?.role === "admin" ||
+                cloudProfile?.role === "head_teacher" ||
+                isPrimary
                   ? "all"
                   : (cloudProfile?.assigned_class_ids ?? []),
+              ...(cloudProfile?.custom_privileges !== undefined &&
+              cloudProfile.custom_privileges !== null
+                ? { customPrivileges: cloudProfile.custom_privileges }
+                : {}),
               schoolId:
                 cloudProfile?.school_id ??
                 (isPrimary ? "__central__" : "school"),
@@ -330,6 +336,21 @@ export function AuthProvider({
             setProfile(p);
             setStoredSession(u);
             return { error: null };
+          }
+          if (cloudRes.reason) {
+            if (
+              cloudRes.reason === "email_not_confirmed" ||
+              /confirm/i.test(cloudRes.reason)
+            ) {
+              throw new Error(
+                "আপনার ইমেইল এখনো ভেরিফাই হয়নি। ইমেইল ইনবক্সের লিংক ক্লিক করুন অথবা অ্যাডমিনের মাধ্যমে অ্যাকাউন্ট অনুমোদন করান।",
+              );
+            }
+            if (cloudRes.reason === "network_error") {
+              throw new Error(
+                "ইন্টারনেট সংযোগ না থাকায় নতুন ডিভাইসে লগইন যাচাই করা যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।",
+              );
+            }
           }
         }
         throw localErr;

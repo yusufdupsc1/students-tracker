@@ -393,9 +393,12 @@ export async function masterUpdateCloudUser(input: {
   });
   if (res.ok) return;
 
-  if (input.password && res.reason === "function_not_deployed") {
+  if (input.password) {
     throw new Error(
-      "পাসওয়ার্ড রিসেট করতে Supabase Edge Function (admin-user-sync) ডিপ্লয় প্রয়োজন।",
+      res.reason === "function_not_deployed"
+        ? "পাসওয়ার্ড রিসেট করতে Supabase Edge Function (admin-user-sync) ডিপ্লয় প্রয়োজন।"
+        : res.error ||
+            "পাসওয়ার্ড আপডেট করা যায়নি। পুনরায় লগইন করে আবার চেষ্টা করুন।",
     );
   }
 
